@@ -18,7 +18,6 @@
   import { audioHealthStore, type AudioIssueColumnKey } from "../stores/audioHealth.svelte";
   import { i18n } from "../stores/i18n.svelte";
   import { addSongIdsToQueueWithToast } from "../utils/playlist";
-  import { withFailureToast } from "../utils/actionError";
   import { inspectorStore } from "../stores/inspector.svelte";
   import { navigationStore } from "../stores/navigation.svelte";
   import { playerStore } from "../stores/player.svelte";
@@ -406,8 +405,7 @@
 
   async function handlePlaySongs(songIds: number[]) {
     if (songIds.length === 1) {
-      const title = contextMenu?.item.song.title || i18n.t("collection.unknownSong");
-      await withFailureToast("play", title, () => playerStore.playSong(songIds[0]));
+      await playerStore.playSong(songIds[0]);
     } else if (songIds.length > 1) {
       await playerStore.playSongs(songIds, 0);
     }

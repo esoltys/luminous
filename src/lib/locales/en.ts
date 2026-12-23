@@ -1801,11 +1801,11 @@ export const en = {
     trackSkippedRemoteToast: 'Couldn\'t play "{title}" — {message}. Skipped.',
     stationOfflineToast: '"{title}" — station offline.',
     offlineRefusedToast: "Luminous is offline, so online songs and stations can't play.",
-    playbackStartFailedToast: "Couldn't start playback.",
+    playbackStartFailedToast:
+      "Couldn't start playback. Try again, or restart Luminous if it keeps happening.",
     liveBadge: "Live",
     onAirLabel: "On air",
     openNothingPlayable: "No supported audio files found to play.",
-    playSongFailed: "Couldn't play this song.",
     noSongPlaying: "No song currently playing",
     menuTooltip: "Song menu",
     menuSongInfo: "Song info",

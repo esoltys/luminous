@@ -1853,11 +1853,11 @@ export const de = {
     stationOfflineToast: "„{title}“ – Sender offline.",
     offlineRefusedToast:
       "Luminous ist offline – Online-Titel und -Sender können nicht abgespielt werden.",
-    playbackStartFailedToast: "Wiedergabe konnte nicht gestartet werden.",
+    playbackStartFailedToast:
+      "Die Wiedergabe konnte nicht gestartet werden. Versuche es erneut oder starte Luminous neu, falls es wieder passiert.",
     liveBadge: "Live",
     onAirLabel: "Läuft gerade",
     openNothingPlayable: "Es wurden keine unterstützten Audiodateien zum Abspielen gefunden.",
-    playSongFailed: "Dieser Titel konnte nicht abgespielt werden.",
     noSongPlaying: "Zurzeit wird kein Titel abgespielt",
     menuTooltip: "Titelmenü",
     menuSongInfo: "Songinfo",

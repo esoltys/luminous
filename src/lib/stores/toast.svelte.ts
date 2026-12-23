@@ -535,8 +535,8 @@ class ToastStore {
   }
 
   /** An error notification; `detail` is only copied. See `showError` in `utils/actionError`. */
-  error(text: string, detail?: string) {
-    return this.add("confirmations", { text, detail, variant: "error" });
+  error(text: string, detail?: string, action?: ToastAction) {
+    return this.add("confirmations", { text, detail, action, variant: "error" });
   }
 
   /** Show the welcome on first launch or the note after an update, with the icon that suits it. */

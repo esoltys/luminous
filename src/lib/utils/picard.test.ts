@@ -34,6 +34,7 @@ describe("openInPicard", () => {
     expect(toastStore.error).toHaveBeenCalledWith(
       expect.stringContaining("MusicBrainz Picard wasn't found."),
       undefined,
+      undefined,
     );
   });
 });

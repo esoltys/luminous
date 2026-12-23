@@ -1851,11 +1851,11 @@ export const es = {
     stationOfflineToast: "«{title}» — Emisora sin conexión.",
     offlineRefusedToast:
       "Luminous está sin conexión; las canciones y emisoras en línea no se pueden reproducir.",
-    playbackStartFailedToast: "No se pudo iniciar la reproducción.",
+    playbackStartFailedToast:
+      "No se pudo iniciar la reproducción. Vuelve a intentarlo o reinicia Luminous si sigue ocurriendo.",
     liveBadge: "En vivo",
     onAirLabel: "Al aire",
     openNothingPlayable: "No se encontraron archivos de audio compatibles para reproducir.",
-    playSongFailed: "No se pudo reproducir esta canción.",
     noSongPlaying: "No hay ninguna canción en reproducción",
     menuTooltip: "Menú de la canción",
     menuSongInfo: "Información de la canción",

@@ -1867,11 +1867,11 @@ export const fr: DeepStringRecord<typeof en> = {
     stationOfflineToast: "« {title} » — Station hors ligne.",
     offlineRefusedToast:
       "Luminous est hors ligne : les chansons et stations en ligne ne peuvent pas jouer.",
-    playbackStartFailedToast: "Impossible de démarrer la lecture.",
+    playbackStartFailedToast:
+      "Impossible de démarrer la lecture. Réessayez, ou redémarrez Luminous si le problème persiste.",
     liveBadge: "En direct",
     onAirLabel: "En ondes",
     openNothingPlayable: "Aucun fichier audio pris en charge à lire.",
-    playSongFailed: "Impossible de lire ce morceau.",
     noSongPlaying: "Aucune chanson en cours de lecture",
     menuTooltip: "Menu de la chanson",
     menuSongInfo: "Infos de la chanson",

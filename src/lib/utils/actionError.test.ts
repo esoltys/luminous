@@ -7,6 +7,9 @@ import { playerStore } from "../stores/player.svelte";
 import { playlistsStore } from "../stores/playlists.svelte";
 import { toastStore } from "../stores/toast.svelte";
 
+const START_FAILED =
+  "Couldn't start playback. Try again, or restart Luminous if it keeps happening.";
+
 describe("withFailureToast", () => {
   beforeEach(() => {
     vi.spyOn(console, "error").mockImplementation(() => {});
@@ -27,14 +30,18 @@ describe("withFailureToast", () => {
     rejectCommands();
     const show = vi.spyOn(toastStore, "error");
     await queueAlbumAsPlaylist({ album: "Abbey Road" } as AlbumItem);
-    expect(show.mock.calls).toEqual([["Couldn't play Abbey Road.", "database is locked"]]);
+    expect(show.mock.calls).toEqual([
+      ["Couldn't play Abbey Road.", "database is locked", undefined],
+    ]);
   });
 
   it("reports a failed add to the Queue", async () => {
     rejectCommands();
     const show = vi.spyOn(toastStore, "error");
     await addArtistToQueue("Björk");
-    expect(show.mock.calls).toEqual([["Couldn't add Björk to the queue.", "database is locked"]]);
+    expect(show.mock.calls).toEqual([
+      ["Couldn't add Björk to the queue.", "database is locked", undefined],
+    ]);
   });
 
   it("names the playlist when adding songs to it fails", async () => {
@@ -46,7 +53,9 @@ describe("withFailureToast", () => {
       is_queue: false,
     } as Playlist);
     await playlistsStore.addSongsToActiveTarget([1], "Come Together");
-    expect(show.mock.calls).toEqual([["Couldn't add songs to Road trip.", "database is locked"]]);
+    expect(show.mock.calls).toEqual([
+      ["Couldn't add songs to Road trip.", "database is locked", undefined],
+    ]);
   });
 
   it("notifies once when playSongs already reported the failure", async () => {
@@ -59,16 +68,20 @@ describe("withFailureToast", () => {
       id: 1,
       name: "Queue",
     } as Playlist);
-    const show = vi.spyOn(toastStore, "show");
+    const show = vi.spyOn(toastStore, "error");
     await queueAlbumAsPlaylist({ album: "Abbey Road" } as AlbumItem);
-    expect(show.mock.calls).toEqual([["Couldn't start playback.", "error"]]);
+    expect(show.mock.calls.map(([text, detail]) => [text, detail])).toEqual([
+      [START_FAILED, "no output device"],
+    ]);
   });
 
   it("reports a missing Queue from playSongs itself", async () => {
     vi.spyOn(playlistsStore, "requireQueue").mockRejectedValue(new Error("no queue"));
-    const show = vi.spyOn(toastStore, "show");
+    const show = vi.spyOn(toastStore, "error");
     await playerStore.playSongs([1], 0);
-    expect(show.mock.calls).toEqual([["Couldn't start playback.", "error"]]);
+    expect(show.mock.calls.map(([text, detail]) => [text, detail])).toEqual([
+      [START_FAILED, "no queue"],
+    ]);
   });
 });
 
@@ -105,5 +118,46 @@ describe("showError", () => {
     expect(userErrorMessage('{"code":"nope"}')).toBeNull();
     expect(userErrorMessage("{not json")).toBeNull();
     expect(userErrorMessage("disk full")).toBeNull();
+  });
+});
+
+describe("refused playback", () => {
+  beforeEach(() => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    toastStore.messages = [];
+  });
+  afterEach(() => {
+    vi.restoreAllMocks();
+    toastStore.messages = [];
+  });
+
+  /** Makes `command` fail until `allow` is called. */
+  function refuse(command: string) {
+    let refused = true;
+    vi.mocked(invoke).mockImplementation(async (name: string) => {
+      if (name === command && refused) throw new Error("engine stopped");
+      return undefined;
+    });
+    return () => (refused = false);
+  }
+
+  it.each([
+    ["play_song", () => playerStore.playSong(1)],
+    ["play_playlist_item", () => playerStore.playPlaylistItem(2, 0)],
+    ["play_playlist_item_by_uuid", () => playerStore.playPlaylistItemByUuid(2, "a")],
+    ["resume", () => playerStore.resume()],
+  ])("offers Try again, which repeats %s", async (command, start) => {
+    const allow = refuse(command);
+    await start();
+    await start();
+    expect(toastStore.messages.map((m) => [m.text, m.action?.label])).toEqual([
+      [START_FAILED, "Try again"],
+    ]);
+
+    allow();
+    vi.mocked(invoke).mockClear();
+    toastStore.messages[0].action!.onClick();
+    await vi.waitFor(() => expect(toastStore.messages).toEqual([]));
+    expect(vi.mocked(invoke).mock.calls[0][0]).toBe(command);
   });
 });

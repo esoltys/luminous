@@ -1780,11 +1780,11 @@ export const hi = {
     trackSkippedRemoteToast: '"{title}" चलाया नहीं जा सका — {message}। छोड़ दिया गया।',
     stationOfflineToast: '"{title}" — स्टेशन ऑफ़लाइन है।',
     offlineRefusedToast: "Luminous ऑफ़लाइन है, इसलिए ऑनलाइन गाने और स्टेशन नहीं चल सकते।",
-    playbackStartFailedToast: "प्लेबैक शुरू नहीं हो सका।",
+    playbackStartFailedToast:
+      "प्लेबैक शुरू नहीं किया जा सका। दोबारा कोशिश करें, या बार-बार ऐसा हो तो Luminous को फिर से शुरू करें।",
     liveBadge: "लाइव",
     onAirLabel: "ऑन एयर",
     openNothingPlayable: "चलाने के लिए कोई समर्थित ऑडियो फ़ाइल नहीं मिली।",
-    playSongFailed: "यह गीत चलाया नहीं जा सका।",
     noSongPlaying: "अभी कोई गीत नहीं चल रहा है",
     menuTooltip: "गीत मेनू",
     menuSongInfo: "गीत जानकारी",

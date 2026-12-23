@@ -24,6 +24,7 @@ import { themeStore } from "./theme.svelte";
 import { toastStore } from "./toast.svelte";
 import { playlistsStore } from "./playlists.svelte";
 import { i18n } from "./i18n.svelte";
+import { showError } from "../utils/actionError";
 import { prefs } from "./prefs.svelte";
 import { isRemotePath, shortenQuotedUrls } from "../utils/remoteSource";
 import { shuffleArray } from "../utils/shuffle";
@@ -145,6 +146,7 @@ export class PlayerStore {
   }[] = [];
   private _playbackErrorTimer: ReturnType<typeof setTimeout> | null = null;
   private _outputUnavailableToastId: number | null = null;
+  private _startFailedToastId: number | null = null;
   private _outputFallbackToastId: number | null = null;
   /** The backend the shown fallback toast is about. */
   private _outputFallbackRequested: AudioBackendKind | null = null;
@@ -452,11 +454,46 @@ export class PlayerStore {
     this._lastSessionSongIds = [songId];
     this._playedSongIdsHistory = [songId];
     this.completedSession = null;
-    await invoke("play_song", { songId });
+    const started = await this.tryStart(
+      () => invoke("play_song", { songId }),
+      () => this.playSong(songId),
+    );
+    if (!started) return;
     await playlistsStore.refreshPlaylists();
     const queuePl = await playlistsStore.requireQueue();
     this.activeContextName = i18n.t("playerBar.queueTitle");
     await playlistsStore.selectPlaylist(queuePl.id);
+  }
+
+  /**
+   * Runs `start`, a command that begins playback. A refusal is reported here,
+   * with a Try again that calls `retry`, and resolves false rather than
+   * throwing, so callers of the play methods have nothing to catch.
+   */
+  private async tryStart(
+    start: () => Promise<unknown>,
+    retry: () => Promise<unknown>,
+  ): Promise<boolean> {
+    try {
+      await start();
+      this.dismissStartFailure();
+      return true;
+    } catch (error) {
+      this.dismissStartFailure();
+      this._startFailedToastId = showError(i18n.t("playerBar.playbackStartFailedToast"), error, {
+        label: i18n.t("playerBar.outputFallbackRetry"),
+        onClick: () => void retry(),
+        icon: "refresh",
+      });
+      return false;
+    }
+  }
+
+  /** One failure notification at a time, gone once something does start. */
+  private dismissStartFailure() {
+    if (this._startFailedToastId === null) return;
+    toastStore.dismiss(this._startFailedToastId);
+    this._startFailedToastId = null;
   }
 
   private async syncQueuePlaylist(queuePl: { id: number } | null | undefined) {
@@ -479,10 +516,9 @@ export class PlayerStore {
     this._lastSessionSongIds = [...songIds];
     this._playedSongIdsHistory = [];
     this.completedSession = null;
-    // A missing Queue is reported like a refused `play_songs`, so no caller has
-    // to report a failed start itself.
     let queuePl: Playlist | undefined;
-    try {
+    // A missing Queue is reported like a refused `play_songs`.
+    const start = async () => {
       queuePl = await playlistsStore.requireQueue();
       const effectivePlaylistId = playlistId ?? queuePl.id;
       if (contextName) {
@@ -505,11 +541,9 @@ export class PlayerStore {
         playlistId: playlistId ?? null,
         context: context ?? null,
       });
-    } catch (error) {
-      console.error("Failed to start playback:", error);
-      toastStore.show(i18n.t("playerBar.playbackStartFailedToast"), "error");
-      return;
-    }
+    };
+    const retry = () => this.playSongs(songIds, startIndex, playlistId, context, contextName);
+    if (!(await this.tryStart(start, retry))) return;
 
     await this.syncQueuePlaylist(queuePl);
   }
@@ -561,13 +595,19 @@ export class PlayerStore {
   async playPlaylistItem(playlistId: number, itemIndex: number, context?: PlayContext) {
     const pl = playlistsStore.playlists.find((p) => p.id === playlistId);
     if (pl) this.activeContextName = pl.name;
-    await invoke("play_playlist_item", { playlistId, itemIndex, context: context ?? null });
+    await this.tryStart(
+      () => invoke("play_playlist_item", { playlistId, itemIndex, context: context ?? null }),
+      () => this.playPlaylistItem(playlistId, itemIndex, context),
+    );
   }
 
   async playPlaylistItemByUuid(playlistId: number, uuid: string) {
     const pl = playlistsStore.playlists.find((p) => p.id === playlistId);
     if (pl) this.activeContextName = pl.name;
-    await invoke("play_playlist_item_by_uuid", { playlistId, uuid });
+    await this.tryStart(
+      () => invoke("play_playlist_item_by_uuid", { playlistId, uuid }),
+      () => this.playPlaylistItemByUuid(playlistId, uuid),
+    );
   }
 
   async pause() {
@@ -575,7 +615,10 @@ export class PlayerStore {
   }
 
   async resume() {
-    await invoke("resume");
+    await this.tryStart(
+      () => invoke("resume"),
+      () => this.resume(),
+    );
   }
 
   async togglePlayPause() {

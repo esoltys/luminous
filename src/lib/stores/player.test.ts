@@ -896,7 +896,7 @@ describe("PlayerStore (mocked listeners)", () => {
   it("says so when playback can't start", async () => {
     const store = new PlayerStore();
     vi.spyOn(playlistsStore, "requireQueue").mockResolvedValue({ id: 1, name: "Queue" } as never);
-    const show = vi.spyOn(toastStore, "show");
+    const show = vi.spyOn(toastStore, "error");
     vi.mocked(invoke).mockImplementation(async (command: string) => {
       if (command === "play_songs") throw new Error("FOREIGN KEY constraint failed");
       return null;
@@ -904,6 +904,10 @@ describe("PlayerStore (mocked listeners)", () => {
 
     await store.playSongs([10], 0);
 
-    expect(show).toHaveBeenCalledWith("Couldn't start playback.", "error");
+    expect(show).toHaveBeenCalledWith(
+      "Couldn't start playback. Try again, or restart Luminous if it keeps happening.",
+      "FOREIGN KEY constraint failed",
+      expect.objectContaining({ label: "Try again" }),
+    );
   });
 });
