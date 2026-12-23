@@ -469,6 +469,11 @@ export class PlayerStore {
     await playlistsStore.refreshPlaylists();
   }
 
+  private reportPlaybackStartFailed(error: unknown) {
+    console.error("play_songs failed", error);
+    toastStore.show(i18n.t("playerBar.playbackStartFailedToast"), "error");
+  }
+
   async playSongs(
     songIds: number[],
     startIndex: number,
@@ -479,7 +484,15 @@ export class PlayerStore {
     this._lastSessionSongIds = [...songIds];
     this._playedSongIdsHistory = [];
     this.completedSession = null;
-    const queuePl = await playlistsStore.requireQueue();
+    // A missing Queue is reported like a refused `play_songs`, so no caller has
+    // to report a failed start itself.
+    let queuePl: Awaited<ReturnType<typeof playlistsStore.requireQueue>> | undefined;
+    try {
+      queuePl = await playlistsStore.requireQueue();
+    } catch (error) {
+      this.reportPlaybackStartFailed(error);
+      return;
+    }
     const effectivePlaylistId = playlistId ?? queuePl?.id;
     if (contextName) {
       this.activeContextName = contextName;
@@ -503,8 +516,7 @@ export class PlayerStore {
         context: context ?? null,
       });
     } catch (error) {
-      console.error("play_songs failed", error);
-      toastStore.show(i18n.t("playerBar.playbackStartFailedToast"), "error");
+      this.reportPlaybackStartFailed(error);
       return;
     }
 

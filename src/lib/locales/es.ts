@@ -3105,6 +3105,13 @@ export const es = {
     setFailed: "No se pudo establecer la carátula: {error}",
     resetFailed: "No se pudo restablecer la carátula: {error}",
   },
+  actionErrors: {
+    play: "No se pudo reproducir {name}.",
+    queue: "No se pudo añadir {name} a la cola.",
+    addToPlaylist: "No se pudieron añadir canciones a {name}.",
+    createPlaylist: "No se pudo crear la lista de reproducción {name}.",
+    loadSongs: "No se pudieron cargar las canciones de {name}.",
+  },
   dragDrop: {
     overlayReplaceTitle: "Suelta para reemplazar la cola y reproducir",
     overlayReplaceHint: "Mantén pulsada la tecla Mayús para agregar en su lugar",

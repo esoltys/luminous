@@ -3026,6 +3026,13 @@ export const en = {
     setFailed: "Couldn't set the cover art: {error}",
     resetFailed: "Couldn't reset the cover art: {error}",
   },
+  actionErrors: {
+    play: "Couldn't play {name}.",
+    queue: "Couldn't add {name} to the queue.",
+    addToPlaylist: "Couldn't add songs to {name}.",
+    createPlaylist: "Couldn't create the playlist {name}.",
+    loadSongs: "Couldn't load the songs in {name}.",
+  },
   dragDrop: {
     overlayReplaceTitle: "Drop to replace queue & play",
     overlayReplaceHint: "Hold Shift to append instead",

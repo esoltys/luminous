@@ -61,6 +61,7 @@
   import type { Song, AlbumItem, PlayContext } from "../types";
   import { getCoverArtUrl, resolveArtUrl } from "../types";
   import { i18n, formatNumber } from "../stores/i18n.svelte";
+  import { withFailureToast } from "../utils/actionError";
   import { formatHoursMinutes } from "../utils/formatters";
   import { prefs } from "../stores/prefs.svelte";
   import { toastStore } from "../stores/toast.svelte";
@@ -484,9 +485,11 @@
 
   async function handleAddAlbumToQueue() {
     if (playableSongs.length === 0) return;
-    await playlistsStore.addSongsToQueue(playableSongs.map((s) => s.id));
     const name = albumName || i18n.t("collection.unknownAlbum");
-    toastStore.show(i18n.t("playlists.addedToQueueSuccess", { name }, `Added ${name} to Queue`));
+    await withFailureToast("queue", name, async () => {
+      await playlistsStore.addSongsToQueue(playableSongs.map((s) => s.id));
+      toastStore.show(i18n.t("playlists.addedToQueueSuccess", { name }, `Added ${name} to Queue`));
+    });
   }
 
   function openTagEditor(song: { id: number; path?: string | null }) {

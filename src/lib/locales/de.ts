@@ -3114,6 +3114,13 @@ export const de = {
     setFailed: "Das Cover konnte nicht festgelegt werden: {error}",
     resetFailed: "Das Cover konnte nicht zurückgesetzt werden: {error}",
   },
+  actionErrors: {
+    play: "{name} konnte nicht abgespielt werden.",
+    queue: "{name} konnte nicht zur Warteschlange hinzugefügt werden.",
+    addToPlaylist: "Titel konnten nicht zu {name} hinzugefügt werden.",
+    createPlaylist: "Die Wiedergabeliste {name} konnte nicht erstellt werden.",
+    loadSongs: "Die Titel in {name} konnten nicht geladen werden.",
+  },
   dragDrop: {
     overlayReplaceTitle: "Ablegen, um die Warteschlange zu ersetzen und abzuspielen",
     overlayReplaceHint: "Umschalttaste gedrückt halten, um stattdessen anzuhängen",

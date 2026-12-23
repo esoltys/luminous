@@ -3127,6 +3127,13 @@ export const fr: DeepStringRecord<typeof en> = {
     setFailed: "Impossible de définir la pochette : {error}",
     resetFailed: "Impossible de réinitialiser la pochette : {error}",
   },
+  actionErrors: {
+    play: "Impossible de lire {name}.",
+    queue: "Impossible d'ajouter {name} à la file d'attente.",
+    addToPlaylist: "Impossible d'ajouter des chansons à {name}.",
+    createPlaylist: "Impossible de créer la liste de lecture {name}.",
+    loadSongs: "Impossible de charger les chansons de {name}.",
+  },
   dragDrop: {
     overlayReplaceTitle: "Déposer pour remplacer la file d'attente et lire",
     overlayReplaceHint: "Maintenez Maj pour ajouter à la place",

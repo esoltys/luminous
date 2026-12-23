@@ -5,6 +5,7 @@ import type { Playlist, PlaylistItem, QueuePopulationMode, Song } from "../types
 import { applySongStats, type SongStatsPayload } from "../utils/stats";
 import { toastStore } from "./toast.svelte";
 import { i18n } from "./i18n.svelte";
+import { withFailureToast } from "../utils/actionError";
 import { picardStore } from "./picard.svelte";
 import { getDaypartBucket } from "../utils/daypart";
 import { navigationStore } from "./navigation.svelte";
@@ -430,29 +431,32 @@ export class PlaylistsStore {
 
   /** Add songs to whatever the "Add to Playlist" quick-add target currently is —
    * the pinned custom playlist, or the Queue if nothing custom is pinned — and
-   * show the matching toast. `queueLabel` names the songs/album/etc. being added,
+   * show the matching toast, or an error one if it fails. `queueLabel` names the songs/album/etc. being added,
    * used only in the Queue toast; the playlist toast always names the playlist. */
   async addSongsToActiveTarget(songIds: number[], queueLabel: string) {
     const targetPlaylist = this.activeCustomPlaylist;
-    const isQueue = !targetPlaylist || targetPlaylist.is_queue;
-    if (isQueue) {
-      await this.addSongsToQueue(songIds);
-      toastStore.show(
-        i18n.t(
-          "playlists.addedToQueueSuccess",
-          { name: queueLabel },
-          `Added ${queueLabel} to Queue`,
-        ),
-      );
+    if (!targetPlaylist || targetPlaylist.is_queue) {
+      await withFailureToast("queue", queueLabel, async () => {
+        await this.addSongsToQueue(songIds);
+        toastStore.show(
+          i18n.t(
+            "playlists.addedToQueueSuccess",
+            { name: queueLabel },
+            `Added ${queueLabel} to Queue`,
+          ),
+        );
+      });
     } else {
-      await this.addSongsToPlaylist(targetPlaylist.id, songIds);
-      toastStore.show(
-        i18n.t(
-          "playlists.addedToPlaylistSuccess",
-          { name: targetPlaylist.name },
-          `Added to ${targetPlaylist.name}`,
-        ),
-      );
+      await withFailureToast("addToPlaylist", targetPlaylist.name, async () => {
+        await this.addSongsToPlaylist(targetPlaylist.id, songIds);
+        toastStore.show(
+          i18n.t(
+            "playlists.addedToPlaylistSuccess",
+            { name: targetPlaylist.name },
+            `Added to ${targetPlaylist.name}`,
+          ),
+        );
+      });
     }
   }
 

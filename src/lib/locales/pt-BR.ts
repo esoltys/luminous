@@ -3083,6 +3083,13 @@ export const ptBR = {
     setFailed: "Não foi possível definir a capa: {error}",
     resetFailed: "Não foi possível redefinir a capa: {error}",
   },
+  actionErrors: {
+    play: "Não foi possível reproduzir {name}.",
+    queue: "Não foi possível adicionar {name} à fila.",
+    addToPlaylist: "Não foi possível adicionar músicas a {name}.",
+    createPlaylist: "Não foi possível criar a playlist {name}.",
+    loadSongs: "Não foi possível carregar as músicas de {name}.",
+  },
   dragDrop: {
     overlayReplaceTitle: "Solte para substituir a fila e reproduzir",
     overlayReplaceHint: "Segure Shift para adicionar ao fim",

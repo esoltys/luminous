@@ -24,6 +24,7 @@
     EraserIcon as Eraser,
   } from "phosphor-svelte";
   import { i18n } from "../stores/i18n.svelte";
+  import { withFailureToast } from "../utils/actionError";
   import type { AutoPlaylistRef } from "../stores/navigation.svelte";
   import { picardStore } from "../stores/picard.svelte";
   import { pinnedStore } from "../stores/pinned.svelte";
@@ -127,7 +128,7 @@
   });
 
   async function handleDefaultAddAllToPlaylist() {
-    try {
+    await withFailureToast("loadSongs", label || "Playlist", async () => {
       const list =
         songs ?? (fullAutoPlaylist ? await fetchAutoPlaylistSongs(fullAutoPlaylist) : []);
       if (list.length === 0) return;
@@ -135,9 +136,7 @@
         list.map((s) => s.id),
         label || "Playlist",
       );
-    } catch (err) {
-      console.error("Failed to add auto-playlist songs to playlist:", err);
-    }
+    });
   }
 </script>
 

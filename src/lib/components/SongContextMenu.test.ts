@@ -325,7 +325,7 @@ describe("SongContextMenu.svelte", () => {
     await fireEvent.click(targetPlBtn);
 
     expect(addSongsSpy).toHaveBeenCalledWith(30, [1]);
-    expect(onClose).toHaveBeenCalled();
+    await vi.waitFor(() => expect(onClose).toHaveBeenCalled());
   });
 
   it("marks active custom playlist with an Active badge", async () => {
@@ -452,7 +452,7 @@ describe("SongContextMenu.svelte", () => {
     await fireEvent.click(favPlBtn);
 
     expect(addSongsSpy).toHaveBeenCalledWith(20, [1, 2, 3]);
-    expect(onClose).toHaveBeenCalled();
+    await vi.waitFor(() => expect(onClose).toHaveBeenCalled());
   });
 
   it("creates new playlist and adds song via New Playlist modal", async () => {

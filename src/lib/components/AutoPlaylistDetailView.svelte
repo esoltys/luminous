@@ -47,6 +47,7 @@
   import MoreIcon from "./MoreIcon.svelte";
   import type { PlaylistItem, QueuePopulationMode, Song } from "../types";
   import { i18n } from "../stores/i18n.svelte";
+  import { withFailureToast } from "../utils/actionError";
   import { toastStore } from "../stores/toast.svelte";
   import {
     getPopulationModeSuffix,
@@ -176,9 +177,9 @@
   async function handleBulkAddToPlaylist() {
     if (selectedKeys.size === 0) return;
     if (playlistsStore.activeCustomPlaylist) {
-      await playlistsStore.addSongsToPlaylist(
-        playlistsStore.activeCustomPlaylist.id,
-        Array.from(selectedKeys, Number),
+      const { id, name } = playlistsStore.activeCustomPlaylist;
+      await withFailureToast("addToPlaylist", name, () =>
+        playlistsStore.addSongsToPlaylist(id, Array.from(selectedKeys, Number)),
       );
     } else {
       toastStore.show(i18n.t("collection.selectPlaylistFirstAlert"));

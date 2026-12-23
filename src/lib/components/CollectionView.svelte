@@ -20,6 +20,7 @@
   } from "phosphor-svelte";
   import type { Song, AlbumItem, ArtistItem } from "../types";
   import { i18n } from "../stores/i18n.svelte";
+  import { withFailureToast } from "../utils/actionError";
   import { toastStore } from "../stores/toast.svelte";
   import { prefs, type CollectionViewMode } from "../stores/prefs.svelte";
   import { COLLECTION_GRID_METRICS } from "../utils/viewMode";
@@ -75,9 +76,9 @@
   async function handleBulkAddToPlaylist() {
     if (selectedKeys.size === 0) return;
     if (playlistsStore.activeCustomPlaylist) {
-      await playlistsStore.addSongsToPlaylist(
-        playlistsStore.activeCustomPlaylist.id,
-        Array.from(selectedKeys, Number),
+      const { id, name } = playlistsStore.activeCustomPlaylist;
+      await withFailureToast("addToPlaylist", name, () =>
+        playlistsStore.addSongsToPlaylist(id, Array.from(selectedKeys, Number)),
       );
     } else {
       toastStore.show(i18n.t("collection.selectPlaylistFirstAlert"));
@@ -453,15 +454,17 @@
   }
 
   async function handlePlayAlbum(albumName: string, albumKey?: string) {
-    let songs = await invoke<Song[]>("get_songs_by_album", {
-      album: albumName,
-      albumKey: albumKey ?? undefined,
+    await withFailureToast("play", albumName || i18n.t("collection.unknownAlbum"), async () => {
+      const songs = await invoke<Song[]>("get_songs_by_album", {
+        album: albumName,
+        albumKey: albumKey ?? undefined,
+      });
+      const playable = songs.filter((s) => !s.not_included);
+      if (playable.length > 0) {
+        const songIds = playable.map((s) => s.id);
+        await playerStore.playSongs(songIds, 0);
+      }
     });
-    const playable = songs.filter((s) => !s.not_included);
-    if (playable.length > 0) {
-      const songIds = playable.map((s) => s.id);
-      playerStore.playSongs(songIds, 0);
-    }
   }
 
   async function handleAddSongToPlaylist(songId: number) {
@@ -946,18 +949,21 @@
     rating={album.album ? album.rating : undefined}
     artistName={album.artist || undefined}
     onPlay={() => handlePlayAlbum(album.album || "", album.album_key ?? undefined)}
-    onAddToPlaylist={async () => {
-      let songs = await invoke<Song[]>("get_songs_by_album", {
-        album: album.album || "",
-        albumKey: album.album_key ?? undefined,
+    onAddToPlaylist={() => {
+      const name = album.album || i18n.t("collection.unknownAlbum");
+      return withFailureToast("loadSongs", name, async () => {
+        const songs = await invoke<Song[]>("get_songs_by_album", {
+          album: album.album || "",
+          albumKey: album.album_key ?? undefined,
+        });
+        const playable = songs.filter((s) => !s.not_included);
+        if (playable.length > 0) {
+          await playlistsStore.addSongsToActiveTarget(
+            playable.map((s) => s.id),
+            name,
+          );
+        }
       });
-      const playable = songs.filter((s) => !s.not_included);
-      if (playable.length > 0) {
-        await playlistsStore.addSongsToActiveTarget(
-          playable.map((s) => s.id),
-          album.album || i18n.t("collection.unknownAlbum"),
-        );
-      }
     }}
     onGoToArtist={album.artist ? () => navigationStore.viewArtist(album.artist || "") : undefined}
     onClose={() => {

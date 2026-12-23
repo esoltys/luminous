@@ -2994,6 +2994,13 @@ export const hi = {
     setFailed: "कवर आर्ट सेट नहीं हो सका: {error}",
     resetFailed: "कवर आर्ट रीसेट नहीं हो सका: {error}",
   },
+  actionErrors: {
+    play: "{name} नहीं चलाया जा सका।",
+    queue: "{name} को कतार में नहीं जोड़ा जा सका।",
+    addToPlaylist: "{name} में गाने नहीं जोड़े जा सके।",
+    createPlaylist: "प्लेलिस्ट {name} नहीं बनाई जा सकी।",
+    loadSongs: "{name} के गाने लोड नहीं किए जा सके।",
+  },
   dragDrop: {
     overlayReplaceTitle: "कतार बदलने और चलाने के लिए छोड़ें",
     overlayReplaceHint: "इसके बजाय अंत में जोड़ने के लिए Shift दबाए रखें",
