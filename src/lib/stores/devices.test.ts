@@ -50,6 +50,7 @@ backend();
 import { devicesStore } from "./devices.svelte";
 import { i18n } from "./i18n.svelte";
 import { toastStore } from "./toast.svelte";
+import { navigationStore } from "./navigation.svelte";
 
 /** The text and variant of every toast on screen. */
 const toastsShown = () => toastStore.messages.map((m) => [m.text, m.variant]);
@@ -81,6 +82,7 @@ function summary(outcome: SyncSummary["outcome"], failures = 0): SyncSummary {
     failures: Array.from({ length: failures }, (_, i) => ({
       path: `${i}.flac`,
       song: { artist: null, album: null, title: null },
+      reason: "fileChanged" as const,
       message: "",
     })),
     plannedBytes: 0,
@@ -122,6 +124,35 @@ describe("devicesStore", () => {
       "Sync to Walkman complete, but 2 songs couldn't be copied.",
       "warning",
     ]);
+  });
+
+  it("lists the failed songs from the notification's button", () => {
+    handlers.get("device-sync-finished")!({ payload: summary({ kind: "completed" }, 2) });
+
+    toastStore.messages.at(-1)!.action!.onClick();
+
+    expect(devicesStore.shownFailures?.failures).toHaveLength(2);
+    devicesStore.shownFailures = null;
+  });
+
+  it("says why a sync stopped and leads back to the Sync tab", () => {
+    const view = vi.spyOn(navigationStore, "viewDevice").mockImplementation(() => {});
+    handlers.get("device-sync-finished")!({
+      payload: summary({
+        kind: "failed",
+        reason: "deviceDisconnected" as const,
+        message: "os error 21",
+      }),
+    });
+
+    const toast = toastStore.messages.at(-1)!;
+    expect([toast.text, toast.detail]).toEqual([
+      "The sync to Walkman stopped. The device was disconnected. Reconnect it, then sync again.",
+      "os error 21",
+    ]);
+    toast.action!.onClick();
+    expect(view).toHaveBeenCalledWith(walkman.id, "sync");
+    view.mockRestore();
   });
 
   it("brings the progress drawer back after it was hidden", () => {

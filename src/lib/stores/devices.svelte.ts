@@ -6,12 +6,14 @@ import type {
   SyncProgress,
   SyncSettings,
   SyncSummary,
+  SyncFailure,
   SyncSource,
 } from "../types";
 import { deviceName } from "../utils/devices";
 import { createEventScope } from "../utils/eventScope";
 import { i18n } from "./i18n.svelte";
 import { toastStore } from "./toast.svelte";
+import { navigationStore } from "./navigation.svelte";
 
 const deviceToasts = toastStore.channel("devices");
 
@@ -31,6 +33,8 @@ class DevicesStore {
   progress = $state<Record<string, SyncProgress>>({});
   /** The progress drawer is hidden; the sidebar row keeps showing progress. */
   drawerHidden = $state(false);
+  /** The failed files the dialog is listing, while it is open. */
+  shownFailures = $state<{ device: string; failures: SyncFailure[] } | null>(null);
   private events = createEventScope(import.meta.hot);
 
   constructor() {
@@ -355,14 +359,23 @@ class DevicesStore {
     this.refreshSyncState(summary.deviceId);
     const device = this.device(summary.deviceId);
     const name = device ? deviceName(device) : "";
+    const { failures, outcome } = summary;
     // Stays until dismissed, like every toast that isn't given a duration.
-    switch (summary.outcome.kind) {
+    switch (outcome.kind) {
       case "completed":
+        if (failures.length === 0) {
+          deviceToasts.show(i18n.t("devices.syncDone", { device: name }), "success");
+          break;
+        }
         deviceToasts.show(
-          summary.failures.length > 0
-            ? i18n.plural("devices.syncDoneWithFailures", summary.failures.length, { device: name })
-            : i18n.t("devices.syncDone", { device: name }),
-          summary.failures.length > 0 ? "warning" : "success",
+          i18n.plural("devices.syncDoneWithFailures", failures.length, { device: name }),
+          "warning",
+          undefined,
+          undefined,
+          {
+            label: i18n.t("devices.showFailedSongs"),
+            onClick: () => (this.shownFailures = { device: name, failures }),
+          },
         );
         break;
       case "stopped":
@@ -372,7 +385,17 @@ class DevicesStore {
         );
         break;
       case "failed":
-        deviceToasts.show(i18n.t("devices.syncFailed", { device: name }), "error");
+        deviceToasts.error(
+          i18n.t("devices.syncFailed", {
+            device: name,
+            reason: i18n.t(`devices.syncReason.${outcome.reason}`),
+          }),
+          outcome.message,
+          {
+            label: i18n.t("devices.reviewSync"),
+            onClick: () => navigationStore.viewDevice(summary.deviceId, "sync"),
+          },
+        );
         break;
     }
   }

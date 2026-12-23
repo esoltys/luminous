@@ -3,6 +3,7 @@
   import { devicesStore } from "../../stores/devices.svelte";
   import LinkButton from "../LinkButton.svelte";
   import { toastStore } from "../../stores/toast.svelte";
+  import { showError } from "../../utils/actionError";
   import { i18n, formatNumber } from "../../stores/i18n.svelte";
   import { formatStorageSize } from "../../utils/formatters";
   import {
@@ -223,8 +224,7 @@
       });
       await replan();
     } catch (err) {
-      console.error("Failed to switch Convert:", err);
-      toastStore.show(i18n.t("devices.previewFailed", { device: name }), "error");
+      showError(i18n.t("devices.previewFailed", { device: name }), err);
     } finally {
       busy = false;
     }
@@ -243,12 +243,11 @@
         toastStore.show(i18n.t("devices.planChanged", { device: name }), "info");
         await replan().catch((e) => console.error("Failed to plan again:", e));
       } else {
-        console.error("Failed to start device sync:", err);
-        toastStore.show(
+        showError(
           i18n.t(code === "sync-in-progress" ? "devices.alreadySyncing" : "devices.startFailed", {
             device: name,
           }),
-          "error",
+          err,
         );
       }
     } finally {

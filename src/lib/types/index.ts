@@ -483,10 +483,32 @@ export interface SyncProgress {
   etaSecs: number | null;
 }
 
+/** Why something couldn't be synced; worded by `devices.syncReason.*`. */
+export type SyncFailureReason =
+  | "fileChanged"
+  | "fileMissing"
+  | "deviceFull"
+  | "accessDenied"
+  | "conversionFailed"
+  | "deviceDisconnected"
+  | "manifestNotWritable"
+  | "other";
+
+/** A file a sync couldn't write or remove. `message` is the raw error, for copying. */
+export interface SyncFailure {
+  path: string;
+  song: SyncSongLabel;
+  reason: SyncFailureReason;
+  message: string;
+}
+
 /** `device-sync-finished`: what the sync did next to what its plan estimated. */
 export interface SyncSummary {
   deviceId: string;
-  outcome: { kind: "completed" } | { kind: "stopped" } | { kind: "failed"; message: string };
+  outcome:
+    | { kind: "completed" }
+    | { kind: "stopped" }
+    | { kind: "failed"; reason: SyncFailureReason; message: string };
   finishedAt: number;
   songsWritten: number;
   songsPlanned: number;
@@ -494,7 +516,7 @@ export interface SyncSummary {
   removed: number;
   playlistFiles: number;
   folderArt: number;
-  failures: { path: string; song: SyncSongLabel; message: string }[];
+  failures: SyncFailure[];
   plannedBytes: number;
   writtenBytes: number;
   plannedFreeAfterBytes: number;
