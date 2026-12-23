@@ -135,4 +135,22 @@ describe("AlbumRowCard.svelte", () => {
     expect(suffixEl).toBeInTheDocument();
     expect(suffixEl.parentElement).toHaveClass("shrink-0", "ms-auto");
   });
+
+  // jsdom can't evaluate container queries, so these check which element each one is wired to.
+  it("gives the artist name the whole line in a narrow row by hiding the stars (#3191)", () => {
+    const { container } = render(AlbumRowCard, { props: { album: mockAlbum } });
+    const stars = container.querySelector('[role="group"][aria-label="Rating"]')!;
+
+    expect(stars.parentElement).toHaveClass("hidden", "@min-[16rem]:block");
+    expect(stars.closest(".\\@container")).toHaveTextContent(mockAlbum.artist!);
+  });
+
+  it("swaps a five-star album's stars for a heart in a narrow row (#3191)", () => {
+    const { container } = render(AlbumRowCard, {
+      props: { album: { ...mockAlbum, rating: 5 } },
+    });
+
+    const heart = container.querySelector("button[aria-pressed]")!;
+    expect(heart.closest("span.\\@min-\\[16rem\\]\\:hidden")).not.toBeNull();
+  });
 });

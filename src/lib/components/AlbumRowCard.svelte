@@ -134,12 +134,19 @@
       </span>
     {/if}
   </div>
-  <div class="flex items-center justify-between gap-2 min-w-0">
+  <div class="@container flex items-center justify-between gap-2 min-w-0">
     <p dir="auto" class="truncate text-xs {subtleText} font-medium min-w-0">
       {album.artist || i18n.t("collection.variousArtists")}
     </p>
     <span class="relative z-10 shrink-0">
-      <SongRating isAlbum revealOnInteract rating={currentRating} onRate={handleRate} size="sm" />
+      <SongRating
+        isAlbum
+        heartWhenNarrow
+        revealOnInteract
+        rating={currentRating}
+        onRate={handleRate}
+        size="sm"
+      />
     </span>
   </div>
 </RowCard>
