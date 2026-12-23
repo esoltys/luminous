@@ -542,6 +542,14 @@ pub fn describe_error_body(body: &str) -> Option<String> {
         .map(|e| e.to_string())
 }
 
+/// The API error code of a failed envelope, `None` for any other body.
+pub fn error_body_code(body: &str) -> Option<i64> {
+    parse_envelope(body)
+        .err()?
+        .downcast_ref::<SubsonicApiError>()
+        .map(|e| e.0.code)
+}
+
 /// Deserializes `map[key]` into `T`, treating a missing key as `T::default()`
 /// (servers omit empty containers, e.g. `searchResult3` with no hits).
 fn payload<T: DeserializeOwned + Default>(

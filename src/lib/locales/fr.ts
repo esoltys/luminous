@@ -1881,7 +1881,8 @@ export const fr: DeepStringRecord<typeof en> = {
       one: "{count} morceau indisponible ignoré.",
       other: "{count} morceaux indisponibles ignorés.",
     },
-    trackSkippedRemoteToast: "Impossible de lire « {title} » — {message}. Morceau ignoré.",
+    trackSkippedReasonToast: "« {title} » ignoré. {message}",
+    trackSkippedRemoteToast: "Impossible de lire « {title} ». Morceau ignoré.",
     stationOfflineToast: "« {title} » — Station hors ligne.",
     offlineRefusedToast:
       "Luminous est hors ligne : les chansons et stations en ligne ne peuvent pas jouer.",
@@ -3155,6 +3156,12 @@ export const fr: DeepStringRecord<typeof en> = {
     resetFailed: "Impossible de réinitialiser la pochette : {error}",
   },
   errors: {
+    streamSignInRejected:
+      "Le serveur a refusé la connexion. Vérifiez le nom d'utilisateur et le mot de passe de cette source.",
+    streamNotFound: "Le morceau n'est plus sur le serveur. Analysez à nouveau la source.",
+    streamUnreachable:
+      "Le serveur est injoignable. Vérifiez votre connexion et que le serveur fonctionne.",
+    streamServerError: "Le serveur a rencontré un problème. Réessayez plus tard.",
     oneDriveUnreachable:
       "OneDrive est injoignable. Vérifiez votre connexion internet, puis réessayez.",
     oneDriveCancelled: "La connexion Microsoft ou la demande d'autorisation a été annulée.",

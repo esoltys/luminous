@@ -1788,7 +1788,8 @@ export const hi = {
       one: "{count} अनुपलब्ध गीत छोड़ा गया।",
       other: "{count} अनुपलब्ध गीत छोड़े गए।",
     },
-    trackSkippedRemoteToast: '"{title}" चलाया नहीं जा सका — {message}। छोड़ दिया गया।',
+    trackSkippedReasonToast: '"{title}" छोड़ दिया गया। {message}',
+    trackSkippedRemoteToast: '"{title}" चलाया नहीं जा सका। छोड़ दिया गया।',
     stationOfflineToast: '"{title}" — स्टेशन ऑफ़लाइन है।',
     offlineRefusedToast: "Luminous ऑफ़लाइन है, इसलिए ऑनलाइन गाने और स्टेशन नहीं चल सकते।",
     playbackStartFailedToast:
@@ -3008,6 +3009,10 @@ export const hi = {
     resetFailed: "कवर आर्ट रीसेट नहीं हो सका: {error}",
   },
   errors: {
+    streamSignInRejected: "सर्वर ने साइन-इन अस्वीकार कर दिया। इस स्रोत का उपयोगकर्ता नाम और पासवर्ड जाँचें।",
+    streamNotFound: "गाना अब सर्वर पर नहीं है। स्रोत को दोबारा स्कैन करें।",
+    streamUnreachable: "सर्वर तक पहुँचा नहीं जा सका। अपना कनेक्शन जाँचें और देखें कि सर्वर चालू है।",
+    streamServerError: "सर्वर में कोई समस्या हुई। बाद में दोबारा कोशिश करें।",
     oneDriveUnreachable: "OneDrive तक पहुँचा नहीं जा सका। अपना इंटरनेट कनेक्शन जाँचें, फिर दोबारा कोशिश करें।",
     oneDriveCancelled: "Microsoft साइन-इन या अनुमति का अनुरोध रद्द कर दिया गया।",
     oneDriveOrgBlocked: "आपके संगठन की नीति Luminous तक पहुँच रोकती है। अपने IT व्यवस्थापक से संपर्क करें।",

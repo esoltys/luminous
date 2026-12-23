@@ -7,6 +7,7 @@
 //! credentials and the HTTP client never cross into the engine crate.
 
 use crate::db::Database;
+use crate::user_error::UserError;
 use crate::APP_USER_AGENT;
 use luminous_audio::{
     open_prefetch_file, ChunkSource, ChunkedPrefetchReader, IcyHeaders, MediaSource,
@@ -537,6 +538,24 @@ impl HttpRangeReader {
 
 /// A failed Range read. `link_refused` marks a reply that means the URL itself
 /// is no longer valid (an expired signed link), so a fresh one may succeed.
+/// A playback failure the user can act on: `code` goes to the frontend,
+/// `detail` (never a signed URL) to the log.
+fn playback_failure(code: UserError, detail: impl std::fmt::Display) -> String {
+    log::warn!("{detail}");
+    code.into()
+}
+
+/// The code for an HTTP status that has one.
+fn status_failure(status: reqwest::StatusCode) -> Option<UserError> {
+    use reqwest::StatusCode;
+    match status {
+        StatusCode::UNAUTHORIZED | StatusCode::FORBIDDEN => Some(UserError::StreamSignInRejected),
+        StatusCode::NOT_FOUND | StatusCode::GONE => Some(UserError::StreamNotFound),
+        s if s.is_server_error() => Some(UserError::StreamServerError),
+        _ => None,
+    }
+}
+
 #[derive(Debug)]
 struct RangeError {
     message: String,
@@ -581,9 +600,12 @@ fn fetch_range(
         req = req.header(reqwest::header::AUTHORIZATION, h);
     }
     // `without_url`: reqwest errors otherwise quote the (signed) URL.
-    let mut resp = req
-        .send()
-        .map_err(|e| format!("Range request failed for '{}': {}", label, e.without_url()))?;
+    let mut resp = req.send().map_err(|e| {
+        playback_failure(
+            UserError::StreamUnreachable,
+            format!("Range request failed for '{}': {}", label, e.without_url()),
+        )
+    })?;
 
     if resp.status() == reqwest::StatusCode::RANGE_NOT_SATISFIABLE {
         let total = parse_content_range_total(resp.headers());
@@ -596,8 +618,12 @@ fn fetch_range(
 
     if !resp.status().is_success() {
         use reqwest::StatusCode;
+        let detail = format!("HTTP error {} when accessing '{}'", resp.status(), label);
         return Err(RangeError {
-            message: format!("HTTP error {} when accessing '{}'", resp.status(), label),
+            message: match status_failure(resp.status()) {
+                Some(code) => playback_failure(code, detail),
+                None => detail,
+            },
             link_refused: matches!(
                 resp.status(),
                 StatusCode::UNAUTHORIZED
@@ -612,7 +638,14 @@ fn fetch_range(
         let body = resp.text().unwrap_or_default();
         let reason = crate::subsonic::describe_error_body(&body)
             .unwrap_or_else(|| "the server sent an error page instead of audio".into());
-        return Err(format!("Can't play '{}': {reason}", label).into());
+        let detail = format!("Can't play '{}': {reason}", label);
+        // Subsonic answers 200 with its own codes: sign-in (40–44, 50), not found (70).
+        return Err(match crate::subsonic::error_body_code(&body) {
+            Some(40..=44 | 50) => playback_failure(UserError::StreamSignInRejected, detail),
+            Some(70) => playback_failure(UserError::StreamNotFound, detail),
+            _ => detail,
+        }
+        .into());
     }
 
     let partial = resp.status() == reqwest::StatusCode::PARTIAL_CONTENT;
@@ -623,8 +656,12 @@ fn fetch_range(
     };
 
     let mut data = Vec::new();
-    resp.copy_to(&mut data)
-        .map_err(|e| format!("Failed to read stream chunk: {}", e.without_url()))?;
+    resp.copy_to(&mut data).map_err(|e| {
+        playback_failure(
+            UserError::StreamUnreachable,
+            format!("Failed to read stream chunk: {}", e.without_url()),
+        )
+    })?;
 
     let (buffer_start, discovered_total) = if partial {
         let mut total = None;
@@ -1508,8 +1545,7 @@ mod tests {
         })
         .await
         .unwrap();
-        assert!(err.contains("Not found on the server"), "{err}");
-        assert!(err.contains("subsonic://1/1"), "{err}");
+        assert_eq!(err, String::from(UserError::StreamNotFound));
         assert!(!err.contains("SECRETTOKEN"), "{err}");
     }
 
@@ -1521,7 +1557,7 @@ mod tests {
         let err = HttpRangeReader::new_with_label(url, "subsonic://1/1")
             .err()
             .expect("connection should fail");
-        assert!(err.contains("subsonic://1/1"), "{err}");
+        assert_eq!(err, String::from(UserError::StreamUnreachable));
         assert!(!err.contains("SECRETTOKEN"), "{err}");
     }
 
@@ -1601,8 +1637,7 @@ mod tests {
         .await
         .unwrap()
         .expect("a refused link must fail without a refresher");
-        assert!(err.contains("onedrive://d/i"), "{err}");
-        assert!(!err.contains("/expired"), "{err}");
+        assert_eq!(err, String::from(UserError::StreamSignInRejected));
     }
 
     /// Answers `Range` GETs with 206 but NO `Content-Range` header (like Files.fm / SabreDAV).

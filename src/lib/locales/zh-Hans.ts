@@ -1686,7 +1686,8 @@ export const zhHans = {
     tracksSkippedToast: {
       other: "已跳过 {count} 首不可用歌曲。",
     },
-    trackSkippedRemoteToast: "无法播放“{title}” — {message}，已跳过。",
+    trackSkippedReasonToast: "已跳过“{title}”。{message}",
+    trackSkippedRemoteToast: "无法播放“{title}”，已跳过。",
     stationOfflineToast: "“{title}” — 电台离线。",
     offlineRefusedToast: "Luminous 处于离线状态，无法播放在线歌曲和电台。",
     playbackStartFailedToast: "无法开始播放。请重试；如果问题持续出现，请重启 Luminous。",
@@ -2859,6 +2860,10 @@ export const zhHans = {
     resetFailed: "无法重置封面：{error}",
   },
   errors: {
+    streamSignInRejected: "服务器拒绝了登录。请检查此来源的用户名和密码。",
+    streamNotFound: "服务器上已没有这首歌曲。请重新扫描该来源。",
+    streamUnreachable: "无法连接服务器。请检查网络连接以及服务器是否在运行。",
+    streamServerError: "服务器出现问题。请稍后重试。",
     oneDriveUnreachable: "无法连接 OneDrive。请检查网络连接后重试。",
     oneDriveCancelled: "Microsoft 登录或权限请求已取消。",
     oneDriveOrgBlocked: "你所在组织的策略禁止访问 Luminous。请联系 IT 管理员。",

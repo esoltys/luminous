@@ -168,13 +168,14 @@ describe("PlayerStore", () => {
     if (originalListenImpl) vi.mocked(listen).mockImplementation(originalListenImpl);
   });
 
-  it("shows the backend's reason when a remote track fails to play", async () => {
+  it("translates why a remote track failed to play", async () => {
     const originalListenImpl = vi.mocked(listen).getMockImplementation();
     let errorCallback: ((event: { payload: unknown }) => void) | undefined;
     vi.mocked(listen).mockImplementation(async (event: string, callback: any) => {
       if (event === "playback-error") errorCallback = callback;
       return () => {};
     });
+    const errorSpy = vi.spyOn(toastStore, "error");
     const showSpy = vi.spyOn(toastStore, "show");
     vi.useFakeTimers();
 
@@ -187,12 +188,12 @@ describe("PlayerStore", () => {
           songId: 9,
           title: "Remote Song",
           path: "subsonic://2/tr-9",
-          message: "Wrong username or password.",
+          message: '{"code":"streamSignInRejected"}',
         },
       });
       await vi.advanceTimersByTimeAsync(500);
       expect(showSpy).toHaveBeenLastCalledWith(
-        'Couldn\'t play "Remote Song" — Wrong username or password. Skipped.',
+        'Skipped "Remote Song". The server refused the sign-in. Check this source\'s username and password.',
         "error",
       );
 
@@ -206,7 +207,7 @@ describe("PlayerStore", () => {
       });
       await vi.advanceTimersByTimeAsync(500);
       expect(showSpy).toHaveBeenLastCalledWith(
-        'Couldn\'t play "Cloud Song" — Your Microsoft session expired. Sign in again. Skipped.',
+        'Skipped "Cloud Song". Your Microsoft session expired. Sign in again.',
         "error",
       );
 
@@ -220,9 +221,10 @@ describe("PlayerStore", () => {
         },
       });
       await vi.advanceTimersByTimeAsync(500);
-      expect(showSpy).toHaveBeenLastCalledWith(
-        `Couldn't play "Long" — HTTP error 401 Unauthorized when accessing 'http://nas/…a_really_lon…e_here.flac'. Skipped.`,
-        "error",
+      // Text with no code is never shown, only copied.
+      expect(errorSpy).toHaveBeenLastCalledWith(
+        'Couldn\'t play "Long". Skipped.',
+        "HTTP error 401 Unauthorized when accessing 'http://nas/dav/Artist/Album/a_really_long_track_filename_here.flac'.",
       );
 
       errorCallback?.({
@@ -854,10 +856,8 @@ describe("PlayerStore (mocked listeners)", () => {
         },
       });
       await vi.advanceTimersByTimeAsync(500);
-      expect(showSpy).toHaveBeenLastCalledWith(
-        `"Enc FM" — Can't play 'Enc FM': its HLS stream is encrypted.`,
-        "error",
-      );
+      // A station never shows a reason, whatever the message says.
+      expect(showSpy).toHaveBeenLastCalledWith('"Enc FM" — station offline.', "error");
     } finally {
       vi.useRealTimers();
       if (originalListenImpl) vi.mocked(listen).mockImplementation(originalListenImpl);

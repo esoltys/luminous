@@ -42,8 +42,8 @@ pub(crate) struct PlaybackErrorPayload {
     pub path: Option<String>,
     /// True when the failed track is an unbounded live stream (#2320).
     pub is_live: bool,
-    /// Why it failed, e.g. a Subsonic server's "Wrong username or password"
-    /// (#1163), or `"Station offline"` for live streams. Never holds a signed URL.
+    /// Why it failed: a `UserError` code or the engine's own text (#1163), or
+    /// `"Station offline"` for live streams. Never holds a signed URL.
     pub message: String,
     /// True when the Offline switch turned the song away; nothing is wrong with it.
     pub offline: bool,
