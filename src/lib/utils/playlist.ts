@@ -298,7 +298,8 @@ export async function queueArtistAsPlaylist(artistName: string): Promise<void> {
   });
 }
 
-async function addSongIdsToQueueWithToast(songIds: number[], name: string): Promise<void> {
+/** Adds songs to the Queue and toasts the outcome, success or failure, under `name`. */
+export async function addSongIdsToQueueWithToast(songIds: number[], name: string): Promise<void> {
   if (songIds.length === 0) return;
   await withFailureToast("queue", name, async () => {
     await playlistsStore.addSongsToQueue(songIds);

@@ -27,6 +27,7 @@
   } from "phosphor-svelte";
   import { invoke } from "@tauri-apps/api/core";
   import { i18n } from "../stores/i18n.svelte";
+  import { addSongIdsToQueueWithToast } from "../utils/playlist";
   import { withFailureToast } from "../utils/actionError";
   import { collectionStore } from "../stores/collection.svelte";
   import { navigationStore } from "../stores/navigation.svelte";
@@ -172,12 +173,10 @@
     await withFailureToast("queue", name, async () => {
       const list = await resolveSongs(album, key);
       const playable = list.filter((s) => !s.not_included);
-      if (playable.length > 0) {
-        await playlistsStore.addSongsToQueue(playable.map((s) => s.id));
-        toastStore.show(
-          i18n.t("playlists.addedToQueueSuccess", { name }, `Added ${name} to Queue`),
-        );
-      }
+      await addSongIdsToQueueWithToast(
+        playable.map((s) => s.id),
+        name,
+      );
     });
   }
 

@@ -469,11 +469,6 @@ export class PlayerStore {
     await playlistsStore.refreshPlaylists();
   }
 
-  private reportPlaybackStartFailed(error: unknown) {
-    console.error("play_songs failed", error);
-    toastStore.show(i18n.t("playerBar.playbackStartFailedToast"), "error");
-  }
-
   async playSongs(
     songIds: number[],
     startIndex: number,
@@ -486,29 +481,24 @@ export class PlayerStore {
     this.completedSession = null;
     // A missing Queue is reported like a refused `play_songs`, so no caller has
     // to report a failed start itself.
-    let queuePl: Awaited<ReturnType<typeof playlistsStore.requireQueue>> | undefined;
+    let queuePl: Playlist | undefined;
     try {
       queuePl = await playlistsStore.requireQueue();
-    } catch (error) {
-      this.reportPlaybackStartFailed(error);
-      return;
-    }
-    const effectivePlaylistId = playlistId ?? queuePl?.id;
-    if (contextName) {
-      this.activeContextName = contextName;
-    } else if (context?.type === "album" && context.album) {
-      this.activeContextName = context.album;
-    } else if (context?.type === "playlist" && context.playlistId) {
-      const pl = playlistsStore.playlists.find((p) => p.id === context.playlistId);
-      if (pl) this.activeContextName = pl.name;
-    } else if (effectivePlaylistId) {
-      const pl = playlistsStore.playlists.find((p) => p.id === effectivePlaylistId);
-      if (pl) this.activeContextName = pl.name;
-    } else {
-      this.activeContextName = undefined;
-    }
+      const effectivePlaylistId = playlistId ?? queuePl.id;
+      if (contextName) {
+        this.activeContextName = contextName;
+      } else if (context?.type === "album" && context.album) {
+        this.activeContextName = context.album;
+      } else if (context?.type === "playlist" && context.playlistId) {
+        const pl = playlistsStore.playlists.find((p) => p.id === context.playlistId);
+        if (pl) this.activeContextName = pl.name;
+      } else if (effectivePlaylistId) {
+        const pl = playlistsStore.playlists.find((p) => p.id === effectivePlaylistId);
+        if (pl) this.activeContextName = pl.name;
+      } else {
+        this.activeContextName = undefined;
+      }
 
-    try {
       await invoke("play_songs", {
         songIds,
         startIndex,
@@ -516,7 +506,8 @@ export class PlayerStore {
         context: context ?? null,
       });
     } catch (error) {
-      this.reportPlaybackStartFailed(error);
+      console.error("Failed to start playback:", error);
+      toastStore.show(i18n.t("playerBar.playbackStartFailedToast"), "error");
       return;
     }
 

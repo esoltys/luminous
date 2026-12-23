@@ -9,8 +9,9 @@ export type FailedAction = "play" | "queue" | "addToPlaylist" | "createPlaylist"
  * notification naming `name` (the playlist for `addToPlaylist`, otherwise the
  * thing acted on). The error is logged and not rethrown.
  *
- * Wrap the action once, at the outermost point: a failure `run` already
- * reports itself (as `playerStore.playSongs` does) never reaches this.
+ * Wrapping twice is safe: the inner wrapper reports the failure and swallows
+ * it, so there is still one notification. The same goes for
+ * `playerStore.playSongs`, which reports its own failed start.
  */
 export async function withFailureToast(
   action: FailedAction,

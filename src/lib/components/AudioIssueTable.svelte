@@ -17,6 +17,7 @@
   import { CaretDownIcon, CaretRightIcon, ClockIcon, PlayIcon } from "phosphor-svelte";
   import { audioHealthStore, type AudioIssueColumnKey } from "../stores/audioHealth.svelte";
   import { i18n } from "../stores/i18n.svelte";
+  import { addSongIdsToQueueWithToast } from "../utils/playlist";
   import { withFailureToast } from "../utils/actionError";
   import { inspectorStore } from "../stores/inspector.svelte";
   import { navigationStore } from "../stores/navigation.svelte";
@@ -419,10 +420,7 @@
       songIds.length > 1
         ? i18n.plural("playlists.songsCount", songIds.length)
         : singleTitle || i18n.t("collection.unknownSong");
-    await withFailureToast("queue", name, async () => {
-      await playlistsStore.addSongsToQueue(songIds);
-      toastStore.show(i18n.t("playlists.addedToQueueSuccess", { name }, `Added ${name} to Queue`));
-    });
+    await addSongIdsToQueueWithToast(songIds, name);
   }
 
   function isPlayingItem(item: AudioIssueItem): boolean {

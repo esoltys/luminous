@@ -17,6 +17,7 @@
   import { toastStore } from "../stores/toast.svelte";
   import { i18n } from "../stores/i18n.svelte";
   import { withFailureToast } from "../utils/actionError";
+  import { getPlaylistDisplayName } from "../utils/playlist";
   import { HEADER_MOSAIC_COVERS, songsToCoverStack } from "../utils/covers";
   import { formatHoursMinutes } from "../utils/formatters";
   import { compareSongs } from "../utils/songSort";
@@ -206,7 +207,8 @@
     if (songIds.length === 0) return;
     if (playlistsStore.activePlaylistId) {
       const id = playlistsStore.activePlaylistId;
-      const name = playlistsStore.playlists.find((p) => p.id === id)?.name ?? "";
+      const target = playlistsStore.playlists.find((p) => p.id === id);
+      const name = target ? getPlaylistDisplayName(target) : mixTitle;
       await withFailureToast("addToPlaylist", name, () =>
         playlistsStore.addSongsToPlaylist(id, songIds),
       );
