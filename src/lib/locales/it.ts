@@ -3130,6 +3130,24 @@ export const it = {
     resetFailed: "Impossibile ripristinare la copertina: {error}",
   },
   errors: {
+    oneDriveUnreachable:
+      "Impossibile raggiungere OneDrive. Controlla la connessione a internet, poi riprova.",
+    oneDriveCancelled: "L'accesso a Microsoft o la richiesta di autorizzazione è stata annullata.",
+    oneDriveOrgBlocked:
+      "I criteri della tua organizzazione bloccano l'accesso a Luminous. Contatta l'amministratore IT.",
+    oneDriveMissing: "Questo account Microsoft non ha OneDrive.",
+    oneDriveSessionExpired: "La sessione Microsoft è scaduta. Accedi di nuovo.",
+    oneDriveThrottled: "OneDrive è occupato. Riprova tra poco.",
+    oneDriveResync: "OneDrive ha chiesto a Luminous di rileggere la cartella dall'inizio. Riprova.",
+    oneDriveSignInRequired: "Accedi prima a Microsoft OneDrive.",
+    oneDrivePermissionRequired:
+      "Luminous ha bisogno dell'autorizzazione per usare la sua cartella OneDrive. Accedi di nuovo per concederla.",
+    libraryNeedsUpdate:
+      "Una versione più recente di Luminous ha salvato questa libreria. Aggiorna Luminous per sincronizzarla.",
+    backupNewer:
+      "Questo backup viene da una versione più recente di Luminous. Aggiorna Luminous, poi ripristinalo.",
+    backupUnreadable:
+      "Questo backup è danneggiato o non è un backup di Luminous. Scegline un altro.",
     lyricsNotFound: "Nessun testo trovato presso alcun fornitore online.",
     lyricsOffline:
       "Nessun testo salvato per questo brano. Attiva «Online» in Impostazioni › Integrazioni per cercarlo.",
@@ -3870,6 +3888,16 @@ export const it = {
     offlineCached: "Offline (ultimi risultati mostrati)",
   },
   onedrive: {
+    accountFailed: "Impossibile connettersi al tuo account Microsoft.",
+    syncFailed: "Impossibile sincronizzare con OneDrive.",
+    browseFailed: "Impossibile caricare le cartelle di OneDrive.",
+    musicFailed: "Impossibile aggiornare la musica di OneDrive.",
+    backupFailed: {
+      backup: "Impossibile eseguire il backup su OneDrive.",
+      list: "Impossibile elencare i backup.",
+      restore: "Impossibile ripristinare il backup.",
+      settings: "Impossibile modificare le impostazioni di backup.",
+    },
     integrationDesc:
       "Collega il tuo account Microsoft personale per usare le funzionalità di OneDrive come backup cloud, sincronizzazione della libreria e streaming musicale. Gli account aziendali o scolastici non sono supportati.",
     notSignedIn: "Accesso non effettuato",

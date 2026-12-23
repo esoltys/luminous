@@ -10,6 +10,7 @@
     WarningCircleIcon as WarningCircle,
   } from "phosphor-svelte";
   import { i18n } from "../../stores/i18n.svelte";
+  import ErrorWithDetails from "../ErrorWithDetails.svelte";
   import { onedriveStore, type BackupSnapshotInfo } from "../../stores/onedrive.svelte";
   import { formatFileSize } from "../../utils/formatters";
   import Button from "../Button.svelte";
@@ -69,13 +70,18 @@
 >
   <div class="p-6 flex flex-col gap-4 overflow-y-auto min-h-0 flex-1">
     {#if onedriveStore.backupError}
-      <p
+      <div
         class="flex items-start gap-1.5 text-xs text-brand-text-primary leading-relaxed"
         role="alert"
       >
         <WarningCircle class="w-4 h-4 shrink-0 mt-0.5 text-brand-accent-text" aria-hidden="true" />
-        <span>{onedriveStore.backupError}</span>
-      </p>
+        <div>
+          <ErrorWithDetails
+            failed={i18n.t(`onedrive.backupFailed.${onedriveStore.backupFailed}`)}
+            error={onedriveStore.backupError}
+          />
+        </div>
+      </div>
     {/if}
 
     {#if onedriveStore.restoringId !== null}

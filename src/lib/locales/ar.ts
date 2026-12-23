@@ -3409,6 +3409,19 @@ export const ar = {
     resetFailed: "تعذّر إعادة تعيين الغلاف: {error}",
   },
   errors: {
+    oneDriveUnreachable: "تعذّر الوصول إلى OneDrive. تحقق من اتصالك بالإنترنت ثم حاول مرة أخرى.",
+    oneDriveCancelled: "أُلغي تسجيل الدخول إلى Microsoft أو طلب الإذن.",
+    oneDriveOrgBlocked: "تمنع سياسة مؤسستك الوصول إلى Luminous. تواصل مع مسؤول تقنية المعلومات.",
+    oneDriveMissing: "لا يحتوي حساب Microsoft هذا على OneDrive.",
+    oneDriveSessionExpired: "انتهت جلسة Microsoft. سجّل الدخول من جديد.",
+    oneDriveThrottled: "OneDrive مشغول. حاول مرة أخرى بعد قليل.",
+    oneDriveResync: "طلب OneDrive من Luminous قراءة المجلد من البداية. حاول مرة أخرى.",
+    oneDriveSignInRequired: "سجّل الدخول إلى Microsoft OneDrive أولًا.",
+    oneDrivePermissionRequired:
+      "يحتاج Luminous إلى إذن لاستخدام مجلده في OneDrive. سجّل الدخول من جديد لمنحه.",
+    libraryNeedsUpdate: "حفظ إصدار أحدث من Luminous هذه المكتبة. حدّث Luminous لمزامنتها.",
+    backupNewer: "هذه النسخة الاحتياطية من إصدار أحدث من Luminous. حدّث Luminous ثم استعدها.",
+    backupUnreadable: "هذه النسخة الاحتياطية تالفة أو ليست من Luminous. اختر نسخة أخرى.",
     lyricsNotFound: "لم يتم العثور على كلمات لدى أي مزوّد عبر الإنترنت.",
     lyricsOffline:
       "لا توجد كلمات محفوظة لهذه الأغنية. شغّل «متصل» من الإعدادات › التكاملات للبحث عنها.",
@@ -4219,6 +4232,16 @@ export const ar = {
     offlineCached: "غير متصل (عرض آخر النتائج)",
   },
   onedrive: {
+    accountFailed: "تعذّر الاتصال بحساب Microsoft الخاص بك.",
+    syncFailed: "تعذّرت المزامنة مع OneDrive.",
+    browseFailed: "تعذّر تحميل مجلدات OneDrive.",
+    musicFailed: "تعذّر تحديث موسيقى OneDrive.",
+    backupFailed: {
+      backup: "تعذّر النسخ الاحتياطي إلى OneDrive.",
+      list: "تعذّر عرض نسخك الاحتياطية.",
+      restore: "تعذّرت استعادة النسخة الاحتياطية.",
+      settings: "تعذّر تغيير إعدادات النسخ الاحتياطي.",
+    },
     integrationDesc:
       "اربط حساب Microsoft الشخصي لاستخدام ميزات OneDrive مثل النسخ الاحتياطي السحابي ومزامنة المكتبة والبث الموسيقي. حسابات العمل أو المدرسة غير مدعومة.",
     notSignedIn: "لم يتم تسجيل الدخول",

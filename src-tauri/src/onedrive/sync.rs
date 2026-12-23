@@ -5,6 +5,7 @@
 //! own `sync/<device-id>/` folder, and pulls all other devices' folders on a
 //! ~60s + startup poll. Corrupt or half-synced files are skipped and retried.
 
+use crate::user_error::UserError;
 #[cfg(test)]
 use std::collections::BTreeMap;
 use std::collections::{HashMap, HashSet};
@@ -286,7 +287,7 @@ impl SyncCoordinator {
     ) -> Result<OneDriveSyncStatus, String> {
         require_writable(db)?;
         if !onedrive.status().signed_in {
-            return Err("Sign in to Microsoft OneDrive first.".to_string());
+            return Err(UserError::OneDriveSignInRequired.into());
         }
         if !onedrive.has_scope(APP_FOLDER_SCOPE) {
             match app {
@@ -294,7 +295,7 @@ impl SyncCoordinator {
                     onedrive.ensure_scope(handle, APP_FOLDER_SCOPE).await?;
                 }
                 None => {
-                    return Err("OneDrive app-folder permission is required.".to_string());
+                    return Err(UserError::OneDrivePermissionRequired.into());
                 }
             }
         }
@@ -822,7 +823,7 @@ fn require_writable(db: &Database) -> Result<(), String> {
     if db.access.is_full() {
         Ok(())
     } else {
-        Err("Update Luminous to sync this library.".to_string())
+        Err(UserError::LibraryNeedsUpdate.into())
     }
 }
 

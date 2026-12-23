@@ -13,6 +13,7 @@ pub mod stream;
 pub mod sync;
 pub mod token_store;
 
+use crate::user_error::UserError;
 use std::sync::{Arc, OnceLock};
 use std::time::{SystemTime, UNIX_EPOCH};
 
@@ -461,35 +462,22 @@ impl Default for OneDriveManager {
     }
 }
 
+/// `err` as the frontend shows it: a `UserError` code for the known kinds,
+/// Microsoft's own message for the rest.
 pub fn format_graph_error(err: &GraphError) -> String {
-    match err {
-        GraphError::Offline => {
-            "You appear to be offline. Check your internet connection and try again.".to_string()
+    let known = match err {
+        GraphError::Offline => UserError::OneDriveUnreachable,
+        GraphError::ConsentDeclined => UserError::OneDriveCancelled,
+        GraphError::OrgBlocked(_) => UserError::OneDriveOrgBlocked,
+        GraphError::NoOneDrive => UserError::OneDriveMissing,
+        GraphError::AuthRequired | GraphError::Http { status: 401, .. } => {
+            UserError::OneDriveSessionExpired
         }
-        GraphError::ConsentDeclined => {
-            "Microsoft sign-in or permission request was cancelled.".to_string()
-        }
-        GraphError::OrgBlocked(_) => {
-            "Your organization's policy blocks access to Luminous. Contact your IT administrator."
-                .to_string()
-        }
-        GraphError::NoOneDrive => {
-            "This Microsoft account does not have a OneDrive available.".to_string()
-        }
-        GraphError::AuthRequired => {
-            "Your Microsoft session expired. Please sign in again.".to_string()
-        }
-        GraphError::Throttled => {
-            "OneDrive is temporarily busy. Please try again in a moment.".to_string()
-        }
-        GraphError::ResyncRequired => {
-            "OneDrive asked Luminous to re-read the folder from scratch. Try again.".to_string()
-        }
-        GraphError::Http { status: 401, .. } => {
-            "Your Microsoft session expired. Please sign in again.".to_string()
-        }
-        GraphError::Http { message, .. } => message.clone(),
-    }
+        GraphError::Throttled => UserError::OneDriveThrottled,
+        GraphError::ResyncRequired => UserError::OneDriveResync,
+        GraphError::Http { message, .. } => return message.clone(),
+    };
+    known.into()
 }
 
 #[cfg(test)]
@@ -498,18 +486,23 @@ mod tests {
 
     #[test]
     fn formats_errors_in_plain_language() {
-        assert!(format_graph_error(&GraphError::ConsentDeclined).contains("cancelled"));
-        assert!(
-            format_graph_error(&GraphError::OrgBlocked("53003".into())).contains("organization")
+        assert_eq!(
+            format_graph_error(&GraphError::ConsentDeclined),
+            String::from(UserError::OneDriveCancelled)
         );
-        assert!(format_graph_error(&GraphError::NoOneDrive).contains("OneDrive"));
-        assert!(format_graph_error(&GraphError::Offline).contains("offline"));
-        let msg_401 = format_graph_error(&GraphError::Http {
+        let unauthenticated = GraphError::Http {
             status: 401,
             message: "Unauthenticated".into(),
-        });
-        assert!(msg_401.contains("session expired"));
-        assert!(!msg_401.contains("Sign out"));
+        };
+        assert_eq!(
+            format_graph_error(&unauthenticated),
+            String::from(UserError::OneDriveSessionExpired)
+        );
+        let other = GraphError::Http {
+            status: 500,
+            message: "Server error".into(),
+        };
+        assert_eq!(format_graph_error(&other), "Server error");
     }
 
     #[test]

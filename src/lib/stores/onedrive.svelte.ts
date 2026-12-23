@@ -8,6 +8,7 @@ import { prefs } from "./prefs.svelte";
 import { tasksStore } from "./tasks.svelte";
 import { toastStore, type ToastAction } from "./toast.svelte";
 import { formatCommandError } from "../utils/frontendError";
+import { failTaskWithError, userError } from "../utils/actionError";
 import type { SyncedFolderSuggestion } from "../types";
 
 export interface ServerNeedingPassword {
@@ -93,6 +94,8 @@ interface RestoreProgress {
   totalBytes: number;
 }
 
+type BackupAction = "backup" | "list" | "restore" | "settings";
+
 class OneDriveStore {
   signedIn = $state(false);
   displayName = $state<string | null>(null);
@@ -109,6 +112,8 @@ class OneDriveStore {
   lastBackupAtEpoch = $state<number | null>(null);
   lastBackupSizeBytes = $state<number | null>(null);
   backupError = $state<string | null>(null);
+  /** What `backupError` came from. */
+  backupFailed = $state<BackupAction>("backup");
   retentionCount = $state(7);
   machineNickname = $state<string | null>(null);
 
@@ -193,6 +198,7 @@ class OneDriveStore {
     this.lastBackupAtEpoch = status.lastBackupAtEpoch;
     this.lastBackupSizeBytes = status.lastBackupSizeBytes;
     this.backupError = status.lastError;
+    this.backupFailed = "backup";
     this.retentionCount = status.retentionCount;
     this.machineNickname = status.machineNickname ?? null;
   }
@@ -211,14 +217,14 @@ class OneDriveStore {
     if (!this.syncTaskActive) return;
     this.syncTaskActive = false;
     if (error) {
-      if (this.authExpired || /session expired|sign in again/i.test(error)) {
+      if (this.authExpired || userError(error)?.code === "oneDriveSessionExpired") {
         tasksStore.failTask(
           "onedrive-sync",
           this.sessionExpiredMessage(),
           this.sessionExpiredAction(() => toastStore.dismissTask("onedrive-sync")),
         );
       } else {
-        tasksStore.failTask("onedrive-sync", error);
+        failTaskWithError("onedrive-sync", i18n.t("onedrive.syncFailed"), error);
       }
     } else {
       tasksStore.completeTask(
@@ -377,6 +383,11 @@ class OneDriveStore {
     }
   }
 
+  private failBackup(action: BackupAction, e: unknown) {
+    this.backupFailed = action;
+    this.backupError = formatCommandError(e);
+  }
+
   private async runCommand(cmd: string): Promise<void> {
     this.error = null;
     try {
@@ -409,7 +420,7 @@ class OneDriveStore {
       });
       this.applyBackupStatus(status);
     } catch (e) {
-      this.backupError = formatCommandError(e);
+      this.failBackup("settings", e);
     }
   }
 
@@ -425,7 +436,7 @@ class OneDriveStore {
         prefs.backgroundSyncKeyHashing = true;
       }
     } catch (e) {
-      this.backupError = formatCommandError(e);
+      this.failBackup("settings", e);
     }
   }
 
@@ -473,7 +484,7 @@ class OneDriveStore {
       const status = await invoke<OneDriveBackupStatus>("onedrive_backup_now");
       this.applyBackupStatus(status);
     } catch (e) {
-      this.backupError = formatCommandError(e);
+      this.failBackup("backup", e);
     } finally {
       this.backupBusy = false;
       this.backupProgress = null;
@@ -491,7 +502,7 @@ class OneDriveStore {
       });
     } catch (e) {
       if (!quiet) {
-        this.backupError = formatCommandError(e);
+        this.failBackup("list", e);
       }
     } finally {
       if (!quiet) {
@@ -512,7 +523,7 @@ class OneDriveStore {
       this.restoreReady = true;
       return true;
     } catch (e) {
-      this.backupError = formatCommandError(e);
+      this.failBackup("restore", e);
       return false;
     } finally {
       this.restoringId = null;
@@ -547,7 +558,7 @@ class OneDriveStore {
       }
       return true;
     } catch (e) {
-      this.backupError = formatCommandError(e);
+      this.failBackup("restore", e);
       return false;
     }
   }

@@ -2,6 +2,9 @@ import type { Messages } from "./index";
 
 /** American spelling (color, favorite, canceled) over the Canadian English base. Sparse: only the strings that differ; everything else falls back to `en-CA`. */
 export const enUS: Messages = {
+  errors: {
+    oneDriveCancelled: "The Microsoft sign-in or permission request was canceled.",
+  },
   home: {
     rewindSubtitle: "Favorites from this year you haven't played lately",
   },

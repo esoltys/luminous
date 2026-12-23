@@ -3155,6 +3155,25 @@ export const fr: DeepStringRecord<typeof en> = {
     resetFailed: "Impossible de réinitialiser la pochette : {error}",
   },
   errors: {
+    oneDriveUnreachable:
+      "OneDrive est injoignable. Vérifiez votre connexion internet, puis réessayez.",
+    oneDriveCancelled: "La connexion Microsoft ou la demande d'autorisation a été annulée.",
+    oneDriveOrgBlocked:
+      "La stratégie de votre organisation bloque l'accès à Luminous. Contactez votre administrateur informatique.",
+    oneDriveMissing: "Ce compte Microsoft n'a pas de OneDrive.",
+    oneDriveSessionExpired: "Votre session Microsoft a expiré. Reconnectez-vous.",
+    oneDriveThrottled: "OneDrive est occupé. Réessayez dans un instant.",
+    oneDriveResync:
+      "OneDrive a demandé à Luminous de relire le dossier depuis le début. Réessayez.",
+    oneDriveSignInRequired: "Connectez-vous d'abord à Microsoft OneDrive.",
+    oneDrivePermissionRequired:
+      "Luminous a besoin d'une autorisation pour utiliser son dossier OneDrive. Reconnectez-vous pour l'accorder.",
+    libraryNeedsUpdate:
+      "Une version plus récente de Luminous a enregistré cette bibliothèque. Mettez Luminous à jour pour la synchroniser.",
+    backupNewer:
+      "Cette sauvegarde vient d'une version plus récente de Luminous. Mettez Luminous à jour, puis restaurez-la.",
+    backupUnreadable:
+      "Cette sauvegarde est endommagée ou n'est pas une sauvegarde Luminous. Choisissez-en une autre.",
     lyricsNotFound: "Aucune parole trouvée auprès des fournisseurs en ligne.",
     lyricsOffline:
       "Aucune parole enregistrée pour cette chanson. Activez « En ligne » dans Paramètres › Intégrations pour les rechercher.",
@@ -3900,6 +3919,16 @@ export const fr: DeepStringRecord<typeof en> = {
     offlineCached: "Hors ligne (derniers résultats affichés)",
   },
   onedrive: {
+    accountFailed: "Impossible de se connecter à votre compte Microsoft.",
+    syncFailed: "Impossible de synchroniser avec OneDrive.",
+    browseFailed: "Impossible de charger vos dossiers OneDrive.",
+    musicFailed: "Impossible de mettre à jour votre musique OneDrive.",
+    backupFailed: {
+      backup: "Impossible de sauvegarder sur OneDrive.",
+      list: "Impossible de lister vos sauvegardes.",
+      restore: "Impossible de restaurer la sauvegarde.",
+      settings: "Impossible de modifier les réglages de sauvegarde.",
+    },
     integrationDesc:
       "Connectez votre compte Microsoft personnel pour utiliser les fonctionnalités OneDrive comme les sauvegardes, la synchronisation de la bibliothèque et la lecture en continu. Les comptes professionnels ou scolaires ne sont pas pris en charge.",
     notSignedIn: "Non connecté",

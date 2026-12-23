@@ -3307,6 +3307,23 @@ export const ru = {
     resetFailed: "Не удалось сбросить обложку: {error}",
   },
   errors: {
+    oneDriveUnreachable:
+      "OneDrive недоступен. Проверьте подключение к интернету и повторите попытку.",
+    oneDriveCancelled: "Вход в Microsoft или запрос разрешения отменён.",
+    oneDriveOrgBlocked:
+      "Политика вашей организации запрещает доступ к Luminous. Обратитесь к ИТ-администратору.",
+    oneDriveMissing: "У этой учётной записи Microsoft нет OneDrive.",
+    oneDriveSessionExpired: "Сеанс Microsoft истёк. Войдите снова.",
+    oneDriveThrottled: "OneDrive занят. Повторите попытку чуть позже.",
+    oneDriveResync: "OneDrive запросил повторное чтение папки с начала. Повторите попытку.",
+    oneDriveSignInRequired: "Сначала войдите в Microsoft OneDrive.",
+    oneDrivePermissionRequired:
+      "Luminous нужно разрешение на свою папку в OneDrive. Войдите снова, чтобы его выдать.",
+    libraryNeedsUpdate:
+      "Эту медиатеку сохранила более новая версия Luminous. Обновите Luminous, чтобы синхронизировать её.",
+    backupNewer:
+      "Эта резервная копия создана более новой версией Luminous. Обновите Luminous и затем восстановите её.",
+    backupUnreadable: "Эта резервная копия повреждена или создана не Luminous. Выберите другую.",
     lyricsNotFound: "Ни один сетевой источник не нашёл текст.",
     lyricsOffline:
       "Для этой песни нет сохранённого текста. Включите «В сети» в Настройки › Интеграции, чтобы найти его.",
@@ -4087,6 +4104,16 @@ export const ru = {
     offlineCached: "Офлайн (показаны последние результаты)",
   },
   onedrive: {
+    accountFailed: "Не удалось подключиться к учётной записи Microsoft.",
+    syncFailed: "Не удалось синхронизироваться с OneDrive.",
+    browseFailed: "Не удалось загрузить папки OneDrive.",
+    musicFailed: "Не удалось обновить музыку из OneDrive.",
+    backupFailed: {
+      backup: "Не удалось создать резервную копию в OneDrive.",
+      list: "Не удалось получить список резервных копий.",
+      restore: "Не удалось восстановить резервную копию.",
+      settings: "Не удалось изменить настройки резервного копирования.",
+    },
     integrationDesc:
       "Подключите личную учётную запись Microsoft, чтобы использовать функции OneDrive: облачные резервные копии, синхронизацию медиатеки и потоковое воспроизведение. Рабочие и учебные учётные записи не поддерживаются.",
     notSignedIn: "Вход не выполнен",

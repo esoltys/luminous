@@ -87,7 +87,7 @@ describe("onedriveStore session expiry", () => {
     syncHandler!({
       payload: makeSyncStatus({
         showNotification: true,
-        lastError: "Your Microsoft session expired. Please sign in again.",
+        lastError: '{"code":"oneDriveSessionExpired"}',
       }),
     });
 

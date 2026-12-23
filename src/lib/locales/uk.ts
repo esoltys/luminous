@@ -3291,6 +3291,23 @@ export const uk = {
     resetFailed: "Не вдалося скинути обкладинку: {error}",
   },
   errors: {
+    oneDriveUnreachable:
+      "OneDrive недоступний. Перевірте з'єднання з інтернетом і спробуйте ще раз.",
+    oneDriveCancelled: "Вхід у Microsoft або запит дозволу скасовано.",
+    oneDriveOrgBlocked:
+      "Політика вашої організації блокує доступ до Luminous. Зверніться до ІТ-адміністратора.",
+    oneDriveMissing: "Цей обліковий запис Microsoft не має OneDrive.",
+    oneDriveSessionExpired: "Сеанс Microsoft завершився. Увійдіть знову.",
+    oneDriveThrottled: "OneDrive зайнятий. Спробуйте трохи згодом.",
+    oneDriveResync: "OneDrive попросив прочитати папку з початку. Спробуйте ще раз.",
+    oneDriveSignInRequired: "Спочатку увійдіть у Microsoft OneDrive.",
+    oneDrivePermissionRequired:
+      "Luminous потрібен дозвіл на свою папку в OneDrive. Увійдіть знову, щоб надати його.",
+    libraryNeedsUpdate:
+      "Цю бібліотеку зберегла новіша версія Luminous. Оновіть Luminous, щоб синхронізувати її.",
+    backupNewer:
+      "Цю резервну копію створено новішою версією Luminous. Оновіть Luminous і відновіть її.",
+    backupUnreadable: "Ця резервна копія пошкоджена або створена не Luminous. Виберіть іншу.",
     lyricsNotFound: "Жоден онлайн-постачальник не знайшов тексту.",
     lyricsOffline:
       "Для цієї пісні немає збереженого тексту. Увімкніть «В мережі» в Налаштування › Інтеграції, щоб знайти його.",
@@ -4073,6 +4090,16 @@ export const uk = {
     offlineCached: "Офлайн (показано останні результати)",
   },
   onedrive: {
+    accountFailed: "Не вдалося підключитися до облікового запису Microsoft.",
+    syncFailed: "Не вдалося синхронізувати з OneDrive.",
+    browseFailed: "Не вдалося завантажити папки OneDrive.",
+    musicFailed: "Не вдалося оновити музику з OneDrive.",
+    backupFailed: {
+      backup: "Не вдалося створити резервну копію в OneDrive.",
+      list: "Не вдалося отримати список резервних копій.",
+      restore: "Не вдалося відновити резервну копію.",
+      settings: "Не вдалося змінити налаштування резервного копіювання.",
+    },
     integrationDesc:
       "Підключіть особистий обліковий запис Microsoft, щоб користуватися функціями OneDrive: хмарними резервними копіями, синхронізацією медіатеки та потоковим відтворенням. Робочі й навчальні облікові записи не підтримуються.",
     notSignedIn: "Вхід не виконано",

@@ -232,7 +232,9 @@ describe("SettingsSources.svelte - overview cards", () => {
       onedriveMusicStore.handleProgress(
         progress({ done: true, error: "OneDrive request timed out" }),
       );
-      expect(await utils.findByRole("alert")).toHaveTextContent("OneDrive request timed out");
+      expect(await utils.findByRole("alert")).toHaveTextContent(
+        "Couldn't update your OneDrive music.",
+      );
       onedriveMusicStore.error = null;
     });
 
