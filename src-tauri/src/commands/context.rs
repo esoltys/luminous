@@ -359,8 +359,7 @@ pub async fn get_song_context(
         // If sort_name is missing, the row was cached before migration 42
         // introduced structured MusicBrainz artist details (#1128, #1146);
         // treat it as stale so details are fetched.
-        // A bio cached for another language is stale too (#1480); rows from
-        // before migration 61 have no language and were fetched in English.
+        // A bio cached for another language is stale too (#1480).
         let fresh = cached
             .as_ref()
             .map(|c| {
@@ -368,7 +367,7 @@ pub async fn get_song_context(
                     && c.sort_name.is_some()
                     // A row cached before migration 85 has no country yet (#2095).
                     && c.country.is_some()
-                    && c.wikipedia_lang.as_deref().unwrap_or("en") == wiki_lang
+                    && c.bio_is_in(&wiki_lang)
             })
             .unwrap_or(false);
 
@@ -420,7 +419,7 @@ pub async fn get_song_context(
                             &details_ok,
                             // Stamp the language only when the bio lookup
                             // actually answered, so a failed fetch stays stale.
-                            bio.is_ok().then_some(lang.as_str()),
+                            bio.is_ok().then(|| bio_cache_lang(&bio_ok, &lang)),
                             now,
                         )
                         .await;
@@ -456,25 +455,7 @@ pub async fn get_song_context(
                 result.artist_area_mbid = c.area_mbid.clone();
             }
 
-            match bio_res {
-                Ok(Some(bio)) => {
-                    result.wikipedia_extract = Some(bio.extract);
-                    result.wikipedia_page_url = bio.page_url;
-                    result.wikipedia_thumbnail_url = bio.thumbnail_url;
-                    result.fetched_at = Some(now);
-                }
-                Ok(None) => {
-                    result.fetched_at = Some(now);
-                }
-                Err(_) => {
-                    if let Some(ref c) = cached {
-                        result.wikipedia_extract = c.wikipedia_extract.clone();
-                        result.wikipedia_page_url = c.wikipedia_page_url.clone();
-                        result.wikipedia_thumbnail_url = c.wikipedia_thumbnail_url.clone();
-                        result.fetched_at = Some(c.fetched_at);
-                    }
-                }
-            }
+            apply_bio_result(&mut result, bio_res, cached.as_ref(), &wiki_lang, now);
         }
 
         result.artist_country = artist_country
@@ -817,10 +798,21 @@ struct ArtistCacheRow {
     fetched_at: i64,
 }
 
+impl ArtistCacheRow {
+    /// Rows from before migration 61 have no language and were fetched in English.
+    fn bio_is_in(&self, wiki_lang: &str) -> bool {
+        self.wikipedia_lang.as_deref().unwrap_or("en") == wiki_lang
+    }
+
+    fn apply_bio(&self, result: &mut SongContextEnrichment) {
+        result.wikipedia_extract = self.wikipedia_extract.clone();
+        result.wikipedia_page_url = self.wikipedia_page_url.clone();
+        result.wikipedia_thumbnail_url = self.wikipedia_thumbnail_url.clone();
+    }
+}
+
 fn apply_artist_cache(result: &mut SongContextEnrichment, cached: &ArtistCacheRow) {
-    result.wikipedia_extract = cached.wikipedia_extract.clone();
-    result.wikipedia_page_url = cached.wikipedia_page_url.clone();
-    result.wikipedia_thumbnail_url = cached.wikipedia_thumbnail_url.clone();
+    cached.apply_bio(result);
     result.artist_sort_name = cached.sort_name.clone();
     result.artist_type = cached.artist_type.clone();
     result.artist_gender = cached.gender.clone();
@@ -884,6 +876,49 @@ async fn read_artist_cache(
     .map_err(|e| e.to_string())
 }
 
+/// Puts a bio lookup's outcome into `result`, falling back to the cached bio when the
+/// lookup failed and that bio is in the requested language.
+fn apply_bio_result(
+    result: &mut SongContextEnrichment,
+    bio_res: Result<Option<crate::context::WikipediaSummary>, String>,
+    cached: Option<&ArtistCacheRow>,
+    wiki_lang: &str,
+    now: i64,
+) {
+    match bio_res {
+        Ok(Some(bio)) => {
+            result.wikipedia_extract = Some(bio.extract);
+            result.wikipedia_page_url = bio.page_url;
+            result.wikipedia_thumbnail_url = bio.thumbnail_url;
+            result.fetched_at = Some(now);
+        }
+        Ok(None) => {
+            result.fetched_at = Some(now);
+        }
+        Err(_) => {
+            if let Some(c) = cached.filter(|c| c.bio_is_in(wiki_lang)) {
+                c.apply_bio(result);
+                result.fetched_at = Some(c.fetched_at);
+            }
+        }
+    }
+}
+
+/// The language to file a looked-up bio under.
+fn bio_cache_lang<'a>(
+    bio: &Option<crate::context::WikipediaSummary>,
+    wiki_lang: &'a str,
+) -> &'a str {
+    if bio.as_ref().is_some_and(|b| b.stand_in) {
+        "en"
+    } else {
+        wiki_lang
+    }
+}
+
+/// Upserts an artist's row. A `wikipedia_lang` means the bio lookup answered, so the
+/// bio is replaced with that answer (`None` when there is no article). Without one
+/// the cached bio and its language stay.
 async fn write_artist_cache(
     db: &std::sync::Arc<Database>,
     artist_id: &str,
@@ -904,9 +939,9 @@ async fn write_artist_cache(
                  begin_area_name, begin_area_mbid, area_name, area_mbid, fetched_at, wikipedia_lang, country)
              VALUES (?1, NULL, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17)
              ON CONFLICT(artist_id) DO UPDATE SET
-                wikipedia_extract = CASE WHEN excluded.wikipedia_extract IS NOT NULL THEN excluded.wikipedia_extract ELSE artist_context_enrichment.wikipedia_extract END,
-                wikipedia_page_url = CASE WHEN excluded.wikipedia_page_url IS NOT NULL THEN excluded.wikipedia_page_url ELSE artist_context_enrichment.wikipedia_page_url END,
-                wikipedia_thumbnail_url = CASE WHEN excluded.wikipedia_thumbnail_url IS NOT NULL THEN excluded.wikipedia_thumbnail_url ELSE artist_context_enrichment.wikipedia_thumbnail_url END,
+                wikipedia_extract = CASE WHEN excluded.wikipedia_lang IS NOT NULL THEN excluded.wikipedia_extract ELSE artist_context_enrichment.wikipedia_extract END,
+                wikipedia_page_url = CASE WHEN excluded.wikipedia_lang IS NOT NULL THEN excluded.wikipedia_page_url ELSE artist_context_enrichment.wikipedia_page_url END,
+                wikipedia_thumbnail_url = CASE WHEN excluded.wikipedia_lang IS NOT NULL THEN excluded.wikipedia_thumbnail_url ELSE artist_context_enrichment.wikipedia_thumbnail_url END,
                 sort_name = CASE WHEN excluded.sort_name IS NOT NULL THEN excluded.sort_name ELSE artist_context_enrichment.sort_name END,
                 artist_type = CASE WHEN excluded.artist_type IS NOT NULL THEN excluded.artist_type ELSE artist_context_enrichment.artist_type END,
                 gender = CASE WHEN excluded.gender IS NOT NULL THEN excluded.gender ELSE artist_context_enrichment.gender END,
@@ -1304,6 +1339,7 @@ mod tests {
             extract: "Shania Twain is a Canadian singer-songwriter.".to_string(),
             page_url: Some("https://en.wikipedia.org/wiki/Shania_Twain".to_string()),
             thumbnail_url: None,
+            stand_in: false,
         };
 
         write_artist_cache(
@@ -1359,6 +1395,7 @@ mod tests {
             extract: "Bio only".to_string(),
             page_url: None,
             thumbnail_url: None,
+            stand_in: false,
         };
 
         // Write row with bio but no MB details (legacy pre-migration 42 shape)
@@ -1382,6 +1419,7 @@ mod tests {
             extract: "Bio".to_string(),
             page_url: None,
             thumbnail_url: None,
+            stand_in: false,
         };
 
         write_artist_cache(&db, "artist-lang", &Some(bio), &None, Some("en"), 1000)
@@ -1398,6 +1436,58 @@ mod tests {
             .unwrap();
         assert_eq!(cached.wikipedia_lang.as_deref(), Some("en"));
         assert_eq!(cached.wikipedia_extract.as_deref(), Some("Bio"));
+    }
+
+    fn bio(extract: &str) -> crate::context::WikipediaSummary {
+        crate::context::WikipediaSummary {
+            extract: extract.to_string(),
+            ..Default::default()
+        }
+    }
+
+    #[tokio::test]
+    async fn test_failed_bio_fetch_only_falls_back_to_the_same_language() {
+        let (_temp_dir, db) = temp_db("artist_bio_fallback_lang");
+        let db = Arc::new(db);
+        write_artist_cache(&db, "a", &Some(bio("Deutsch")), &None, Some("de"), 1000)
+            .await
+            .unwrap();
+        let cached = read_artist_cache(&db, "a").await.unwrap();
+
+        let mut other = SongContextEnrichment::default();
+        apply_bio_result(&mut other, Err("429".into()), cached.as_ref(), "en", 2000);
+        assert_eq!(other.wikipedia_extract, None);
+
+        let mut same = SongContextEnrichment::default();
+        apply_bio_result(&mut same, Err("429".into()), cached.as_ref(), "de", 2000);
+        assert_eq!(same.wikipedia_extract.as_deref(), Some("Deutsch"));
+    }
+
+    #[tokio::test]
+    async fn test_no_article_answer_replaces_the_bio_in_the_previous_language() {
+        let (_temp_dir, db) = temp_db("artist_bio_no_article");
+        let db = Arc::new(db);
+        write_artist_cache(&db, "a", &Some(bio("Deutsch")), &None, Some("de"), 1000)
+            .await
+            .unwrap();
+        write_artist_cache(&db, "a", &None, &None, Some("en"), 2000)
+            .await
+            .unwrap();
+
+        let cached = read_artist_cache(&db, "a").await.unwrap().unwrap();
+        assert_eq!(cached.wikipedia_lang.as_deref(), Some("en"));
+        assert_eq!(cached.wikipedia_extract, None);
+    }
+
+    #[test]
+    fn test_stand_in_bio_is_labelled_english() {
+        let stand_in = crate::context::WikipediaSummary {
+            stand_in: true,
+            ..bio("English")
+        };
+        assert_eq!(bio_cache_lang(&Some(stand_in), "ar"), "en");
+        assert_eq!(bio_cache_lang(&Some(bio("Deutsch")), "de"), "de");
+        assert_eq!(bio_cache_lang(&None, "de"), "de");
     }
 
     #[tokio::test]
