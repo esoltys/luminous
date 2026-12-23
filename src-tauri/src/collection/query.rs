@@ -27,6 +27,30 @@ use std::path::PathBuf;
 /// Shared between `get_songs_missing_core_tags` and curation health queries (`curation.rs`).
 pub(crate) const MISSING_CORE_TAGS_SQL: &str = "(title IS NULL OR TRIM(title) = '' OR artist IS NULL OR TRIM(artist) = '' OR album IS NULL OR TRIM(album) = '')";
 
+/// Turns search-box text into an FTS5 query that reads it literally: each word
+/// is a quoted string (FTS5 would otherwise parse punctuation as query syntax)
+/// and the last one matches as a prefix. Words with no letters or digits hold
+/// no token to match, so they are left out; `None` when nothing is left.
+fn fts_prefix_query(text: &str) -> Option<String> {
+    let words: Vec<String> = text
+        .split_whitespace()
+        .filter(|word| word.chars().any(char::is_alphanumeric))
+        .map(|word| format!("\"{}\"", word.replace('"', "\"\"")))
+        .collect();
+    (!words.is_empty()).then(|| format!("{}*", words.join(" ")))
+}
+
+/// Runs a song search. A failing row is an error, not a shorter list: SQLite
+/// reports a bad query while stepping, so skipping it would look like no match.
+fn query_songs(conn: &Connection, sql: &str, params: &[Box<dyn ToSql>]) -> Result<Vec<Song>> {
+    let params_refs: Vec<&dyn ToSql> = params.iter().map(|p| p.as_ref()).collect();
+    let mut stmt = conn.prepare(sql)?;
+    let songs = stmt
+        .query_map(params_refs.as_slice(), row_to_song)?
+        .collect::<rusqlite::Result<_>>()?;
+    Ok(songs)
+}
+
 /// Appends the `WHERE` clauses (and their bound parameters) for a parsed
 /// search/smart-playlist query: bare terms against FTS5 or `LIKE`, then each
 /// qualified field filter. The one place both `search_songs` and
@@ -41,17 +65,19 @@ fn push_query_clauses(
 ) -> Result<()> {
     if !parsed.bare_terms.is_empty() {
         let bare_str = parsed.bare_terms.join(" ");
-        let fts_query = format!("{bare_str}*");
-        let like_query = format!("%{bare_str}%");
+        query_params.push(Box::new(format!("%{bare_str}%")));
+        let like = query_params.len();
+        let mut matches =
+            format!("title LIKE ?{like} OR artist LIKE ?{like} OR album LIKE ?{like}");
 
-        query_params.push(Box::new(fts_query));
-        let fts_param_idx = query_params.len();
-        query_params.push(Box::new(like_query));
-        let like_param_idx = query_params.len();
-
-        where_clauses.push(format!(
-            "(id IN (SELECT rowid FROM songs_fts WHERE songs_fts MATCH ?{fts_param_idx}) OR (title LIKE ?{like_param_idx} OR artist LIKE ?{like_param_idx} OR album LIKE ?{like_param_idx}))"
-        ));
+        if let Some(fts_query) = fts_prefix_query(&bare_str) {
+            query_params.push(Box::new(fts_query));
+            let fts = query_params.len();
+            matches = format!(
+                "id IN (SELECT rowid FROM songs_fts WHERE songs_fts MATCH ?{fts}) OR {matches}"
+            );
+        }
+        where_clauses.push(format!("({matches})"));
     }
 
     if parsed.has_genre_filter() {
@@ -124,15 +150,7 @@ impl CollectionScanner {
             SONG_SELECT_COLS, where_str, limit_param_idx
         );
 
-        let params_refs: Vec<&dyn ToSql> = query_params.iter().map(|p| p.as_ref()).collect();
-
-        let mut stmt = conn.prepare(&sql)?;
-        let songs = stmt
-            .query_map(params_refs.as_slice(), row_to_song)?
-            .filter_map(|r| r.ok())
-            .collect();
-
-        Ok(songs)
+        query_songs(&conn, &sql, &query_params)
     }
 
     /// Same rule-query parsing as `search_songs`, but replaces the default
@@ -168,13 +186,7 @@ impl CollectionScanner {
             SONG_SELECT_COLS, where_str, order_clause, limit_param_idx
         );
 
-        let params_refs: Vec<&dyn ToSql> = query_params.iter().map(|p| p.as_ref()).collect();
-
-        let mut stmt = conn.prepare(&sql)?;
-        let songs = stmt
-            .query_map(params_refs.as_slice(), row_to_song)?
-            .filter_map(|r| r.ok())
-            .collect();
+        let songs = query_songs(&conn, &sql, &query_params)?;
 
         apply_mode_order(&conn, songs, mode, limit)
     }
@@ -4738,6 +4750,53 @@ mod tests {
         let by_title = scanner.search_songs("title:ambient", 50).unwrap();
         assert_eq!(by_title.len(), 1);
         assert_eq!(by_title[0].title.as_deref(), Some("Ambient Drift"));
+    }
+
+    /// Punctuation is FTS5 query syntax; search text must not be read as such.
+    #[test]
+    fn search_songs_takes_punctuation_literally() {
+        let dir = tempfile::Builder::new()
+            .prefix("luminous_search_punctuation_test_")
+            .tempdir()
+            .unwrap();
+        let db = Arc::new(Database::new(dir.path().to_path_buf()).unwrap());
+        let scanner = CollectionScanner::new(db.clone());
+        {
+            let conn = db.pool.get().unwrap();
+            for (path, title, artist) in [
+                ("/music/dream.flac", "Runnin' Down a Dream", "Tom Petty"),
+                ("/music/tnt.flac", "T.N.T.", "AC/DC"),
+                ("/music/heroes.flac", "\"Heroes\"", "David Bowie"),
+                ("/music/rock.flac", "Rock & Roll", "Led Zeppelin"),
+            ] {
+                let song = Song {
+                    path: Some(path.to_string()),
+                    title: Some(title.to_string()),
+                    artist: Some(artist.to_string()),
+                    source: SongSource::LocalFile,
+                    filetype: FileType::Flac,
+                    ..Default::default()
+                };
+                upsert_song(&conn, &song).unwrap();
+            }
+        }
+
+        for (query, title) in [
+            ("Runnin' Down a Dream", "Runnin' Down a Dream"),
+            ("runnin' dre", "Runnin' Down a Dream"),
+            ("AC/DC", "T.N.T."),
+            ("t.n.t.", "T.N.T."),
+            ("\"Heroes\"", "\"Heroes\""),
+            ("rock & roll", "Rock & Roll"),
+            ("zeppelin (rock", "Rock & Roll"),
+            ("&", "Rock & Roll"),
+        ] {
+            let found = scanner.search_songs(query, 50).unwrap();
+            let titles: Vec<_> = found.iter().filter_map(|s| s.title.as_deref()).collect();
+            assert_eq!(titles, vec![title], "query {query:?}");
+        }
+        // An unbalanced quote matches nothing, but is not an error.
+        assert!(scanner.search_songs("hero\"es", 50).unwrap().is_empty());
     }
 
     #[test]
