@@ -53,4 +53,15 @@ describe("MiniplayerProgress (#3222)", () => {
     });
     expect(getByTestId("miniplayer-progress-fill")).toHaveClass("start-0");
   });
+
+  it("appears at the right place when a streamed song's length becomes known partway (#3222)", async () => {
+    const { queryByTestId, rerender } = render(MiniplayerProgress, {
+      song: { ...sampleSong, source: "onedrive", length_nanosec: undefined },
+      positionNanosec: 90 * SECOND,
+    });
+    expect(queryByTestId("miniplayer-progress")).toBeNull();
+
+    await rerender({ song: song(180 * SECOND), positionNanosec: 90 * SECOND });
+    expect(queryByTestId("miniplayer-progress-fill")?.style.width).toBe("50%");
+  });
 });
