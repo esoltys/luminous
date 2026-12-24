@@ -9,6 +9,8 @@
 <script lang="ts">
   interface Props {
     id?: string;
+    /** Accessible name for the slider, for callers without a `<label for>` pointing at `id`. */
+    ariaLabel?: string;
     min: number;
     max: number;
     step: number | "any";
@@ -27,6 +29,7 @@
 
   let {
     id,
+    ariaLabel,
     min,
     max,
     step,
@@ -51,6 +54,7 @@
 <div class="flex flex-col {className}">
   <input
     {id}
+    aria-label={ariaLabel}
     type="range"
     {min}
     {max}

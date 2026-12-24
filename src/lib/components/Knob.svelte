@@ -142,7 +142,7 @@
 
 <div
   class="relative inline-flex flex-col items-center select-none {disabled
-    ? 'opacity-50 pointer-events-none'
+    ? 'pointer-events-none'
     : ''} {className}"
   {...rest}
 >
@@ -151,6 +151,8 @@
     class={[
       "relative rounded-full cursor-grab active:cursor-grabbing group focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent",
       { "cursor-grabbing": isDragging },
+      // Only the dial fades: dimmed text would fail the contrast check.
+      { "opacity-50": disabled },
     ]}
     onpointerdown={handlePointerDown}
     onkeydown={handleKeyDown}
@@ -219,7 +221,11 @@
       {#if label}
         <span id={labelId} class="label-small text-brand-text-secondary">{label}</span>
       {/if}
-      <span class="text-xs font-mono font-medium text-brand-text-primary">
+      <span
+        class="text-xs font-mono font-medium {disabled
+          ? 'text-brand-text-secondary'
+          : 'text-brand-text-primary'}"
+      >
         {valueText}
       </span>
     </div>

@@ -48,3 +48,7 @@
   name="Plain crossfade next"
   args={{ pipeline: { ...pipeline, upcoming_transition: { style: "crossfade" } } }}
 />
+<Story
+  name="Filter fade next"
+  args={{ pipeline: { ...pipeline, upcoming_transition: { style: "filter_fade" } } }}
+/>
