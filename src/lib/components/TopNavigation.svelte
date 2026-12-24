@@ -942,7 +942,7 @@
                         class="search-result-item group flex items-center justify-between p-2 rounded-lg hover:bg-brand-main/80 transition-colors focus:outline-none focus:ring-2 focus:ring-brand-accent"
                       >
                         <div class="flex items-center gap-3 min-w-0 flex-1">
-                          <StationFavicon favicon={station.favicon} />
+                          <StationFavicon favicon={station.favicon} seed={station.stationuuid} />
                           <div class="flex flex-col min-w-0 flex-1">
                             <span
                               dir="auto"
@@ -1094,7 +1094,11 @@
                           </div>
                         {/await}
                       {:else if item.kind === "station"}
-                        <StationFavicon favicon={item.artUrl} sizeClass="w-9 h-9" />
+                        <StationFavicon
+                          favicon={item.artUrl}
+                          seed={String(item.entityId ?? item.title)}
+                          sizeClass="w-9 h-9"
+                        />
                       {:else if item.artUrl}
                         <CoverArt
                           songId={typeof item.entityId === "number" ? item.entityId : undefined}

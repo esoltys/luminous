@@ -4,6 +4,7 @@
   with plain/framed card appearance support.
 -->
 <script lang="ts">
+  import { songCoverSeed } from "../utils/covers";
   import { songDisplayTitle } from "../utils/songTitle";
   import type { Song } from "../types";
   import { i18n } from "../stores/i18n.svelte";
@@ -40,6 +41,7 @@
   >
     <CoverArt
       songId={song.id}
+      seed={songCoverSeed(song)}
       artEmbedded={song.art_embedded}
       artAutomatic={song.art_automatic}
       artManual={song.art_manual}

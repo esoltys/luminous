@@ -390,6 +390,19 @@ describe("CoverArt.svelte - low-resolution rejection (#2713)", () => {
       },
     });
     expect(container.querySelector('[data-testid="cover-broadcast-fallback"]')).toBeInTheDocument();
-    expect(container.querySelector('[data-testid="cover-music-fallback"]')).toBeNull();
+    expect(container.querySelector('[data-testid="cover-generated-fallback"]')).toBeNull();
+  });
+
+  it("draws the same generated art for the same seed and different art for another (#3239)", () => {
+    const art = (seed: string) => {
+      const { container, unmount } = render(CoverArt, { props: { songId: undefined, seed } });
+      const el = container.querySelector<HTMLElement>('[data-testid="cover-generated-fallback"]');
+      const bg = el?.style.backgroundImage;
+      unmount();
+      return bg;
+    };
+    expect(art("album-a")).toBeTruthy();
+    expect(art("album-a")).toBe(art("album-a"));
+    expect(art("album-a")).not.toBe(art("album-b"));
   });
 });

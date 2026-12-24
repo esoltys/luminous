@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { songCoverSeed } from "../utils/covers";
   import { i18n } from "../stores/i18n.svelte";
   import { immersiveDock } from "../stores/immersiveDock.svelte";
   import { playerStore } from "../stores/player.svelte";

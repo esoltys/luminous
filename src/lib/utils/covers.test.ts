@@ -123,6 +123,7 @@ describe("getArtistCoverStack", () => {
 
     expect(result).toEqual([
       {
+        seed: "song:10",
         songId: 10,
         artEmbedded: false,
         artAutomatic: "https://example.com/logo1.png",

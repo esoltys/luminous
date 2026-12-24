@@ -1,10 +1,13 @@
 <script lang="ts">
-  import { BroadcastIcon as Broadcast } from "phosphor-svelte";
+  import GeneratedCover from "../GeneratedCover.svelte";
   import { resolveArtUrl } from "../../types";
   import { isArtTooLowResolution } from "../../utils/covers";
 
-  let { favicon, sizeClass = "w-8 h-8" }: { favicon?: string | null; sizeClass?: string } =
-    $props();
+  let {
+    favicon,
+    seed,
+    sizeClass = "w-8 h-8",
+  }: { favicon?: string | null; seed: string; sizeClass?: string } = $props();
 
   let failed = $state(false);
   const url = $derived(resolveArtUrl(favicon ?? ""));
@@ -32,6 +35,6 @@
       class="w-full h-full object-contain"
     />
   {:else}
-    <Broadcast class="w-4 h-4 text-brand-text-secondary" />
+    <GeneratedCover {seed} radio />
   {/if}
 </div>

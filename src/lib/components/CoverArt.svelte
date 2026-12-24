@@ -1,12 +1,8 @@
 <script lang="ts">
   import { invoke } from "@tauri-apps/api/core";
   import { untrack } from "svelte";
-  import {
-    MusicNotesIcon as Music,
-    DiscIcon as Disc,
-    CircleNotchIcon as LoaderCircle,
-    BroadcastIcon as Broadcast,
-  } from "phosphor-svelte";
+  import { CircleNotchIcon as LoaderCircle } from "phosphor-svelte";
+  import GeneratedCover from "./GeneratedCover.svelte";
   import { getCoverArtUrl, resolveArtUrl } from "../types";
   import { i18n } from "../stores/i18n.svelte";
   import { prefs } from "../stores/prefs.svelte";
@@ -25,6 +21,9 @@
     fullResolution?: boolean;
     /** Fit the image inside the frame without cropping (e.g. radio station logos). */
     contain?: boolean;
+    /** Identity of the item (album key, station id) that seeds the generated art shown when
+     * there is no cover. Without one the song id is used (#3239). */
+    seed?: string;
     /** Called if the resolved image fails to load. */
     onError?: () => void;
   }
@@ -38,6 +37,7 @@
     animateSpin = false,
     fullResolution = false,
     contain = false,
+    seed,
     onError,
   }: Props = $props();
 
@@ -48,6 +48,7 @@
   // handing over a new song object) and must not bring it back (#2975).
   let failedSrc = $state<string | null>(null);
   let loadToken = 0;
+  let placeholderSeed = $derived(seed ?? (songId ? `song:${songId}` : "none"));
   // The box's widest measured width in device pixels, so a card loads a
   // cover copy near its drawn size (#1528). Never shrinks, so a narrowing
   // window doesn't refetch; null until measured, and the <img> waits for it
@@ -222,22 +223,6 @@
   {:else if isLoading}
     <LoaderCircle class="w-1/2 h-1/2 animate-spin text-brand-accent-text" />
   {:else}
-    <div
-      class="flex items-center justify-center w-full h-full bg-linear-to-b from-brand-sidebar to-brand-main"
-    >
-      {#if animateSpin}
-        <Disc
-          class="w-1/2 h-1/2 animate-spin text-brand-accent-text"
-          style="animation-duration: 4s;"
-        />
-      {:else if contain}
-        <Broadcast
-          data-testid="cover-broadcast-fallback"
-          class="w-1/2 h-1/2 text-brand-text-secondary"
-        />
-      {:else}
-        <Music data-testid="cover-music-fallback" class="w-1/2 h-1/2 text-brand-text-secondary" />
-      {/if}
-    </div>
+    <GeneratedCover seed={placeholderSeed} radio={contain} spin={animateSpin} />
   {/if}
 </div>

@@ -2,6 +2,7 @@ import { getCoverArtUrl, isLiveSong, resolveArtUrl, type SongSource } from "../t
 import { prefs } from "../stores/prefs.svelte";
 import { customCoversStore } from "../stores/customCovers.svelte";
 import { albumKey } from "./albumKey";
+import { createPrng } from "./prng";
 
 /** A locally-discovered image always wins; a fetched one (cache filename,
  * served by `luminous-art://`) fills in only when there's no local file and
@@ -119,6 +120,8 @@ export interface CoverSource {
 }
 
 export interface CoverStackItem {
+  /** Identity (album key) that seeds the generated art when there is no cover (#3239). */
+  seed?: string;
   songId?: number;
   artEmbedded?: boolean;
   artAutomatic?: string | null;
@@ -155,15 +158,27 @@ export function isArtTooLowResolution(
 }
 
 export interface AlbumCoverSource {
+  album_key?: string | null;
   sample_song_id?: number | null;
   art_manual?: string | null;
   art_automatic?: string | null;
   art_embedded?: boolean;
 }
 
+/**
+ * What seeds the generated art for a song with no cover: its album's identity, so a song
+ * and its album show the same picture (#3239), or the song itself when it has no album.
+ */
+export function songCoverSeed(s: CoverSource): string {
+  const key =
+    s.album_key || (s.album ? albumKey(s.album, s.album_artist ?? s.artist, s.compilation) : "");
+  return key || `song:${s.id}`;
+}
+
 /** Maps an album record (including its `sample_song_id` fallback for embedded/remote covers, #1823) to a `CoverStackItem`. */
 export function albumToCoverItem(album: AlbumCoverSource): CoverStackItem {
   return {
+    seed: album.album_key || undefined,
     songId: album.sample_song_id ?? undefined,
     artEmbedded: album.art_embedded,
     artAutomatic: album.art_automatic,
@@ -182,17 +197,6 @@ export function randomCoverSeed(): number {
  * `$derived` update or disagreeing across matching views.
  */
 const SESSION_COVER_SEED = randomCoverSeed();
-
-/** Fast deterministic 32-bit PRNG (Mulberry32). */
-function createPrng(seed: number): () => number {
-  let state = seed >>> 0;
-  return () => {
-    state = (state + 0x6d2b79f5) | 0;
-    let t = Math.imul(state ^ (state >>> 15), 1 | state);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
 
 /**
  * Visits up to `limit` distinct indices in `[0, n)` in uniform random order via
@@ -263,6 +267,7 @@ export function songsToCoverStack(
     seen.add(key);
     if (normAlbum) seenAlbums.add(normAlbum);
     list.push({
+      seed: songCoverSeed(s),
       songId: s.id,
       artEmbedded: s.art_embedded,
       artAutomatic: s.art_automatic,
@@ -284,6 +289,7 @@ export function songsToCoverStack(
       seen.add(fallbackKey);
       if (normAlbum) seenAlbums.add(normAlbum);
       list.push({
+        seed: songCoverSeed(s),
         songId: s.id,
         artEmbedded: s.art_embedded,
         artAutomatic: s.art_automatic,
