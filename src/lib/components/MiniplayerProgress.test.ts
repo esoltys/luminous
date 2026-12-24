@@ -56,7 +56,7 @@ describe("MiniplayerProgress (#3222)", () => {
 
   it("appears at the right place when a streamed song's length becomes known partway (#3222)", async () => {
     const { queryByTestId, rerender } = render(MiniplayerProgress, {
-      song: { ...sampleSong, source: "onedrive", length_nanosec: undefined },
+      song: { ...sampleSong, source: "one_drive", length_nanosec: undefined },
       positionNanosec: 90 * SECOND,
     });
     expect(queryByTestId("miniplayer-progress")).toBeNull();
