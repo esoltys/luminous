@@ -649,12 +649,12 @@
                   <div>
                     <span class="font-medium text-brand-text-primary">
                       {i18n.t("topNav.filterOperatorsLabel")}
-                    </span> <code class="bg-brand-sidebar px-1 rounded">=</code>
-                    <code class="bg-brand-sidebar px-1 rounded">!=</code>
-                    <code class="bg-brand-sidebar px-1 rounded">&gt;</code>
-                    <code class="bg-brand-sidebar px-1 rounded">&gt;=</code>
-                    <code class="bg-brand-sidebar px-1 rounded">&lt;</code>
-                    <code class="bg-brand-sidebar px-1 rounded">&lt;=</code>
+                    </span> <code dir="ltr" class="bg-brand-sidebar px-1 rounded">=</code>
+                    <code dir="ltr" class="bg-brand-sidebar px-1 rounded">!=</code>
+                    <code dir="ltr" class="bg-brand-sidebar px-1 rounded">&gt;</code>
+                    <code dir="ltr" class="bg-brand-sidebar px-1 rounded">&gt;=</code>
+                    <code dir="ltr" class="bg-brand-sidebar px-1 rounded">&lt;</code>
+                    <code dir="ltr" class="bg-brand-sidebar px-1 rounded">&lt;=</code>
                   </div>
                   <div class="text-brand-text-secondary italic pt-0.5">
                     {i18n.t("topNav.filterExample")}

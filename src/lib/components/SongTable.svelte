@@ -971,7 +971,8 @@
       class="{secondaryColor(song)} truncate pe-2 min-w-0 text-xs font-medium"
       title={cell.title}
     >
-      {cell.text}
+      <!-- Isolated LTR so the neutral "~" estimate mark stays in front in RTL locales. -->
+      <bdi dir="ltr">{cell.text}</bdi>
     </div>
   {:else if col.key === "initial_key"}
     {const cell = $derived(musicalCell(song.initial_key, song.key_detected))}
@@ -979,7 +980,8 @@
       class="{secondaryColor(song)} truncate pe-2 min-w-0 text-xs font-medium"
       title={cell.title}
     >
-      {cell.text}
+      <!-- Isolated LTR so the neutral "~" estimate mark stays in front in RTL locales. -->
+      <bdi dir="ltr">{cell.text}</bdi>
     </div>
   {:else if col.key === "musicbrainz_id"}
     <div class="text-center {secondaryColor(song)} text-xs font-medium">
