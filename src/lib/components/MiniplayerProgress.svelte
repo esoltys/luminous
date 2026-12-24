@@ -12,7 +12,7 @@
   let {
     positionNanosec,
     lengthNanosec,
-  }: { positionNanosec: number; lengthNanosec: number | undefined } = $props();
+  }: { positionNanosec: number; lengthNanosec: number | null | undefined } = $props();
 
   let fraction = $derived(
     lengthNanosec && lengthNanosec > 0

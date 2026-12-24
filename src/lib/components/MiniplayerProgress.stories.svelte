@@ -12,7 +12,7 @@
 </script>
 
 {#snippet frame(
-  args: { positionNanosec: number; lengthNanosec: number | undefined },
+  args: { positionNanosec: number; lengthNanosec: number | null | undefined },
   art: string,
   dir: "ltr" | "rtl" = "ltr",
 )}
