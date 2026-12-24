@@ -463,7 +463,7 @@ describe("stationLogoPlacement (#3241)", () => {
   });
 
   it("measures sharpness in device pixels, so a high-DPI screen shows it smaller", () => {
-    expect(stationLogoPlacement(96, 96, 380, 2)).toEqual({ kind: "corner", sizeCssPx: 48 });
+    expect(stationLogoPlacement(120, 120, 380, 2)).toEqual({ kind: "corner", sizeCssPx: 60 });
   });
 
   it("raises the minimum to 15% of a large frame, so fullscreen never gets a tiny logo", () => {
