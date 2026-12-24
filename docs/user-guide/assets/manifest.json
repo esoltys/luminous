@@ -555,7 +555,7 @@
           "src": "assets/en-CA/screenshots/dark/song-context-menu.webp",
           "name": "song-context-menu",
           "width": 392,
-          "height": 609
+          "height": 553
         },
         {
           "src": "assets/en-CA/screenshots/dark/genres.webp",
@@ -711,19 +711,31 @@
           "src": "assets/en-CA/screenshots/dark/advanced-search.webp",
           "name": "advanced-search",
           "width": 1111,
-          "height": 566
+          "height": 729
         },
         {
           "src": "assets/en-CA/screenshots/dark/settings-general.webp",
           "name": "settings-general",
-          "width": 1440,
-          "height": 900
+          "width": 800,
+          "height": 364
+        },
+        {
+          "src": "assets/en-CA/screenshots/dark/settings-notifications.webp",
+          "name": "settings-notifications",
+          "width": 800,
+          "height": 593
+        },
+        {
+          "src": "assets/en-CA/screenshots/dark/settings-tempo-key.webp",
+          "name": "settings-tempo-key",
+          "width": 800,
+          "height": 232
         },
         {
           "src": "assets/en-CA/screenshots/dark/settings-system.webp",
           "name": "settings-system",
-          "width": 1440,
-          "height": 1100
+          "width": 800,
+          "height": 365
         },
         {
           "src": "assets/en-CA/screenshots/dark/settings-folders.webp",
@@ -758,20 +770,32 @@
         {
           "src": "assets/en-CA/screenshots/dark/equalizer.webp",
           "name": "equalizer",
-          "width": 1440,
-          "height": 1500
+          "width": 800,
+          "height": 578
         },
         {
           "src": "assets/en-CA/screenshots/dark/equalizer-parametric.webp",
           "name": "equalizer-parametric",
           "width": 800,
-          "height": 986
+          "height": 878
+        },
+        {
+          "src": "assets/en-CA/screenshots/dark/equalizer-loudness.webp",
+          "name": "equalizer-loudness",
+          "width": 800,
+          "height": 380
+        },
+        {
+          "src": "assets/en-CA/screenshots/dark/equalizer-fades.webp",
+          "name": "equalizer-fades",
+          "width": 800,
+          "height": 485
         },
         {
           "src": "assets/en-CA/screenshots/dark/settings-about.webp",
           "name": "settings-about",
-          "width": 1440,
-          "height": 950
+          "width": 800,
+          "height": 559
         }
       ]
     },
