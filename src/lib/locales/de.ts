@@ -1903,7 +1903,7 @@ export const de = {
   },
   miniplayer: {
     title: "Miniplayer",
-    exit: "Vollständiges Fenster wiederherstellen (Strg+M)",
+    exit: "Vollständiges Fenster wiederherstellen (Strg+Umschalt+M)",
     dragHint: "Fenster ziehen",
     showLyrics: "Live-Songtext anzeigen",
     showCoverArt: "Albumcover anzeigen",
