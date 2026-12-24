@@ -44,8 +44,9 @@ fn decode_and_cache(
         if require_musical && crate::musical::needs_analysis(&conn, song_id)? {
             return Ok(None);
         }
-        // Only the playback preload analyses edges, so the background analyzer never
-        // decodes a song again for them.
+        // The background tempo/key analyzer (`require_musical`) never analyses edges, which
+        // would analyse the whole library, so it never decodes a song again for them. A song it
+        // reaches just before playback does is decoded a second time by the preload.
         if !require_musical && crate::track_edges::wanted(&conn, song_id) {
             return Ok(None);
         }
