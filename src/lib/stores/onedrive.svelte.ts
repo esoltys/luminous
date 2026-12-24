@@ -9,6 +9,7 @@ import { tasksStore } from "./tasks.svelte";
 import { toastStore, type ToastAction } from "./toast.svelte";
 import { formatCommandError } from "../utils/frontendError";
 import { failTaskWithError, userError } from "../utils/actionError";
+import { firstRunSkipped } from "../utils/firstRunSkipped";
 import type { SyncedFolderSuggestion } from "../types";
 
 export interface ServerNeedingPassword {
@@ -241,6 +242,7 @@ class OneDriveStore {
   }
 
   private async maybeOpenSyncWalkthrough(): Promise<void> {
+    if (await firstRunSkipped()) return;
     const summary = await this.refreshSyncSetupSummary();
     if (summary && summary.hasOtherDeviceData && !summary.walkthroughDismissed) {
       this.showSyncWalkthrough = true;

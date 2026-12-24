@@ -1,4 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
+import { firstRunSkipped } from "../utils/firstRunSkipped";
 
 // One-off first-run flag, persisted the same lightweight way as
 // walkthrough_completed (see walkthrough.svelte.ts) — a single UI-only
@@ -18,6 +19,8 @@ class WelcomeStore {
       // Fail open: never trap the user behind a screen we couldn't confirm the state of.
       this.hasSeen = true;
     } finally {
+      // LUMINOUS_SKIP_FIRST_RUN: hide for this session only, without recording it as seen.
+      if (await firstRunSkipped()) this.hasSeen = true;
       this.initialized = true;
     }
   }

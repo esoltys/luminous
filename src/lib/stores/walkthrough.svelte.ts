@@ -1,5 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
 import { createEventScope } from "../utils/eventScope";
+import { firstRunSkipped } from "../utils/firstRunSkipped";
 import { navigationStore } from "./navigation.svelte";
 import { windowLayoutStore } from "./windowLayout.svelte";
 import { playerStore } from "./player.svelte";
@@ -233,6 +234,9 @@ class WalkthroughStore {
     } catch (e) {
       console.error("Failed to load walkthrough progress:", e);
     } finally {
+      // LUMINOUS_SKIP_FIRST_RUN: no auto-resume this session, nothing recorded as seen.
+      // Explicit "Take a quick tour" entry points still start the tour.
+      if (await firstRunSkipped()) this.dismissedThisSession = true;
       this.initialized = true;
     }
   }

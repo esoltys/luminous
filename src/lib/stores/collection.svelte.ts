@@ -61,6 +61,7 @@ import {
   TOAST_DURATION_MS,
 } from "../constants";
 import { ALBUM_KEY_SEPARATOR, albumKey, sameAlbum } from "$lib/utils/albumKey";
+import { firstRunSkipped } from "$lib/utils/firstRunSkipped";
 import { matchWebDavPath } from "../webdavDisplay";
 
 const libraryToasts = toastStore.channel("library");
@@ -410,7 +411,8 @@ class CollectionStore {
         } catch {
           /* not in Tauri context */
         }
-        if (appVersion && settings.launched_version !== appVersion) {
+        // LUMINOUS_SKIP_FIRST_RUN skips both the modal and the record, so the profile stays untouched.
+        if (appVersion && settings.launched_version !== appVersion && !(await firstRunSkipped())) {
           invoke("set_app_setting", { key: "launched_version", value: appVersion });
           if (settings.launched_version) {
             void updateModalStore.showForVersion(appVersion, i18n.currentLocale);

@@ -51,6 +51,14 @@ pub fn window_app_name() -> &'static str {
     crate::window_app_name()
 }
 
+/// Whether `LUMINOUS_SKIP_FIRST_RUN` asks this run to hide the first-launch
+/// surfaces. The frontend stores check it instead of recording anything in the
+/// profile, so the next normal launch still shows them.
+#[tauri::command]
+pub fn first_run_skipped() -> bool {
+    crate::first_run_skipped()
+}
+
 /// Whether the webview renders with GPU compositing. False only for WebKitGTK
 /// with its GPU rendering disabled by the user (see
 /// `LINUX_WEBKITGTK_RENDERING_ENV_VARS` in lib.rs). There, backdrop-filter

@@ -80,7 +80,7 @@ backend and never touches your library, so it is safe to run while the app is op
 
 ## Re-testing the first-run welcome screen / walkthrough tour
 
-Both are gated by one-off flags in the `app_state` table of your dev database (`welcome_seen`,
+To *see* them, launch without `LUMINOUS_SKIP_FIRST_RUN` (see [below](#skipping-the-first-launch-screens-luminous_skip_first_run)) on a fresh profile, or reset a profile as follows. Both are gated by one-off flags in the `app_state` table of your dev database (`welcome_seen`,
 `walkthrough_completed`) — once set they won't show again on relaunch. Clear them with:
 
 ```bash
@@ -104,15 +104,34 @@ To test fresh install onboarding, default pins, and first-run experiences withou
 - **PowerShell (Windows)**:
   ```powershell
   $env:LUMINOUS_DATA_DIR = "$env:TEMP\luminous-test"
+  $env:LUMINOUS_SKIP_FIRST_RUN = "1"   # leave out to see the welcome screen
   bun run tauri dev
   ```
 
 - **Bash (Linux / macOS)**:
   ```bash
-  LUMINOUS_DATA_DIR=/tmp/luminous-test bun run tauri dev
+  LUMINOUS_DATA_DIR=/tmp/luminous-test LUMINOUS_SKIP_FIRST_RUN=1 bun run tauri dev   # leave out the second variable to see the welcome screen
   ```
 
 This causes Luminous to initialize a brand new `luminous.db`, `covers/`, and `logs/` directory in that location while leaving your primary database completely untouched. To reset between test runs, simply remove that temporary folder or point to a new path.
+
+### Skipping the first-launch screens (`LUMINOUS_SKIP_FIRST_RUN`)
+
+A fresh profile opens on the welcome modal, and its "Get Started" button starts the walkthrough tour. Both cover the view an agent or script is trying to check. Set `LUMINOUS_SKIP_FIRST_RUN=1` in the environment of the app process to start straight in the main window.
+
+| Surface | With `LUMINOUS_SKIP_FIRST_RUN=1` |
+| --- | --- |
+| Welcome modal | Not shown |
+| Walkthrough tour and its auto-resume on later launches | Not started |
+| "What's new" modal after an update | Not shown, and `launched_version` is not recorded |
+| OneDrive sync setup walkthrough | Not opened |
+
+- **Values**: empty, `0` and `false` (any case) turn it off; any other value turns it on.
+- **Nothing is recorded.** The flag hides the screens for that run without setting `welcome_seen`, `walkthrough_seen_steps` or `launched_version` in the profile, so the same profile launched without the flag still shows them. It also keeps those keys out of OneDrive sync.
+- **Explicit requests still work.** "Take a quick tour" (Help, library welcome) starts the tour with the flag set.
+- **Works in release builds**, unlike remote devtools: it opens no port and exposes no data, and the builds agents check are release builds.
+- **Always pair it with `LUMINOUS_DATA_DIR`** (see above): the flag does not isolate the profile.
+- `scripts/throwaway-profile.ts` sets it by default. Pass `firstRun: true` to `AppProfile` to check the first-launch screens themselves.
 
 ### Test-mode safety guard (`LUMINOUS_TEST=1`)
 
@@ -130,6 +149,7 @@ The guard activates automatically under `cfg(test)` and whenever `LUMINOUS_TEST=
 
 For automated scripts driving the real app (benchmarks, screenshots, tutorials), `scripts/throwaway-profile.ts` manages both `LUMINOUS_DATA_DIR` and `WEBVIEW2_USER_DATA_FOLDER` together:
 - Creates an isolated temporary directory pair (`data` and `webview`).
+- Launches with `LUMINOUS_SKIP_FIRST_RUN=1` so the welcome modal and tour stay out of the way, without marking them seen (`firstRun: true` turns that off).
 - Exposes WebView2's remote debugging port (`--remote-debugging-port=9222`).
 - Provides helpers (`startProfile`, `withProfile`, `AppProfile`) to launch, wait for CDP readiness, pre-seed or query SQLite `app_state`, cue songs, pin window geometry, and cleanly tear down.
 
