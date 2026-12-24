@@ -6,7 +6,7 @@
   import ControlledStory from "../testing/ControlledStory.svelte";
 
   const { Story } = defineMeta({
-    title: "Primitives/Toggle",
+    title: "Inputs/Toggle",
     component: Toggle,
     render: template,
     args: { checked: true, onchange: fn(), label: "Crossfade between tracks", disabled: false },

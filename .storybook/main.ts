@@ -18,7 +18,8 @@ const config: StorybookConfig = {
     <link rel="stylesheet" href="fonts/expose/expose.css" />
     <link rel="stylesheet" href="fonts/fira-sans/fira-sans.css" />
   `,
-  // Groups in a fixed order, landing page then building blocks first. Within a
+  // Groups in a fixed order, landing page then building blocks first. These are
+  // the only groups a title may use (scripts/story-titles.test.ts). Within a
   // group, components are A-Z by title (not file path, so radio/ cards sort in
   // with the rest), and each component's stories keep the order its file lists them in.
   storySorts: [
@@ -28,9 +29,18 @@ const config: StorybookConfig = {
         "Introduction",
         "Foundations",
         ["Tokens", "Theme", "Typography", "Icons", "Layout", "Motion"],
-        "Navigation",
-        "Primitives",
+        "Actions",
+        "Inputs",
+        "Labels",
+        "Feedback",
+        "Overlays",
+        "Artwork",
         "Cards",
+        "Navigation",
+        "Playback",
+        "Settings",
+        "Views",
+        "Visualizers",
       ],
     },
   ],

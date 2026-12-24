@@ -5,7 +5,7 @@
   import X from "./XIcon.svelte";
 
   const { Story } = defineMeta({
-    title: "Primitives/Input",
+    title: "Inputs/Input",
     component: Input,
     args: { placeholder: "Album title", value: "", size: "md", disabled: false },
     argTypes: {

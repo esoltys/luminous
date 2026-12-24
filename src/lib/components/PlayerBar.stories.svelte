@@ -44,7 +44,7 @@
   });
 
   const { Story } = defineMeta({
-    title: "Navigation/PlayerBar",
+    title: "Playback/PlayerBar",
     component: PlayerBar,
     render: template,
     parameters: {

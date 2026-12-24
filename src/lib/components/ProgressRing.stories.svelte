@@ -3,7 +3,7 @@
   import ProgressRing from "./ProgressRing.svelte";
 
   const { Story } = defineMeta({
-    title: "Primitives/ProgressRing",
+    title: "Feedback/ProgressRing",
     component: ProgressRing,
     args: { fraction: 0.4, class: "w-8 h-8" },
     argTypes: { fraction: { control: { type: "range", min: 0, max: 1, step: 0.05 } } },

@@ -4,7 +4,7 @@
   import StatusPill from "./StatusPill.svelte";
 
   const { Story } = defineMeta({
-    title: "Primitives/StatusPill",
+    title: "Labels/StatusPill",
     component: StatusPill,
     args: { label: "Music", size: "sm", muted: false },
     argTypes: { size: { control: "inline-radio", options: ["xs", "sm"] } },

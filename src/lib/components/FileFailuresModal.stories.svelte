@@ -4,7 +4,7 @@
   import { failureListStore } from "../stores/failureList.svelte";
 
   const { Story } = defineMeta({
-    title: "Feedback/FileFailuresModal",
+    title: "Overlays/FileFailuresModal",
     component: FileFailuresModal,
     parameters: { layout: "fullscreen", docs: { story: { inline: false, height: "480px" } } },
     beforeEach: () => {

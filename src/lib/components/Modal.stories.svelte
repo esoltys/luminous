@@ -7,7 +7,7 @@
   import { FolderSimple } from "phosphor-svelte";
 
   const { Story } = defineMeta({
-    title: "Primitives/Modal",
+    title: "Overlays/Modal",
     component: Modal,
     render: template,
     parameters: { layout: "fullscreen", docs: { story: { inline: false, height: "480px" } } },

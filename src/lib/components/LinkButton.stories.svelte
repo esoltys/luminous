@@ -8,7 +8,7 @@
   // A button that reads as a link inside text or alongside form fields, with
   // plain, accent, and muted tones plus an optional leading or trailing icon.
   const { Story } = defineMeta({
-    title: "Primitives/LinkButton",
+    title: "Actions/LinkButton",
     component: LinkButton,
     render: template,
     args: { onclick: fn(), title: "Open Boards of Canada" },

@@ -4,7 +4,7 @@
   import CornerFlag from "./CornerFlag.svelte";
 
   const { Story } = defineMeta({
-    title: "Primitives/CornerFlag",
+    title: "Labels/CornerFlag",
     component: CornerFlag,
     args: { size: "md", title: "Favourite" },
     argTypes: { size: { control: "inline-radio", options: ["xs", "sm", "md", "lg"] } },

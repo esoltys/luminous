@@ -19,7 +19,7 @@
   }
 
   const { Story } = defineMeta({
-    title: "Primitives/QualityBadge",
+    title: "Labels/QualityBadge",
     component: QualityBadge,
     args: { interactive: true },
     // Stories mutate the shared reactive playerStore.currentSong, so each Docs
