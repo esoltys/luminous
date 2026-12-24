@@ -70,9 +70,11 @@ pub fn plain_fade(out_duration_ms: u32, fade_ms: u32) -> TransitionPlan {
 /// The best transition the evidence supports. `fade_ms` is the plain-fade length used whenever a
 /// more ambitious style isn't justified.
 ///
-/// Every plan stays inside the outgoing track's last 30 s and the incoming track's first 30 s,
+/// Every plan built from edge analysis stays inside the outgoing track's last 30 s and the incoming track's first 30 s,
 /// ends before the outgoing track's `music_end_ms`, cues no later than one bar past the incoming
-/// `music_start_ms`, and never overlaps for longer than the engine supports.
+/// `music_start_ms`, and never overlaps for longer than the engine supports. The plain-fade fallback
+/// (no usable analysis, or no room) is exempt from the placement rules: it is today's crossfade,
+/// cued at 0 and ending with the track.
 pub fn plan_transition(
     out: &TransitionTrack,
     inc: &TransitionTrack,
@@ -204,7 +206,10 @@ fn blend(room: &Room, out_grid: BeatGrid, inc_grid: BeatGrid) -> Option<Transiti
     let cue = incoming_cue(room, Some(&inc_grid));
     BLEND_BEATS.iter().find_map(|beats| {
         let overlap_ms = (beats * out_grid.period_ms).round() as u32;
-        if overlap_ms > room.longest_overlap() || !room.incoming_fits(cue, overlap_ms, rate) {
+        if overlap_ms < MIN_OVERLAP_MS
+            || overlap_ms > room.longest_overlap()
+            || !room.incoming_fits(cue, overlap_ms, rate)
+        {
             return None;
         }
         let handover_at_ms = latest_start(room, &out_grid, BEATS_PER_BAR, overlap_ms)?;
@@ -230,20 +235,31 @@ fn filter_fade(
     let beat_ms = out_grid.or(inc_grid)?.period_ms;
     let bar_ms = beat_ms * BEATS_PER_BAR;
     let cue = incoming_cue(room, inc_grid.as_ref());
+    // A single bar much longer than the configured fade would overshoot it, so a plain fade runs.
+    if bar_ms > fade_ms as f32 * 1.5 {
+        return None;
+    }
     let mut bars = (fade_ms as f32 / bar_ms).round().max(1.0);
-    let overlap_ms = loop {
+    // Try ever shorter overlaps: a shorter one can still fit where a longer one does not.
+    let (overlap_ms, handover_at_ms) = loop {
         if bars < 1.0 {
             return None;
         }
         let overlap_ms = (bars * bar_ms).round() as u32;
-        if overlap_ms <= room.longest_overlap() && room.incoming_fits(cue, overlap_ms, 1.0) {
-            break overlap_ms;
-        }
         bars -= 1.0;
-    };
-    let handover_at_ms = match out_grid {
-        Some(grid) => latest_start(room, &grid, 1.0, overlap_ms)?,
-        None => room.out_hi - overlap_ms,
+        if overlap_ms < MIN_OVERLAP_MS
+            || overlap_ms > room.longest_overlap()
+            || !room.incoming_fits(cue, overlap_ms, 1.0)
+        {
+            continue;
+        }
+        let start = match out_grid {
+            Some(grid) => latest_start(room, &grid, 1.0, overlap_ms),
+            None => Some(room.out_hi - overlap_ms),
+        };
+        if let Some(start) = start {
+            break (overlap_ms, start);
+        }
     };
     Some(TransitionPlan {
         handover_at_ms,
@@ -378,6 +394,14 @@ mod tests {
             &steady(120.0).outro.beat_grid.unwrap(),
             1.0
         ));
+    }
+
+    #[test]
+    fn a_bar_much_longer_than_the_fade_falls_back_to_a_plain_fade() {
+        // 60 vs 85 BPM is out of stretch range, and a 4 s bar would double a 2 s fade.
+        let p = plan(&steady(60.0), &steady(85.0), 2_000);
+        assert_eq!(p.style, TransitionStyle::Fade, "{p:?}");
+        assert_eq!(p.overlap_ms, 2_000);
     }
 
     #[test]
