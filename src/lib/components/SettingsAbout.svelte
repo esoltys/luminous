@@ -13,13 +13,6 @@
   import LinkButton from "./LinkButton.svelte";
   import SettingsSupportCard from "./SettingsSupportCard.svelte";
   import SettingsUpdatesCard from "./SettingsUpdatesCard.svelte";
-  import { updaterStore } from "../stores/updater.svelte";
-
-  // The add-ons sentence names the Microsoft Store version, so the Store build itself leaves it out.
-  // Wait for the backend's answer rather than guess: "unknown" is also what macOS reports.
-  let showStoreNote = $derived(
-    updaterStore.installFormatDetected && updaterStore.installFormat.format !== "msix",
-  );
 </script>
 
 <div class="space-y-6 max-w-4xl">
@@ -58,7 +51,7 @@
     </div>
   </div>
 
-  <SettingsSupportCard {showStoreNote} />
+  <SettingsSupportCard />
 
   <SettingsUpdatesCard />
 

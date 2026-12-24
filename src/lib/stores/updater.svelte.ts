@@ -37,7 +37,7 @@ class UpdaterStore {
     is_portable: false,
   });
 
-  /** True once the backend has answered, so "unknown" can be told from "not asked yet". */
+  /** True once the backend has answered (or failed to), so "unknown" can be told from "not asked yet". */
   installFormatDetected = $state(false);
 
   checkStatus = $state<CheckStatus>("idle");

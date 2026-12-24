@@ -42,30 +42,6 @@ describe("SettingsAbout.svelte", () => {
     expect(queryByText(/consider supporting development/)).toBeNull();
   });
 
-  it("shows the Store add-ons sentence once the install format is known and is not the Store", async () => {
-    updaterStore.installFormatDetected = true;
-    updaterStore.installFormat = {
-      format: "windows_setup",
-      human_name: "",
-      supports_self_update: true,
-    };
-    const { getByText } = render(SettingsAbout);
-    expect(getByText(/The Microsoft Store version of Luminous also offers/)).toBeInTheDocument();
-  });
-
-  it("leaves the Store add-ons sentence out of the Store build itself", () => {
-    updaterStore.installFormatDetected = true;
-    updaterStore.installFormat = { format: "msix", human_name: "", supports_self_update: false };
-    const { queryByText } = render(SettingsAbout);
-    expect(queryByText(/The Microsoft Store version of Luminous/)).toBeNull();
-  });
-
-  it("holds the Store add-ons sentence back until the install format has been detected", () => {
-    updaterStore.installFormatDetected = false;
-    const { queryByText } = render(SettingsAbout);
-    expect(queryByText(/The Microsoft Store version of Luminous/)).toBeNull();
-  });
-
   it("reports a problem through the same flow as Help", async () => {
     const { getByRole } = render(SettingsAbout);
     await fireEvent.click(getByRole("button", { name: /Report a problem/ }));

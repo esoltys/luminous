@@ -3,14 +3,25 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, fireEvent } from "@testing-library/svelte";
 import SettingsSupportCard from "./SettingsSupportCard.svelte";
 import { i18n } from "../stores/i18n.svelte";
+import { updaterStore } from "../stores/updater.svelte";
 import { openExternalUrl } from "../utils/openExternalUrl";
 
 vi.mock("../utils/openExternalUrl", () => ({ openExternalUrl: vi.fn() }));
+
+function setInstallFormat(format: string | null) {
+  updaterStore.installFormatDetected = format !== null;
+  updaterStore.installFormat = {
+    format: format ?? "unknown",
+    human_name: "",
+    supports_self_update: false,
+  };
+}
 
 describe("SettingsSupportCard.svelte", () => {
   beforeEach(async () => {
     vi.clearAllMocks();
     await i18n.setLocale("en-CA");
+    setInstallFormat("windows_setup");
   });
 
   it("renders the heading and the pay-what-you-want pitch", () => {
@@ -33,20 +44,32 @@ describe("SettingsSupportCard.svelte", () => {
     expect(openExternalUrl).toHaveBeenCalledWith(url);
   });
 
-  it("adds the Store add-ons sentence only when asked to", () => {
-    const without = render(SettingsSupportCard);
-    expect(without.queryByText(/cosmetic add-ons/)).toBeNull();
-    without.unmount();
+  it.each(["windows_setup", "windows_portable", "deb", "flatpak", "unknown"])(
+    "shows the Store add-ons sentence in a %s build",
+    (format) => {
+      setInstallFormat(format);
+      const { getByText } = render(SettingsSupportCard);
+      expect(
+        getByText(/The Microsoft Store version of Luminous also offers cosmetic add-ons/),
+      ).toBeInTheDocument();
+    },
+  );
 
-    const { getByText } = render(SettingsSupportCard, { showStoreNote: true });
-    expect(
-      getByText(/The Microsoft Store version of Luminous also offers cosmetic add-ons/),
-    ).toBeInTheDocument();
+  it("leaves the Store add-ons sentence out of the Store build itself", () => {
+    setInstallFormat("msix");
+    const { queryByText } = render(SettingsSupportCard);
+    expect(queryByText(/cosmetic add-ons/)).toBeNull();
+  });
+
+  it("holds the sentence back until the install format has been detected", () => {
+    setInstallFormat(null);
+    const { queryByText } = render(SettingsSupportCard);
+    expect(queryByText(/cosmetic add-ons/)).toBeNull();
   });
 
   it("localizes the heading, pitch and buttons", async () => {
     await i18n.setLocale("fr-CA");
-    const { getByRole, getByText } = render(SettingsSupportCard, { showStoreNote: true });
+    const { getByRole, getByText } = render(SettingsSupportCard);
 
     expect(
       getByRole("heading", { name: /Vous vous souvenez du « shareware »/ }),

@@ -1,28 +1,44 @@
 <script lang="ts" module>
   import { defineMeta } from "@storybook/sveltekit";
+  import { updaterStore } from "../stores/updater.svelte";
   import SettingsSupportCard from "./SettingsSupportCard.svelte";
+
+  // Which install the card thinks it is running in decides whether the Store add-ons sentence shows.
+  function installFormat(format: string) {
+    return () => {
+      const previous = {
+        detected: updaterStore.installFormatDetected,
+        info: updaterStore.installFormat,
+      };
+      updaterStore.installFormatDetected = true;
+      updaterStore.installFormat = { format, human_name: "", supports_self_update: false };
+      return () => {
+        updaterStore.installFormatDetected = previous.detected;
+        updaterStore.installFormat = previous.info;
+      };
+    };
+  }
 
   const { Story } = defineMeta({
     title: "Settings/SettingsSupportCard",
     component: SettingsSupportCard,
     render: template,
-    args: { showStoreNote: true },
+    beforeEach: installFormat("windows_setup"),
   });
 </script>
 
-{#snippet template(args: { showStoreNote?: boolean })}
+{#snippet template()}
   <div class="w-[44rem] max-w-full">
-    <SettingsSupportCard {...args} />
+    <SettingsSupportCard />
   </div>
 {/snippet}
 
-<!-- Every build except the Microsoft Store build, which already has the add-ons in Settings. -->
 <Story name="Default" />
-<Story name="Store build" args={{ showStoreNote: false }} />
+<Story name="Store build" beforeEach={installFormat("msix")} />
 <Story name="Narrow">
-  {#snippet template(args)}
+  {#snippet template()}
     <div class="w-[20rem] max-w-full">
-      <SettingsSupportCard {...args} />
+      <SettingsSupportCard />
     </div>
   {/snippet}
 </Story>
