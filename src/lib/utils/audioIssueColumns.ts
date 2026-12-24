@@ -1,4 +1,4 @@
-import { songTitleOrFileName } from "./songTitle";
+import { songSortTitle } from "./songTitle";
 import { displayPath } from "../stores/displayPath.svelte";
 import type { ColumnGroup } from "../components/ColumnSelector.svelte";
 import type { AudioIssueColumnKey, AudioIssueSortField } from "../stores/audioHealth.svelte";
@@ -361,7 +361,7 @@ function compareItems(
   const dir = asc ? 1 : -1;
   const cmpStr = (x: string | null | undefined, y: string | null | undefined) =>
     (x ?? "").localeCompare(y ?? "", undefined, { sensitivity: "base" }) * dir;
-  const cmpTitle = () => cmpStr(songTitleOrFileName(a.song), songTitleOrFileName(b.song));
+  const cmpTitle = () => cmpStr(songSortTitle(a.song), songSortTitle(b.song));
   const cmpNum = (x: number | null | undefined, y: number | null | undefined) =>
     ((x ?? 0) - (y ?? 0)) * dir;
 

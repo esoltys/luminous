@@ -255,7 +255,7 @@
             artist: found.artist || i18n.t("collection.unknownArtist"),
           });
         }
-        return songDisplayTitle({});
+        return songDisplayTitle();
       }
       case "folder":
         return displayPath(source.path);

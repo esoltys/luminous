@@ -17,8 +17,11 @@ export function songTitleOrFileName(song: TitledSong): string {
   return name.replace(/(?<=.)\.[^.]*$/, "");
 }
 
-/** What the UI calls a song: {@link songTitleOrFileName}, else "Unknown song". */
-export function songDisplayTitle(song: TitledSong): string {
+/**
+ * What the UI calls a song: {@link songTitleOrFileName}, else "Unknown song".
+ * With no song to hand, just the latter.
+ */
+export function songDisplayTitle(song: TitledSong = {}): string {
   return songTitleOrFileName(song) || i18n.t("collection.unknownSong", {}, "Unknown song");
 }
 

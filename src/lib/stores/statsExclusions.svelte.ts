@@ -97,7 +97,7 @@ class StatsExclusionsStore {
         : entityType === "artist"
           ? i18n.t("collection.unknownArtist")
           : entityType === "song"
-            ? songDisplayTitle({})
+            ? songDisplayTitle()
             : entityKey;
     const name = displayName || (entityKey ? entityKey : fallback);
     const message = excluded

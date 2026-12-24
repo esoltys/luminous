@@ -418,7 +418,7 @@
     const name =
       songIds.length > 1
         ? i18n.plural("playlists.songsCount", songIds.length)
-        : songDisplayTitle(song ?? {});
+        : songDisplayTitle(song);
     await addSongIdsToQueueWithToast(songIds, name);
   }
 
