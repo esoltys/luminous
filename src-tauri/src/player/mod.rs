@@ -1378,6 +1378,8 @@ impl Player {
     /// naturally stop after the current track.
     pub async fn prepare_gapless_next(&mut self) -> Result<()> {
         self.preload_upcoming_waveforms();
+        // Set again below only if this plan has a transition.
+        self.upcoming_transition = None;
         let Some(target) = self.order.peek_next_natural(self.stop_after_current) else {
             return Ok(());
         };
@@ -1420,7 +1422,6 @@ impl Player {
                 self.current_track_length_ns().map(ns_to_ms),
                 track_length_ns(&song).map(ns_to_ms),
             ) else {
-                self.upcoming_transition = None;
                 return self
                     .audio
                     .lock()
@@ -1480,7 +1481,6 @@ impl Player {
                 incoming_gain,
             )
         } else {
-            self.upcoming_transition = None;
             self.audio
                 .lock()
                 .await
@@ -1665,7 +1665,11 @@ impl Player {
             self.current_loudness_source,
             self.current_loudness_gain_db,
         )?;
-        info.upcoming_transition = self.upcoming_transition.clone();
+        // Only while the engine holds the plan: a preload it had to drop announces nothing.
+        info.upcoming_transition = self
+            .upcoming_transition
+            .clone()
+            .filter(|_| audio.transition_armed());
         Some(info)
     }
 

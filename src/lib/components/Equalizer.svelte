@@ -1116,7 +1116,7 @@
     </div>
 
     <div class="flex flex-col gap-1.5 border-t border-brand-border pt-6">
-      <div class="flex items-center justify-between mb-4">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
         <span class="text-sm font-bold text-brand-text-primary">
           {i18n.t("fades.crossfadeAuto")}
         </span>

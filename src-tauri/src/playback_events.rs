@@ -410,21 +410,7 @@ pub(crate) async fn apply_event(
             if let Err(e) = p.prepare_gapless_next().await {
                 log::warn!("Gapless preload failed: {e}");
             }
-            // A planned transition shows in the audio pipeline popover; with none, nothing
-            // changed for the UI to hear about.
-            if p.upcoming_transition.is_some() {
-                let pipeline = {
-                    let a = audio.lock().await;
-                    p.get_pipeline_info(&a)
-                };
-                PlaybackChange {
-                    pipeline,
-                    emit_pipeline_changed: true,
-                    ..Default::default()
-                }
-            } else {
-                PlaybackChange::default()
-            }
+            PlaybackChange::default()
         }
         // Never reaches ListenBrainz/Last.fm scrobbling or stats: the announced
         // track is display-only (#2008); Discord Rich Presence still follows it.
