@@ -21,7 +21,7 @@
 )}
   <div
     {dir}
-    class="relative h-40 w-40 overflow-hidden border border-brand-border/30"
+    class="@container relative h-[358px] w-[358px] overflow-hidden border border-brand-border/30"
     style="background: {art}"
   >
     <MiniplayerProgress {...args} />

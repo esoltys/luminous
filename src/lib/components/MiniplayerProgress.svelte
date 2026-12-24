@@ -3,8 +3,9 @@
 
   /**
    * A thin, display-only progress strip for the bottom edge of the mini-player's cover art (#3222).
-   * The parent frame supplies the border and clips to it; this fills its width from the inline
-   * start (so right-to-left locales fill from the right).
+   * The parent frame supplies the border, clips to it, and must be a size container (`@container`):
+   * the strip is about 2.2% of the cover's width, from 4px in the smallest window to 8px at full
+   * size. It fills its width from the inline start (so right-to-left locales fill from the right).
    *
    * It draws nothing unless there is an honest fraction: live radio and streams, and songs
    * with no length, have none. It has no transition: it tracks a continuously updating
@@ -25,7 +26,7 @@
   <div
     data-testid="miniplayer-progress"
     aria-hidden="true"
-    class="pointer-events-none absolute inset-x-0 bottom-0 h-[3px] bg-brand-main/70"
+    class="pointer-events-none absolute inset-x-0 bottom-0 h-[clamp(4px,2.2cqw,8px)] bg-brand-main/70"
   >
     <div
       data-testid="miniplayer-progress-fill"

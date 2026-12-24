@@ -592,7 +592,7 @@
         {:else}
           <div
             bind:clientWidth={coverWidth}
-            class="relative aspect-square h-full max-h-full max-w-[90%] rounded-none overflow-hidden border border-brand-border/30 bg-brand-sidebar flex items-center justify-center {isHovered
+            class="@container relative aspect-square h-full max-h-full max-w-[90%] rounded-none overflow-hidden border border-brand-border/30 bg-brand-sidebar flex items-center justify-center {isHovered
               ? 'scale-[0.98]'
               : ''} transition-transform duration-300"
           >
