@@ -8,6 +8,7 @@ import {
   coverRequestUrl,
   isArtTooLowResolution,
   type CoverSource,
+  stationLogoPlacement,
 } from "./covers";
 import { prefs } from "../stores/prefs.svelte";
 
@@ -443,5 +444,41 @@ describe("resolveArtistPortraitUrl with a custom cover (#2748)", () => {
       "artist.jpg",
     );
     urlFor.mockRestore();
+  });
+});
+
+describe("stationLogoPlacement (#3241)", () => {
+  it("fills the frame when the logo needs no more than a 2x stretch", () => {
+    expect(stationLogoPlacement(256, 256, 380)).toEqual({ kind: "fill" });
+    expect(stationLogoPlacement(190, 100, 380)).toEqual({ kind: "fill" });
+  });
+
+  it("puts a smaller logo in the corner at its own size, never enlarged", () => {
+    expect(stationLogoPlacement(96, 96, 380)).toEqual({ kind: "corner", sizeCssPx: 96 });
+  });
+
+  it("caps the corner logo at 30% of the frame", () => {
+    expect(stationLogoPlacement(180, 180, 700)).toEqual({ kind: "corner", sizeCssPx: 180 });
+    expect(stationLogoPlacement(180, 180, 500)).toEqual({ kind: "corner", sizeCssPx: 150 });
+  });
+
+  it("measures sharpness in device pixels, so a high-DPI screen shows it smaller", () => {
+    expect(stationLogoPlacement(120, 120, 380, 2)).toEqual({ kind: "corner", sizeCssPx: 60 });
+  });
+
+  it("raises the minimum to 15% of a large frame, so fullscreen never gets a tiny logo", () => {
+    expect(stationLogoPlacement(105, 105, 700)).toEqual({ kind: "corner", sizeCssPx: 105 });
+    expect(stationLogoPlacement(100, 100, 700)).toEqual({ kind: "none" });
+    expect(stationLogoPlacement(57, 57, 380)).toEqual({ kind: "corner", sizeCssPx: 57 });
+    expect(stationLogoPlacement(56, 56, 380)).toEqual({ kind: "none" });
+  });
+
+  it("drops a logo smaller than 48 CSS px", () => {
+    expect(stationLogoPlacement(24, 24, 380)).toEqual({ kind: "none" });
+    expect(stationLogoPlacement(80, 80, 380, 2)).toEqual({ kind: "none" });
+  });
+
+  it("drops an empty image", () => {
+    expect(stationLogoPlacement(0, 0, 380)).toEqual({ kind: "none" });
   });
 });
