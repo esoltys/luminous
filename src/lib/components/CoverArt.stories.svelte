@@ -10,12 +10,15 @@
     title: "Primitives/CoverArt/Immersive radio logo",
     component: CoverArt,
     render: template,
-    args: { logo: "large" },
+    args: { logo: "large", frame: 380 },
   });
 </script>
 
-{#snippet template(args: { logo: string })}
-  <div class="relative w-[380px] h-[380px] overflow-hidden border border-brand-border/40">
+{#snippet template(args: { logo: string; frame: number })}
+  <div
+    class="relative overflow-hidden border border-brand-border/40"
+    style="width: {args.frame}px; height: {args.frame}px;"
+  >
     <CoverArt
       songId={undefined}
       artManual={logo(args.logo)}
@@ -31,3 +34,6 @@
 <Story name="Small logo in the corner" args={{ logo: "small" }} />
 <Story name="Transparent logo in the corner" args={{ logo: "transparent" }} />
 <Story name="Too small, bokeh alone" args={{ logo: "tiny" }} />
+<Story name="Fullscreen: smallest logo still shown" args={{ logo: "min", frame: 700 }} />
+<Story name="Fullscreen: just below the minimum" args={{ logo: "below", frame: 700 }} />
+<Story name="Fullscreen: small logo is dropped" args={{ logo: "small", frame: 700 }} />

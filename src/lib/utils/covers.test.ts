@@ -466,6 +466,13 @@ describe("stationLogoPlacement (#3241)", () => {
     expect(stationLogoPlacement(96, 96, 380, 2)).toEqual({ kind: "corner", sizeCssPx: 48 });
   });
 
+  it("raises the minimum to 15% of a large frame, so fullscreen never gets a tiny logo", () => {
+    expect(stationLogoPlacement(105, 105, 700)).toEqual({ kind: "corner", sizeCssPx: 105 });
+    expect(stationLogoPlacement(100, 100, 700)).toEqual({ kind: "none" });
+    expect(stationLogoPlacement(57, 57, 380)).toEqual({ kind: "corner", sizeCssPx: 57 });
+    expect(stationLogoPlacement(56, 56, 380)).toEqual({ kind: "none" });
+  });
+
   it("drops a logo smaller than 48 CSS px", () => {
     expect(stationLogoPlacement(24, 24, 380)).toEqual({ kind: "none" });
     expect(stationLogoPlacement(80, 80, 380, 2)).toEqual({ kind: "none" });
