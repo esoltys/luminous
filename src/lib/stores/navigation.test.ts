@@ -396,3 +396,36 @@ describe("navigationStore - tab availability (#2279)", () => {
     expect(navigationStore.playlistsTabAvailable).toBe(true);
   });
 });
+
+describe("leaving a detail page for search results (#3196)", () => {
+  it.each([
+    ["searchLibrary", "songs"],
+    ["viewArtistsMatching", "artists"],
+  ] as const)("%s closes the open album or artist", (method, subTab) => {
+    navigationStore.selectedAlbumName = "Abbey Road";
+    navigationStore.selectedArtistName = "The Beatles";
+
+    navigationStore[method]("beatles");
+
+    expect(navigationStore.selectedAlbumName).toBeNull();
+    expect(navigationStore.selectedArtistName).toBeNull();
+    expect(navigationStore.activeSubTab).toBe(subTab);
+    expect(collectionStore.searchQuery).toBe("beatles");
+  });
+});
+
+describe("history onto a detail page (#3196)", () => {
+  it("drops a query typed after leaving it", async () => {
+    navigationStore.activeTab = "collection";
+    navigationStore.activeSubTab = "albums";
+    navigationStore.selectedAlbumName = "Abbey Road";
+    await Promise.resolve();
+    navigationStore.searchLibrary("beatles");
+    await Promise.resolve();
+
+    navigationStore.goBack();
+
+    expect(navigationStore.selectedAlbumName).toBe("Abbey Road");
+    expect(collectionStore.searchQuery).toBe("");
+  });
+});

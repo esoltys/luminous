@@ -49,6 +49,7 @@
   import AlbumMenuItems from "./AlbumMenuItems.svelte";
   import CommunityRating from "./CommunityRating.svelte";
   import {
+    MusicNotesIcon as Music,
     PlayIcon as Play,
     PushPinIcon as Pin,
     PushPinSlashIcon as PinOff,
@@ -66,6 +67,8 @@
   import { prefs } from "../stores/prefs.svelte";
   import { toastStore } from "../stores/toast.svelte";
   import { compareSongs } from "../utils/songSort";
+  import { matchesSongSearch } from "../utils/songSearch";
+  import SearchEmptyState from "./SearchEmptyState.svelte";
   import { formatAlbumYear } from "../utils/albumYear";
   import { rememberScroll } from "../utils/scrollMemory";
   import { openInPicard } from "../utils/picard";
@@ -377,7 +380,7 @@
     }
   }
 
-  let sortedSongs = $derived.by(() => {
+  let orderedSongs = $derived.by(() => {
     if (sortField === "track") {
       if (sortAsc) return songs;
       return [...songs].reverse();
@@ -386,11 +389,16 @@
     return [...songs].sort((a, b) => compareSongs(a, b, field, sortAsc));
   });
 
+  let searchQuery = $derived(collectionStore.searchQuery.trim());
+  /** What the table shows: the album's tracks narrowed by the top bar's query. */
+  let sortedSongs = $derived(orderedSongs.filter((s) => matchesSongSearch(s, searchQuery)));
+
   // "Not included" tracks stay visible and individually playable (clicking
-  // a row plays the full `sortedSongs` list, that track included), but bulk
+  // a row plays the `sortedSongs` list, that track included), but bulk
   // "play the whole album" actions — Play button and Add to Queue —
-  // build their queue from this filtered list instead (#104).
-  let playableSongs = $derived(sortedSongs.filter((s) => !s.not_included));
+  // build their queue from the whole album minus those, whatever the search
+  // query hides (#104, #3196).
+  let playableSongs = $derived(orderedSongs.filter((s) => !s.not_included));
 
   // Default column widths (px or fr) — used when no saved width exists for a column.
   const ALBUM_COL_DEFAULTS: Partial<Record<keyof typeof collectionStore.visibleColumns, string>> = {
@@ -453,7 +461,9 @@
   );
   // Range (shift-click) selection matches natural track order, not the
   // currently displayed sort — preserving the existing behavior.
-  let rangeSelectionRows = $derived(songs.map(songToRow));
+  let rangeSelectionRows = $derived(
+    songs.filter((s) => matchesSongSearch(s, searchQuery)).map(songToRow),
+  );
 
   function goBack() {
     navigationStore.selectedAlbumName = null;
@@ -760,25 +770,35 @@
     {/if}
 
     <div class="border border-brand-border rounded-lg acrylic-chrome shadow-2xl overflow-hidden">
-      <SongTable
-        bind:this={songTable}
-        rows={tableRows}
-        rangeSelectionOrder={rangeSelectionRows}
-        mode="track"
-        {discCount}
-        leadingColumnWidth="36px"
-        colDefaults={ALBUM_COL_DEFAULTS}
-        {sortField}
-        {sortAsc}
-        onToggleSort={toggleSort}
-        bind:selectedKeys
-        {loading}
-        onRowDoubleClick={(row) => row.song && handlePlaySong(row.song)}
-        onRowContextMenu={handleRowContextMenu}
-        onRate={rateSong}
-        onAddToPlaylist={(song) => handleAddSongToPlaylist(song.id)}
-        onEditTags={(song) => openTagEditor(song)}
-      />
+      {#if searchQuery && !loading && sortedSongs.length === 0}
+        <SearchEmptyState
+          icon={Music}
+          title={i18n.t("collection.noSongsTitle")}
+          matchQueryText={i18n.t("collection.noTracksMatchQuery")}
+          query={searchQuery}
+          onReset={() => collectionStore.search("")}
+        />
+      {:else}
+        <SongTable
+          bind:this={songTable}
+          rows={tableRows}
+          rangeSelectionOrder={rangeSelectionRows}
+          mode="track"
+          {discCount}
+          leadingColumnWidth="36px"
+          colDefaults={ALBUM_COL_DEFAULTS}
+          {sortField}
+          {sortAsc}
+          onToggleSort={toggleSort}
+          bind:selectedKeys
+          {loading}
+          onRowDoubleClick={(row) => row.song && handlePlaySong(row.song)}
+          onRowContextMenu={handleRowContextMenu}
+          onRate={rateSong}
+          onAddToPlaylist={(song) => handleAddSongToPlaylist(song.id)}
+          onEditTags={(song) => openTagEditor(song)}
+        />
+      {/if}
     </div>
   </div>
 </div>

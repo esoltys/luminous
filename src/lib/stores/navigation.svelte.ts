@@ -439,6 +439,12 @@ class NavigationStore {
 
   private applyHistorySnapshot(snap: NavigationView) {
     this.isNavigatingHistory = true;
+    // The query filters album and artist pages and isn't part of history, so
+    // one typed elsewhere must not carry back onto them (#3196).
+    if (snap.selectedAlbumName !== null || snap.selectedArtistName !== null) {
+      collectionStore.searchQuery = "";
+      collectionStore.searchResults = [];
+    }
     this.activeTab = snap.activeTab;
     this.activeSubTab = snap.activeSubTab;
     this.playlistsSubTab = snap.playlistsSubTab;
@@ -640,10 +646,22 @@ class NavigationStore {
   searchLibrary(query: string) {
     const q = query.trim();
     if (!q) return;
+    this.selectedArtistName = null;
+    this.selectedAlbumName = null;
     this.activeTab = "collection";
     this.activeSubTab = "songs";
     collectionStore.searchQuery = q;
     void collectionStore.search(q);
+  }
+
+  /** Shows the Artists grid filtered to `query`, e.g. from an artist's tag chip. */
+  viewArtistsMatching(query: string) {
+    this.selectedArtistName = null;
+    this.selectedAlbumName = null;
+    this.activeTab = "collection";
+    this.activeSubTab = "artists";
+    collectionStore.searchQuery = query;
+    void collectionStore.search(query);
   }
 
   viewArtist(name: string) {

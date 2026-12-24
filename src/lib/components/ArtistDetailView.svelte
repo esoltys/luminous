@@ -44,6 +44,7 @@
   import ContextMenu from "./ContextMenu.svelte";
   import ArtistMenuItems from "./ArtistMenuItems.svelte";
   import {
+    MusicNotesIcon as Music,
     PlayIcon as Play,
     PushPinIcon as Pin,
     PushPinSlashIcon as PinOff,
@@ -79,6 +80,8 @@
   import { rememberScroll } from "../utils/scrollMemory";
   import { openInPicard } from "../utils/picard";
   import { compareSongs } from "../utils/songSort";
+  import { matchesSongSearch } from "../utils/songSearch";
+  import SearchEmptyState from "./SearchEmptyState.svelte";
 
   let { artistName }: { artistName: string } = $props();
 
@@ -168,10 +171,7 @@
   );
 
   function handleTagClick(tag: string) {
-    collectionStore.searchQuery = `artist-tag:${tag}`;
-    navigationStore.selectedArtistName = null;
-    navigationStore.activeTab = "collection";
-    navigationStore.activeSubTab = "artists";
+    navigationStore.viewArtistsMatching(`artist-tag:${tag}`);
   }
 
   function handleAlbumContextMenu(event: MouseEvent, album: AlbumItem) {
@@ -486,11 +486,31 @@
     albums.filter((a) => classifyRelease(a.track_count, a.total_duration_nanosec) === "single"),
   );
 
+  // The top bar's query narrows what the page lists. Header totals, covers and
+  // Play stay on the whole artist.
+  let searchQuery = $derived(collectionStore.searchQuery.trim());
+  let matchingSongs = $derived(songs.filter((s) => matchesSongSearch(s, searchQuery)));
+
+  /** Whether a release or one of the artist's tracks on it matches the query.
+   * The title check covers compilations, whose tracks may not be in `songs`. */
+  function releaseMatches(album: AlbumItem): boolean {
+    if (!searchQuery) return true;
+    if (album.album?.toLowerCase().includes(searchQuery.toLowerCase())) return true;
+    return matchingSongs.some((s) => sameAlbum(s.album, album.album));
+  }
+
+  let shownAlbums = $derived(fullAlbums.filter(releaseMatches));
+  let shownEps = $derived(eps.filter(releaseMatches));
+  let shownCompilations = $derived(compilations.filter(releaseMatches));
+  let shownPlaylists = $derived(
+    playlists.filter((p) => p.name.toLowerCase().includes(searchQuery.toLowerCase())),
+  );
+
   // One Cards/Compact/Rows toggle serves the release sections (Albums, EPs,
   // Compilations); it sits on the header of the top-most one that is showing.
   // Playlists featuring the artist owns its own toggle (#2934).
   let viewModeSection = $derived(
-    fullAlbums.length > 0 ? "albums" : eps.length > 0 ? "eps" : "compilations",
+    shownAlbums.length > 0 ? "albums" : shownEps.length > 0 ? "eps" : "compilations",
   );
 
   function viewModeChangeFor(section: "albums" | "eps" | "compilations") {
@@ -577,7 +597,18 @@
     };
   }
 
-  let singleTableRows = $derived(sortedSingleSongs.map(songToRow));
+  let singleTableRows = $derived(
+    sortedSingleSongs.filter((s) => matchesSongSearch(s, searchQuery)).map(songToRow),
+  );
+  let nothingMatches = $derived(
+    !!searchQuery &&
+      !loading &&
+      shownAlbums.length === 0 &&
+      shownEps.length === 0 &&
+      singleTableRows.length === 0 &&
+      shownCompilations.length === 0 &&
+      shownPlaylists.length === 0,
+  );
 
   function openAlbum(album: AlbumItem) {
     navigationStore.viewAlbum(album.album || "", undefined, album.album_key ?? undefined);
@@ -794,14 +825,14 @@
       </div>
     {/if}
 
-    {#if fullAlbums.length > 0}
+    {#if shownAlbums.length > 0}
       <CardSection
-        title={i18n.t("artistDetail.albumsFilter", { count: fullAlbums.length })}
+        title={i18n.t("artistDetail.albumsFilter", { count: shownAlbums.length })}
         viewMode={prefs.artistReleasesViewMode}
         onViewModeChange={viewModeChangeFor("albums")}
       >
         {#snippet children(mode)}
-          {#each fullAlbums as album (album.album)}
+          {#each shownAlbums as album (album.album)}
             {#if mode === "rows"}
               <AlbumRowCard
                 {album}
@@ -821,14 +852,14 @@
       </CardSection>
     {/if}
 
-    {#if eps.length > 0}
+    {#if shownEps.length > 0}
       <CardSection
-        title={i18n.t("artistDetail.epsFilter", { count: eps.length })}
+        title={i18n.t("artistDetail.epsFilter", { count: shownEps.length })}
         viewMode={prefs.artistReleasesViewMode}
         onViewModeChange={viewModeChangeFor("eps")}
       >
         {#snippet children(mode)}
-          {#each eps as album (album.album)}
+          {#each shownEps as album (album.album)}
             {#if mode === "rows"}
               <AlbumRowCard
                 {album}
@@ -848,10 +879,10 @@
       </CardSection>
     {/if}
 
-    {#if singleSongs.length > 0}
+    {#if singleTableRows.length > 0}
       <div class="flex flex-col gap-3">
         <h2 class="text-xl font-semibold text-brand-text-primary">
-          {i18n.t("artistDetail.singlesFilter", { count: singleSongs.length })}
+          {i18n.t("artistDetail.singlesFilter", { count: singleTableRows.length })}
         </h2>
         <div
           class="border border-brand-border rounded-lg acrylic-chrome shadow-2xl overflow-hidden"
@@ -876,14 +907,22 @@
       </div>
     {/if}
 
-    {#if albums.length === 0 && singleSongs.length === 0 && !loading}
+    {#if nothingMatches}
+      <SearchEmptyState
+        icon={Music}
+        title={i18n.t("collection.noSongsTitle")}
+        matchQueryText={i18n.t("collection.noTracksMatchQuery")}
+        query={searchQuery}
+        onReset={() => collectionStore.search("")}
+      />
+    {:else if albums.length === 0 && singleSongs.length === 0 && !loading}
       <p class="text-xs text-brand-text-secondary py-8 text-center">
         {i18n.t("artistDetail.noReleasesFound")}
       </p>
     {/if}
   </div>
 
-  {#if compilations.length > 0}
+  {#if shownCompilations.length > 0}
     <div class="px-6 pt-10">
       <CardSection
         title={i18n.t("artistDetail.compilationsFeaturing", { artist: artistName })}
@@ -891,7 +930,7 @@
         onViewModeChange={viewModeChangeFor("compilations")}
       >
         {#snippet children(mode)}
-          {#each compilations as album (album.album)}
+          {#each shownCompilations as album (album.album)}
             {#if mode === "rows"}
               <AlbumRowCard
                 {album}
@@ -912,7 +951,7 @@
     </div>
   {/if}
 
-  {#if playlists.length > 0}
+  {#if shownPlaylists.length > 0}
     <div class="px-6 pt-10 pb-dock">
       <CardSection
         title={i18n.t("artistDetail.playlistsFeaturing", { artist: artistName })}
@@ -920,7 +959,7 @@
         onViewModeChange={(mode) => prefs.setArtistPlaylistsViewMode(mode)}
       >
         {#snippet children(mode)}
-          {#each playlists as playlist (playlist.id)}
+          {#each shownPlaylists as playlist (playlist.id)}
             {#if mode === "rows"}
               <PlaylistRowCard
                 {playlist}

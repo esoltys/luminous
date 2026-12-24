@@ -870,8 +870,7 @@
                           if (song.album) {
                             navigationStore.viewAlbum(song.album, song.id);
                           } else {
-                            collectionStore.searchQuery = songTitle;
-                            collectionStore.search(songTitle);
+                            navigationStore.searchLibrary(songTitle);
                           }
                           collectionStore.addRecentSearch({
                             kind: "song",
@@ -886,7 +885,7 @@
                         onkeydown={(e) => {
                           if (e.key === "Enter") {
                             if (song.album) navigationStore.viewAlbum(song.album, song.id);
-                            else collectionStore.search(song.title || "");
+                            else navigationStore.searchLibrary(song.title || "");
                             isSearchFocused = false;
                           } else {
                             handleSearchResultKeyDown(e);
