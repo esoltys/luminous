@@ -619,10 +619,10 @@
       <h2 id="quality-tiers">What the quality badge means</h2>
       <p>The badge on the player bar sorts what is playing into four tiers, based on the format, bitrate, sample rate and bit depth of the song itself:</p>
       <ul>
-        <li><b>Low quality</b>: a lossy format below 256 kbps.</li>
-        <li><b>Standard quality</b>: a lossy format at 256 kbps or higher.</li>
-        <li><b>High quality</b>: a lossless format.</li>
-        <li><b>Hi-Res audio</b>: a lossless format with a sample rate above 48 kHz or a bit depth above 16 bits.</li>
+        <li><b>LQ</b> (low quality): a lossy format below 256 kbps.</li>
+        <li><b>SQ</b> (standard quality): a lossy format at 256 kbps or higher.</li>
+        <li><b>HQ</b> (high quality): a lossless format.</li>
+        <li><b>Hi-Res</b>: a lossless format with a sample rate above 48 kHz or a bit depth above 16 bits.</li>
       </ul>
       <p>The tiers describe the file, not your speakers or your ears. A lossless file can still have come from a lossy source; that is what <a href="#audio-health-and-provenance">audio health &amp; provenance</a> checks look for.</p>
       <h2 id="gapless-and-crossfade">Gapless, crossfade and Automix</h2>
@@ -677,14 +677,14 @@
 
     <section id="dynamic-playlists" data-section>
       <h1>Why smart and auto playlists stay complete</h1>
-      <p>A custom playlist is a list you wrote. A smart playlist, or one of the automatic ones (Genre, Decade, Country, Language, BPM), is a question: <i>which songs match?</i> Luminous treats the answer as always current.</p>
+      <p>A custom playlist is a list you wrote. A smart playlist, or one of the automatic ones (Genre, Decade, Artist tag, Country, Language, BPM), is a question: <i>which songs match?</i> Luminous treats the answer as always current.</p>
       <h2 id="a-rule-not-a-list">A rule, not a list</h2>
       <p>A smart playlist stores your rules, such as "Genre is Folk and Rating is 4 or more". Whenever your library changes (you add songs, edit a tag, or rate something), Luminous checks what that did to each such playlist. New matches are added to the end, and songs that no longer match are taken out straight away. Songs that stay are not reordered, and the song that is playing keeps playing; only the <b>Refresh</b> button re-sorts the playlist. There is no setting to "fill" the playlist, because there is nothing to fill: it already holds every match.</p>
       <h2 id="why-this-design">Why it works this way</h2>
       <p>An earlier idea, common in other players, is a playlist that is filled up to a size and topped up when it runs low. That is surprising in practice: the list you see depends on when it last refilled. Having the playlist always match exactly means that what you see is what the rules say, and there is only one way to change it, which is to change the rules or the songs.</p>
       <p>The same rules work as search: every field you can search for with <a href="#advanced-search">advanced search</a> is a field you can use in a smart playlist rule, and <b>Open builder</b> in the search results turns a search into one.</p>
       <h2 id="what-is-in-an-auto-playlist">Automatic playlists</h2>
-      <p>Auto playlists are made by Luminous from your tags: a genre, a decade (reissues count in their original decade when <b>Original year</b> is tagged), a country, a language, or a tempo range. Each appears once enough songs match, and you choose which kinds to keep in <b>Settings → General</b>. Turning a kind off removes its playlists; turning it back on rebuilds them. The time-of-day <b>Moment Mix</b> and the other mixes on Home are different: they are picked for you from your listening and change with time.</p>
+      <p>Auto playlists are made by Luminous from your tags: a genre, a decade (reissues count in their original decade when <b>Original year</b> is tagged), a country, a language, an artist tag, or a tempo range. Each appears once enough songs match, and you choose which kinds to keep in <b>Settings → General</b>. Turning a kind off removes its playlists; turning it back on rebuilds them. The time-of-day <b>Moment mix</b>, which you switch on and off in the same place, follows the clock and changes through the day, and the other mixes on Home are picked for you from your listening.</p>
     </section>
 
     <section id="your-library-and-your-files" data-section>
@@ -870,10 +870,10 @@
       <h2 id="quality-tier-table">Quality badge tiers</h2>
       <div class="table mw-820 mb-28" style="--cols: 200px 1fr">
         <div class="tr th"><div>Badge</div><div>What it means</div></div>
-        <div class="tr"><div>Low quality</div><div>A lossy format below 256 kbps.</div></div>
-        <div class="tr"><div>Standard quality</div><div>A lossy format at 256 kbps or higher.</div></div>
-        <div class="tr"><div>High quality</div><div>A lossless format.</div></div>
-        <div class="tr"><div>Hi-Res audio</div><div>A lossless format with a sample rate above 48 kHz or a bit depth above 16 bits.</div></div>
+        <div class="tr"><div>LQ (low quality)</div><div>A lossy format below 256 kbps.</div></div>
+        <div class="tr"><div>SQ (standard quality)</div><div>A lossy format at 256 kbps or higher.</div></div>
+        <div class="tr"><div>HQ (high quality)</div><div>A lossless format.</div></div>
+        <div class="tr"><div>Hi-Res</div><div>A lossless format with a sample rate above 48 kHz or a bit depth above 16 bits.</div></div>
       </div>
       <h2 id="audio-limits">Ranges and defaults</h2>
       <div class="table mw-820 mb-28" style="--cols: 280px 1fr">
