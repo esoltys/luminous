@@ -177,7 +177,7 @@
   // Radio station logos (`contain`) in large full-resolution frames (ImmersiveCover) are
   // often small favicons, so instead of stretching or rejecting them, a small logo sits at
   // its own size in the corner of the station's generated art (#3241).
-  // The corner logo sits on a light panel: station logos are drawn for white pages.
+  // The corner logo sits on a light panel because station logos are drawn for white pages.
   let isLogoFrame = $derived(contain && fullResolution);
   let logoNatural = $state<{ width: number; height: number; frame: number } | null>(null);
   // Null until the logo has loaded; the logo stays hidden till then. The frame is as wide as
