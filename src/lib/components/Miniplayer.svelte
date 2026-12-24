@@ -605,10 +605,8 @@
               contain={isLiveSong(playerStore.currentSong)}
             />
             <MiniplayerProgress
+              song={playerStore.currentSong}
               positionNanosec={playerStore.positionNanosec}
-              lengthNanosec={isLiveSong(playerStore.currentSong)
-                ? undefined
-                : playerStore.currentSong?.length_nanosec}
             />
           </div>
         {/if}

@@ -1,18 +1,21 @@
 <script lang="ts" module>
   import { defineMeta } from "@storybook/sveltekit";
+  import type { ComponentProps } from "svelte";
   import MiniplayerProgress from "./MiniplayerProgress.svelte";
+  import { sampleSong } from "$lib/testing/storyData";
 
   const MINUTE = 60_000_000_000;
+  const song = { ...sampleSong, length_nanosec: 4 * MINUTE };
 
   const { Story } = defineMeta({
     title: "Player/MiniplayerProgress",
     component: MiniplayerProgress,
-    args: { positionNanosec: 1.5 * MINUTE, lengthNanosec: 4 * MINUTE },
+    args: { song, positionNanosec: 1.5 * MINUTE },
   });
 </script>
 
 {#snippet frame(
-  args: { positionNanosec: number; lengthNanosec: number | null | undefined },
+  args: ComponentProps<typeof MiniplayerProgress>,
   art: string,
   dir: "ltr" | "rtl" = "ltr",
 )}
@@ -37,7 +40,7 @@
   {#snippet template(args)}{@render frame(args, "#556", "rtl")}{/snippet}
 </Story>
 
-<!-- Live radio and streams have no length: nothing is drawn. -->
-<Story name="Live (hidden)" args={{ lengthNanosec: undefined }}>
+<!-- Live radio and streams have no honest fraction: nothing is drawn. -->
+<Story name="Live (hidden)" args={{ song: { ...song, isLive: true } }}>
   {#snippet template(args)}{@render frame(args, "#556")}{/snippet}
 </Story>
