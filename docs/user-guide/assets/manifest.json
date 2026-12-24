@@ -188,8 +188,8 @@
         {
           "src": "assets/ar/screenshots/dark/advanced-search.webp",
           "name": "advanced-search",
-          "width": 740,
-          "height": 458
+          "width": 1122,
+          "height": 729
         },
         {
           "src": "assets/ar/screenshots/dark/settings-general.webp",
@@ -440,8 +440,8 @@
         {
           "src": "assets/de/screenshots/dark/advanced-search.webp",
           "name": "advanced-search",
-          "width": 804,
-          "height": 458
+          "width": 1111,
+          "height": 729
         },
         {
           "src": "assets/de/screenshots/dark/settings-general.webp",
@@ -692,8 +692,8 @@
         {
           "src": "assets/en-CA/screenshots/dark/advanced-search.webp",
           "name": "advanced-search",
-          "width": 814,
-          "height": 458
+          "width": 1111,
+          "height": 729
         },
         {
           "src": "assets/en-CA/screenshots/dark/settings-general.webp",
@@ -944,8 +944,8 @@
         {
           "src": "assets/es/screenshots/dark/advanced-search.webp",
           "name": "advanced-search",
-          "width": 817,
-          "height": 458
+          "width": 1111,
+          "height": 729
         },
         {
           "src": "assets/es/screenshots/dark/settings-general.webp",
@@ -1196,8 +1196,8 @@
         {
           "src": "assets/fr-CA/screenshots/dark/advanced-search.webp",
           "name": "advanced-search",
-          "width": 809,
-          "height": 458
+          "width": 1111,
+          "height": 729
         },
         {
           "src": "assets/fr-CA/screenshots/dark/settings-general.webp",
@@ -1448,8 +1448,8 @@
         {
           "src": "assets/hi/screenshots/dark/advanced-search.webp",
           "name": "advanced-search",
-          "width": 819,
-          "height": 458
+          "width": 1111,
+          "height": 729
         },
         {
           "src": "assets/hi/screenshots/dark/settings-general.webp",
@@ -1700,8 +1700,8 @@
         {
           "src": "assets/it/screenshots/dark/advanced-search.webp",
           "name": "advanced-search",
-          "width": 822,
-          "height": 458
+          "width": 1111,
+          "height": 729
         },
         {
           "src": "assets/it/screenshots/dark/settings-general.webp",
@@ -1952,8 +1952,8 @@
         {
           "src": "assets/pt-BR/screenshots/dark/advanced-search.webp",
           "name": "advanced-search",
-          "width": 817,
-          "height": 458
+          "width": 1111,
+          "height": 729
         },
         {
           "src": "assets/pt-BR/screenshots/dark/settings-general.webp",
@@ -2204,8 +2204,8 @@
         {
           "src": "assets/ru/screenshots/dark/advanced-search.webp",
           "name": "advanced-search",
-          "width": 791,
-          "height": 458
+          "width": 1111,
+          "height": 729
         },
         {
           "src": "assets/ru/screenshots/dark/settings-general.webp",
@@ -2456,8 +2456,8 @@
         {
           "src": "assets/uk/screenshots/dark/advanced-search.webp",
           "name": "advanced-search",
-          "width": 788,
-          "height": 458
+          "width": 1111,
+          "height": 729
         },
         {
           "src": "assets/uk/screenshots/dark/settings-general.webp",
@@ -2708,8 +2708,8 @@
         {
           "src": "assets/zh-Hans/screenshots/dark/advanced-search.webp",
           "name": "advanced-search",
-          "width": 820,
-          "height": 458
+          "width": 1111,
+          "height": 729
         },
         {
           "src": "assets/zh-Hans/screenshots/dark/settings-general.webp",
