@@ -12,6 +12,11 @@ export const GET_HELP_URL = "https://www.reddit.com/r/LuminousMusicPlayer/";
 
 export const GITHUB_REPO_URL = "https://github.com/esoltys/luminous";
 
+/** Tip jars for supporting development; the same three the landing page offers. */
+export const KOFI_URL = "https://ko-fi.com/K3K711LEE";
+export const PAYPAL_URL = "https://paypal.me/ericjamessoltys";
+export const GITHUB_SPONSORS_URL = "https://github.com/sponsors/esoltys";
+
 /**
  * The bug form with its "OS & Version" field filled in. The parameter is the
  * field's id in .github/ISSUE_TEMPLATE/bug_report.yml.

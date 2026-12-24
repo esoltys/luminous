@@ -37,6 +37,9 @@ class UpdaterStore {
     is_portable: false,
   });
 
+  /** True once the backend has answered (or failed to), so "unknown" can be told from "not asked yet". */
+  installFormatDetected = $state(false);
+
   checkStatus = $state<CheckStatus>("idle");
   updateAvailable = $state(false);
   latestVersion = $state("");
@@ -68,6 +71,11 @@ class UpdaterStore {
     }
   }
 
+  /** A Microsoft Store (MSIX) install, the one build that carries the paid add-ons. */
+  get isStoreInstall(): boolean {
+    return this.installFormat.format === "msix";
+  }
+
   get isExternallyManaged(): boolean {
     return this.externallyManagedFormat !== null;
   }
@@ -94,6 +102,7 @@ class UpdaterStore {
       } catch (err) {
         console.error("Failed to detect install format:", err);
       }
+      this.installFormatDetected = true;
 
       // Externally-managed installs never check or install updates themselves —
       // stored preferences are irrelevant, and there's nothing to poll for.

@@ -747,9 +747,13 @@ export const hi = {
     aboutDedication: "❤️ मेरी बेटियों को समर्पित: Nicole, Brooke, और Rachel",
     aboutCreatedByPrefix: "निर्माता ",
     aboutCreatedBySuffix: " (BC कूटनीज़, कनाडा में)",
+    aboutSupportTitle: '"शेयरवेयर" याद है?',
     aboutSupportText:
-      "Luminous मुफ़्त और ओपन सोर्स है। यदि यह आपके दैनिक संगीत का हिस्सा बन गया है, तो विकास का समर्थन करने पर विचार करें।",
-    aboutSupportButton: "Ko-fi पर मेरा समर्थन करें",
+      "Luminous मुफ़्त और ओपन सोर्स है, और प्लेयर हमेशा ऐसा ही रहेगा। पुराने ज़माने में इसे शेयरवेयर कहते थे, पर आज आप Luminous के विकास में सहयोग के लिए टिप के रूप में जितना चाहें उतना दे सकते हैं।",
+    aboutSupportStoreText:
+      "Luminous का Microsoft Store संस्करण अतिरिक्त थीम और विज़ुअलाइज़र जैसे सजावटी ऐड-ऑन भी देता है।",
+    aboutSupportButton: "Ko-fi पर टिप दें",
+    aboutSupportPaypalButton: "PayPal पर टिप दें",
     aboutSponsorButton: "GitHub पर प्रायोजित करें",
     aboutLicenseSubtitle: "MIT लाइसेंस",
     aboutTrademarkPolicy: "ट्रेडमार्क नीति",
