@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import {
+  FILTER_HINT_FIELDS,
   isSmartPlaylistSpec,
   isStationListSpec,
   parseSearchRules,
@@ -180,5 +181,18 @@ describe("technical predicates", () => {
     expect(parseSearchRules("album:Wait..Now")).toEqual([
       { field: "album", op: "contains", value: "Wait..Now" },
     ]);
+  });
+});
+
+describe("FILTER_HINT_FIELDS", () => {
+  it("lists bpm and key", () => {
+    expect(FILTER_HINT_FIELDS).toContain("bpm");
+    expect(FILTER_HINT_FIELDS).toContain("key");
+  });
+
+  it.each(FILTER_HINT_FIELDS)("the parser accepts %s as a filter field", (field) => {
+    const rules = parseSearchRules(`${field}:=1`);
+    expect(rules).toHaveLength(1);
+    expect(rules[0].field.length).toBeGreaterThan(0);
   });
 });

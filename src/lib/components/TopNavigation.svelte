@@ -17,7 +17,11 @@
     SparkleIcon as Sparkles,
   } from "phosphor-svelte";
   import X from "./XIcon.svelte";
-  import { parseSearchRules, hasAdvancedSearchTerms } from "../utils/filterParser";
+  import {
+    parseSearchRules,
+    hasAdvancedSearchTerms,
+    FILTER_HINT_FIELDS,
+  } from "../utils/filterParser";
   import { invoke } from "@tauri-apps/api/core";
   import { collectionStore } from "../stores/collection.svelte";
   import { onDevScreenHooks } from "../scripting/devHooks";
@@ -634,14 +638,13 @@
                   <div>
                     <span class="font-medium text-brand-text-primary">
                       {i18n.t("topNav.filterFieldsLabel")}
-                    </span> <code class="bg-brand-sidebar px-1 rounded">artist</code>,
-                    <code class="bg-brand-sidebar px-1 rounded">album</code>,
-                    <code class="bg-brand-sidebar px-1 rounded">title</code>,
-                    <code class="bg-brand-sidebar px-1 rounded">genre</code>,
-                    <code class="bg-brand-sidebar px-1 rounded">year</code>,
-                    <code class="bg-brand-sidebar px-1 rounded">rating</code>,
-                    <code class="bg-brand-sidebar px-1 rounded">duration</code>,
-                    <code class="bg-brand-sidebar px-1 rounded">playcount</code>
+                    </span>
+                    {#each FILTER_HINT_FIELDS as field, i (field)}
+                      <code dir="ltr" class="bg-brand-sidebar px-1 rounded">{field}</code>{i <
+                      FILTER_HINT_FIELDS.length - 1
+                        ? ","
+                        : ""}
+                    {/each}
                   </div>
                   <div>
                     <span class="font-medium text-brand-text-primary">

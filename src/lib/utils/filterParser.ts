@@ -34,6 +34,24 @@ const RANGE_FIELDS: ReadonlySet<string> = new Set([
   "channels",
 ]);
 
+/**
+ * Fields the search dropdown's syntax hint lists. The parser accepts any
+ * field name, so this is the curated, user-facing subset; the hint renders
+ * from it so a newly searchable field is added in one place.
+ */
+export const FILTER_HINT_FIELDS: readonly string[] = [
+  "artist",
+  "album",
+  "title",
+  "genre",
+  "year",
+  "rating",
+  "duration",
+  "playcount",
+  "bpm",
+  "key",
+];
+
 export function parseSearchRules(query: string): Rule[] {
   const rules: Rule[] = [];
   if (!query.trim()) return rules;
