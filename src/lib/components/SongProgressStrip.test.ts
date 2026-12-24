@@ -1,7 +1,7 @@
 import "@testing-library/jest-dom";
 import { describe, it, expect } from "vitest";
 import { render } from "@testing-library/svelte";
-import MiniplayerProgress from "./MiniplayerProgress.svelte";
+import SongProgressStrip from "./SongProgressStrip.svelte";
 import { sampleSong } from "../testing/storyData";
 
 const SECOND = 1_000_000_000;
@@ -11,16 +11,16 @@ function song(lengthNanosec: number, isLive = false) {
 }
 
 function fillWidth(position: number, subject: typeof sampleSong | undefined) {
-  const { queryByTestId, unmount } = render(MiniplayerProgress, {
+  const { queryByTestId, unmount } = render(SongProgressStrip, {
     song: subject,
     positionNanosec: position,
   });
-  const width = queryByTestId("miniplayer-progress-fill")?.style.width;
+  const width = queryByTestId("song-progress-strip-fill")?.style.width;
   unmount();
   return width;
 }
 
-describe("MiniplayerProgress (#3222)", () => {
+describe("SongProgressStrip (#3222)", () => {
   it("fills in proportion to the position", () => {
     expect(fillWidth(60 * SECOND, song(240 * SECOND))).toBe("25%");
   });
@@ -37,31 +37,44 @@ describe("MiniplayerProgress (#3222)", () => {
   });
 
   it("is decorative and not interactive", () => {
-    const { getByTestId } = render(MiniplayerProgress, {
+    const { getByTestId } = render(SongProgressStrip, {
       song: song(10 * SECOND),
       positionNanosec: SECOND,
     });
-    const strip = getByTestId("miniplayer-progress");
+    const strip = getByTestId("song-progress-strip");
     expect(strip).toHaveAttribute("aria-hidden", "true");
     expect(strip).toHaveClass("pointer-events-none");
   });
 
   it("anchors the fill to the inline start so it mirrors in right-to-left", () => {
-    const { getByTestId } = render(MiniplayerProgress, {
+    const { getByTestId } = render(SongProgressStrip, {
       song: song(10 * SECOND),
       positionNanosec: SECOND,
     });
-    expect(getByTestId("miniplayer-progress-fill")).toHaveClass("start-0");
+    expect(getByTestId("song-progress-strip-fill")).toHaveClass("start-0");
   });
 
   it("appears at the right place when a streamed song's length becomes known partway (#3222)", async () => {
-    const { queryByTestId, rerender } = render(MiniplayerProgress, {
+    const { queryByTestId, rerender } = render(SongProgressStrip, {
       song: { ...sampleSong, source: "one_drive", length_nanosec: undefined },
       positionNanosec: 90 * SECOND,
     });
-    expect(queryByTestId("miniplayer-progress")).toBeNull();
+    expect(queryByTestId("song-progress-strip")).toBeNull();
 
     await rerender({ song: song(180 * SECOND), positionNanosec: 90 * SECOND });
-    expect(queryByTestId("miniplayer-progress-fill")?.style.width).toBe("50%");
+    expect(queryByTestId("song-progress-strip-fill")?.style.width).toBe("50%");
+  });
+
+  it("is thicker in a full-window stage than on a cover", () => {
+    const cover = render(SongProgressStrip, { song: song(10 * SECOND), positionNanosec: SECOND });
+    const coverClass = cover.getByTestId("song-progress-strip").className;
+    cover.unmount();
+    const stage = render(SongProgressStrip, {
+      song: song(10 * SECOND),
+      positionNanosec: SECOND,
+      variant: "stage",
+    });
+    expect(stage.getByTestId("song-progress-strip").className).not.toBe(coverClass);
+    expect(stage.getByTestId("song-progress-strip")).toHaveClass("h-[clamp(4px,0.35cqw,10px)]");
   });
 });

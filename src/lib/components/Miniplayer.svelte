@@ -19,7 +19,7 @@
   import CoverArt from "./CoverArt.svelte";
   import Button from "./Button.svelte";
   import WaveformSeekBar from "./WaveformSeekBar.svelte";
-  import MiniplayerProgress from "./MiniplayerProgress.svelte";
+  import SongProgressStrip from "./SongProgressStrip.svelte";
   import SongRating from "./SongRating.svelte";
   import RadioSaveButton from "./radio/RadioSaveButton.svelte";
   import { stationUuidFromPath } from "../stores/radio.svelte";
@@ -604,7 +604,7 @@
               sizeClass="w-full h-full"
               contain={isLiveSong(playerStore.currentSong)}
             />
-            <MiniplayerProgress
+            <SongProgressStrip
               song={playerStore.currentSong}
               positionNanosec={playerStore.positionNanosec}
             />
