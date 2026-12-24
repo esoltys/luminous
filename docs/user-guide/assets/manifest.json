@@ -548,8 +548,8 @@
         {
           "src": "assets/en-CA/screenshots/dark/songs.webp",
           "name": "songs",
-          "width": 1440,
-          "height": 900
+          "width": 1032,
+          "height": 596
         },
         {
           "src": "assets/en-CA/screenshots/dark/song-context-menu.webp",
