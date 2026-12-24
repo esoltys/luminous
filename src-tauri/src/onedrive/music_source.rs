@@ -387,8 +387,8 @@ fn picked_folder_ids(conn: &Connection, id: i64) -> rusqlite::Result<Option<(Str
     .optional()
 }
 
-/// The item id of the folder `path` names below picked folder `id`.
-fn folder_at(
+/// The drive and item id of the folder `path` names below picked folder `id`.
+pub(crate) fn folder_at(
     conn: &Connection,
     id: i64,
     path: &[String],
@@ -1126,8 +1126,9 @@ pub fn item_folders(conn: &Connection) -> rusqlite::Result<HashMap<String, i64>>
     Ok(rows.into_iter().collect())
 }
 
-/// The recursive-query body `under(drive_id, item_id)`: picked folder
-/// `source_param` and every item below it. Callers write `WITH RECURSIVE` and
+/// The recursive-query body `under(drive_id, item_id)`: the folder
+/// `source_param` names (a picked folder's id, or the drive and item of a
+/// picked folder or any scanned folder) and every item below it. Callers write `WITH RECURSIVE` and
 /// join `under`; `UNION` (not `UNION ALL`) keeps a corrupt cycle from recursing
 /// forever. Shared so the song count, the library and the `onedrive:` smart
 /// playlist filter all read "below a picked folder" the same way.
@@ -1145,6 +1146,11 @@ pub(crate) fn items_under_source(source_param: &str) -> String {
                 OR (drive_id || '/' || item_id) = CASE WHEN instr({token}, '/') > 0
                     THEN lower(substr({token}, 1, instr({token}, '/') - 1)) || substr({token}, instr({token}, '/'))
                     ELSE {token} END
+             UNION
+             SELECT drive_id, item_id FROM onedrive_items
+             WHERE is_folder = 1 AND instr({token}, '/') > 0
+                AND drive_id = lower(substr({token}, 1, instr({token}, '/') - 1))
+                AND item_id = substr({token}, instr({token}, '/') + 1)
              UNION
              SELECT i.drive_id, i.item_id FROM onedrive_items i
              JOIN under u ON i.drive_id = u.drive_id AND i.parent_id = u.item_id)"

@@ -6,6 +6,7 @@ import FileContextMenu from "./FileContextMenu.svelte";
 import { i18n } from "../../stores/i18n.svelte";
 import { playlistsStore } from "../../stores/playlists.svelte";
 import { openerStore } from "../../stores/opener.svelte";
+import { navigationStore } from "../../stores/navigation.svelte";
 import { toastStore } from "../../stores/toast.svelte";
 import { revealLabel } from "../../utils/reveal";
 import type { FileEntry, FileSource, Song } from "../../types";
@@ -135,7 +136,7 @@ describe("FileContextMenu.svelte", () => {
     for (const label of [
       "Play folder",
       "Add to queue",
-      "New playlist from folder",
+      "Create smart playlist from folder",
       "Scan this folder",
       "Copy path",
     ]) {
@@ -329,7 +330,7 @@ describe("FileContextMenu.svelte", () => {
     expect(screen.queryByText("Play folder")).not.toBeInTheDocument();
     for (const label of [
       "Add to queue",
-      "New playlist from folder",
+      "Create smart playlist from folder",
       "Scan this folder",
       "Edit tags for folder…",
       "Open in Picard",
@@ -358,7 +359,30 @@ describe("FileContextMenu.svelte", () => {
     );
   });
 
-  it("creates playlist from folder in header mode with correct path and name", async () => {
+  it("makes a smart playlist that follows the folder, and opens it", async () => {
+    vi.mocked(invoke).mockImplementation(async (cmd: string) =>
+      cmd === "get_source_folder_rule" ? 'folder:="C:/Music/Live"' : null,
+    );
+    const create = vi
+      .spyOn(playlistsStore, "createPlaylist")
+      .mockResolvedValue({ id: 99, name: "Live" } as never);
+    const setSpec = vi.spyOn(playlistsStore, "updatePlaylistSpec").mockResolvedValue();
+    const view = vi.spyOn(navigationStore, "viewPlaylist").mockImplementation(() => {});
+
+    open([], { fromHeader: true, folderLocation: "C:/Music/Live" });
+    await fireEvent.click(screen.getByText("Create smart playlist from folder"));
+
+    await waitFor(() => expect(view).toHaveBeenCalledWith(99));
+    expect(invoke).toHaveBeenCalledWith("get_source_folder_rule", {
+      source: folderSource,
+      path: ["Live"],
+    });
+    expect(create).toHaveBeenCalledWith("Live");
+    expect(setSpec).toHaveBeenCalledWith(99, 'folder:="C:/Music/Live"');
+    expect(screen.queryByText("New playlist from folder")).not.toBeInTheDocument();
+  });
+
+  it("keeps the static playlist for a source whose folders no rule can name", async () => {
     const createPlaylistSpy = vi.spyOn(playlistsStore, "createPlaylist").mockResolvedValue({
       id: 99,
       name: "Live",
@@ -372,14 +396,16 @@ describe("FileContextMenu.svelte", () => {
     const addSongsSpy = vi.spyOn(playlistsStore, "addSongsToPlaylist").mockResolvedValue();
 
     open([], {
+      source: { kind: "subsonic", id: 3 },
       fromHeader: true,
       folderLocation: "C:/Music/Live",
       scannable: true,
     });
 
+    expect(screen.queryByText("Create smart playlist from folder")).not.toBeInTheDocument();
     await fireEvent.click(screen.getByText("New playlist from folder"));
+    await waitFor(() => expect(addSongsSpy).toHaveBeenCalledWith(99, [7, 8]));
     expect(createPlaylistSpy).toHaveBeenCalledWith("Live");
-    expect(addSongsSpy).toHaveBeenCalledWith(99, [7, 8]);
   });
 
   it("omits Show in File Explorer for WebDAV header and row menus while keeping Copy path", async () => {

@@ -96,7 +96,7 @@ describe("FilesView.svelte", () => {
 
     // Secondary actions should be present
     expect(screen.getByText("Add to queue")).toBeInTheDocument();
-    expect(screen.getByText("New playlist from folder")).toBeInTheDocument();
+    expect(screen.getByText("Create smart playlist from folder")).toBeInTheDocument();
     expect(screen.getByText("Scan this folder")).toBeInTheDocument();
     expect(screen.getByText("Copy path")).toBeInTheDocument();
     expect(screen.getByText("Folder settings…")).toBeInTheDocument();

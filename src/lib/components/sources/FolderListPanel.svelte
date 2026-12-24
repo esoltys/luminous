@@ -22,11 +22,9 @@
   import { collectionStore } from "../../stores/collection.svelte";
   import { hierarchySidecarStore } from "../../stores/hierarchySidecar.svelte";
   import { i18n } from "../../stores/i18n.svelte";
-  import { navigationStore } from "../../stores/navigation.svelte";
-  import { playlistsStore } from "../../stores/playlists.svelte";
   import type { MusicDirectory, SyncedFolderSuggestion } from "../../types";
-  import { stripEnclosingQuotes } from "../../utils/filterParser";
   import { getDirectoryDisplayName } from "../../utils/pathUtils";
+  import { smartPlaylistFromFolder } from "../files/folderActions";
   import FolderEditModal from "../FolderEditModal.svelte";
   import IconActionButton from "../IconActionButton.svelte";
   import InlineMessage from "../InlineMessage.svelte";
@@ -101,19 +99,6 @@
       select.value = hierarchySidecarStore.path ?? "";
     }
   }
-
-  async function handleCreateFolderPlaylist(dir: MusicDirectory) {
-    const cleanPath = stripEnclosingQuotes(dir.path);
-    const name = getDirectoryDisplayName({ nickname: dir.nickname, path: cleanPath });
-    const escapedPath = cleanPath.replace(/\\/g, "\\\\").replace(/"/g, '\\"');
-    try {
-      const playlist = await playlistsStore.createPlaylist(name);
-      await playlistsStore.updatePlaylistSpec(playlist.id, `folder:="${escapedPath}"`);
-      navigationStore.viewPlaylist(playlist.id);
-    } catch (err) {
-      console.error("Failed to create smart playlist from folder:", err);
-    }
-  }
 </script>
 
 <div class="space-y-2">
@@ -169,7 +154,12 @@
         </IconActionButton>
         <IconActionButton
           title={i18n.t("settings.folderCreatePlaylist", {}, "Create smart playlist from folder")}
-          onclick={() => handleCreateFolderPlaylist(dir)}
+          onclick={() =>
+            smartPlaylistFromFolder(
+              { kind: "folder", id: dir.id },
+              [],
+              getDirectoryDisplayName(dir),
+            )}
           size="md"
         >
           {#snippet icon()}<ListMusic class="w-4 h-4 text-brand-accent-text" />{/snippet}

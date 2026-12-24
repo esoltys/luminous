@@ -2,6 +2,7 @@ import { resolveDisplayPath } from "../../stores/displayPath.svelte";
 import { invoke } from "@tauri-apps/api/core";
 import { playerStore } from "../../stores/player.svelte";
 import { playlistsStore } from "../../stores/playlists.svelte";
+import { navigationStore } from "../../stores/navigation.svelte";
 import { devicesStore } from "../../stores/devices.svelte";
 import { toastStore } from "../../stores/toast.svelte";
 import { i18n } from "../../stores/i18n.svelte";
@@ -61,7 +62,30 @@ export async function queueFolder(source: FileSource, path: string[], name: stri
   }
 }
 
-/** A new custom playlist named after the folder, holding its songs. */
+/**
+ * A new smart playlist named after the folder that follows its contents, then
+ * opened. For local, WebDAV and OneDrive folders (see `hasFolderRule`).
+ */
+export async function smartPlaylistFromFolder(source: FileSource, path: string[], name: string) {
+  try {
+    const rule = await invoke<string | null>("get_source_folder_rule", { source, path });
+    if (!rule) throw new Error(`No folder rule for a ${source.kind} source`);
+    const playlist = await playlistsStore.createPlaylist(name);
+    await playlistsStore.updatePlaylistSpec(playlist.id, rule);
+    navigationStore.viewPlaylist(playlist.id);
+  } catch (err) {
+    console.error("Failed to create a smart playlist from a folder:", err);
+    toastStore.show(i18n.t("files.playlistFailed"), "error");
+  }
+}
+
+/** Whether a smart playlist rule can name a folder of this source. */
+export function hasFolderRule(source: FileSource): boolean {
+  return source.kind === "folder" || source.kind === "webdav" || source.kind === "onedrive";
+}
+
+/** A new custom playlist named after the folder, holding its songs: for
+ * sources whose folders no rule can name. */
 export async function playlistFromFolder(source: FileSource, path: string[], name: string) {
   try {
     const songs = await songsIn(source, path);
