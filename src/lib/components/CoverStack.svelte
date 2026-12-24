@@ -153,6 +153,7 @@
       >
         <CoverArt
           songId={activeCovers[0].songId}
+          seed={activeCovers[0].seed}
           artEmbedded={activeCovers[0].artEmbedded}
           artAutomatic={activeCovers[0].artAutomatic}
           artManual={activeCovers[0].artManual}
@@ -204,6 +205,7 @@
           >
             <CoverArt
               songId={cover.songId}
+              seed={cover.seed}
               artEmbedded={cover.artEmbedded}
               artAutomatic={cover.artAutomatic}
               artManual={cover.artManual}

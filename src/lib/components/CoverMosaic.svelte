@@ -199,6 +199,7 @@
   {:else if bigCover}
     <CoverArt
       songId={bigCover?.songId}
+      seed={bigCover?.seed}
       artEmbedded={bigCover?.artEmbedded}
       artAutomatic={bigCover?.artAutomatic}
       artManual={bigCover?.artManual}
@@ -244,6 +245,7 @@
           <div class="min-w-0 min-h-0">
             <CoverArt
               songId={cover.songId}
+              seed={cover.seed}
               artEmbedded={cover.artEmbedded}
               artAutomatic={cover.artAutomatic}
               artManual={cover.artManual}
@@ -297,6 +299,7 @@
         {#each quarterCovers as cover (coverStackItemKey(cover))}
           <CoverArt
             songId={cover.songId}
+            seed={cover.seed}
             artEmbedded={cover.artEmbedded}
             artAutomatic={cover.artAutomatic}
             artManual={cover.artManual}

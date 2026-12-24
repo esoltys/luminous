@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { songCoverSeed } from "../utils/covers";
   import { displayPath } from "../stores/displayPath.svelte";
   import { invoke } from "@tauri-apps/api/core";
   import {
@@ -327,6 +328,7 @@
                 <div class="flex items-start gap-3">
                   <CoverArt
                     songId={candidate.song.id}
+                    seed={songCoverSeed(candidate.song)}
                     artEmbedded={candidate.song.art_embedded}
                     artAutomatic={candidate.song.art_automatic}
                     artManual={candidate.song.art_manual}

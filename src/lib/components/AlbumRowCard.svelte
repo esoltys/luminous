@@ -109,6 +109,7 @@
   {#snippet leading()}
     <CoverArt
       songId={album.sample_song_id ?? undefined}
+      seed={album.album_key ?? undefined}
       artEmbedded={album.art_embedded}
       artAutomatic={album.art_automatic}
       artManual={album.art_manual}
