@@ -26,6 +26,8 @@
     suffix?: import("svelte").Snippet;
     /** Shown on the title line right after the year, so it shares the year's baseline. */
     yearNote?: import("svelte").Snippet;
+    /** Leave the year off the title line and out of the accessible label, for lists whose right edge is busy with other controls (Organize). */
+    hideYear?: boolean;
     /** Proportional listening weight percentage [0, 100] for ranked charts (#1475). */
     progressPercent?: number;
   }
@@ -39,10 +41,11 @@
     prefix,
     suffix,
     yearNote,
+    hideYear = false,
     progressPercent,
   }: Props = $props();
 
-  let yearText = $derived(formatAlbumYear(album));
+  let yearText = $derived(hideYear ? "" : formatAlbumYear(album));
   const cardLabel = $derived(
     [
       album.album || i18n.t("collection.unknownAlbum"),
