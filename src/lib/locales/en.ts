@@ -1813,7 +1813,8 @@ export const en = {
       one: "Skipped {count} unavailable song.",
       other: "Skipped {count} unavailable songs.",
     },
-    trackSkippedRemoteToast: 'Couldn\'t play "{title}" — {message}. Skipped.',
+    trackSkippedReasonToast: 'Skipped "{title}". {message}',
+    trackSkippedRemoteToast: 'Couldn\'t play "{title}". Skipped.',
     stationOfflineToast: '"{title}" — station offline.',
     offlineRefusedToast: "Luminous is offline, so online songs and stations can't play.",
     playbackStartFailedToast:
@@ -3046,6 +3047,11 @@ export const en = {
     resetFailed: "Couldn't reset the cover art: {error}",
   },
   errors: {
+    streamSignInRejected: "The server refused access. Check this source's sign-in.",
+    streamNotFound: "The song is no longer on the server. Rescan the source.",
+    streamUnreachable:
+      "Couldn't reach the server. Check your connection and that the server is running.",
+    streamServerError: "The server had a problem. Try again later.",
     oneDriveUnreachable: "Couldn't reach OneDrive. Check your internet connection, then try again.",
     oneDriveCancelled: "The Microsoft sign-in or permission request was cancelled.",
     oneDriveOrgBlocked:

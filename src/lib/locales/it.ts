@@ -1864,7 +1864,8 @@ export const it = {
       one: "{count} brano non disponibile saltato.",
       other: "{count} brani non disponibili saltati.",
     },
-    trackSkippedRemoteToast: "Impossibile riprodurre «{title}»: {message}. Brano saltato.",
+    trackSkippedReasonToast: "«{title}» saltato. {message}",
+    trackSkippedRemoteToast: "Impossibile riprodurre «{title}». Brano saltato.",
     stationOfflineToast: "«{title}» — Stazione offline.",
     offlineRefusedToast:
       "Luminous è offline: i brani e le stazioni online non possono essere riprodotti.",
@@ -3130,6 +3131,11 @@ export const it = {
     resetFailed: "Impossibile ripristinare la copertina: {error}",
   },
   errors: {
+    streamSignInRejected: "Il server ha rifiutato l’accesso. Controlla l’accesso di questa fonte.",
+    streamNotFound: "Il brano non è più sul server. Scansiona di nuovo la sorgente.",
+    streamUnreachable:
+      "Impossibile raggiungere il server. Controlla la connessione e che il server sia attivo.",
+    streamServerError: "Il server ha avuto un problema. Riprova più tardi.",
     oneDriveUnreachable:
       "Impossibile raggiungere OneDrive. Controlla la connessione a internet, poi riprova.",
     oneDriveCancelled: "L'accesso a Microsoft o la richiesta di autorizzazione è stata annullata.",

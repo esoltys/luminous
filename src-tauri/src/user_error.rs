@@ -56,6 +56,11 @@ pub enum UserError {
     LibraryNeedsUpdate,
     BackupNewer,
     BackupUnreadable,
+    /// A remote source refused the sign-in while a song was opening or playing.
+    StreamSignInRejected,
+    StreamNotFound,
+    StreamUnreachable,
+    StreamServerError,
 }
 
 /// The wire form, so `anyhow::bail!` can carry a code as readily as a command.

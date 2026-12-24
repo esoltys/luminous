@@ -1869,7 +1869,8 @@ export const de = {
       one: "{count} nicht verfügbarer Titel übersprungen.",
       other: "{count} nicht verfügbare Titel übersprungen.",
     },
-    trackSkippedRemoteToast: "„{title}“ konnte nicht abgespielt werden – {message}. Übersprungen.",
+    trackSkippedReasonToast: "„{title}“ übersprungen. {message}",
+    trackSkippedRemoteToast: "„{title}“ konnte nicht abgespielt werden. Übersprungen.",
     stationOfflineToast: "„{title}“ – Sender offline.",
     offlineRefusedToast:
       "Luminous ist offline – Online-Titel und -Sender können nicht abgespielt werden.",
@@ -3144,6 +3145,12 @@ export const de = {
     resetFailed: "Das Cover konnte nicht zurückgesetzt werden: {error}",
   },
   errors: {
+    streamSignInRejected:
+      "Der Server hat den Zugriff verweigert. Prüfe die Anmeldung dieser Quelle.",
+    streamNotFound: "Der Titel ist nicht mehr auf dem Server. Lies die Quelle neu ein.",
+    streamUnreachable:
+      "Der Server ist nicht erreichbar. Prüfe deine Verbindung und ob der Server läuft.",
+    streamServerError: "Beim Server ist ein Problem aufgetreten. Versuche es später erneut.",
     oneDriveUnreachable:
       "OneDrive ist nicht erreichbar. Prüfe deine Internetverbindung und versuche es erneut.",
     oneDriveCancelled: "Die Microsoft-Anmeldung oder Berechtigungsanfrage wurde abgebrochen.",

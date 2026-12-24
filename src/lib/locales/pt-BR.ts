@@ -1851,7 +1851,8 @@ export const ptBR = {
       one: "{count} música indisponível pulada.",
       other: "{count} músicas indisponíveis puladas.",
     },
-    trackSkippedRemoteToast: "Não foi possível reproduzir “{title}” — {message}. Pulada.",
+    trackSkippedReasonToast: "“{title}” foi pulada. {message}",
+    trackSkippedRemoteToast: "Não foi possível reproduzir “{title}”. Pulada.",
     stationOfflineToast: "“{title}” — Rádio fora do ar.",
     offlineRefusedToast:
       "O Luminous está offline, então músicas e rádios on-line não podem ser tocadas.",
@@ -3104,6 +3105,11 @@ export const ptBR = {
     resetFailed: "Não foi possível redefinir a capa: {error}",
   },
   errors: {
+    streamSignInRejected: "O servidor recusou o acesso. Verifique o login desta fonte.",
+    streamNotFound: "A música não está mais no servidor. Verifique a fonte novamente.",
+    streamUnreachable:
+      "Não foi possível acessar o servidor. Verifique sua conexão e se o servidor está ligado.",
+    streamServerError: "O servidor teve um problema. Tente novamente mais tarde.",
     oneDriveUnreachable:
       "Não foi possível acessar o OneDrive. Verifique sua conexão com a internet e tente novamente.",
     oneDriveCancelled: "O login da Microsoft ou o pedido de permissão foi cancelado.",

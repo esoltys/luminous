@@ -1865,7 +1865,8 @@ export const es = {
       one: "Se omitió {count} canción no disponible.",
       other: "Se omitieron {count} canciones no disponibles.",
     },
-    trackSkippedRemoteToast: "No se pudo reproducir «{title}»: {message}. Se omitió.",
+    trackSkippedReasonToast: "Se omitió «{title}». {message}",
+    trackSkippedRemoteToast: "No se pudo reproducir «{title}». Se omitió.",
     stationOfflineToast: "«{title}» — Emisora sin conexión.",
     offlineRefusedToast:
       "Luminous está sin conexión; las canciones y emisoras en línea no se pueden reproducir.",
@@ -3132,6 +3133,12 @@ export const es = {
     resetFailed: "No se pudo restablecer la carátula: {error}",
   },
   errors: {
+    streamSignInRejected:
+      "El servidor denegó el acceso. Revisa el inicio de sesión de esta fuente.",
+    streamNotFound: "La canción ya no está en el servidor. Vuelve a analizar la fuente.",
+    streamUnreachable:
+      "No se pudo contactar con el servidor. Comprueba tu conexión y que el servidor esté en marcha.",
+    streamServerError: "El servidor tuvo un problema. Inténtalo más tarde.",
     oneDriveUnreachable:
       "No se pudo contactar con OneDrive. Comprueba tu conexión a internet y vuelve a intentarlo.",
     oneDriveCancelled: "Se canceló el inicio de sesión de Microsoft o la solicitud de permiso.",

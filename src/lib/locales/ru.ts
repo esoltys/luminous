@@ -1985,7 +1985,8 @@ export const ru = {
       many: "Пропущено {count} недоступных песен.",
       other: "Пропущено {count} недоступной песни.",
     },
-    trackSkippedRemoteToast: "Не удалось воспроизвести «{title}» — {message}. Пропущено.",
+    trackSkippedReasonToast: "«{title}» пропущено. {message}",
+    trackSkippedRemoteToast: "Не удалось воспроизвести «{title}». Пропущено.",
     stationOfflineToast: "«{title}» — Станция не в сети.",
     offlineRefusedToast: "Luminous не в сети, поэтому онлайн-треки и станции не воспроизводятся.",
     playbackStartFailedToast:
@@ -3307,6 +3308,10 @@ export const ru = {
     resetFailed: "Не удалось сбросить обложку: {error}",
   },
   errors: {
+    streamSignInRejected: "Сервер отказал в доступе. Проверьте вход для этого источника.",
+    streamNotFound: "Песни больше нет на сервере. Просканируйте источник заново.",
+    streamUnreachable: "Сервер недоступен. Проверьте подключение и убедитесь, что сервер работает.",
+    streamServerError: "На сервере произошла ошибка. Повторите попытку позже.",
     oneDriveUnreachable:
       "OneDrive недоступен. Проверьте подключение к интернету и повторите попытку.",
     oneDriveCancelled: "Вход в Microsoft или запрос разрешения отменён.",

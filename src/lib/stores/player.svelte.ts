@@ -26,7 +26,7 @@ import { playlistsStore } from "./playlists.svelte";
 import { i18n } from "./i18n.svelte";
 import { showError, userErrorMessage } from "../utils/actionError";
 import { prefs } from "./prefs.svelte";
-import { isRemotePath, shortenQuotedUrls } from "../utils/remoteSource";
+import { isRemotePath } from "../utils/remoteSource";
 import { shuffleArray } from "../utils/shuffle";
 import { AUDIO_BACKEND_LABEL_KEYS } from "../audioOutput";
 import { PLAYER_DOCK_CLEARANCE_PX } from "../constants";
@@ -365,45 +365,22 @@ export class PlayerStore {
 
     if (failures.length === 1) {
       const { title, path, isLive, message } = failures[0];
-      // A remote song (WebDAV/OpenSubsonic, #916) fails for reasons other than
-      // a missing file — bad credentials, server down — so surface the
-      // backend's reason instead of "file not found".
-      // A coded failure (OneDrive) is translated; the template adds its own stop.
-      const reason =
-        message &&
-        shortenQuotedUrls((userErrorMessage(message) ?? message).trim().replace(/[.。।\s]+$/, ""));
-      const isSpecificLiveReason =
-        isLive &&
-        reason &&
-        (reason.startsWith("Can't play ") ||
-          /encrypted|isn't supported|not an audio stream|codec|has no supported|no audio in/i.test(
-            reason,
-          ));
-      if (isLive && !isSpecificLiveReason) {
-        toastStore.show(
-          i18n.t("playerBar.stationOfflineToast", { title }, `"${title}" — Station offline.`),
-          "error",
-        );
-      } else if (isSpecificLiveReason) {
-        toastStore.show(`"${title}" — ${reason}.`, "error");
-      } else if (isRemotePath(path) && reason) {
-        toastStore.show(
-          i18n.t(
-            "playerBar.trackSkippedRemoteToast",
-            { title, message: reason },
-            `Couldn't play "${title}" — ${reason}. Skipped.`,
-          ),
-          "error",
-        );
+      if (isLive) {
+        toastStore.show(i18n.t("playerBar.stationOfflineToast", { title }), "error");
+      } else if (isRemotePath(path)) {
+        // A remote song fails for reasons other than a missing file (#916). A
+        // coded one explains itself; any other text is only copied.
+        const reason = userErrorMessage(message);
+        if (reason) {
+          toastStore.show(
+            i18n.t("playerBar.trackSkippedReasonToast", { title, message: reason }),
+            "error",
+          );
+        } else {
+          toastStore.error(i18n.t("playerBar.trackSkippedRemoteToast", { title }), message);
+        }
       } else {
-        toastStore.show(
-          i18n.t(
-            "playerBar.trackSkippedToast",
-            { title },
-            `Couldn't play "${title}" — file not found. Skipped.`,
-          ),
-          "error",
-        );
+        toastStore.show(i18n.t("playerBar.trackSkippedToast", { title }), "error");
       }
     } else {
       toastStore.show(i18n.plural("playerBar.tracksSkippedToast", failures.length), "error");
