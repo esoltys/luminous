@@ -4,7 +4,6 @@
 -->
 <script lang="ts">
   import {
-    BroadcastIcon as Broadcast,
     PlayIcon as Play,
     PauseIcon as Pause,
     WarningIcon as AlertTriangle,
@@ -15,6 +14,7 @@
   import { isArtTooLowResolution } from "../../utils/covers";
   import { isStationOffline, stationActionLabel } from "../../utils/radioColumns";
   import RadioStationContextMenu from "./RadioStationContextMenu.svelte";
+  import GeneratedCover from "../GeneratedCover.svelte";
   import RowCard from "../RowCard.svelte";
 
   let {
@@ -102,7 +102,7 @@
         class="w-full h-full object-contain"
       />
     {:else}
-      <Broadcast class="w-5 h-5 text-brand-text-secondary" />
+      <GeneratedCover seed={station.stationuuid} radio />
     {/if}
 
     {#if station.playable}

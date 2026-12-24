@@ -1,4 +1,5 @@
 <script lang="ts" module>
+  import { songCoverSeed } from "../utils/covers";
   import { songDisplayTitle } from "../utils/songTitle";
   import { displayPath } from "../stores/displayPath.svelte";
   import type { Song } from "../types";
@@ -795,6 +796,7 @@
       <!-- Live stations have no embedded/folder/album art to query by songId. -->
       <CoverArt
         songId={isLiveSong(song) ? undefined : song.id}
+        seed={songCoverSeed(song)}
         artEmbedded={song.art_embedded}
         artAutomatic={song.art_automatic}
         artManual={song.art_manual}

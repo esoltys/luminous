@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { songCoverSeed } from "../utils/covers";
   import { i18n } from "../stores/i18n.svelte";
   import { playerStore } from "../stores/player.svelte";
   import { windowLayoutStore } from "../stores/windowLayout.svelte";
@@ -42,6 +43,7 @@
   >
     <CoverArt
       songId={song.id}
+      seed={songCoverSeed(song)}
       artEmbedded={song.art_embedded}
       artAutomatic={song.art_automatic}
       artManual={song.art_manual}

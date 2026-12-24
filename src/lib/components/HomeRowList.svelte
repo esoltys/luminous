@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { songCoverSeed } from "../utils/covers";
   import { songDisplayTitle } from "../utils/songTitle";
   import { isLiveSong, type HomeItem, type Song, type Playlist, type AlbumItem } from "../types";
   import CardShell from "./CardShell.svelte";
@@ -177,6 +178,7 @@
           {#if item.type === "song"}
             <CoverArt
               songId={item.song.id}
+              seed={songCoverSeed(item.song)}
               artEmbedded={item.song.art_embedded}
               artAutomatic={item.song.art_automatic}
               artManual={item.song.art_manual}
@@ -186,6 +188,7 @@
           {:else if item.type === "album"}
             <CoverArt
               songId={item.album.sample_song_id ?? undefined}
+              seed={item.album.album_key ?? undefined}
               artEmbedded={item.album.art_embedded}
               artAutomatic={item.album.art_automatic}
               artManual={item.album.art_manual}

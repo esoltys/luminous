@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { songCoverSeed } from "../utils/covers";
   import { invoke } from "@tauri-apps/api/core";
   import {
     LYRIC_LINE_BUTTON,
@@ -369,6 +370,7 @@
     >
       <CoverArt
         songId={playerStore.currentSong?.id}
+        seed={playerStore.currentSong ? songCoverSeed(playerStore.currentSong) : undefined}
         artEmbedded={playerStore.currentSong?.art_embedded}
         artAutomatic={playerStore.currentSong?.art_automatic}
         artManual={playerStore.currentSong?.art_manual}
@@ -598,6 +600,7 @@
           >
             <CoverArt
               songId={playerStore.currentSong?.id}
+              seed={playerStore.currentSong ? songCoverSeed(playerStore.currentSong) : undefined}
               artEmbedded={playerStore.currentSong?.art_embedded}
               artAutomatic={playerStore.currentSong?.art_automatic}
               artManual={playerStore.currentSong?.art_manual}

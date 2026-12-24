@@ -57,7 +57,7 @@
   import GenreChips from "./GenreChips.svelte";
   import { parseMultiValue, joinMultiValue } from "../utils/multiValue";
   import { tagsStore } from "../stores/tags.svelte";
-  import { HEADER_MOSAIC_COVERS, songsToCoverStack } from "../utils/covers";
+  import { HEADER_MOSAIC_COVERS, songsToCoverStack, songCoverSeed } from "../utils/covers";
   import CoverArt from "./CoverArt.svelte";
   import CoverMosaic from "./CoverMosaic.svelte";
   import PlaylistTemplateCover from "./PlaylistTemplateCover.svelte";
@@ -1047,6 +1047,7 @@
                       <!-- Live stations have no embedded/folder/album art to query by songId. -->
                       <CoverArt
                         songId={isLiveSong(queueSong) ? undefined : queueSong.id}
+                        seed={songCoverSeed(queueSong)}
                         artEmbedded={queueSong.art_embedded}
                         artAutomatic={queueSong.art_automatic}
                         artManual={queueSong.art_manual}

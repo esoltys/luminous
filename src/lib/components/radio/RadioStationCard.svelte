@@ -4,12 +4,12 @@
 -->
 <script lang="ts">
   import {
-    BroadcastIcon as Broadcast,
     PlayIcon as Play,
     PauseIcon as Pause,
     WarningIcon as AlertTriangle,
   } from "phosphor-svelte";
   import RadioStationContextMenu from "./RadioStationContextMenu.svelte";
+  import GeneratedCover from "../GeneratedCover.svelte";
   import CardShell from "../CardShell.svelte";
   import { customCoversStore } from "../../stores/customCovers.svelte";
   import { radioStationCoverTarget } from "../../utils/coverTargets";
@@ -104,7 +104,7 @@
         class="w-full h-full object-contain transition-transform duration-300 group-hover:scale-105"
       />
     {:else}
-      <Broadcast class="w-12 h-12 text-brand-text-secondary" />
+      <GeneratedCover seed={station.stationuuid} radio />
     {/if}
 
     {#if station.playable}

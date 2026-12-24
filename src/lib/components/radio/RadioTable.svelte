@@ -1,4 +1,5 @@
 <script lang="ts" module>
+  import GeneratedCover from "../GeneratedCover.svelte";
   import type { RadioDirectoryStation, Song } from "../../types";
 
   /** One renderable row in RadioTable. */
@@ -561,7 +562,7 @@
             class="w-full h-full object-contain"
           />
         {:else}
-          <Broadcast class="w-4 h-4" />
+          <GeneratedCover seed={station.stationuuid} radio />
         {/if}
       </div>
       <div class="flex items-center gap-1.5 min-w-0">
