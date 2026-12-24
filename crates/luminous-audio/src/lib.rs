@@ -53,6 +53,7 @@ pub mod sink;
 mod source;
 mod spectrum;
 mod speed;
+mod transition_plan;
 // Each sink's platform-neutral helpers (failure mapping, device naming) are
 // only called on its own platform, but are built and tested everywhere.
 #[cfg_attr(not(target_os = "linux"), allow(dead_code))]
@@ -91,6 +92,7 @@ pub use source::{
 pub use spectrum::VisualizerFrame;
 pub use speed::{snap_speed, MAX_SPEED, MIN_SPEED, SPEED_STEP};
 pub use symphonia::core::io::MediaSource;
+pub use transition_plan::{TransitionPlan, TransitionStyle};
 
 use ringbuf::{
     traits::{Consumer, Observer, Producer, Split},

@@ -9,6 +9,7 @@ pub mod integrity;
 pub mod loudness;
 pub mod musical;
 pub mod provenance;
+pub mod transition;
 pub mod visualizer;
 
 pub use edges::{
@@ -26,6 +27,7 @@ pub use musical::{analyze_musical_properties, KeySignature, MusicalAnalysis};
 pub use provenance::{
     analyze_provenance, analyze_provenance_from_samples, ProvenanceAnalysis, ProvenanceVerdict,
 };
+pub use transition::{plain_fade, plan_transition, TransitionTrack};
 pub use visualizer::{
     analyze_visualizer, compute_band_waveform_data, compute_waveform_peaks, decode_mono,
     VisualizerAnalysis, VisualizerOptions, BAND_WAVEFORM_POINTS, BAND_WAVEFORM_STYLE_VERSION,
