@@ -927,6 +927,7 @@
             <div class="h-40 @3xl:h-48 flex items-center justify-center relative">
               <input
                 type="range"
+                aria-label={bandLabels[idx]}
                 min={ranges.eq.gain_db.min}
                 max={ranges.eq.gain_db.max}
                 step="0.25"
@@ -1104,6 +1105,7 @@
           <span class="font-mono font-bold text-brand-text-primary">{fadePauseDurationMs}ms</span>
         </div>
         <TickedRangeSlider
+          ariaLabel={i18n.t("fades.fadeDuration")}
           min={fadeRange.min}
           max={fadeRange.max}
           step={100}
@@ -1154,6 +1156,9 @@
           </span>
         </div>
         <TickedRangeSlider
+          ariaLabel={crossfadeAutoMode === "automix"
+            ? i18n.t("fades.automixFallbackDuration")
+            : i18n.t("fades.crossfadeDuration")}
           min={crossfadeRange.min}
           max={crossfadeRange.max}
           step={0.25}

@@ -130,6 +130,7 @@
       >
         <span class="text-xs font-bold text-brand-text-secondary">{idx + 1}</span>
         <Select
+          ariaLabel={`${i18n.t("equalizer.bandType")} ${idx + 1}`}
           value={band.kind}
           onchange={(e) =>
             onchange(idx, { ...band, kind: e.currentTarget.value as ParametricKind })}
