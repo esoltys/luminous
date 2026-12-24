@@ -47,7 +47,7 @@ describe("Equalizer.svelte", () => {
   const defaultFadeSettings = {
     fade_pause_enabled: true,
     fade_pause_duration_ms: 300,
-    crossfade_auto_enabled: false,
+    crossfade_auto_mode: "off",
     crossfade_auto_duration_secs: 3.0,
     crossfade_suppress_same_album: true,
   };
@@ -492,6 +492,48 @@ describe("Equalizer.svelte", () => {
       expect(slider).not.toBeNull();
     });
     expect(getByText("2000")).toBeInTheDocument();
+  });
+
+  describe("automatic crossfade mode (#2765)", () => {
+    function savedModes() {
+      return vi
+        .mocked(invoke)
+        .mock.calls.filter(([cmd]) => cmd === "set_fade_settings")
+        .map(([, args]) => (args as any).settings.crossfade_auto_mode);
+    }
+
+    it("offers Off, Crossfade and Automix, with the saved mode selected", async () => {
+      const base = vi.mocked(invoke).getMockImplementation()!;
+      vi.mocked(invoke).mockImplementation(async (cmd: string, args?: any) =>
+        cmd === "get_fade_settings"
+          ? { ...defaultFadeSettings, crossfade_auto_mode: "crossfade" }
+          : base(cmd, args),
+      );
+      const { getByRole, queryByText } = render(Equalizer);
+      const crossfade = await waitFor(() => getByRole("button", { name: "Crossfade" }));
+      expect(crossfade).toHaveAttribute("aria-pressed", "true");
+      expect(getByRole("button", { name: "Off" })).toHaveAttribute("aria-pressed", "false");
+      expect(getByRole("button", { name: "Automix" })).toHaveAttribute("aria-pressed", "false");
+      // The Automix hint only explains itself once Automix is chosen.
+      expect(queryByText(/Hand songs over on a beat/)).toBeNull();
+    });
+
+    it("saves the chosen mode, explains Automix, and calls the length its fallback", async () => {
+      const { getByRole, getByText, queryByText } = render(Equalizer);
+      await fireEvent.click(await waitFor(() => getByRole("button", { name: "Automix" })));
+      await waitFor(() => expect(savedModes()).toEqual(["automix"]));
+      expect(getByText(/Hand songs over on a beat/)).toBeInTheDocument();
+      expect(getByText("Fallback crossfade duration")).toBeInTheDocument();
+      expect(queryByText("Crossfade duration")).toBeNull();
+
+      await fireEvent.click(getByRole("button", { name: "Crossfade" }));
+      await waitFor(() => expect(savedModes()).toEqual(["automix", "crossfade"]));
+      expect(getByText("Crossfade duration")).toBeInTheDocument();
+
+      await fireEvent.click(getByRole("button", { name: "Off" }));
+      await waitFor(() => expect(savedModes()).toEqual(["automix", "crossfade", "off"]));
+      expect(queryByText("Crossfade duration")).toBeNull();
+    });
   });
 
   it("draws the EQ gain sliders' range from the backend, not a retyped ±12 (#1332)", async () => {

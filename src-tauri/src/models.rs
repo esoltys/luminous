@@ -1298,6 +1298,27 @@ impl QualityTier {
     }
 }
 
+/// How the next track will meet the current one, once the player has planned it (#2765).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum UpcomingTransitionStyle {
+    /// Beat-matched blend.
+    Blend,
+    /// Beat-aligned fade with a closing filter.
+    FilterFade,
+    /// Plain equal-power crossfade.
+    Crossfade,
+}
+
+/// The transition planned into the next track, for the audio pipeline popover.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct UpcomingTransition {
+    pub style: UpcomingTransitionStyle,
+    /// The two tempos, when the incoming track is being matched to the outgoing one.
+    pub outgoing_bpm: Option<f32>,
+    pub incoming_bpm: Option<f32>,
+}
+
 /// Comprehensive snapshot of the audio pipeline from source file to output device.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct AudioPipelineInfo {
@@ -1342,17 +1363,68 @@ pub struct AudioPipelineInfo {
     pub output_fell_back: bool,
     /// Whether volume control occurs in device hardware (keeping software gain at unity).
     pub output_hardware_volume: bool,
+    /// The transition into the next track, while one is planned (#2765).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub upcoming_transition: Option<UpcomingTransition>,
 }
 
 // ---------------------------------------------------------------------------
 // Playback Fades & Crossfade models (#79)
 // ---------------------------------------------------------------------------
 
+/// How tracks meet when one ends and the next begins on its own (#79, #2765).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum CrossfadeMode {
+    /// Gapless handover, no overlap.
+    #[default]
+    Off,
+    /// A plain equal-power crossfade of the configured length.
+    Crossfade,
+    /// Hand over on a beat, matching tempo when it can, and fall back to a plain crossfade.
+    Automix,
+}
+
+impl CrossfadeMode {
+    /// The value stored in `app_state` under `crossfade_auto_mode`.
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Off => "off",
+            Self::Crossfade => "crossfade",
+            Self::Automix => "automix",
+        }
+    }
+
+    /// The stored value, or `None` for anything this build does not know.
+    pub fn parse(value: &str) -> Option<Self> {
+        match value {
+            "off" => Some(Self::Off),
+            "crossfade" => Some(Self::Crossfade),
+            "automix" => Some(Self::Automix),
+            _ => None,
+        }
+    }
+
+    /// What the older on/off `crossfade_auto_enabled` setting meant, so nobody is moved to Automix.
+    pub fn from_legacy_enabled(enabled: bool) -> Self {
+        if enabled {
+            Self::Crossfade
+        } else {
+            Self::Off
+        }
+    }
+
+    /// Whether tracks overlap at all.
+    pub fn overlaps(self) -> bool {
+        self != Self::Off
+    }
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct FadeSettings {
     pub fade_pause_enabled: bool,
     pub fade_pause_duration_ms: u32,
-    pub crossfade_auto_enabled: bool,
+    pub crossfade_auto_mode: CrossfadeMode,
     pub crossfade_auto_duration_secs: f32,
     pub crossfade_suppress_same_album: bool,
 }
@@ -1373,7 +1445,7 @@ impl Default for FadeSettings {
         Self {
             fade_pause_enabled: true,
             fade_pause_duration_ms: 300,
-            crossfade_auto_enabled: false,
+            crossfade_auto_mode: CrossfadeMode::Off,
             crossfade_auto_duration_secs: 3.0,
             crossfade_suppress_same_album: true,
         }

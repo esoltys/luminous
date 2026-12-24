@@ -99,6 +99,8 @@ function extractPlaceholders(str: string): string[] {
  * (e.g. loanwords, shared musical terminology, technical acronyms, brand names, or symbols).
  */
 const IDENTICAL_OK_FR = new Set([
+  "fades.crossfadeModeAutomix", // the feature name, or a shared term
+  "audioPipeline.transitionTempos", // the feature name, or a shared term
   "visualizers.shaderPresets", // the add-on's product name
   "onedrive.walkthroughStationsLabel",
   "settingsCards.sectionScrobbling", // loanword or brand term, spelled the same
@@ -246,6 +248,8 @@ const IDENTICAL_OK_FR = new Set([
 ]);
 
 const IDENTICAL_OK_IT = new Set<string>([
+  "fades.crossfadeModeAutomix", // the feature name, or a shared term
+  "audioPipeline.transitionTempos", // the feature name, or a shared term
   "visualizers.shaderPresets", // the add-on's product name
   "devices.convertBitrate", // Same word in this language
   "settings.backgroundTaskProgress", // "{completed} / {total} ({percent}%)"
@@ -374,6 +378,8 @@ const IDENTICAL_OK_IT = new Set<string>([
 ]);
 
 const IDENTICAL_OK_ES = new Set<string>([
+  "fades.crossfadeModeAutomix", // the feature name, or a shared term
+  "audioPipeline.transitionTempos", // the feature name, or a shared term
   "visualizers.shaderPresets", // the add-on's product name
   "settings.backgroundTaskProgress", // "{completed} / {total} ({percent}%)"
   "settingsCards.sectionScrobbling", // loanword or brand term, spelled the same
@@ -457,6 +463,8 @@ const IDENTICAL_OK_ES = new Set<string>([
 
 // Cognates, loanwords and technical terms Windows and the field also leave in English, plus brands, acronyms and symbols.
 const IDENTICAL_OK_DE = new Set<string>([
+  "fades.crossfadeModeAutomix", // the feature name, or a shared term
+  "audioPipeline.transitionTempos", // the feature name, or a shared term
   "visualizers.shaderPresets", // the add-on's product name
   "onedrive.walkthroughPlaylistsLabel",
   "devices.convertBitrate", // Same word in this language
@@ -626,6 +634,7 @@ const IDENTICAL_OK_DE = new Set<string>([
 
 // Brands, acronyms, units, symbols and example URLs or paths that Ukrainian leaves as they are.
 const IDENTICAL_OK_UK = new Set<string>([
+  "fades.crossfadeModeAutomix", // the feature name, or a shared term
   "visualizers.shaderPresets", // the add-on's product name
   "settings.backgroundTaskProgress", // "{completed} / {total} ({percent}%)"
   "visualizers.vu.unit", // the instrument's own "VU" marking
@@ -674,6 +683,7 @@ const IDENTICAL_OK_UK = new Set<string>([
 
 // Brands, acronyms, units, symbols and example URLs or paths that Russian leaves as they are.
 const IDENTICAL_OK_RU = new Set<string>([
+  "fades.crossfadeModeAutomix", // the feature name, or a shared term
   "visualizers.shaderPresets", // the add-on's product name
   "settings.backgroundTaskProgress", // "{completed} / {total} ({percent}%)"
   "visualizers.vu.unit", // the instrument's own "VU" marking
@@ -722,6 +732,10 @@ const IDENTICAL_OK_RU = new Set<string>([
 
 // Cognates, loanwords, units, brands, symbols and example URLs/paths that Brazilian Portuguese leaves as they are.
 const IDENTICAL_OK_PT_BR = new Set<string>([
+  "fades.crossfadeModeAutomix", // the feature name, or a shared term
+  "fades.crossfadeModeCrossfade", // the feature name, or a shared term
+  "audioPipeline.transitionCrossfade", // the feature name, or a shared term
+  "audioPipeline.transitionTempos", // the feature name, or a shared term
   "visualizers.shaderPresets", // the add-on's product name
   "onedrive.walkthroughPlaylistsLabel",
   "settings.backgroundTaskProgress", // "{completed} / {total} ({percent}%)"
@@ -832,6 +846,8 @@ const IDENTICAL_OK_PT_BR = new Set<string>([
 
 // Units, acronyms, brands, symbols and example URLs/paths that Hindi leaves in Latin script.
 const IDENTICAL_OK_HI = new Set<string>([
+  "fades.crossfadeModeAutomix", // the feature name, or a shared term
+  "audioPipeline.transitionTempos", // the feature name, or a shared term
   "visualizers.shaderPresets", // the add-on's product name
   "settings.backgroundTaskProgress", // "{completed} / {total} ({percent}%)"
   "visualizers.vu.unit",
@@ -887,6 +903,8 @@ const IDENTICAL_OK_HI = new Set<string>([
 
 // Brands, acronyms, units, symbols and example URLs/paths that Simplified Chinese leaves in Latin script.
 const IDENTICAL_OK_ZH_HANS = new Set<string>([
+  "fades.crossfadeModeAutomix", // the feature name, or a shared term
+  "audioPipeline.transitionTempos", // the feature name, or a shared term
   "visualizers.shaderPresets", // the add-on's product name
   "settings.backgroundTaskProgress", // "{completed} / {total} ({percent}%)"
   "collection.tableHeaderTrack",
@@ -941,6 +959,7 @@ const IDENTICAL_OK_ZH_HANS = new Set<string>([
 
 // Brands, acronyms, units, symbols and example URLs/paths that Arabic leaves in Latin script.
 const IDENTICAL_OK_AR = new Set<string>([
+  "fades.crossfadeModeAutomix", // the feature name, or a shared term
   "visualizers.shaderPresets", // the add-on's product name
   "settings.backgroundTaskProgress", // "{completed} / {total} ({percent}%)"
   "collection.tableHeaderTrack",

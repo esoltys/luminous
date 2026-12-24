@@ -33,6 +33,30 @@ function pipeline(overrides: Partial<AudioPipelineInfo> = {}): AudioPipelineInfo
 }
 
 describe("AudioPipelineStages", () => {
+  it("shows no transition when none is planned", () => {
+    const { queryByText } = render(AudioPipelineStages, { pipeline: pipeline() });
+    expect(queryByText("Next transition")).not.toBeInTheDocument();
+  });
+
+  it("shows the planned transition's style and, when matched, both tempos (#2765)", () => {
+    const { getByText } = render(AudioPipelineStages, {
+      pipeline: pipeline({
+        upcoming_transition: { style: "blend", outgoing_bpm: 120.2, incoming_bpm: 123.9 },
+      }),
+    });
+    expect(getByText("Next transition")).toBeInTheDocument();
+    expect(getByText("Beat-matched blend")).toBeInTheDocument();
+    expect(getByText("120 → 124 BPM")).toBeInTheDocument();
+  });
+
+  it("names a plain crossfade without tempos", () => {
+    const { getByText, queryByText } = render(AudioPipelineStages, {
+      pipeline: pipeline({ upcoming_transition: { style: "crossfade" } }),
+    });
+    expect(getByText("Crossfade")).toBeInTheDocument();
+    expect(queryByText(/BPM/)).not.toBeInTheDocument();
+  });
+
   it("shows a resampled track as resampled to the output rate", () => {
     // The backend reports the rate it resamples to: the output rate.
     const { getByText, queryByText } = render(AudioPipelineStages, {

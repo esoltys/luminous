@@ -10,13 +10,19 @@
 //! `None`, which the planner treats exactly like a track that has no pulse: both are the plain
 //! crossfade, neither is an error.
 
+use crate::models::CrossfadeMode;
 use luminous_analysis::{TrackEdges, EDGE_ANALYSIS_VERSION};
 use rusqlite::{params, Connection, OptionalExtension};
 
 /// Whether Automix is on, so upcoming tracks are worth the extra analysis. Off by default. The
 /// Automix mode of the automatic crossfade setting (#2765) turns it on.
 pub fn analysis_enabled(conn: &Connection) -> bool {
-    crate::commands::settings::read_bool_pref(conn, "automix_enabled", false)
+    conn.query_row(
+        "SELECT value FROM app_state WHERE key = 'crossfade_auto_mode'",
+        [],
+        |row| row.get::<_, String>(0),
+    )
+    .is_ok_and(|v| CrossfadeMode::parse(&v) == Some(CrossfadeMode::Automix))
 }
 
 /// Stores the analysis for the song's current file version, replacing any earlier one.
@@ -149,5 +155,13 @@ mod tests {
         let (_dir, db, _) = setup();
         let conn = db.pool.get().unwrap();
         assert!(!analysis_enabled(&conn));
+        for (mode, enabled) in [("crossfade", false), ("off", false), ("automix", true)] {
+            conn.execute(
+                "INSERT OR REPLACE INTO app_state (key, value) VALUES ('crossfade_auto_mode', ?1)",
+                [mode],
+            )
+            .unwrap();
+            assert_eq!(analysis_enabled(&conn), enabled, "{mode}");
+        }
     }
 }

@@ -518,14 +518,17 @@
   interface FadeSettings {
     fade_pause_enabled: boolean;
     fade_pause_duration_ms: number;
-    crossfade_auto_enabled: boolean;
+    crossfade_auto_mode: CrossfadeMode;
     crossfade_auto_duration_secs: number;
     crossfade_suppress_same_album: boolean;
   }
 
+  /** How songs meet when one ends on its own: Automix is a mode of the automatic crossfade. */
+  type CrossfadeMode = "off" | "crossfade" | "automix";
+
   let fadePauseEnabled = $state(true);
   let fadePauseDurationMs = $state(300);
-  let crossfadeAutoEnabled = $state(false);
+  let crossfadeAutoMode = $state<CrossfadeMode>("off");
   let crossfadeAutoDurationSecs = $state(3.0);
   let crossfadeSuppressSameAlbum = $state(true);
 
@@ -534,7 +537,7 @@
       const settings = await invoke<FadeSettings>("get_fade_settings");
       fadePauseEnabled = settings.fade_pause_enabled;
       fadePauseDurationMs = settings.fade_pause_duration_ms;
-      crossfadeAutoEnabled = settings.crossfade_auto_enabled;
+      crossfadeAutoMode = settings.crossfade_auto_mode;
       crossfadeAutoDurationSecs = settings.crossfade_auto_duration_secs;
       crossfadeSuppressSameAlbum = settings.crossfade_suppress_same_album;
     } catch (e) {
@@ -548,7 +551,7 @@
         settings: {
           fade_pause_enabled: fadePauseEnabled,
           fade_pause_duration_ms: fadePauseDurationMs,
-          crossfade_auto_enabled: crossfadeAutoEnabled,
+          crossfade_auto_mode: crossfadeAutoMode,
           crossfade_auto_duration_secs: crossfadeAutoDurationSecs,
           crossfade_suppress_same_album: crossfadeSuppressSameAlbum,
         },
@@ -1117,19 +1120,32 @@
         <span class="text-sm font-bold text-brand-text-primary">
           {i18n.t("fades.crossfadeAuto")}
         </span>
-        <Toggle
-          checked={crossfadeAutoEnabled}
+        <SegmentedToggle
+          size="sm"
+          ariaLabel={i18n.t("fades.crossfadeAuto")}
+          value={crossfadeAutoMode}
+          options={[
+            { value: "off", label: i18n.t("common.off") },
+            { value: "crossfade", label: i18n.t("fades.crossfadeModeCrossfade") },
+            { value: "automix", label: i18n.t("fades.crossfadeModeAutomix") },
+          ]}
           onchange={(v) => {
-            crossfadeAutoEnabled = v;
+            crossfadeAutoMode = v;
             saveFadeSettings();
           }}
-          label={i18n.t("fades.crossfadeAuto")}
         />
       </div>
-      {#if crossfadeAutoEnabled && ranges}
+      {#if crossfadeAutoMode === "automix"}
+        <p class="text-xs text-brand-text-secondary mb-4">{i18n.t("fades.automixHint")}</p>
+      {/if}
+      {#if crossfadeAutoMode !== "off" && ranges}
         {const crossfadeRange = $derived(ranges.crossfade_auto_duration_secs)}
         <div class="flex items-center justify-between text-xs text-brand-text-secondary">
-          <span>{i18n.t("fades.crossfadeDuration")}</span>
+          <span>
+            {crossfadeAutoMode === "automix"
+              ? i18n.t("fades.automixFallbackDuration")
+              : i18n.t("fades.crossfadeDuration")}
+          </span>
           <span class="font-mono font-bold text-brand-text-primary">
             {formatNumber(crossfadeAutoDurationSecs, {
               minimumFractionDigits: 1,

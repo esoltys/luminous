@@ -5,7 +5,7 @@
 //! `loudness::get_settings`'s equivalent split for loudness normalization.
 
 use crate::db::Database;
-use crate::models::FadeSettings;
+use crate::models::{CrossfadeMode, FadeSettings};
 use std::collections::HashMap;
 
 pub fn get_fade_settings_from_db(db: &Database) -> Result<FadeSettings, String> {
@@ -36,10 +36,15 @@ pub fn get_fade_settings_from_db(db: &Database) -> Result<FadeSettings, String> 
             .get("fade_pause_duration_ms")
             .and_then(|v| v.parse().ok())
             .unwrap_or(defaults.fade_pause_duration_ms),
-        crossfade_auto_enabled: map
-            .get("crossfade_auto_enabled")
-            .map(|v| v == "true")
-            .unwrap_or(defaults.crossfade_auto_enabled),
+        // Settings saved before Automix only have the on/off key: on means Crossfade.
+        crossfade_auto_mode: map
+            .get("crossfade_auto_mode")
+            .and_then(|v| CrossfadeMode::parse(v))
+            .or_else(|| {
+                map.get("crossfade_auto_enabled")
+                    .map(|v| CrossfadeMode::from_legacy_enabled(v == "true"))
+            })
+            .unwrap_or(defaults.crossfade_auto_mode),
         crossfade_auto_duration_secs: map
             .get("crossfade_auto_duration_secs")
             .and_then(|v| v.parse().ok())
@@ -75,5 +80,91 @@ mod tests {
         let s = get_fade_settings_from_db(&db).unwrap();
         assert_eq!(s.fade_pause_duration_ms, 1000);
         assert_eq!(s.crossfade_auto_duration_secs, 16.0);
+    }
+
+    fn db_with(rows: &[(&str, &str)]) -> (tempfile::TempDir, Database) {
+        let dir = tempfile::tempdir().unwrap();
+        let db = Database::new(dir.path().to_path_buf()).unwrap();
+        {
+            let conn = db.pool.get().unwrap();
+            for (k, v) in rows {
+                conn.execute(
+                    "INSERT OR REPLACE INTO app_state (key, value) VALUES (?1, ?2)",
+                    [k, v],
+                )
+                .unwrap();
+            }
+        }
+        (dir, db)
+    }
+
+    /// Nobody is moved to Automix: the old on/off key maps to Off and Crossfade.
+    #[test]
+    fn the_legacy_on_off_key_maps_to_off_and_crossfade() {
+        for (legacy, mode) in [
+            ("true", CrossfadeMode::Crossfade),
+            ("false", CrossfadeMode::Off),
+        ] {
+            let (_dir, db) = db_with(&[("crossfade_auto_enabled", legacy)]);
+            assert_eq!(
+                get_fade_settings_from_db(&db).unwrap().crossfade_auto_mode,
+                mode
+            );
+        }
+        let (_dir, db) = db_with(&[]);
+        assert_eq!(
+            get_fade_settings_from_db(&db).unwrap().crossfade_auto_mode,
+            CrossfadeMode::Off
+        );
+    }
+
+    #[test]
+    fn the_mode_key_wins_over_the_legacy_key_and_unknown_values_fall_back() {
+        let (_dir, db) = db_with(&[
+            ("crossfade_auto_mode", "automix"),
+            ("crossfade_auto_enabled", "false"),
+        ]);
+        assert_eq!(
+            get_fade_settings_from_db(&db).unwrap().crossfade_auto_mode,
+            CrossfadeMode::Automix
+        );
+        // A value from a newer build is not understood: the legacy key decides.
+        let (_dir, db) = db_with(&[
+            ("crossfade_auto_mode", "wizard"),
+            ("crossfade_auto_enabled", "true"),
+        ]);
+        assert_eq!(
+            get_fade_settings_from_db(&db).unwrap().crossfade_auto_mode,
+            CrossfadeMode::Crossfade
+        );
+    }
+
+    /// What `set_fade_settings` writes reads back as the same mode, and the legacy key stays in
+    /// step for older builds.
+    #[test]
+    fn every_mode_round_trips_through_the_stored_pairs() {
+        for mode in [
+            CrossfadeMode::Off,
+            CrossfadeMode::Crossfade,
+            CrossfadeMode::Automix,
+        ] {
+            let settings = FadeSettings {
+                crossfade_auto_mode: mode,
+                ..FadeSettings::default()
+            };
+            let pairs = crate::commands::settings::fade_pairs(&settings);
+            let rows: Vec<(&str, String)> = pairs.into_iter().collect();
+            let refs: Vec<(&str, &str)> = rows.iter().map(|(k, v)| (*k, v.as_str())).collect();
+            let (_dir, db) = db_with(&refs);
+            assert_eq!(
+                get_fade_settings_from_db(&db).unwrap().crossfade_auto_mode,
+                mode
+            );
+            let legacy = rows
+                .iter()
+                .find(|(k, _)| *k == "crossfade_auto_enabled")
+                .unwrap();
+            assert_eq!(legacy.1, (mode != CrossfadeMode::Off).to_string());
+        }
     }
 }

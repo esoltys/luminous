@@ -324,7 +324,7 @@ fn default_setting(key: &str) -> Option<String> {
         .map(|p| p.1)
 }
 
-fn fade_pairs(settings: &crate::models::FadeSettings) -> [(&'static str, String); 5] {
+pub(crate) fn fade_pairs(settings: &crate::models::FadeSettings) -> [(&'static str, String); 6] {
     [
         (
             "fade_pause_enabled",
@@ -335,8 +335,13 @@ fn fade_pairs(settings: &crate::models::FadeSettings) -> [(&'static str, String)
             settings.fade_pause_duration_ms.to_string(),
         ),
         (
+            "crossfade_auto_mode",
+            settings.crossfade_auto_mode.as_str().to_owned(),
+        ),
+        // Kept in step for older builds and synced devices that only know on/off.
+        (
             "crossfade_auto_enabled",
-            settings.crossfade_auto_enabled.to_string(),
+            settings.crossfade_auto_mode.overlaps().to_string(),
         ),
         (
             "crossfade_auto_duration_secs",

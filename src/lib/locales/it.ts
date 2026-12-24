@@ -2196,6 +2196,11 @@ export const it = {
     crossfadeAutoHint:
       "Applica la dissolvenza incrociata automaticamente quando un brano sta per finire",
     crossfadeDuration: "Durata della dissolvenza incrociata",
+    crossfadeModeCrossfade: "Dissolvenza incrociata",
+    crossfadeModeAutomix: "Automix",
+    automixHint:
+      "Passa da un brano all'altro a tempo, allineando il tempo quando è possibile e con una dissolvenza incrociata quando non lo è.",
+    automixFallbackDuration: "Durata della dissolvenza incrociata di riserva",
     suppressSameAlbum: "Mantieni la riproduzione senza interruzioni nello stesso album",
     suppressSameAlbumHint:
       "Salta la dissolvenza incrociata automatica tra brani consecutivi dello stesso album",
@@ -3347,6 +3352,11 @@ export const it = {
     headroom: "Margine dinamico",
     resampling: "Ricampionamento",
     resamplingDirect: "Diretto (nessun ricampionamento)",
+    stageTransition: "Prossima transizione",
+    transitionBlend: "Mix a tempo",
+    transitionFilterFade: "Dissolvenza con filtro",
+    transitionCrossfade: "Dissolvenza incrociata",
+    transitionTempos: "{from} → {to} BPM",
     resamplingSystemMixer: "Nessuno in Luminous; il mixer di sistema può convertire",
     resamplingTo: "Ricampionato a {rate}",
     volumeNormalization: "Normalizzazione del volume",

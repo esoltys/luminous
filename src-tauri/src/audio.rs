@@ -285,6 +285,7 @@ fn assemble_pipeline_info(
         output_bypasses_mixer: output.bypasses_mixer,
         output_fell_back: output.fell_back,
         output_hardware_volume: output.hardware_volume,
+        upcoming_transition: None,
     }
 }
 
