@@ -3,7 +3,7 @@
   import Textarea from "./Textarea.svelte";
 
   const { Story } = defineMeta({
-    title: "Primitives/Textarea",
+    title: "Inputs/Textarea",
     component: Textarea,
     args: {
       placeholder: "Write liner notes or a bio...",

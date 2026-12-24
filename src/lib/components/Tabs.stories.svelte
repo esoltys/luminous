@@ -17,7 +17,7 @@
   ];
 
   const { Story } = defineMeta({
-    title: "Primitives/Tabs",
+    title: "Navigation/Tabs",
     component: Tabs,
     args: {
       options,

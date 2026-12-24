@@ -5,7 +5,7 @@
   import ActionPill from "./ActionPill.svelte";
 
   const { Story } = defineMeta({
-    title: "Primitives/ActionPill",
+    title: "Labels/ActionPill",
     component: ActionPill,
     args: {
       badge: "New Release",

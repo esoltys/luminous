@@ -8,7 +8,7 @@
   // Switches a collection between full cards, compact single-label cards, and rows.
   // The parent owns the mode; here a click writes it back to the story's args.
   const { Story } = defineMeta({
-    title: "Primitives/ViewModeToggle",
+    title: "Inputs/ViewModeToggle",
     component: ViewModeToggle,
     args: { mode: "cards", onchange: fn() },
     argTypes: { mode: { control: "inline-radio", options: ["cards", "compact", "rows"] } },

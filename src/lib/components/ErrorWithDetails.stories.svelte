@@ -3,7 +3,7 @@
   import ErrorWithDetails from "./ErrorWithDetails.svelte";
 
   const { Story } = defineMeta({
-    title: "Primitives/ErrorWithDetails",
+    title: "Feedback/ErrorWithDetails",
     component: ErrorWithDetails,
     args: { failed: "Couldn't update the station directory. Check your connection, then retry." },
   });

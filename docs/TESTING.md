@@ -61,6 +61,9 @@ backend and never touches your library, so it is safe to run while the app is op
 
 - Stories sit beside their component as `<Name>.stories.svelte`, using Svelte CSF (`defineMeta`
   from `@storybook/sveltekit`; Storybook 11 has it built in, so there is no separate addon).
+- Title a story `<Group>/<Component>`, picking the group by what the component is for.
+  [`.storybook/Introduction.mdx`](../.storybook/Introduction.mdx) describes each group, and
+  `scripts/story-titles.test.ts` rejects any other group or a third level.
 - When adding a UI component or introducing a new visual state, variant, or mode on an existing one,
   create or update its `<Name>.stories.svelte` in the same PR. CI builds Storybook and runs axe
   accessibility checks (`bun run test:a11y`) on every story, catching issues like contrast or

@@ -7,7 +7,7 @@
   // the anchor to a different part of the frame so the placement can be seen
   // flipping and clamping against the window edge.
   const { Story } = defineMeta({
-    title: "Primitives/Popover",
+    title: "Overlays/Popover",
     component: Popover,
     parameters: {
       layout: "fullscreen",

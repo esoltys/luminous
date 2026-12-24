@@ -8,7 +8,7 @@
   // Half-star ratings. With `onRate` the stars are interactive; the parent owns
   // the rating, so a click writes it back to the story's args.
   const { Story } = defineMeta({
-    title: "Primitives/StarRating",
+    title: "Inputs/StarRating",
     component: StarRating,
     args: { rating: 3.5, size: "sm", revealOnInteract: false, onRate: fn() },
     argTypes: { rating: { control: { type: "range", min: -1, max: 5, step: 0.5 } } },

@@ -9,7 +9,7 @@
 
   // The dialog opened from a SettingsOverviewCard: header from the shared status, sections in the body.
   const { Story } = defineMeta({
-    title: "Primitives/SettingsDetailModal",
+    title: "Overlays/SettingsDetailModal",
     component: SettingsDetailModal,
     render: template,
     parameters: { layout: "fullscreen", docs: { story: { inline: false, height: "480px" } } },

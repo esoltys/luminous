@@ -8,7 +8,7 @@
   // tag editors). `tooltip` adds a help icon whose text is also read as the
   // field's description.
   const { Story } = defineMeta({
-    title: "Primitives/FormField",
+    title: "Inputs/FormField",
     component: FormField,
     render: template,
     args: { label: "Album", for: "story-field", span2: false },

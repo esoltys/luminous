@@ -6,7 +6,7 @@
   // A yes/no question in a Modal. `danger` marks a destructive or risky choice
   // with a warning icon; a plain question (offering an import) leaves it off.
   const { Story } = defineMeta({
-    title: "Primitives/ConfirmDialog",
+    title: "Overlays/ConfirmDialog",
     component: ConfirmDialog,
     parameters: { layout: "fullscreen", docs: { story: { inline: false, height: "360px" } } },
     args: {

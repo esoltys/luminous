@@ -6,7 +6,7 @@
   import IconActionButton from "./IconActionButton.svelte";
 
   const { Story } = defineMeta({
-    title: "Primitives/IconActionButton",
+    title: "Actions/IconActionButton",
     component: IconActionButton,
     render: template,
     args: { onclick: fn(), title: "Edit album", disabled: false },

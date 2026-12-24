@@ -3,7 +3,7 @@
   import HelpView from "./HelpView.svelte";
 
   const { Story } = defineMeta({
-    title: "Navigation/HelpView",
+    title: "Views/HelpView",
     component: HelpView,
     parameters: { layout: "fullscreen" },
   });

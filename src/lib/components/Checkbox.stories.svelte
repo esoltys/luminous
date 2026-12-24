@@ -6,7 +6,7 @@
   import ControlledStory from "../testing/ControlledStory.svelte";
 
   const { Story } = defineMeta({
-    title: "Primitives/Checkbox",
+    title: "Inputs/Checkbox",
     component: Checkbox,
     args: {
       checked: false,

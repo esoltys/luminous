@@ -16,7 +16,7 @@
   ] as const;
 
   const { Story } = defineMeta({
-    title: "Primitives/RadioGroup",
+    title: "Inputs/RadioGroup",
     component: RadioGroup,
     args: {
       options: pathOptions,

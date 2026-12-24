@@ -4,7 +4,7 @@
   import Button from "./Button.svelte";
 
   const { Story } = defineMeta({
-    title: "Primitives/Button",
+    title: "Actions/Button",
     component: Button,
     render: template,
     args: { onclick: fn(), variant: "secondary", size: "md", disabled: false },

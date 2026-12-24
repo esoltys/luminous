@@ -6,7 +6,7 @@
   // defaults), with its nickname or path. An unavailable folder (a drive that
   // isn't connected) shows a warning.
   const { Story } = defineMeta({
-    title: "Primitives/LibraryBadge",
+    title: "Labels/LibraryBadge",
     component: LibraryBadge,
     args: {
       directory: {

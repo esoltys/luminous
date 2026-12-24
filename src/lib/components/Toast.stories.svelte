@@ -11,7 +11,7 @@
   void toastStore.loadPreferences();
 
   const { Story } = defineMeta({
-    title: "Primitives/Toast",
+    title: "Feedback/Toast",
     component: Toast,
     parameters: { layout: "fullscreen" },
     // The store outlives a story when the sidebar switches stories in the same

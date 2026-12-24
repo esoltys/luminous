@@ -5,7 +5,7 @@
   import EmptyState from "./EmptyState.svelte";
 
   const { Story } = defineMeta({
-    title: "Primitives/EmptyState",
+    title: "Feedback/EmptyState",
     component: EmptyState,
     args: {
       icon: VinylRecordIcon,
