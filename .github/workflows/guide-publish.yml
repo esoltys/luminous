@@ -37,6 +37,14 @@ jobs:
         with:
           bun-version: latest
 
+      - name: Refuse while languages wait for a translation
+        run: |
+          pending=$(jq -r '.languages | join(" ")' docs/user-guide/localization-pending.json)
+          if [ -n "$pending" ]; then
+            echo "::error::These guide languages have not been translated from the revised English guide: $pending. Publishing now would remove them from the website. Translate them, then empty docs/user-guide/localization-pending.json."
+            exit 1
+          fi
+
       - name: Install dependencies
         run: bun install --frozen-lockfile
 

@@ -516,16 +516,28 @@
           "height": 900
         },
         {
-          "src": "assets/en-CA/screenshots/dark/walkthrough.webp",
-          "name": "walkthrough",
-          "width": 1640,
-          "height": 1090
+          "src": "assets/en-CA/screenshots/dark/albums.webp",
+          "name": "albums",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "src": "assets/en-CA/screenshots/dark/playbar.webp",
+          "name": "playbar",
+          "width": 1200,
+          "height": 80
         },
         {
           "src": "assets/en-CA/screenshots/dark/home.webp",
           "name": "home",
           "width": 1920,
           "height": 1200
+        },
+        {
+          "src": "assets/en-CA/screenshots/dark/walkthrough.webp",
+          "name": "walkthrough",
+          "width": 1640,
+          "height": 1090
         },
         {
           "src": "assets/en-CA/screenshots/dark/albums.webp",
@@ -536,8 +548,8 @@
         {
           "src": "assets/en-CA/screenshots/dark/songs.webp",
           "name": "songs",
-          "width": 1440,
-          "height": 900
+          "width": 1032,
+          "height": 596
         },
         {
           "src": "assets/en-CA/screenshots/dark/song-context-menu.webp",
@@ -615,7 +627,7 @@
           "src": "assets/en-CA/screenshots/dark/visualizer-menu.webp",
           "name": "visualizer-menu",
           "width": 336,
-          "height": 270
+          "height": 302
         },
         {
           "src": "assets/en-CA/screenshots/dark/playback-speed.webp",
@@ -644,8 +656,8 @@
         {
           "src": "assets/en-CA/screenshots/dark/playlist-smart-edit.webp",
           "name": "playlist-smart-edit",
-          "width": 1440,
-          "height": 900
+          "width": 704,
+          "height": 502
         },
         {
           "src": "assets/en-CA/screenshots/dark/playlist-size-limit.webp",
@@ -666,6 +678,18 @@
           "height": 900
         },
         {
+          "src": "assets/en-CA/screenshots/dark/organize-duplicates.webp",
+          "name": "organize-duplicates",
+          "width": 928,
+          "height": 924
+        },
+        {
+          "src": "assets/en-CA/screenshots/dark/organize-audio-health.webp",
+          "name": "organize-audio-health",
+          "width": 1086,
+          "height": 805
+        },
+        {
           "src": "assets/en-CA/screenshots/dark/organize.webp",
           "name": "organize",
           "width": 928,
@@ -680,14 +704,20 @@
         {
           "src": "assets/en-CA/screenshots/dark/share-card.webp",
           "name": "share-card",
-          "width": 1440,
-          "height": 900
+          "width": 704,
+          "height": 652
         },
         {
           "src": "assets/en-CA/screenshots/dark/lyrics.webp",
           "name": "lyrics",
           "width": 1440,
           "height": 900
+        },
+        {
+          "src": "assets/en-CA/screenshots/dark/audio-pipeline.webp",
+          "name": "audio-pipeline",
+          "width": 412,
+          "height": 653
         },
         {
           "src": "assets/en-CA/screenshots/dark/advanced-search.webp",
@@ -698,14 +728,26 @@
         {
           "src": "assets/en-CA/screenshots/dark/settings-general.webp",
           "name": "settings-general",
-          "width": 1440,
-          "height": 900
+          "width": 800,
+          "height": 364
+        },
+        {
+          "src": "assets/en-CA/screenshots/dark/settings-notifications.webp",
+          "name": "settings-notifications",
+          "width": 800,
+          "height": 593
+        },
+        {
+          "src": "assets/en-CA/screenshots/dark/settings-auto-playlists.webp",
+          "name": "settings-auto-playlists",
+          "width": 800,
+          "height": 796
         },
         {
           "src": "assets/en-CA/screenshots/dark/settings-system.webp",
           "name": "settings-system",
-          "width": 1440,
-          "height": 1100
+          "width": 800,
+          "height": 365
         },
         {
           "src": "assets/en-CA/screenshots/dark/settings-folders.webp",
@@ -717,7 +759,7 @@
           "src": "assets/en-CA/screenshots/dark/settings-sources-folders.webp",
           "name": "settings-sources-folders",
           "width": 928,
-          "height": 270
+          "height": 356
         },
         {
           "src": "assets/en-CA/screenshots/dark/settings-integrations.webp",
@@ -729,7 +771,7 @@
           "src": "assets/en-CA/screenshots/dark/settings-integration-onedrive.webp",
           "name": "settings-integration-onedrive",
           "width": 608,
-          "height": 612
+          "height": 542
         },
         {
           "src": "assets/en-CA/screenshots/dark/themes.webp",
@@ -740,20 +782,32 @@
         {
           "src": "assets/en-CA/screenshots/dark/equalizer.webp",
           "name": "equalizer",
-          "width": 1440,
-          "height": 1500
+          "width": 800,
+          "height": 578
         },
         {
           "src": "assets/en-CA/screenshots/dark/equalizer-parametric.webp",
           "name": "equalizer-parametric",
           "width": 800,
-          "height": 986
+          "height": 878
+        },
+        {
+          "src": "assets/en-CA/screenshots/dark/equalizer-loudness.webp",
+          "name": "equalizer-loudness",
+          "width": 800,
+          "height": 380
+        },
+        {
+          "src": "assets/en-CA/screenshots/dark/equalizer-fades.webp",
+          "name": "equalizer-fades",
+          "width": 800,
+          "height": 485
         },
         {
           "src": "assets/en-CA/screenshots/dark/settings-about.webp",
           "name": "settings-about",
-          "width": 1440,
-          "height": 950
+          "width": 800,
+          "height": 559
         }
       ]
     },

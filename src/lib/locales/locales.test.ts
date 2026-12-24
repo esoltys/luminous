@@ -1736,6 +1736,11 @@ describe("User guide sentence case", () => {
       "ASIO",
       "WASAPI",
       "ALSA",
+      // The product, its Automix feature and the ReplayGain and EBU loudness standards, named in the explanation pages.
+      "Luminous",
+      "Automix",
+      "ReplayGain",
+      "EBU",
     ]);
     const decode = (raw: string) =>
       raw

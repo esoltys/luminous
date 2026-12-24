@@ -1,6 +1,6 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema.json",
-  "entry": ["scripts/throwaway-profile.ts"],
+  "entry": ["scripts/throwaway-profile.ts", "scripts/demo-library/generate.ts"],
   "ignore": ["docs/**", "scripts/cdp-pane-client.js", "scripts/guide-web/site.{css,js}"],
   "ignoreDependencies": ["circle-flags"],
   "ignoreIssues": { "tsconfig.json": ["unlisted"], ".storybook/preview.ts": ["unlisted"] },

@@ -130,7 +130,7 @@ function readLanguage(file: string, code: string): LanguageGuide {
     const headings = [...el.querySelectorAll("h2, h3")].map((h): Heading => {
       if (!h.id) return fail(`heading "${text(h)}" needs an id (the same one in every language)`);
       const level = h.rawTagName.toLowerCase() === "h2" ? 2 : 3;
-      const techInfo = h.parentNode.classList.contains("tech-info");
+      const techInfo = h.parentNode?.classList.contains("tech-info") ?? false;
       return { id: h.id, level, text: text(h), techInfo };
     });
     if (headings[0]?.level === 3) fail(`"#${headings[0].id}" is an h3 with no h2 before it`);
@@ -180,13 +180,28 @@ function shape(guide: LanguageGuide): string {
     .join("\n--\n");
 }
 
+/**
+ * Codes of the guide languages still waiting to be translated from a revised
+ * English guide (`localization-pending.json`). Such a language is left out of
+ * the website build and not compared with English; its file is not edited. The
+ * publish workflow refuses to run while any is listed.
+ */
+export function pendingLanguages(guideDir: string): string[] {
+  const file = path.join(guideDir, "localization-pending.json");
+  if (!fs.existsSync(file)) return [];
+  const { languages } = JSON.parse(fs.readFileSync(file, "utf8")) as { languages: string[] };
+  if (languages.includes("EN")) throw new Error("English cannot be pending localization");
+  return languages.map((code) => code.toLowerCase());
+}
+
 /** Every language of the guide, English first. */
 export function readGuide(guideDir: string): LanguageGuide[] {
+  const pending = pendingLanguages(guideDir);
   const guides = fs
     .readdirSync(guideDir)
     .flatMap((file) => {
       const code = file.match(GUIDE_FILE)?.[1].toLowerCase();
-      return code ? [readLanguage(path.join(guideDir, file), code)] : [];
+      return code && !pending.includes(code) ? [readLanguage(path.join(guideDir, file), code)] : [];
     })
     .sort((a, b) => Number(b.code === "en") - Number(a.code === "en"));
 

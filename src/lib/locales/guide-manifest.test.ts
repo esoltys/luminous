@@ -14,6 +14,7 @@ import {
   readImageDimensions,
   type ValidationIssue,
 } from "../../../scripts/guide-manifest";
+import { pendingLanguages } from "../../../scripts/guide-web/model";
 
 describe("user guide image manifest & validation", () => {
   const manifest = loadManifest(DEFAULT_MANIFEST_PATH);
@@ -66,10 +67,15 @@ describe("user guide image manifest & validation", () => {
     const enNames = manifest.languages.EN.images.map((img) => img.name).sort();
     expect(enNames.length).toBeGreaterThan(0);
 
+    // Languages waiting for their translation (docs/user-guide/localization-pending.json) keep the
+    // screenshot set of the English guide they were translated from, so only the others must match.
+    const pending = pendingLanguages(USER_GUIDE_DIR);
     for (const lang of MANUAL_LANGUAGES) {
       const langManifest = manifest.languages[lang];
       expect(langManifest, `Manifest missing language ${lang}`).toBeDefined();
-      expect(langManifest.images.map((img) => img.name).sort()).toEqual(enNames);
+      if (!pending.includes(lang.toLowerCase())) {
+        expect(langManifest.images.map((img) => img.name).sort()).toEqual(enNames);
+      }
 
       for (const img of langManifest.images) {
         expect(img.width).toBeGreaterThan(0);
