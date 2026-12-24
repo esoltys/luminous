@@ -408,6 +408,14 @@ describe("FileContextMenu.svelte", () => {
     expect(createPlaylistSpy).toHaveBeenCalledWith("Live");
   });
 
+  it("offers no playlist of either kind for a device folder", () => {
+    open([], { source: { kind: "device", id: "phone" }, fromHeader: true, scannable: false });
+
+    expect(screen.getByText("Add to queue")).toBeInTheDocument();
+    expect(screen.queryByText("New playlist from folder")).not.toBeInTheDocument();
+    expect(screen.queryByText("Create smart playlist from folder")).not.toBeInTheDocument();
+  });
+
   it("omits Show in File Explorer for WebDAV header and row menus while keeping Copy path", async () => {
     const webdavSource: FileSource = { kind: "webdav", id: 2 };
     const onFolderSettings = vi.fn();

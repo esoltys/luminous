@@ -249,7 +249,8 @@
         label={i18n.t("settings.folderCreatePlaylist")}
         onclick={() => runAndClose(() => smartPlaylistFromFolder(source, dirPath, dirName))}
       />
-    {:else}
+    {:else if source.kind !== "device"}
+      <!-- A device's files aren't library songs, so there is nothing to put in a playlist. -->
       <ContextMenuItem
         icon={PlusIcon}
         label={i18n.t("files.newPlaylistFromFolder")}
