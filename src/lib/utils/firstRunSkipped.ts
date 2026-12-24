@@ -7,7 +7,7 @@ let cachedAnswer: Promise<boolean> | null = null;
  * tour, what's-new modal, sync setup walkthrough). The backend decides, from
  * `LUMINOUS_SKIP_FIRST_RUN`; callers hide the surface for the session and must
  * not record it as seen, so the same profile launched normally still shows it.
- * Resolves false when the backend can't cachedAnswer (tests, plain browser).
+ * Resolves false when the backend can't answer (tests, plain browser).
  */
 export function firstRunSkipped(): Promise<boolean> {
   cachedAnswer ??= invoke<boolean>("first_run_skipped")
@@ -16,7 +16,7 @@ export function firstRunSkipped(): Promise<boolean> {
   return cachedAnswer;
 }
 
-/** Forgets the cached cachedAnswer so a test can change it. */
+/** Forgets the cached answer so a test can change it. */
 export function resetFirstRunSkippedForTests(): void {
   cachedAnswer = null;
 }
