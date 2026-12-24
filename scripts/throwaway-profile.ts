@@ -95,8 +95,8 @@ export const TRACK_COLUMNS =
  * for one run. They would otherwise cover the measured or captured view. The app hides them
  * without recording them as seen, so the profile stays a genuinely fresh one.
  */
-export function skipFirstRunEnv(firstRun: boolean): Record<string, string> {
-  return firstRun ? {} : { LUMINOUS_SKIP_FIRST_RUN: "1" };
+export function skipFirstRunEnv(showFirstRun: boolean): Record<string, string> {
+  return showFirstRun ? {} : { LUMINOUS_SKIP_FIRST_RUN: "1" };
 }
 
 /**
