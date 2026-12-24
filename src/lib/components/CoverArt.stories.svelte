@@ -3,8 +3,10 @@
   import CoverArt from "./CoverArt.svelte";
 
   // A radio station's logo in the immersive view (#3241). The logos are static files
-  // served by Storybook, so the stories show each size without the app.
-  const logo = (name: string) => `${window.location.origin}/brand/station-logo-${name}.svg`;
+  // served by Storybook, so the stories show each size without the app. Resolve them
+  // against the page, not the origin: the published Storybook lives under
+  // /luminous/storybook/, where an origin-rooted path is a 404 (#3247).
+  const logo = (name: string) => new URL(`brand/station-logo-${name}.svg`, document.baseURI).href;
 
   const { Story } = defineMeta({
     title: "Primitives/CoverArt/Immersive radio logo",
