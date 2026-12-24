@@ -25,6 +25,24 @@ pub fn analysis_enabled(conn: &Connection) -> bool {
     .is_ok_and(|v| CrossfadeMode::parse(&v) == Some(CrossfadeMode::Automix))
 }
 
+/// Whether this song's edges should be analysed now: Automix is on, it has no current analysis,
+/// and it is a whole file. The analysis reads the whole file, so it would describe the wrong
+/// audio for a CUE-sheet track, which is a slice of one and gets the plain crossfade anyway.
+pub fn wanted(conn: &Connection, song_id: i64) -> bool {
+    analysis_enabled(conn)
+        && !is_cue_slice(conn, song_id).unwrap_or(true)
+        && needs_analysis(conn, song_id).unwrap_or(false)
+}
+
+fn is_cue_slice(conn: &Connection, song_id: i64) -> rusqlite::Result<bool> {
+    conn.query_row(
+        "SELECT COALESCE(beginning_nanosec, 0) > 0 OR COALESCE(end_nanosec, 0) > 0
+         FROM songs WHERE id = ?1",
+        [song_id],
+        |row| row.get(0),
+    )
+}
+
 /// Stores the analysis for the song's current file version, replacing any earlier one.
 pub fn record(conn: &Connection, song_id: i64, edges: &TrackEdges) -> anyhow::Result<()> {
     conn.execute(
@@ -99,6 +117,24 @@ mod tests {
             music_end_ms: 198_000,
             outro: edge,
         }
+    }
+
+    #[test]
+    fn a_cue_slice_is_never_analysed() {
+        let (_dir, db, id) = setup();
+        let conn = db.pool.get().unwrap();
+        conn.execute(
+            "INSERT OR REPLACE INTO app_state (key, value) VALUES ('crossfade_auto_mode', 'automix')",
+            [],
+        )
+        .unwrap();
+        assert!(wanted(&conn, id));
+        conn.execute(
+            "UPDATE songs SET end_nanosec = 90000000000 WHERE id = ?1",
+            [id],
+        )
+        .unwrap();
+        assert!(!wanted(&conn, id));
     }
 
     #[test]

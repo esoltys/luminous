@@ -73,7 +73,8 @@ pub struct EdgeAnalysis {
     pub beat_confidence: f32,
     /// RMS loudness of the analysed window in [`ENERGY_STEP_MS`] steps, so a planner can find quiet
     /// stretches without seeing PCM. The first step starts at [`TrackEdges::music_start_ms`] for
-    /// the intro and at `music_end_ms` minus the window for the outro.
+    /// the intro and at `music_end_ms` minus the window for the outro, or at `music_start_ms` when
+    /// the audible part is shorter than the window.
     pub energy: Vec<f32>,
 }
 
@@ -157,6 +158,8 @@ fn analyze_window(pcm: &[f32], sample_rate: u32, start: usize, end: usize) -> Ed
     let energy = window
         .chunks(step)
         .map(|chunk| (rms(chunk) * 1e4).round() / 1e4)
+        // A float file can hold NaN or infinite samples, which don't survive storage as JSON.
+        .map(|v| if v.is_finite() { v } else { 0.0 })
         .collect();
 
     let (beat_grid, beat_confidence) = if window.len() >= MIN_BEAT_WINDOW_SECONDS * sr {
@@ -205,6 +208,10 @@ fn fit_beat_grid(window: &[f32], sample_rate: u32) -> Option<(BeatGrid, f32)> {
     let confidence = ((hit_rate(&envelope.values, period, phase) - HIT_RATE_FLOOR)
         / (1.0 - HIT_RATE_FLOOR))
         .clamp(0.0, 1.0);
+    // A grid the onsets don't support is no grid.
+    if confidence <= 0.0 {
+        return None;
+    }
     let anchor_s = envelope.origin_s + phase / fps;
     Some((
         BeatGrid {
@@ -413,6 +420,16 @@ mod tests {
         assert_eq!(silent.intro.beat_grid, None);
         let short = analyze_edges(&clicks(120.0, 0.0, 3.0), SR);
         assert_eq!(short.intro.beat_grid, None);
+    }
+
+    #[test]
+    fn a_non_finite_sample_leaves_the_stored_energy_finite() {
+        let mut pcm = vec![0.5; 8_000 * 2];
+        pcm[100] = f32::NAN;
+        pcm[9_000] = f32::INFINITY;
+        let edges = analyze_edges(&pcm, 8_000);
+        assert!(edges.intro.energy.iter().all(|v| v.is_finite()));
+        assert!(edges.outro.energy.iter().all(|v| v.is_finite()));
     }
 
     #[test]
