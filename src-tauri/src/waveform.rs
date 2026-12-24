@@ -44,9 +44,9 @@ fn decode_and_cache(
         if require_musical && crate::musical::needs_analysis(&conn, song_id)? {
             return Ok(None);
         }
-        if crate::track_edges::analysis_enabled(&conn)
-            && crate::track_edges::needs_analysis(&conn, song_id)?
-        {
+        // Only the playback preload analyses edges, so the background analyzer never
+        // decodes a song again for them.
+        if !require_musical && crate::track_edges::wanted(&conn, song_id) {
             return Ok(None);
         }
         Ok(Some((w, m)))
@@ -79,12 +79,14 @@ fn decode_and_cache(
         )
     })?;
     // Tempo/key detection is opt-in (#1943): without it this pass is the plain waveform decode.
+    // Each analysis runs only when its own result is missing or stale.
     let options = db
         .pool
         .get()
         .map(|conn| luminous_analysis::VisualizerOptions {
-            musical: crate::musical::detection_enabled(&conn),
-            edges: crate::track_edges::analysis_enabled(&conn),
+            musical: crate::musical::detection_enabled(&conn)
+                && crate::musical::needs_analysis(&conn, song_id).unwrap_or(true),
+            edges: !require_musical && crate::track_edges::wanted(&conn, song_id),
         })
         .unwrap_or_default();
     let analysis = luminous_analysis::analyze_visualizer(decoder, options);
