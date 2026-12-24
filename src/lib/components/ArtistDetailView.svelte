@@ -80,7 +80,7 @@
   import { rememberScroll } from "../utils/scrollMemory";
   import { openInPicard } from "../utils/picard";
   import { compareSongs } from "../utils/songSort";
-  import { matchesSongSearch } from "../utils/songSearch";
+  import { keepShownSelected, matchesSongSearch } from "../utils/songSearch";
   import SearchEmptyState from "./SearchEmptyState.svelte";
 
   let { artistName }: { artistName: string } = $props();
@@ -598,6 +598,9 @@
   }
 
   let matchingIds = $derived(new Set(matchingSongs.map((s) => s.id)));
+  $effect(() => {
+    if (searchQuery) selectedKeys = keepShownSelected(selectedKeys, matchingIds);
+  });
   let singleTableRows = $derived(
     sortedSingleSongs.filter((s) => matchingIds.has(s.id)).map(songToRow),
   );

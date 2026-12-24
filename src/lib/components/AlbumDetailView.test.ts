@@ -1051,3 +1051,30 @@ describe("AlbumDetailView.svelte - top bar search (#3196)", () => {
     expect(getByText("Come Together")).toBeInTheDocument();
   });
 });
+
+describe("AlbumDetailView.svelte - selection under a search (#3196)", () => {
+  afterEach(() => {
+    collectionStore.searchQuery = "";
+  });
+
+  it("deselects tracks the query hides", async () => {
+    const songs = [
+      { id: 1, title: "Come Together", artist: "The Beatles", album: "Abbey Road" },
+      { id: 2, title: "Something", artist: "The Beatles", album: "Abbey Road" },
+    ];
+    collectionStore.searchQuery = "";
+    vi.mocked(invoke).mockImplementation((cmd: string) =>
+      Promise.resolve(cmd === "get_songs_by_album" ? songs : []),
+    );
+    const { findByText, queryByText } = render(AlbumDetailView, {
+      props: { albumName: "Abbey Road" },
+    });
+    await fireEvent.click(await findByText("Come Together"));
+    expect(queryByText(/1 selected|1 song selected/i)).toBeInTheDocument();
+
+    await collectionStore.search("some");
+    await tick();
+
+    expect(queryByText(/selected/i)).not.toBeInTheDocument();
+  });
+});

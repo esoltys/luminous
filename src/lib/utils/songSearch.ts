@@ -49,3 +49,10 @@ export function matchesSongSearch(song: Song | undefined, rawQuery: string): boo
     return false;
   });
 }
+
+/** Drops selected rows the query has hidden, so bulk actions only touch what is
+ * on screen. Returns `selected` itself when nothing is hidden. */
+export function keepShownSelected(selected: Set<string>, shownIds: Set<number>): Set<string> {
+  const kept = [...selected].filter((key) => shownIds.has(Number(key)));
+  return kept.length === selected.size ? selected : new Set(kept);
+}

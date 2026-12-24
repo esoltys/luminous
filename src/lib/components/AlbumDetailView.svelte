@@ -67,7 +67,7 @@
   import { prefs } from "../stores/prefs.svelte";
   import { toastStore } from "../stores/toast.svelte";
   import { compareSongs } from "../utils/songSort";
-  import { matchesSongSearch } from "../utils/songSearch";
+  import { keepShownSelected, matchesSongSearch } from "../utils/songSearch";
   import SearchEmptyState from "./SearchEmptyState.svelte";
   import { formatAlbumYear } from "../utils/albumYear";
   import { rememberScroll } from "../utils/scrollMemory";
@@ -395,6 +395,9 @@
     new Set(songs.filter((s) => matchesSongSearch(s, searchQuery)).map((s) => s.id)),
   );
   let shownSongs = $derived(sortedSongs.filter((s) => matchingIds.has(s.id)));
+  $effect(() => {
+    if (searchQuery) selectedKeys = keepShownSelected(selectedKeys, matchingIds);
+  });
 
   // "Not included" tracks stay visible and individually playable (clicking
   // a row plays the `shownSongs` list, that track included), but bulk
