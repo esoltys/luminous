@@ -15,7 +15,6 @@ Moved out of `AGENTS.md`; read this before editing the user guide.
   - Show the thing the text is about, not the whole window. Crop to the card, menu or panel being discussed, and open the state the text describes: a right-clicked column menu beats a bare table, and three open folder columns beat the Files landing page. Capture the cropped scenes at the same size as the others (settings cards are 800 px wide).
   - A crop must never include something unrelated, such as the player bar, another card or a half-cut row. Use a viewport tall enough to clear the player bar, and check the picture before using it.
   - Use Eric's real library, not mock data: it looks better and shows real covers and real names. Capture from a copy with scanning, watching and artwork writing off, never the real profile, and delete the copy afterwards. Machine names and folder paths are fine; keep passwords, tokens and sign-in codes out of every picture.
-  - Never show real song lyrics (copyright): the lyrics scene swaps in invented lines.
   - Show a setting in the state the text says is normal. A picture of "Off by default" with the switch on contradicts the sentence.
   - Place each picture right beside the paragraph or list it illustrates, and give it alt text that says what it shows and what state it is in.
   - Never show a defect. If a screenshot exposes a bug, file it, and patch the picture only if the fix is in review.
