@@ -1,5 +1,6 @@
 <script lang="ts" module>
   import { defineMeta } from "@storybook/sveltekit";
+  import { i18n } from "../stores/i18n.svelte";
   import { updaterStore } from "../stores/updater.svelte";
   import SettingsSupportCard from "./SettingsSupportCard.svelte";
 
@@ -19,6 +20,15 @@
     };
   }
 
+  // Shows the card in another language, putting the previous one back afterwards.
+  function inLocale(locale: Parameters<typeof i18n.setLocale>[0]) {
+    return async () => {
+      const previous = i18n.currentLocale;
+      await i18n.setLocale(locale);
+      return () => i18n.setLocale(previous);
+    };
+  }
+
   const { Story } = defineMeta({
     title: "Settings/SettingsSupportCard",
     component: SettingsSupportCard,
@@ -28,16 +38,17 @@
 </script>
 
 {#snippet template()}
-  <div class="w-[44rem] max-w-full">
+  <div class="w-full max-w-[44rem]">
     <SettingsSupportCard />
   </div>
 {/snippet}
 
 <Story name="Default" />
 <Story name="Store build" beforeEach={installFormat("msix")} />
+<Story name="French (Canada)" beforeEach={inLocale("fr-CA")} />
 <Story name="Narrow">
   {#snippet template()}
-    <div class="w-[20rem] max-w-full">
+    <div class="w-[20rem]">
       <SettingsSupportCard />
     </div>
   {/snippet}
