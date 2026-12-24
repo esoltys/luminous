@@ -310,7 +310,7 @@
       <div class="with-tech">
       <div>
       <ul>
-        <li><b>Jump to a point in a song.</b> Click the waveform. To read it as frequency bands instead, open the <b>⋯</b> menu and change the seek bar mode.</li>
+        <li><b>Jump to a point in a song.</b> Click the waveform. To read it as frequency bands instead, open the <b>⋯</b> menu and choose <b>Seek bar: frequency bands</b>.</li>
         <li><b>Rate a song.</b> Click the heart or the stars. To change which you see, open <b>Settings → General</b> and choose a <b>Song rating style</b>.</li>
         <li><b>Shuffle by album or artist.</b> Click <b>Shuffle</b> until it shows the mode you want: <b>Inside album</b> keeps albums in order, <b>Albums</b> keeps songs in order, <b>Artists</b> plays one artist at a time.</li>
         <li><b>Change the speed.</b> Open the <b>⋯</b> menu, choose <b>Playback speed</b> and set a speed between 0.25× and 3×, or reset it. While the speed is changed, you can also click the speed label on the player bar.</li>
@@ -922,7 +922,7 @@
         <div class="tr"><div>Mini-visualizer</div><div>Live animation of the music. Click it, or press <kbd>Ctrl</kbd><kbd>4</kbd>, for the full-screen visualizer. Hover it for step arrows, scroll the mouse wheel, or press <kbd>[</kbd> and <kbd>]</kbd> to change preset; right-click for the preset menu.</div></div>
         <div class="tr"><div><svg class="ui-icon" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M230.91,172A8,8,0,0,1,228,182.91l-96,56a8,8,0,0,1-8.06,0l-96-56A8,8,0,0,1,36,169.09l92,53.65,92-53.65A8,8,0,0,1,230.91,172ZM220,121.09l-92,53.65L36,121.09A8,8,0,0,0,28,134.91l96,56a8,8,0,0,0,8.06,0l96-56A8,8,0,1,0,220,121.09ZM24,80a8,8,0,0,1,4-6.91l96-56a8,8,0,0,1,8.06,0l96,56a8,8,0,0,1,0,13.82l-96,56a8,8,0,0,1-8.06,0l-96-56A8,8,0,0,1,24,80Zm23.88,0L128,126.74,208.12,80,128,33.26Z"/></svg> Queue</div><div>Opens the queue, the list of what plays next.</div></div>
         <div class="tr"><div>Volume</div><div>The speaker button mutes; the slider sets the level. Arrow keys <kbd>↑</kbd> and <kbd>↓</kbd> change it from anywhere.</div></div>
-        <div class="tr"><div><svg class="ui-icon" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M144,128a16,16,0,1,1-16-16A16,16,0,0,1,144,128ZM60,112a16,16,0,1,0,16,16A16,16,0,0,0,60,112Zm136,0a16,16,0,1,0,16,16A16,16,0,0,0,196,112Z"/></svg> Menu</div><div><b>Lyrics</b>, <b>Song info</b> (<kbd>Ctrl</kbd><kbd>I</kbd>), <b>Playback speed</b>, <b>Mini-player</b> (<kbd>Ctrl</kbd><kbd>Shift</kbd><kbd>M</kbd>), <b>Fullscreen</b> (<kbd>Ctrl</kbd><kbd>Shift</kbd><kbd>F</kbd> or <kbd>F11</kbd>) and the seek bar mode.</div></div>
+        <div class="tr"><div><svg class="ui-icon" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M144,128a16,16,0,1,1-16-16A16,16,0,0,1,144,128ZM60,112a16,16,0,1,0,16,16A16,16,0,0,0,60,112Zm136,0a16,16,0,1,0,16,16A16,16,0,0,0,196,112Z"/></svg> Menu</div><div>The usual song actions (add to playlist, go to artist, edit tags…), then <b>Song info</b> (<kbd>Ctrl</kbd><kbd>I</kbd>), <b>Lyrics</b>, <b>Equalizer</b> (<kbd>Ctrl</kbd><kbd>Shift</kbd><kbd>E</kbd>), <b>Playback speed</b>, <b>Mini-player</b> (<kbd>Ctrl</kbd><kbd>Shift</kbd><kbd>M</kbd>), <b>Fullscreen</b> (<kbd>Ctrl</kbd><kbd>Shift</kbd><kbd>F</kbd> or <kbd>F11</kbd>) and the seek bar mode (<b>Seek bar: frequency bands</b> or back to the waveform).</div></div>
       </div>
       <h2 id="visualizer-presets">Visualizer presets</h2>
       <p class="mb-18">Besides the voxel presets (<b>Voxel spectrum</b>, <b>Voxel waterfall</b> and others), Luminous has four instruments. Pick any of them from the preset menu.</p>
@@ -1028,7 +1028,7 @@
         <li>To check right now, click <b>Rescan library</b>. If you changed tags with another program and Luminous still shows the old ones, click <b>Force full re-scan</b>, which rereads everything. When a scan finishes, a notification lists any songs whose tags changed outside Luminous.</li>
         <li>If you want covers and artist photos kept with your music, turn on <b>Save artwork next to your music</b>. It saves covers as <code>cover.jpg</code> in album folders and artist photos as <code>artist.jpg</code>, and never overwrites folder art that is already there.</li>
       </ol>
-      <p>Home can suggest folders of files you've opened. To control that, use <b>Suggest folders to add to the library</b>, and <b>Reset</b> next to it to make ignored folders eligible again.</p>
+      <p>Home can suggest folders of files you've opened. To control that, use <b>Suggest folders to add to the library</b>, and <b>Reset ignored folders</b> to make ignored folders eligible again.</p>
       <h3 id="own-artwork">Use your own artwork files</h3>
       <ol>
         <li>Save the picture in the folder it belongs to, using a name from <a href="#artwork-file-names">Artwork file names</a>: <code>cover.jpg</code> in the album folder, <code>artist.jpg</code>, <code>logo.png</code> or <code>banner.jpg</code> in the artist folder.</li>
@@ -1044,7 +1044,7 @@
       <h3 id="background-tasks-and-verification">Check your files in the background</h3>
       <ol>
         <li>Turn on <b>Verify audio integrity and lossless provenance in the background</b>. While Luminous is idle it checks local files for corruption, lossy transcodes and upsampling.</li>
-        <li>Open the <b>Scanning</b> card for the related options, including <b>Background sync key hashing</b> for faster matching between computers.</li>
+        <li>Open the <b>Scanning</b> card for the related options, including <b>Compute sync keys in the background</b> for faster matching between computers.</li>
         <li>Watch progress on the <b>Background tasks</b> card. It shows loudness analysis, tempo and key detection, audio verification and sync key hashing, with links to each setting.</li>
       </ol>
       <p>Source cards also show whether a source is <b>Read/write</b> or <b>Read-only</b>.</p>
