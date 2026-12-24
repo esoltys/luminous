@@ -692,8 +692,8 @@
         {
           "src": "assets/en-CA/screenshots/dark/share-card.webp",
           "name": "share-card",
-          "width": 1440,
-          "height": 900
+          "width": 704,
+          "height": 652
         },
         {
           "src": "assets/en-CA/screenshots/dark/lyrics.webp",
