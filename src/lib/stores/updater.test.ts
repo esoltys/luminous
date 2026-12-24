@@ -265,6 +265,18 @@ describe("UpdaterStore", () => {
     expect(updaterStore.lastCheckedAt).toBe(null);
   });
 
+  it("isStoreInstall is true only for an MSIX install", () => {
+    for (const [format, expected] of [
+      ["msix", true],
+      ["windows_setup", false],
+      ["flatpak", false],
+      ["unknown", false],
+    ] as const) {
+      updaterStore.installFormat = { format, human_name: format, supports_self_update: false };
+      expect(updaterStore.isStoreInstall).toBe(expected);
+    }
+  });
+
   describe("externallyManagedFormat / isExternallyManaged", () => {
     it("is set for deb, rpm, msix, and flatpak installs, and null otherwise", () => {
       for (const format of ["deb", "rpm", "msix", "flatpak"] as const) {

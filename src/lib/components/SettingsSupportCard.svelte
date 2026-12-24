@@ -15,9 +15,7 @@
   import { KOFI_URL, PAYPAL_URL, GITHUB_SPONSORS_URL } from "../utils/supportLinks";
   import { HeartIcon as Heart, PaypalLogoIcon as Paypal } from "phosphor-svelte";
 
-  let showStoreNote = $derived(
-    updaterStore.installFormatDetected && updaterStore.installFormat.format !== "msix",
-  );
+  let showStoreNote = $derived(updaterStore.installFormatDetected && !updaterStore.isStoreInstall);
 
   const buttonClass =
     "shrink-0 inline-flex items-center gap-2.5 rounded-full border border-brand-border bg-brand-main hover:border-brand-accent/60 hover:bg-brand-accent/10 px-4 py-2 text-sm font-bold text-brand-text-primary transition-all group";

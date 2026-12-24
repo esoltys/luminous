@@ -71,6 +71,11 @@ class UpdaterStore {
     }
   }
 
+  /** A Microsoft Store (MSIX) install, the one build that carries the paid add-ons. */
+  get isStoreInstall(): boolean {
+    return this.installFormat.format === "msix";
+  }
+
   get isExternallyManaged(): boolean {
     return this.externallyManagedFormat !== null;
   }
