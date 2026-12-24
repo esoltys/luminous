@@ -10,8 +10,9 @@ use std::path::Path;
 static VISUALIZER_GEN_LOCK: Mutex<()> = Mutex::new(());
 
 /// Decodes audio file once and generates/caches both waveform and band waveform data, along with
-/// the tempo/key estimates from the same pass (#1943). Cached waveforms are returned without
-/// decoding.
+/// the tempo/key estimates (#1943) and, when Automix is on, the track-edge analysis (#2762) from
+/// the same pass. Cached waveforms are returned without decoding, unless Automix is on and the
+/// song has no current edge analysis yet.
 pub fn generate_visualizer_data(
     db: &Database,
     song_id: i64,
@@ -39,7 +40,13 @@ fn decode_and_cache(
         ) else {
             return Ok(None);
         };
-        if require_musical && crate::musical::needs_analysis(&*db.pool.get()?, song_id)? {
+        let conn = db.pool.get()?;
+        if require_musical && crate::musical::needs_analysis(&conn, song_id)? {
+            return Ok(None);
+        }
+        if crate::track_edges::analysis_enabled(&conn)
+            && crate::track_edges::needs_analysis(&conn, song_id)?
+        {
             return Ok(None);
         }
         Ok(Some((w, m)))
@@ -72,12 +79,15 @@ fn decode_and_cache(
         )
     })?;
     // Tempo/key detection is opt-in (#1943): without it this pass is the plain waveform decode.
-    let detect = db
+    let options = db
         .pool
         .get()
-        .map(|conn| crate::musical::detection_enabled(&conn))
-        .unwrap_or(false);
-    let analysis = luminous_analysis::analyze_visualizer(decoder, detect);
+        .map(|conn| luminous_analysis::VisualizerOptions {
+            musical: crate::musical::detection_enabled(&conn),
+            edges: crate::track_edges::analysis_enabled(&conn),
+        })
+        .unwrap_or_default();
+    let analysis = luminous_analysis::analyze_visualizer(decoder, options);
 
     let mut conn = db.pool.get()?;
     let tx = conn.transaction()?;
@@ -98,6 +108,10 @@ fn decode_and_cache(
 
     if let Some(musical) = &analysis.musical {
         crate::musical::record_analysis(&tx, song_id, musical)?;
+    }
+
+    if let Some(edges) = &analysis.edges {
+        crate::track_edges::record(&tx, song_id, edges)?;
     }
 
     tx.commit()?;

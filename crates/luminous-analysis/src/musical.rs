@@ -234,7 +234,12 @@ const MIN_PEAK_RATIO: f32 = 1.75;
 
 fn estimate_bpm(pcm: &[f32], sample_rate: u32) -> Option<f32> {
     let pcm = middle_excerpt(pcm, sample_rate)?;
-    let envelope = onset_envelope(pcm, sample_rate)?;
+    bpm_from_envelope(&onset_envelope(pcm, sample_rate)?)
+}
+
+/// The tempo the onset envelope's periodicity supports, or `None` when it is not confident. Shared
+/// with the edge analysis (`edges.rs`), which runs it over the opening and closing windows.
+pub(crate) fn bpm_from_envelope(envelope: &OnsetEnvelope) -> Option<f32> {
     let fps = envelope.frame_rate;
     let onset = &envelope.values;
 
@@ -319,13 +324,16 @@ fn estimate_bpm(pcm: &[f32], sample_rate: u32) -> Option<f32> {
     Some(bpm)
 }
 
-struct OnsetEnvelope {
-    values: Vec<f32>,
-    frame_rate: f32,
+pub(crate) struct OnsetEnvelope {
+    pub(crate) values: Vec<f32>,
+    pub(crate) frame_rate: f32,
+    /// Seconds from the start of the analysed samples to the centre of the analysis frame behind
+    /// `values[0]`.
+    pub(crate) origin_s: f32,
 }
 
 /// Half-wave-rectified, log-compressed spectral flux, with its slow trend removed.
-fn onset_envelope(pcm: &[f32], sample_rate: u32) -> Option<OnsetEnvelope> {
+pub(crate) fn onset_envelope(pcm: &[f32], sample_rate: u32) -> Option<OnsetEnvelope> {
     let hop = ((sample_rate as f32 * 0.0116) as usize).max(64);
     let win = (hop * 2).next_power_of_two();
     if pcm.len() < win * 4 {
@@ -360,7 +368,13 @@ fn onset_envelope(pcm: &[f32], sample_rate: u32) -> Option<OnsetEnvelope> {
             (flux[i] - mean).max(0.0)
         })
         .collect();
-    Some(OnsetEnvelope { values, frame_rate })
+    // `flux.remove(0)` dropped frame 0, so `values[0]` is frame 1.
+    let origin_s = (hop + win / 2) as f32 / sample_rate as f32;
+    Some(OnsetEnvelope {
+        values,
+        frame_rate,
+        origin_s,
+    })
 }
 
 /// Autocorrelation normalised so lag 0 is 1. `None` for a silent (all-zero) envelope.
