@@ -9,8 +9,8 @@ use crate::{
     audio::AudioEngine,
     db::Database,
     models::{
-        LoudnessGainSource, PlayContext, PlaybackState, PlaylistItem, RepeatMode, ShuffleMode,
-        Song, VolumeSafety,
+        CrossfadeMode, LoudnessGainSource, PlayContext, PlaybackState, PlaylistItem, RepeatMode,
+        ShuffleMode, Song, VolumeSafety,
     },
     stats,
 };
@@ -93,6 +93,29 @@ pub(crate) struct PlaybackProfile {
     pub pauses_background_reads: bool,
     /// How playback errors affect the song's `unavailable` flag.
     pub unavailable_on_error: UnavailableOnError,
+    /// Take part in planned transitions between tracks (Automix, #2765); a live stream keeps
+    /// its own handover.
+    pub plans_transitions: bool,
+}
+
+/// How long `song` plays, from its own beginning to the end the engine will stop it at (a CUE
+/// track's end, else its tagged length); `None` for a live stream or an unknown length.
+fn track_length_ns(song: &Song) -> Option<u64> {
+    let track = crate::audio::track_for(song);
+    let end = track.end_ns.or(track.length_ns)?;
+    Some(end.saturating_sub(song.beginning_nanosec.max(0) as u64))
+}
+
+fn ns_to_ms(ns: u64) -> u32 {
+    (ns / 1_000_000).min(u32::MAX as u64) as u32
+}
+
+/// Whether `song`'s stored edge analysis describes what plays: a whole file that is not a live
+/// stream.
+fn plans_from_edges(song: &Song) -> bool {
+    PlaybackProfile::for_song(song).plans_transitions
+        && song.beginning_nanosec <= 0
+        && song.end_nanosec <= 0
 }
 
 impl PlaybackProfile {
@@ -107,6 +130,7 @@ impl PlaybackProfile {
             preloads_waveform: !is_live && !is_remote,
             normalizes_loudness: !is_live,
             restart_on_resume: is_live,
+            plans_transitions: !is_live,
             accepts_stream_titles: is_live,
             tracks_station_play: is_live,
             pauses_background_reads: is_remote,
@@ -230,6 +254,9 @@ pub struct Player {
     // from, for the player-bar indicator.
     pub current_loudness_source: LoudnessGainSource,
     pub current_loudness_gain_db: Option<f32>,
+    /// The transition planned into the next track, while one is (#2765); shown in the audio
+    /// pipeline popover and cleared whenever a track starts.
+    pub upcoming_transition: Option<crate::models::UpcomingTransition>,
 
     pub(super) order: PlayOrder,
 
@@ -455,6 +482,7 @@ impl Player {
             playback_speed,
             current_loudness_source: loudness_source,
             current_loudness_gain_db: loudness_gain_db,
+            upcoming_transition: None,
             order: PlayOrder::new(playlist_items, current_index, shuffle_mode, repeat_mode),
             scrobble_point_nanosec,
             scrobbled: false,
@@ -676,6 +704,7 @@ impl Player {
         self.scrobbled = false;
         self.click_reported_for_play = false;
         self.station_now_playing = None;
+        self.upcoming_transition = None;
     }
 
     fn resolve_order_target(
@@ -1339,14 +1368,9 @@ impl Player {
         }
     }
 
-    /// How long the current track plays, from its own beginning to the end the engine will
-    /// stop it at (a CUE track's end, else its tagged length); `None` for a live stream or an
-    /// unknown length.
+    /// How long the current track plays (see [`track_length_ns`]).
     fn current_track_length_ns(&self) -> Option<u64> {
-        let song = self.current_song.as_ref()?;
-        let track = crate::audio::track_for(song);
-        let end = track.end_ns.or(track.length_ns)?;
-        Some(end.saturating_sub(song.beginning_nanosec.max(0) as u64))
+        self.current_song.as_ref().and_then(track_length_ns)
     }
 
     /// Respond to the engine's `AboutToFinish` signal: prime the next track
@@ -1354,6 +1378,8 @@ impl Player {
     /// naturally stop after the current track.
     pub async fn prepare_gapless_next(&mut self) -> Result<()> {
         self.preload_upcoming_waveforms();
+        // Set again below only if this plan has a transition.
+        self.upcoming_transition = None;
         let Some(target) = self.order.peek_next_natural(self.stop_after_current) else {
             return Ok(());
         };
@@ -1368,11 +1394,14 @@ impl Player {
             false
         };
 
-        if fade_settings.crossfade_auto_enabled
-            && (!fade_settings.crossfade_suppress_same_album || !is_same_album)
-        {
+        let mode = fade_settings.crossfade_auto_mode;
+        if crate::automix::wants_overlap(
+            mode,
+            fade_settings.crossfade_suppress_same_album,
+            is_same_album,
+        ) {
             log::info!(
-                "Auto-crossfade armed for track transition to song {}",
+                "Auto-crossfade ({mode:?}) armed for track transition to song {}",
                 song.id
             );
             // The engine switches to the incoming track's loudness gain at
@@ -1386,31 +1415,69 @@ impl Player {
                     1.0
                 }
             };
-            // The plain crossfade: the engine's one transition path, with the overlap ending
-            // where the outgoing track does. A track of unknown length has no end to anchor
-            // it to, so it hands over gaplessly, as it always did.
-            let Some(out_len_ns) = self.current_track_length_ns() else {
+            // A track of unknown length has no end to anchor a handover to, so it hands over
+            // gaplessly, as it always did.
+            let (Some(current), Some(out_len_ms), Some(inc_len_ms)) = (
+                self.current_song.clone(),
+                self.current_track_length_ns().map(ns_to_ms),
+                track_length_ns(&song).map(ns_to_ms),
+            ) else {
                 return self
                     .audio
                     .lock()
                     .await
                     .preload_next(crate::audio::track_for(&song), start_ns);
             };
-            let mut plan = luminous_analysis::plain_fade(
-                (out_len_ns / 1_000_000).min(u32::MAX as u64) as u32,
+            // Edge analysis describes a whole file, so a CUE-sheet track (a slice of one) and a
+            // live stream have none that applies; they get the plain fade.
+            let (out_edges, inc_edges) = if mode == CrossfadeMode::Automix
+                && plans_from_edges(&current)
+                && plans_from_edges(&song)
+            {
+                let (out_id, inc_id) = (current.id, song.id);
+                crate::db::run_blocking(&self.db, move |conn| {
+                    Ok((
+                        crate::track_edges::load(conn, out_id)?,
+                        crate::track_edges::load(conn, inc_id)?,
+                    ))
+                })
+                .await
+                .unwrap_or_else(|e| {
+                    log::warn!("Failed to load track edge analysis: {e}");
+                    (None, None)
+                })
+            } else {
+                (None, None)
+            };
+            let chosen = crate::automix::choose(
+                mode,
+                &crate::automix::Side {
+                    length_ms: out_len_ms,
+                    beginning_ms: ns_to_ms(current.beginning_nanosec.max(0) as u64),
+                    edges: out_edges.as_ref(),
+                },
+                &crate::automix::Side {
+                    length_ms: inc_len_ms,
+                    beginning_ms: ns_to_ms(song.beginning_nanosec.max(0) as u64),
+                    edges: inc_edges.as_ref(),
+                },
                 (fade_settings.crossfade_auto_duration_secs * 1000.0).round() as u32,
             );
-            // The engine places the handover on the outgoing file's own clock, which a CUE
-            // sheet track's beginning is part of.
-            plan.handover_at_ms =
-                plan.handover_at_ms
-                    .saturating_add(self.current_song.as_ref().map_or(0, |s| {
-                        (s.beginning_nanosec.max(0) as u64 / 1_000_000) as u32
-                    }));
+            if mode == CrossfadeMode::Automix {
+                log::info!(
+                    "Automix transition {} -> {}: {:?}, {:?} -> {:?} BPM",
+                    current.id,
+                    song.id,
+                    chosen.upcoming.style,
+                    chosen.upcoming.outgoing_bpm,
+                    chosen.upcoming.incoming_bpm
+                );
+            }
+            self.upcoming_transition = Some(chosen.upcoming);
             self.audio.lock().await.preload_next_with_transition(
                 crate::audio::track_for(&song),
                 start_ns,
-                plan,
+                chosen.plan,
                 incoming_gain,
             )
         } else {
@@ -1592,12 +1659,18 @@ impl Player {
         &self,
         audio: &AudioEngine,
     ) -> Option<crate::models::AudioPipelineInfo> {
-        crate::audio::pipeline_info(
+        let mut info = crate::audio::pipeline_info(
             audio,
             self.current_song.as_ref(),
             self.current_loudness_source,
             self.current_loudness_gain_db,
-        )
+        )?;
+        // Only while the engine holds the plan: a preload it had to drop announces nothing.
+        info.upcoming_transition = self
+            .upcoming_transition
+            .clone()
+            .filter(|_| audio.transition_armed());
+        Some(info)
     }
 
     /// Credits `seconds` of audible playback to the current song if it is a
@@ -3294,6 +3367,7 @@ mod tests {
             tracks_station_play: false,
             pauses_background_reads: false,
             unavailable_on_error: UnavailableOnError::WhenMissingOnDisk,
+            plans_transitions: true,
         };
         let remote_expected = PlaybackProfile {
             preloads_waveform: false,
@@ -3312,6 +3386,7 @@ mod tests {
             tracks_station_play: true,
             pauses_background_reads: false,
             unavailable_on_error: UnavailableOnError::Always,
+            plans_transitions: false,
         };
 
         let cases = [

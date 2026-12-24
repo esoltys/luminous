@@ -2318,6 +2318,11 @@ export const uk = {
     crossfadeAutoHint:
       "Автоматично застосовувати перехресне згасання, коли пісня наближається до кінця",
     crossfadeDuration: "Тривалість перехресного згасання",
+    crossfadeModeCrossfade: "Перехресне згасання",
+    crossfadeModeAutomix: "Automix",
+    automixHint:
+      "Переходити між піснями в такт, вирівнюючи темп, якщо можливо, а якщо ні — застосовувати перехресне згасання.",
+    automixFallbackDuration: "Тривалість запасного перехресного згасання",
     suppressSameAlbum: "Зберігати безперервність у межах альбому",
     suppressSameAlbumHint:
       "Не застосовувати автоматичне перехресне згасання між послідовними піснями одного альбому",
@@ -3511,6 +3516,11 @@ export const uk = {
     headroom: "Запас по рівню",
     resampling: "Ресемплінг",
     resamplingDirect: "Напряму (без ресемплінгу)",
+    stageTransition: "Наступний перехід",
+    transitionBlend: "Мікс у темп",
+    transitionFilterFade: "Перехід з фільтром",
+    transitionCrossfade: "Перехресне згасання",
+    transitionTempos: "{from} → {to} уд/хв",
     resamplingSystemMixer: "Немає в Luminous; системний мікшер може перетворити",
     resamplingTo: "Ресемплінг до {rate}",
     volumeNormalization: "Нормалізація гучності",

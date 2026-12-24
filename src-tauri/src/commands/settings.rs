@@ -324,7 +324,7 @@ fn default_setting(key: &str) -> Option<String> {
         .map(|p| p.1)
 }
 
-fn fade_pairs(settings: &crate::models::FadeSettings) -> [(&'static str, String); 5] {
+pub(crate) fn fade_pairs(settings: &crate::models::FadeSettings) -> [(&'static str, String); 6] {
     [
         (
             "fade_pause_enabled",
@@ -335,8 +335,13 @@ fn fade_pairs(settings: &crate::models::FadeSettings) -> [(&'static str, String)
             settings.fade_pause_duration_ms.to_string(),
         ),
         (
+            "crossfade_auto_mode",
+            settings.crossfade_auto_mode.as_str().to_owned(),
+        ),
+        // Kept in step for older builds and synced devices that only know on/off.
+        (
             "crossfade_auto_enabled",
-            settings.crossfade_auto_enabled.to_string(),
+            settings.crossfade_auto_mode.overlaps().to_string(),
         ),
         (
             "crossfade_auto_duration_secs",
@@ -533,19 +538,38 @@ pub async fn set_fade_settings(
     settings: crate::models::FadeSettings,
 ) -> Result<(), String> {
     let settings = settings.clamped();
+    let mode = settings.crossfade_auto_mode;
     let result = crate::db::run_blocking(&state.db, move |conn| {
         let pairs = fade_pairs(&settings);
+        // The pairs after the two pause-fade ones decide how the next songs meet.
+        let replan = pairs.iter().skip(2).any(|(key, value)| {
+            let stored: Option<String> = conn
+                .query_row("SELECT value FROM app_state WHERE key = ?1", [key], |r| {
+                    r.get(0)
+                })
+                .ok();
+            stored.as_deref() != Some(value.as_str())
+        });
 
         for (k, v) in pairs {
             if let Err(e) = crate::sync::persist_and_record_setting(conn, k, &v) {
                 log::error!("Failed to persist fade setting '{k}': {e}");
             }
         }
-        Ok(())
+        Ok(replan)
     })
     .await;
-    if let Err(e) = result {
-        log::error!("Failed to persist fade settings: {e}");
+    match result {
+        Ok(true) => {
+            if mode == crate::models::CrossfadeMode::Automix {
+                // Analyze the current and next songs now rather than at the handover.
+                state.player.lock().await.preload_upcoming_waveforms();
+            }
+            // Drop a primed next track so the engine asks again under the new settings.
+            let _ = state.audio.lock().await.clear_preload();
+        }
+        Ok(false) => {}
+        Err(e) => log::error!("Failed to persist fade settings: {e}"),
     }
     Ok(())
 }

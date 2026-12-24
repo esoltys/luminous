@@ -2327,6 +2327,11 @@ export const ru = {
     crossfadeAuto: "Автоматический плавный переход между песнями",
     crossfadeAutoHint: "Выполнять плавный переход автоматически, когда песня подходит к концу",
     crossfadeDuration: "Длительность плавного перехода",
+    crossfadeModeCrossfade: "Плавный переход",
+    crossfadeModeAutomix: "Automix",
+    automixHint:
+      "Переходить между песнями в такт, выравнивая темп, если возможно, и применяя плавный переход, если нет.",
+    automixFallbackDuration: "Длительность запасного плавного перехода",
     suppressSameAlbum: "Сохранять непрерывность в пределах альбома",
     suppressSameAlbumHint:
       "Не применять автоматический плавный переход между подряд идущими песнями одного альбома",
@@ -3527,6 +3532,11 @@ export const ru = {
     headroom: "Запас по уровню",
     resampling: "Передискретизация",
     resamplingDirect: "Без передискретизации",
+    stageTransition: "Следующий переход",
+    transitionBlend: "Микс в темп",
+    transitionFilterFade: "Плавный переход с фильтром",
+    transitionCrossfade: "Плавный переход",
+    transitionTempos: "{from} → {to} уд/мин",
     resamplingSystemMixer: "Нет в Luminous; системный микшер может преобразовать",
     resamplingTo: "Передискретизация до {rate}",
     volumeNormalization: "Нормализация громкости",

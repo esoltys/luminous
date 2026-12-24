@@ -594,6 +594,8 @@ pub(crate) struct AudioShared {
     /// another rate than the track's own timeline, and these keep the position on that timeline.
     /// `(played-sample index, signed correction)`, in order. Bounded; never grows in the callback.
     pub(crate) position_adjusts: Mutex<std::collections::VecDeque<(u64, i64)>>,
+    /// Whether the decoder holds a next track with a transition plan.
+    transition_armed: AtomicBool,
     pub(crate) fade_gain: Arc<RampedGain>,
     /// Bypass software volume scaling in `OutputRenderer::render` when device
     /// hardware controls master volume; synced with `output.hardware_volume`
@@ -765,6 +767,7 @@ impl AudioEngine {
             loudness_switch_gain: AtomicU32::new(1.0f32.to_bits()),
             speed: AtomicU32::new(1.0f32.to_bits()),
             speed_carry: AtomicU64::new(0.0f64.to_bits()),
+            transition_armed: AtomicBool::new(false),
             position_adjusts: Mutex::new(std::collections::VecDeque::with_capacity(
                 POSITION_ADJUST_CAPACITY,
             )),
@@ -855,6 +858,12 @@ impl AudioEngine {
             plan,
             loudness_gain,
         ))
+    }
+
+    /// Whether the next track is primed with a transition plan. False when the
+    /// preload failed or needs another output rate, whatever was asked for.
+    pub fn transition_armed(&self) -> bool {
+        self.shared.transition_armed.load(Ordering::Relaxed)
     }
 
     /// Drop a primed next track (the playback context changed) and re-arm
@@ -1440,6 +1449,14 @@ impl AudioShared {
     fn shift_position_adjusts(&self, shift: i64) {
         for entry in self.position_adjusts.lock().iter_mut() {
             entry.0 = entry.0.saturating_add_signed(shift);
+        }
+    }
+
+    /// Record whether a planned transition is armed, telling the app when that is
+    /// news: a plan just armed, or one that was armed is gone.
+    fn publish_armed_transition(&self, armed: bool, event_tx: &mpsc::Sender<AudioEvent>) {
+        if self.transition_armed.swap(armed, Ordering::Relaxed) || armed {
+            let _ = event_tx.send(AudioEvent::PipelineChanged);
         }
     }
 
@@ -2765,6 +2782,7 @@ fn decode_thread(
         out.played_samples.store(start_samples, Ordering::Relaxed);
         shared.cancel_loudness_switch();
         shared.clear_position_adjusts();
+        shared.transition_armed.store(false, Ordering::Relaxed);
         shared.visualizer.restart_scope();
 
         if resume_fade_ms > 0 {
@@ -3110,6 +3128,7 @@ fn check_and_rebuild_output(
                     // track's timeline, so reopen that track there (as
                     // SeekTo does) rather than seeking the new one to it.
                     session.next = None;
+                    shared.publish_armed_transition(false, event_tx);
                     match ActiveTrack::open(
                         &shared.open_source,
                         t.finished,
@@ -3296,6 +3315,7 @@ fn handle_decode_command(
             }
             session.next = open_preload(out, session, shared, preq);
             session.plan = None;
+            shared.publish_armed_transition(false, event_tx);
             CmdOutcome::Continue
         }
         Ok(AudioCommand::PreloadNextTransition(mut preq, plan, gain)) => {
@@ -3309,6 +3329,7 @@ fn handle_decode_command(
             session.next = open_preload(out, session, shared, preq);
             session.plan = session.next.is_some().then_some(plan);
             session.crossfade_incoming_gain = gain;
+            shared.publish_armed_transition(session.plan.is_some(), event_tx);
             CmdOutcome::Continue
         }
         Ok(AudioCommand::ClearPreload) => {
@@ -3316,6 +3337,7 @@ fn handle_decode_command(
                 session.next = None;
                 session.plan = None;
                 session.current.about_to_finish_sent = false;
+                shared.publish_armed_transition(false, event_tx);
             }
             CmdOutcome::Continue
         }
@@ -3358,6 +3380,7 @@ fn seek_session(
         // it fresh at the target. The preload is dropped so
         // AboutToFinish re-arms naturally on the new track.
         session.next = None;
+        shared.publish_armed_transition(false, event_tx);
         match ActiveTrack::open(
             &shared.open_source,
             t.finished,
@@ -4181,6 +4204,7 @@ mod tests {
             loudness_switch_gain: AtomicU32::new(1.0f32.to_bits()),
             speed: AtomicU32::new(1.0f32.to_bits()),
             speed_carry: AtomicU64::new(0.0f64.to_bits()),
+            transition_armed: AtomicBool::new(false),
             position_adjusts: Mutex::new(std::collections::VecDeque::with_capacity(
                 POSITION_ADJUST_CAPACITY,
             )),
@@ -5686,6 +5710,23 @@ mod transition_tests {
         );
         let last = *r.out.last().unwrap();
         assert!((last - level(-16384)).abs() < 1e-6);
+    }
+
+    #[test]
+    fn the_app_hears_when_a_transition_is_armed_or_dropped_and_not_otherwise() {
+        let shared = test_shared();
+        let (tx, rx) = mpsc::channel();
+        let heard = || rx.try_iter().count();
+
+        shared.publish_armed_transition(false, &tx);
+        assert_eq!(heard(), 0);
+        shared.publish_armed_transition(true, &tx);
+        assert_eq!(heard(), 1);
+        // A re-plan may carry a different transition, so it is news too.
+        shared.publish_armed_transition(true, &tx);
+        assert_eq!(heard(), 1);
+        shared.publish_armed_transition(false, &tx);
+        assert_eq!(heard(), 1);
     }
 
     #[test]

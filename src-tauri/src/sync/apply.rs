@@ -799,6 +799,9 @@ fn apply_one(
                 "INSERT OR REPLACE INTO app_state (key, value) VALUES (?1, ?2)",
                 params![key, val_str],
             )?;
+            if key == "crossfade_auto_enabled" {
+                apply_legacy_crossfade_switch(conn, val_str == "true")?;
+            }
             if matches!(
                 key.as_str(),
                 "active_theme_id" | "color_scheme_mode" | "active_overlay_addon_id"
@@ -809,6 +812,20 @@ fn apply_one(
             report.applied += 1;
         }
     }
+    Ok(())
+}
+
+/// An older peer only knows crossfade on or off, so carry that switch into the stored
+/// mode, which otherwise wins over it. Turning on keeps Automix; with no stored mode the
+/// switch itself is still what's read.
+fn apply_legacy_crossfade_switch(conn: &Connection, enabled: bool) -> Result<()> {
+    let sql = if enabled {
+        "UPDATE app_state SET value = 'crossfade'
+         WHERE key = 'crossfade_auto_mode' AND value = 'off'"
+    } else {
+        "UPDATE app_state SET value = 'off' WHERE key = 'crossfade_auto_mode'"
+    };
+    conn.execute(sql, [])?;
     Ok(())
 }
 
@@ -1965,6 +1982,32 @@ mod tests {
         let conn_b = db_b.pool.get().unwrap();
         let refs = crate::pins::pinned_refs(&conn_b).unwrap();
         assert_eq!(refs, vec![("playlist".to_string(), "99".to_string())]);
+    }
+
+    #[test]
+    fn an_older_peers_crossfade_switch_reaches_the_stored_mode() {
+        let (_dir, db) = test_db();
+        let conn = db.pool.get().unwrap();
+        let stored = || -> String {
+            conn.query_row(
+                "SELECT value FROM app_state WHERE key = 'crossfade_auto_mode'",
+                [],
+                |r| r.get(0),
+            )
+            .unwrap()
+        };
+        conn.execute(
+            "INSERT INTO app_state (key, value) VALUES ('crossfade_auto_mode', 'automix')",
+            [],
+        )
+        .unwrap();
+
+        apply_legacy_crossfade_switch(&conn, true).unwrap();
+        assert_eq!(stored(), "automix");
+        apply_legacy_crossfade_switch(&conn, false).unwrap();
+        assert_eq!(stored(), "off");
+        apply_legacy_crossfade_switch(&conn, true).unwrap();
+        assert_eq!(stored(), "crossfade");
     }
 
     #[test]

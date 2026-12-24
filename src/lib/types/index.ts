@@ -576,6 +576,16 @@ export interface AudioPipelineInfo {
   output_fell_back: boolean;
   /** Whether volume control occurs in device hardware (keeping software gain at unity). */
   output_hardware_volume: boolean;
+  /** The transition into the next song, while one is planned (Automix). */
+  upcoming_transition?: UpcomingTransition;
+}
+
+/** How the next song will meet the current one. */
+export interface UpcomingTransition {
+  style: "blend" | "filter_fade" | "crossfade";
+  /** The two tempos, when the incoming song is matched to the outgoing one. */
+  outgoing_bpm?: number | null;
+  incoming_bpm?: number | null;
 }
 
 export type AudioBackendKind = "cpal" | "asio" | "wasapi_exclusive" | "alsa";

@@ -2195,6 +2195,11 @@ export const es = {
     crossfadeAutoHint:
       "Aplica un fundido cruzado automáticamente cuando una canción llega a su final",
     crossfadeDuration: "Duración del fundido cruzado",
+    crossfadeModeCrossfade: "Fundido cruzado",
+    crossfadeModeAutomix: "Automix",
+    automixHint:
+      "Pasa de una canción a otra en un tiempo del compás, igualando el tempo cuando es posible y con fundido cruzado cuando no.",
+    automixFallbackDuration: "Duración del fundido cruzado de reserva",
     suppressSameAlbum: "Conservar la reproducción sin pausas en el mismo álbum",
     suppressSameAlbumHint:
       "Omite el fundido cruzado automático entre canciones consecutivas del mismo álbum",
@@ -3352,6 +3357,11 @@ export const es = {
     headroom: "Margen dinámico",
     resampling: "Remuestreo",
     resamplingDirect: "Directo (sin remuestreo)",
+    stageTransition: "Próxima transición",
+    transitionBlend: "Mezcla al mismo tempo",
+    transitionFilterFade: "Fundido con filtro",
+    transitionCrossfade: "Fundido cruzado",
+    transitionTempos: "{from} → {to} BPM",
     resamplingSystemMixer: "Ninguno en Luminous; el mezclador del sistema puede convertir",
     resamplingTo: "Remuestreado a {rate}",
     volumeNormalization: "Normalización de volumen",

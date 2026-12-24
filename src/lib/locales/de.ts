@@ -2205,6 +2205,11 @@ export const de = {
     crossfadeAuto: "Automatisches Überblenden",
     crossfadeAutoHint: "Automatisch überblenden, wenn ein Titel sein Ende erreicht",
     crossfadeDuration: "Dauer der Überblendung",
+    crossfadeModeCrossfade: "Überblenden",
+    crossfadeModeAutomix: "Automix",
+    automixHint:
+      "Titel auf einem Beat übergeben: bei möglichem Tempoabgleich angeglichen, sonst mit Überblendung.",
+    automixFallbackDuration: "Dauer der Ersatz-Überblendung",
     suppressSameAlbum: "Lückenlose Wiedergabe innerhalb eines Albums beibehalten",
     suppressSameAlbumHint:
       "Automatisches Überblenden zwischen aufeinanderfolgenden Titeln desselben Albums überspringen",
@@ -3363,6 +3368,11 @@ export const de = {
     headroom: "Aussteuerungsreserve",
     resampling: "Resampling",
     resamplingDirect: "Direkt (kein Resampling)",
+    stageTransition: "Nächster Übergang",
+    transitionBlend: "Beat-synchroner Übergang",
+    transitionFilterFade: "Filterüberblendung",
+    transitionCrossfade: "Überblenden",
+    transitionTempos: "{from} → {to} BPM",
     resamplingSystemMixer: "Keins in Luminous; der Systemmixer kann umwandeln",
     resamplingTo: "Resampling auf {rate}",
     volumeNormalization: "Lautstärkenormalisierung",

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { AudioPipelineInfo, LoudnessGainSource } from "../types";
+  import type { AudioPipelineInfo, LoudnessGainSource, UpcomingTransition } from "../types";
   import { i18n, formatNumber } from "../stores/i18n.svelte";
   import { playerStore } from "../stores/player.svelte";
   import { PLAYBACK_SPEED_NORMAL, formatPlaybackSpeed } from "../playbackSpeed";
@@ -8,6 +8,7 @@
     SlidersIcon as Sliders,
     SpeakerHighIcon as Speaker,
     SparkleIcon as Sparkles,
+    ArrowsMergeIcon as Merge,
   } from "phosphor-svelte";
 
   interface Props {
@@ -83,6 +84,22 @@
   // Bit-perfect also needs an output with no system mixer after Luminous, and no software gain.
   let isBitPerfect = $derived(unprocessed && !!pipeline?.output_bypasses_mixer && volumeNeutral);
   let sharedMixer = $derived(!pipeline?.output_bypasses_mixer);
+
+  const TRANSITION_STYLE_KEYS = {
+    blend: "audioPipeline.transitionBlend",
+    filter_fade: "audioPipeline.transitionFilterFade",
+    crossfade: "audioPipeline.transitionCrossfade",
+  } as const;
+
+  /** The two tempos of a matched transition, as "120 → 124 BPM"; null when none were matched. */
+  function transitionTempos(t: UpcomingTransition): string | null {
+    if (t.outgoing_bpm == null || t.incoming_bpm == null) return null;
+    const bpm = (v: number) => formatNumber(v, { maximumFractionDigits: 0 });
+    return i18n.t("audioPipeline.transitionTempos", {
+      from: bpm(t.outgoing_bpm),
+      to: bpm(t.incoming_bpm),
+    });
+  }
 </script>
 
 <div class={`space-y-4 select-text ${className}`}>
@@ -361,5 +378,31 @@
         </div>
       </div>
     </div>
+
+    <!-- Upcoming transition (Automix and Crossfade) -->
+    {#if pipeline.upcoming_transition}
+      {const transition = $derived(pipeline.upcoming_transition)}
+      {const tempos = $derived(transitionTempos(transition))}
+      <div>
+        <div class="flex items-center justify-between gap-2 mb-2">
+          <div class="label-heading flex items-center gap-1.5 text-brand-text-primary">
+            <Merge class="w-3.5 h-3.5 text-brand-text-primary" />
+            <span>{i18n.t("audioPipeline.stageTransition")}</span>
+          </div>
+          <span
+            class="label-small px-2 py-0.5 bg-brand-accent/15 text-brand-text-primary border border-brand-accent/30 rounded-full"
+          >
+            {i18n.t(TRANSITION_STYLE_KEYS[transition.style])}
+          </span>
+        </div>
+        {#if tempos}
+          <div
+            class="text-xs bg-brand-main p-2.5 rounded-lg border border-brand-border/30 text-brand-text-primary font-semibold"
+          >
+            {tempos}
+          </div>
+        {/if}
+      </div>
+    {/if}
   {/if}
 </div>

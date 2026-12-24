@@ -48,6 +48,7 @@ pub const SYNCABLE_SETTING_KEYS: &[&str] = &[
     "language_tags",
     "fade_pause_enabled",
     "fade_pause_duration_ms",
+    "crossfade_auto_mode",
     "crossfade_auto_enabled",
     "crossfade_auto_duration_secs",
     "crossfade_suppress_same_album",
