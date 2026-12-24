@@ -617,7 +617,7 @@
       <p>I livelli descrivono il file, non le casse o le orecchie. Un file lossless può comunque provenire da una sorgente lossy: è ciò che cercano i controlli di <a href="#audio-health-and-provenance">salute e provenienza dell'audio</a>.</p>
       <h2 id="gapless-and-crossfade">Riproduzione senza interruzioni, dissolvenza incrociata e Automix</h2>
       <p>Luminous comincia a preparare il brano successivo ben prima che finisca quello in corso: circa 36 secondi in anticipo, perché serve tempo per aprire il file e decodificare la parte che potrebbe sovrapporsi. Senza dissolvenza incrociata, continua ad alimentare lo stesso flusso da un brano all'altro, quindi non c'è alcuno stacco, proprio ciò che serve ad album come i live e i concept. Con la <b>Dissolvenza incrociata automatica</b>, fonde la fine di un brano con l'inizio del successivo, per un massimo di 16 secondi, con una curva a potenza costante che mantiene stabile il volume combinato. <b>Mantieni la riproduzione senza interruzioni nello stesso album</b> disattiva la fusione tra due brani dello stesso album.</p>
-      <p><b>Automix</b> è un passaggio più intelligente, che sfrutta ciò che Luminous sa dei due brani. <a href="#how-analysis-works">Come Luminous sente tempo, tonalità e transizioni</a> spiega come decide.</p>
+      <p><b>Automix</b> è un passaggio più intelligente, che sfrutta ciò che Luminous sa dei due brani. <a href="#how-analysis-works">Tempo, tonalità e transizioni</a> spiega come decide.</p>
     </section>
 
     <section id="loudness" data-section>
@@ -648,7 +648,7 @@
     </section>
 
     <section id="analysis" data-section>
-      <h1>Come Luminous sente tempo, tonalità e transizioni</h1>
+      <h1>Tempo, tonalità e transizioni</h1>
       <p>Luminous può ascoltare i tuoi brani in background e completare ciò che i tag non dicono: il tempo, la tonalità e dove la musica di un brano comincia e finisce davvero. Questa pagina spiega cosa fa, quanto fidarsi e come Automix usa il risultato.</p>
       <h2 id="how-analysis-works">Tempo e tonalità</h2>
       <p>Tutto parte trasformando il brano in un flusso mono e osservando come la sua energia cambia di momento in momento. Accenti, colpi di batteria e attacchi delle note formano una pulsazione. Per trovare il tempo, Luminous misura quanto bene la pulsazione si allinea con una copia di sé sfalsata di vari ritardi (autocorrelazione) e sceglie il ritardo che si ripete meglio. Considera solo tempi tra 60 e 200 BPM e privilegia quelli vicini a 120 BPM, perché una pulsazione compatibile con un tempo lo è anche con la sua metà e il suo doppio, e una scelta va fatta. La scelta può sbagliare in entrambe le direzioni, quindi Luminous aggiunge un controllo: quando il vincitore è sotto i 90 BPM, come in un brano rock in cui cassa e rullante si alternano (circa 176 BPM, letti come 88), e il tempo doppio è sostenuto quasi altrettanto, prende il doppio. Un risultato entro 0,3 da un numero intero viene arrotondato, perché la maggior parte della musica è programmata su un tempo intero.</p>
@@ -666,7 +666,7 @@
     </section>
 
     <section id="dynamic-playlists" data-section>
-      <h1>Perché le playlist intelligenti e automatiche sono sempre complete</h1>
+      <h1>Perché le playlist sono complete</h1>
       <p>Una playlist personalizzata è un elenco scritto da te. Una playlist intelligente, o una di quelle automatiche (Genere, Decennio, Tag artista, Paese, Lingua, BPM), è una domanda: <i>quali brani corrispondono?</i> Luminous considera la risposta sempre attuale.</p>
       <h2 id="a-rule-not-a-list">Una regola, non un elenco</h2>
       <p>Una playlist intelligente memorizza le tue regole, come «Il genere è Folk e la valutazione è 4 o più». Ogni volta che la libreria cambia (aggiungi brani, modifichi un tag o valuti qualcosa), Luminous controlla l'effetto su ciascuna di queste playlist. Le nuove corrispondenze vengono aggiunte in fondo e i brani che non corrispondono più vengono tolti subito. Quelli che restano non vengono riordinati e il brano in riproduzione continua; solo il pulsante <b>Aggiorna</b> riordina la playlist. Non c'è un'impostazione per «riempire» la playlist, perché non c'è nulla da riempire: contiene già tutte le corrispondenze.</p>

@@ -591,7 +591,7 @@
       <p>Los niveles describen el archivo, no tus altavoces ni tus oídos. Un archivo sin pérdida puede haber salido igualmente de una fuente con pérdida; eso es lo que buscan las comprobaciones de <a href="#audio-health-and-provenance">salud y procedencia del audio</a>.</p>
       <h2 id="gapless-and-crossfade">Reproducción sin pausas, fundido cruzado y Automix</h2>
       <p>Luminous empieza a preparar la canción siguiente mucho antes de que termine la actual: unos 36 segundos antes, porque necesita tiempo para abrir el archivo y decodificar la parte que quizá superponga. Sin fundido cruzado, sigue alimentando el mismo flujo de una canción a la siguiente, así que no hay pausa, que es lo que necesitan discos como las grabaciones en vivo y los álbumes conceptuales. Con <b>Fundido cruzado automático</b>, mezcla el final de una canción con el principio de la siguiente, durante hasta 16 segundos, con una curva de potencia constante para que la sonoridad combinada se mantenga estable. <b>Conservar la reproducción sin pausas en el mismo álbum</b> desactiva la mezcla entre dos canciones del mismo álbum.</p>
-      <p><b>Automix</b> es un relevo más inteligente que usa lo que Luminous sabe de las dos canciones. <a href="#how-analysis-works">Cómo oye Luminous el tempo, la tonalidad y las transiciones</a> explica cómo decide.</p>
+      <p><b>Automix</b> es un relevo más inteligente que usa lo que Luminous sabe de las dos canciones. <a href="#how-analysis-works">Tempo, tonalidad y transiciones</a> explica cómo decide.</p>
     </section>
 
     <section id="loudness" data-section>
@@ -622,7 +622,7 @@
     </section>
 
     <section id="analysis" data-section>
-      <h1>Cómo oye Luminous el tempo, la tonalidad y las transiciones</h1>
+      <h1>Tempo, tonalidad y transiciones</h1>
       <p>Luminous puede escuchar tus canciones, en segundo plano, y completar lo que las etiquetas no dicen: el tempo, la tonalidad y dónde empieza y termina de verdad la música de una canción. Esta página explica qué hace, cuánto confiar en ello y cómo usa Automix el resultado.</p>
       <h2 id="how-analysis-works">Tempo y tonalidad</h2>
       <p>Todo empieza convirtiendo una canción en un flujo mono y observando cómo cambia su energía de un momento a otro. Los acentos, los golpes de batería y los inicios de las notas forman un pulso. Para hallar el tempo, Luminous mide qué tan bien coincide ese pulso con una copia de sí mismo desplazada con distintos retardos (autocorrelación), y elige el retardo que mejor se repite. Solo considera tempos entre 60 y 200 BPM, y favorece los cercanos a 120 BPM, porque un pulso que encaja en un tempo también encaja en su mitad y en su doble, y hay que elegir. Esa elección puede fallar en los dos sentidos, así que Luminous agrega una comprobación: cuando el ganador está por debajo de 90 BPM, como en una canción de rock donde el bombo y la caja se alternan (unos 176 BPM, leídos como 88), y el tempo duplicado tiene casi el mismo respaldo, se queda con el duplicado. Un resultado a menos de 0,3 de un número entero se redondea a él, ya que la mayoría de la música se programa a un tempo entero.</p>
@@ -640,7 +640,7 @@
     </section>
 
     <section id="dynamic-playlists" data-section>
-      <h1>Por qué las listas inteligentes y automáticas siempre están completas</h1>
+      <h1>Listas que siempre están completas</h1>
       <p>Una lista personalizada es una lista que escribiste tú. Una lista inteligente, o una de las automáticas (género, década, etiqueta de artista, país, idioma, BPM), es una pregunta: <i>¿qué canciones coinciden?</i> Luminous trata la respuesta como algo siempre al día.</p>
       <h2 id="a-rule-not-a-list">Una regla, no una lista</h2>
       <p>Una lista inteligente guarda tus reglas, como «Género es Folk y Valoración es 4 o más». Cada vez que cambia tu biblioteca (agregas canciones, editas una etiqueta o valoras algo), Luminous comprueba qué efecto tuvo en cada una de esas listas. Las coincidencias nuevas se agregan al final, y las canciones que ya no coinciden se quitan enseguida. Las que se quedan no se reordenan, y la canción que está sonando sigue sonando; solo el botón <b>Actualizar</b> vuelve a ordenar la lista. No hay ninguna opción para «rellenar» la lista, porque no hay nada que rellenar: ya contiene todas las coincidencias.</p>
@@ -652,7 +652,7 @@
     </section>
 
     <section id="your-library-and-your-files" data-section>
-      <h1>Lo que guarda Luminous y lo que deja como está</h1>
+      <h1>Lo que Luminous guarda y lo que no</h1>
       <p>Luminous trabaja sobre tus carpetas de música. Lee tus archivos y lleva sus propias notas sobre ellos. Saber qué es cada cosa te dice qué sobrevive a una mudanza de archivos, a una reinstalación o a abrir las mismas carpetas en otra computadora.</p>
       <h2 id="what-lives-in-your-files">En tus archivos</h2>
       <p>Las etiquetas (título, artista, álbum, género, año, carátula incrustada en la canción y similares) viven dentro de tus archivos de música. Cuando usas <b>Editar etiquetas de la canción</b>, Luminous escribe el cambio en el archivo y lo registra en el <b>Historial de etiquetas</b> para que puedas deshacerlo. Las canciones de un servidor remoto son de solo lectura, así que sus cambios los guarda únicamente Luminous. Analizar tus carpetas nunca modifica un archivo.</p>

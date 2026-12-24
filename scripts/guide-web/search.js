@@ -171,7 +171,8 @@ export function createSearch(index) {
       const rank = inTitle === terms.length ? 0 : inTitle ? 1 : 2;
       return [{ entry, rank, first, length }];
     });
-    ranked.sort((a, b) => a.rank - b.rank);
+    // Among equals, a page named for the words comes before a section of another page.
+    ranked.sort((a, b) => a.rank - b.rank || !!a.entry.context - !!b.entry.context);
     return ranked.map(({ entry, first, length }) => {
       const { at } = entry.body;
       let [start, end] = first === -1 ? [0, 0] : [at[first], at[first + length]];

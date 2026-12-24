@@ -591,7 +591,7 @@
       <p>Die Stufen beschreiben die Datei, nicht deine Lautsprecher oder deine Ohren. Auch eine verlustfreie Datei kann aus einer verlustbehafteten Quelle stammen; danach suchen die Prüfungen unter <a href="#audio-health-and-provenance">Audiogesundheit &amp; Herkunft</a>.</p>
       <h2 id="gapless-and-crossfade">Lückenlose Wiedergabe, Überblenden und Automix</h2>
       <p>Luminous bereitet den nächsten Titel lange vor dem Ende des aktuellen vor, etwa 36 Sekunden vorher, weil es Zeit braucht, die Datei zu öffnen und den möglicherweise überlappenden Teil zu dekodieren. Ohne Überblendung speist es denselben Datenstrom nahtlos vom einen Titel in den nächsten, sodass keine Lücke entsteht, was Alben wie Liveaufnahmen und Konzeptalben brauchen. Mit <b>Automatisches Überblenden</b> mischt es das Ende eines Titels in den Anfang des nächsten, bis zu 16 Sekunden lang, mit einer Kurve konstanter Leistung, damit die Gesamtlautheit gleich bleibt. <b>Lückenlose Wiedergabe innerhalb eines Albums beibehalten</b> schaltet das Mischen zwischen zwei Titeln desselben Albums aus.</p>
-      <p><b>Automix</b> ist ein klügerer Übergang, der nutzt, was Luminous über die beiden Titel weiß. <a href="#how-analysis-works">Wie Luminous Tempo, Tonart und Übergänge hört</a> erklärt, wie es entscheidet.</p>
+      <p><b>Automix</b> ist ein klügerer Übergang, der nutzt, was Luminous über die beiden Titel weiß. <a href="#how-analysis-works">Tempo, Tonart und Übergänge</a> erklärt, wie es entscheidet.</p>
     </section>
 
     <section id="loudness" data-section>
@@ -622,7 +622,7 @@
     </section>
 
     <section id="analysis" data-section>
-      <h1>Wie Luminous Tempo, Tonart und Übergänge hört</h1>
+      <h1>Tempo, Tonart und Übergänge</h1>
       <p>Luminous kann deine Titel im Hintergrund anhören und ergänzen, was die Tags nicht verraten: das Tempo, die Tonart und wo die Musik eines Titels wirklich beginnt und endet. Diese Seite erklärt, was es tut, wie weit du ihm trauen kannst und wie Automix das Ergebnis nutzt.</p>
       <h2 id="how-analysis-works">Tempo und Tonart</h2>
       <p>Am Anfang wird jeder Titel in einen Monostrom verwandelt, und Luminous betrachtet, wie sich seine Energie von Moment zu Moment verändert. Akzente, Schlagzeugschläge und Toneinsätze bilden einen Puls. Um das Tempo zu finden, misst Luminous, wie gut dieser Puls mit einer um verschiedene Zeiten verschobenen Kopie seiner selbst übereinstimmt (Autokorrelation), und wählt die Verschiebung, die sich am besten wiederholt. Es betrachtet nur Tempi zwischen 60 und 200 BPM und bevorzugt Werte um 120 BPM, denn ein Puls, der zu einem Tempo passt, passt auch zur Hälfte und zum Doppelten, und irgendeine Wahl muss getroffen werden. Diese Wahl kann in beide Richtungen danebenliegen, daher prüft Luminous nach: Liegt der Sieger unter 90 BPM, etwa bei einem Rocksong mit abwechselnder Bass- und Snare-Drum (rund 176 BPM, als 88 gelesen), und ist das doppelte Tempo fast ebenso gut belegt, nimmt es das doppelte. Ein Ergebnis, das höchstens 0,3 von einer ganzen Zahl abweicht, wird darauf gerundet, weil die meiste Musik mit ganzzahligem Tempo programmiert wird.</p>
@@ -640,7 +640,7 @@
     </section>
 
     <section id="dynamic-playlists" data-section>
-      <h1>Warum intelligente und automatische Wiedergabelisten vollständig bleiben</h1>
+      <h1>Warum Listen vollständig bleiben</h1>
       <p>Eine eigene Wiedergabeliste ist eine Liste, die du geschrieben hast. Eine intelligente Wiedergabeliste oder eine der automatischen (Genre, Jahrzehnt, Interpreten-Tag, Land, Sprache, BPM) ist eine Frage: <i>Welche Titel passen?</i> Luminous behandelt die Antwort als immer aktuell.</p>
       <h2 id="a-rule-not-a-list">Eine Regel, keine Liste</h2>
       <p>Eine intelligente Wiedergabeliste speichert deine Regeln, etwa „Genre ist Folk und Bewertung ist 4 oder höher“. Immer wenn sich deine Mediathek ändert (du fügst Titel hinzu, bearbeitest einen Tag oder bewertest etwas), prüft Luminous, was das für jede dieser Listen bedeutet. Neue Treffer werden hinten angefügt, und Titel, die nicht mehr passen, sofort entfernt. Die übrigen Titel werden nicht umsortiert, und der laufende Titel läuft weiter; nur die Schaltfläche <b>Aktualisieren</b> sortiert die Liste neu. Eine Einstellung zum „Füllen“ gibt es nicht, weil nichts zu füllen ist: Die Liste enthält bereits alle Treffer.</p>
@@ -652,7 +652,7 @@
     </section>
 
     <section id="your-library-and-your-files" data-section>
-      <h1>Was Luminous speichert und was es in Ruhe lässt</h1>
+      <h1>Was Luminous speichert</h1>
       <p>Luminous arbeitet auf deinen Musikordnern. Es liest deine Dateien und führt eigene Notizen dazu. Zu wissen, was wo liegt, sagt dir, was einen Umzug, eine Neuinstallation oder das Öffnen derselben Ordner auf einem anderen Computer übersteht.</p>
       <h2 id="what-lives-in-your-files">In deinen Dateien</h2>
       <p>Tags (Titel, Interpret, Album, Genre, Jahr, eingebettetes Cover und dergleichen) liegen in deinen Musikdateien. Wenn du <b>Titel-Tags bearbeiten</b> nutzt, schreibt Luminous die Änderung in die Datei und hält sie im <b>Tag-Verlauf</b> fest, damit du sie rückgängig machen kannst. Titel auf einem entfernten Server sind schreibgeschützt, Änderungen daran behält nur Luminous. Das Durchsuchen deiner Ordner ändert nie eine Datei.</p>

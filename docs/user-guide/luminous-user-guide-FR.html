@@ -314,7 +314,7 @@
         <li><b>Noter une chanson.</b> Cliquez sur le cœur ou les étoiles. Pour changer ce qui s'affiche, ouvrez <b>Paramètres → Général</b> et choisissez un <b>Style de notation des morceaux</b>.</li>
         <li><b>Jouer en ordre aléatoire par album ou par artiste.</b> Cliquez sur <b>Lecture aléatoire</b> jusqu'à ce qu'il indique le mode voulu : <b>Dans l'album</b> garde les albums dans l'ordre, <b>Albums</b> garde les chansons dans l'ordre, <b>Artistes</b> fait jouer un artiste à la fois.</li>
         <li><b>Changer la vitesse.</b> Ouvrez le menu <b>⋯</b>, choisissez <b>Vitesse de lecture</b> et réglez une vitesse entre 0,25× et 3×, ou réinitialisez-la. Tant que la vitesse est modifiée, vous pouvez aussi cliquer sur l'étiquette de vitesse dans la barre de lecture.</li>
-        <li><b>Voir ce qui arrive au son.</b> Cliquez sur le badge de qualité pour ouvrir le panneau <b>Chaîne audio</b>, qui suit le signal depuis le fichier jusqu'à votre périphérique de sortie. <a href="#audio-pipeline">Comment votre musique parvient à vos haut-parleurs</a> explique ce qu'il montre.</li>
+        <li><b>Voir ce qui arrive au son.</b> Cliquez sur le badge de qualité pour ouvrir le panneau <b>Chaîne audio</b>, qui suit le signal depuis le fichier jusqu'à votre périphérique de sortie. <a href="#audio-pipeline">De votre fichier aux haut-parleurs</a> explique ce qu'il montre.</li>
         <li><b>Remplir la fenêtre avec la pochette.</b> Cliquez sur la pochette, ou appuyez sur <kbd>Ctrl</kbd><kbd>2</kbd>. Appuyez sur <kbd>Échap</kbd> pour quitter.</li>
         <li><b>Utiliser les touches multimédias du clavier.</b> Elles et les commandes multimédias de votre système fonctionnent même quand Luminous n'est pas au premier plan.</li>
       </ul>
@@ -590,7 +590,7 @@
     </section>
 
     <section id="audio-pipeline" data-section>
-      <h1>Comment votre musique parvient à vos haut-parleurs</h1>
+      <h1>De votre fichier aux haut-parleurs</h1>
       <p>Quand vous lancez la lecture, une chanson fait un court voyage : d'un fichier (ou d'un partage réseau, ou d'un flux radio) à un décodeur, puis à quelques ajustements facultatifs, et enfin à votre périphérique audio. Connaître les étapes du parcours explique l'essentiel de ce qu'affiche le panneau <b>Chaîne audio</b>, et pourquoi Luminous laisse parfois une chanson totalement intacte.</p>
       <figure class="shot mw-460 mb-28">
         <img src="assets/fr-CA/screenshots/dark/audio-pipeline.webp" alt="Le panneau Chaîne audio, qui suit une chanson de l'entrée à la sortie en passant par le traitement" width="412" height="653" loading="lazy">
@@ -617,7 +617,7 @@
       <p>Les paliers décrivent le fichier, et non vos haut-parleurs ni vos oreilles. Un fichier sans perte peut tout de même provenir d'une source avec perte; c'est ce que recherchent les vérifications de <a href="#audio-health-and-provenance">santé et provenance audio</a>.</p>
       <h2 id="gapless-and-crossfade">Enchaînement sans blanc, fondu enchaîné et Automix</h2>
       <p>Luminous commence à préparer la chanson suivante bien avant la fin de l'actuelle : environ 36 secondes à l'avance, car il lui faut le temps d'ouvrir le fichier et de décoder la partie qui pourrait se chevaucher. Sans fondu enchaîné, il continue d'alimenter le même flux d'une chanson à la suivante, sans aucun silence, ce qu'exigent les albums en concert et les albums-concepts. Avec <b>Fondu enchaîné automatique</b>, il mêle la fin d'une chanson au début de la suivante, sur une durée maximale de 16 secondes, selon une courbe à puissance constante pour que le volume combiné reste stable. <b>Préserver l'enchaînement sans blanc (même album)</b> désactive le mélange entre deux chansons d'un même album.</p>
-      <p><b>Automix</b> est un enchaînement plus intelligent qui exploite ce que Luminous sait des deux chansons. <a href="#how-analysis-works">Comment Luminous entend le tempo, la tonalité et les transitions</a> explique comment il décide.</p>
+      <p><b>Automix</b> est un enchaînement plus intelligent qui exploite ce que Luminous sait des deux chansons. <a href="#how-analysis-works">Tempo, tonalité et transitions</a> explique comment il décide.</p>
     </section>
 
     <section id="loudness" data-section>
@@ -638,7 +638,7 @@
       <h2 id="track-vs-album">Mode piste et mode album</h2>
       <p>Normaliser toutes les chansons au même niveau convient à un mélange aléatoire, mais pas à un album bâti sur les contrastes : le murmure avant un crescendo doit rester un murmure. Régler <b>Normaliser par</b> sur <b>Album</b> privilégie les valeurs mesurées ou étiquetées pour l'album entier, pour que chaque chanson bouge de la même quantité et que leurs différences survivent. Au passage, une étiquette ReplayGain est calibrée sur −18 LUFS; Luminous la décale donc de la différence entre ce niveau et votre cible.</p>
       <h2 id="replaygain-and-r128">ReplayGain et la norme EBU</h2>
-      <p>ReplayGain est une façon plus ancienne et informelle de faire le même travail : un programme mesure chaque chanson une fois et inscrit la correction dans les étiquettes, puis tout lecteur qui les comprend l'applique. Luminous lit ces étiquettes en solution de repli et mesure lui-même quand il le peut. Les deux idées sont expliquées, avec leur histoire, dans <a href="#a-little-history">Un peu d'histoire de l'audio numérique</a>.</p>
+      <p>ReplayGain est une façon plus ancienne et informelle de faire le même travail : un programme mesure chaque chanson une fois et inscrit la correction dans les étiquettes, puis tout lecteur qui les comprend l'applique. Luminous lit ces étiquettes en solution de repli et mesure lui-même quand il le peut. Les deux idées sont expliquées, avec leur histoire, dans <a href="#a-little-history">Petite histoire du son numérique</a>.</p>
       <h2 id="loudness-trade-offs">Ce qu'elle peut faire ou non</h2>
       <ul>
         <li>La normalisation change le volume, pas la musique. L'audio n'est pas compressé : un enregistrement dynamique le reste.</li>
@@ -648,7 +648,7 @@
     </section>
 
     <section id="analysis" data-section>
-      <h1>Comment Luminous entend le tempo, la tonalité et les transitions</h1>
+      <h1>Tempo, tonalité et transitions</h1>
       <p>Luminous peut écouter vos chansons en arrière-plan et compléter ce que les étiquettes ne disent pas : le tempo, la tonalité, et l'endroit où la musique d'une chanson commence et finit vraiment. Cette page explique ce qu'il fait, jusqu'où s'y fier et comment Automix utilise le résultat.</p>
       <h2 id="how-analysis-works">Tempo et tonalité</h2>
       <p>Tout commence en ramenant la chanson à un flux mono et en observant comment son énergie change d'un instant à l'autre. Les accents, les coups de batterie et les attaques de notes forment une pulsation. Pour trouver le tempo, Luminous mesure à quel point cette pulsation coïncide avec une copie d'elle-même décalée de divers délais (autocorrélation), et retient le délai qui se répète le mieux. Il ne considère que les tempos entre 60 et 200 BPM et favorise ceux proches de 120 BPM, car une pulsation qui convient à un tempo convient aussi à sa moitié et à son double, et il faut bien choisir. Ce choix peut se tromper dans les deux sens; Luminous ajoute donc une vérification : quand le gagnant est sous 90 BPM, comme pour une chanson rock dont la grosse caisse et la caisse claire alternent (environ 176 BPM, lus comme 88), et que le tempo doublé est presque aussi bien étayé, il prend le tempo doublé. Un résultat à moins de 0,3 d'un nombre entier y est arrondi, puisque la plupart de la musique est programmée à un tempo entier.</p>
@@ -666,7 +666,7 @@
     </section>
 
     <section id="dynamic-playlists" data-section>
-      <h1>Pourquoi les listes intelligentes et automatiques restent complètes</h1>
+      <h1>Des listes toujours complètes</h1>
       <p>Une liste personnalisée est une liste que vous avez écrite. Une liste intelligente, ou une liste automatique (Genre, Décennie, Étiquette d'artiste, Pays, Langue, BPM), est une question : <i>quelles chansons correspondent?</i> Luminous considère que la réponse est toujours à jour.</p>
       <h2 id="a-rule-not-a-list">Une règle, pas une liste</h2>
       <p>Une liste intelligente enregistre vos règles, comme « Genre est Folk et Note est de 4 ou plus ». Chaque fois que votre bibliothèque change (vous ajoutez des chansons, modifiez une étiquette ou notez quelque chose), Luminous vérifie l'effet sur chacune de ces listes. Les nouvelles correspondances sont ajoutées à la fin, et les chansons qui ne correspondent plus sont retirées aussitôt. Les chansons qui restent ne sont pas réordonnées, et la chanson en cours continue de jouer; seul le bouton <b>Actualiser</b> retrie la liste. Il n'y a aucun réglage pour « remplir » la liste, puisqu'il n'y a rien à remplir : elle contient déjà toutes les correspondances.</p>
@@ -678,7 +678,7 @@
     </section>
 
     <section id="your-library-and-your-files" data-section>
-      <h1>Ce que Luminous conserve, et ce à quoi il ne touche pas</h1>
+      <h1>Vos fichiers et Luminous</h1>
       <p>Luminous travaille par-dessus vos dossiers de musique. Il lit vos fichiers et conserve ses propres notes à leur sujet. Savoir ce qui est quoi vous indique ce qui survit à un déplacement, à une réinstallation ou à l'ouverture des mêmes dossiers sur un autre ordinateur.</p>
       <h2 id="what-lives-in-your-files">Dans vos fichiers</h2>
       <p>Les étiquettes (titre, artiste, album, genre, année, pochette intégrée à la chanson, etc.) se trouvent dans vos fichiers de musique. Quand vous utilisez <b>Modifier les étiquettes de la chanson</b>, Luminous écrit le changement dans le fichier et l'inscrit dans l'<b>Historique</b> des étiquettes pour que vous puissiez l'annuler. Les chansons d'un serveur distant sont en lecture seule : seul Luminous conserve leurs modifications. L'analyse de vos dossiers ne modifie jamais un fichier.</p>
@@ -698,7 +698,7 @@
     </section>
 
     <section id="a-little-history" data-section>
-      <h1>Un peu d'histoire de l'audio numérique</h1>
+      <h1>Petite histoire du son numérique</h1>
       <p>Plusieurs choix des paramètres et des étiquettes d'un lecteur de musique sont plus vieux que le lecteur : le nombre 44,1, l'idée d'un fichier sans perte, un niveau de référence pour la sonie. Voici d'où viennent certains d'entre eux. Chaque affirmation renvoie à une source et, quand les sources divergent, cette page le dit.</p>
       <h2 id="why-44100">Pourquoi 44,1 kHz?</h2>
       <p>La fréquence d'échantillonnage standard du CD est un héritage de la bande magnétique. À la fin des années 1970, la façon pratique d'enregistrer de l'audio numérique était l'adaptateur PCM, un boîtier qui transformait le son en signal vidéo noir et blanc qu'un magnétoscope ordinaire pouvait conserver. La fréquence était liée à la synchronisation vidéo : les 44,1 kHz viennent du nombre d'échantillons audio qui tiennent dans les lignes d'une trame vidéo. Les adaptateurs PCM de Sony, comme le PCM-1600, l'utilisaient, et elle a été reprise lors de la définition du format CD. Les sources divergent sur les années exactes (pour le CD, on trouve 1980 pour la spécification et 1982 pour la commercialisation). Voyez la <a href="https://en.wikipedia.org/wiki/44,100_Hz" target="_blank" rel="noopener">vue d'ensemble de la fréquence de 44,1 kHz</a> et <a href="https://www.cs.columbia.edu/~hgs/audio/44.1.html" target="_blank" rel="noopener">cette explication de la fréquence du CD</a> (en anglais).</p>
@@ -831,7 +831,7 @@
 
     <section id="formats" data-section>
       <h1>Formats et limites</h1>
-      <p>Les types de fichiers que Luminous lit, ainsi que les plages et valeurs par défaut de ses fonctions audio, au même endroit. Pour leur portée pratique, voyez <a href="#audio-pipeline">Comment votre musique parvient à vos haut-parleurs</a> et <a href="#loudness">Volume sonore et ReplayGain</a>.</p>
+      <p>Les types de fichiers que Luminous lit, ainsi que les plages et valeurs par défaut de ses fonctions audio, au même endroit. Pour leur portée pratique, voyez <a href="#audio-pipeline">De votre fichier aux haut-parleurs</a> et <a href="#loudness">Volume sonore et ReplayGain</a>.</p>
       <h2 id="supported-formats">Chansons ajoutées à votre bibliothèque</h2>
       <p class="mb-18">Une analyse ajoute les fichiers portant ces extensions : ce sont les formats que Luminous peut à la fois lire et dont il peut lire les étiquettes.</p>
       <div class="table mw-820 mb-28" style="--cols: 200px 1fr">

@@ -617,7 +617,7 @@
       <p>Os níveis descrevem o arquivo, não seus alto-falantes nem seus ouvidos. Um arquivo sem perdas ainda pode ter vindo de uma fonte com perdas; é isso que as verificações de <a href="#audio-health-and-provenance">saúde e proveniência do áudio</a> procuram.</p>
       <h2 id="gapless-and-crossfade">Reprodução contínua, crossfade e Automix</h2>
       <p>O Luminous começa a preparar a próxima música bem antes de a atual terminar: cerca de 36 segundos antes, porque precisa de tempo para abrir o arquivo e decodificar a parte que talvez se sobreponha. Sem crossfade, ele continua alimentando o mesmo fluxo de uma música para a outra, então não há intervalo, que é o que álbuns como gravações ao vivo e álbuns conceituais precisam. Com o <b>Crossfade automático entre músicas</b>, ele mistura o fim de uma música com o começo da próxima, por até 16 segundos, usando uma curva de potência constante para que o volume combinado permaneça estável. <b>Preservar reprodução contínua no mesmo álbum</b> desliga a mistura entre duas músicas do mesmo álbum.</p>
-      <p>O <b>Automix</b> é uma passagem mais inteligente, que usa o que o Luminous sabe sobre as duas músicas. <a href="#how-analysis-works">Como o Luminous percebe andamento, tonalidade e transições</a> explica como ele decide.</p>
+      <p>O <b>Automix</b> é uma passagem mais inteligente, que usa o que o Luminous sabe sobre as duas músicas. <a href="#how-analysis-works">Andamento, tonalidade e transições</a> explica como ele decide.</p>
     </section>
 
     <section id="loudness" data-section>
@@ -648,7 +648,7 @@
     </section>
 
     <section id="analysis" data-section>
-      <h1>Como o Luminous percebe andamento, tonalidade e transições</h1>
+      <h1>Andamento, tonalidade e transições</h1>
       <p>O Luminous pode ouvir suas músicas, em segundo plano, e preencher o que as tags não dizem: o andamento, a tonalidade e onde a música de fato começa e termina. Esta página explica o que ele faz, até que ponto confiar nisso e como o Automix usa o resultado.</p>
       <h2 id="how-analysis-works">Andamento e tonalidade</h2>
       <p>Tudo começa transformando a música em um fluxo mono e observando como a energia muda de um momento para o outro. Os acentos, as batidas de bateria e os ataques das notas formam um pulso. Para achar o andamento, o Luminous mede quão bem esse pulso se alinha com uma cópia de si mesmo deslocada por vários atrasos (autocorrelação) e escolhe o atraso que melhor se repete. Ele só considera andamentos entre 60 e 200 BPM e favorece os próximos de 120 BPM, porque um pulso que se encaixa em um andamento também se encaixa na metade e no dobro, e alguma escolha precisa ser feita. Essa escolha pode errar nos dois sentidos, então o Luminous faz uma checagem extra: quando o vencedor fica abaixo de 90 BPM, como em uma música de rock em que bumbo e caixa se alternam (cerca de 176 BPM, lidos como 88), e o andamento dobrado é quase tão bem sustentado, ele fica com o dobrado. Um resultado a menos de 0,3 de um número inteiro é arredondado para ele, já que a maior parte da música é programada em um andamento inteiro.</p>
@@ -666,7 +666,7 @@
     </section>
 
     <section id="dynamic-playlists" data-section>
-      <h1>Por que as playlists inteligentes e automáticas ficam completas</h1>
+      <h1>Por que as playlists ficam completas</h1>
       <p>Uma playlist personalizada é uma lista que você escreveu. Uma playlist inteligente, ou uma das automáticas (Gênero, Década, Tag de artista, País, Idioma, BPM), é uma pergunta: <i>quais músicas correspondem?</i> O Luminous trata a resposta como sempre atual.</p>
       <h2 id="a-rule-not-a-list">Uma regra, não uma lista</h2>
       <p>Uma playlist inteligente guarda suas regras, como “o gênero é Folk e a classificação é 4 ou mais”. Sempre que sua biblioteca muda (você adiciona músicas, edita uma tag ou classifica algo), o Luminous verifica o que isso causou em cada uma dessas playlists. Novas correspondências são adicionadas ao fim, e as músicas que deixaram de corresponder são retiradas na hora. As que ficam não são reordenadas, e a música que está tocando continua; só o botão <b>Atualizar playlist</b> reordena a playlist. Não há configuração para “preencher” a playlist, porque não há o que preencher: ela já contém todas as correspondências.</p>
@@ -678,7 +678,7 @@
     </section>
 
     <section id="your-library-and-your-files" data-section>
-      <h1>O que o Luminous guarda e o que ele não toca</h1>
+      <h1>Seus arquivos e o Luminous</h1>
       <p>O Luminous trabalha por cima das suas pastas de música. Ele lê seus arquivos e guarda as próprias anotações sobre eles. Saber o que é o quê mostra o que sobrevive a uma mudança de pasta, uma reinstalação ou à abertura das mesmas pastas em outro computador.</p>
       <h2 id="what-lives-in-your-files">Nos seus arquivos</h2>
       <p>As tags (título, artista, álbum, gênero, ano, capa incorporada à música e afins) ficam dentro dos arquivos de música. Quando você usa <b>Editar tags da música</b>, o Luminous grava a alteração no arquivo e a registra no <b>Histórico de tags</b> para você poder desfazer. Músicas em um servidor remoto são somente leitura, então as edições nelas são guardadas apenas pelo Luminous. Examinar suas pastas nunca altera um arquivo.</p>
