@@ -191,6 +191,12 @@ impl TransitionFilters {
         });
     }
 
+    /// Move the outgoing filter's clock on over `samples` interleaved samples of the overlap that
+    /// had no outgoing audio (a tail that ended early), so it stays level with the incoming one.
+    pub(crate) fn skip_outgoing(&mut self, samples: usize) {
+        self.outgoing.frame += samples / self.outgoing.channels;
+    }
+
     /// Filter the next stretch of the incoming track's overlap audio in place.
     pub(crate) fn filter_incoming(&mut self, samples: &mut [f32]) {
         let (style, rate, total) = (self.style, self.rate, self.total_frames);

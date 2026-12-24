@@ -832,8 +832,9 @@ impl AudioEngine {
     /// when the outgoing track reaches `plan.handover_at_ms`, overlap it with
     /// `track` started at `plan.incoming_cue_ms` (on top of `start_nanosec`, the
     /// track's own beginning, which a CUE-sheet track keeps). A plain fade plan
-    /// behaves exactly like the auto-crossfade it replaces. `loudness_gain` takes
-    /// over when the overlap starts.
+    /// behaves exactly like the auto-crossfade it replaces. `plan.handover_at_ms` is a
+    /// position in the outgoing *file* (a CUE-sheet track's beginning included), not an offset
+    /// from where playback happened to start. `loudness_gain` takes over when the overlap starts.
     ///
     /// A plan the engine cannot honour exactly (the preload arrived after the
     /// handover point, or the outgoing file is shorter than tagged) degrades to
@@ -1431,6 +1432,15 @@ impl AudioShared {
         }
         // Reserved to POSITION_ADJUST_CAPACITY up front; the full case above merges instead.
         q.push_back((at, delta));
+    }
+
+    /// Shift every pending correction by `shift`, when the counters it was scheduled against are
+    /// rebased onto the incoming track's timeline (the decode thread schedules them before
+    /// playback reaches that rebase).
+    fn shift_position_adjusts(&self, shift: i64) {
+        for entry in self.position_adjusts.lock().iter_mut() {
+            entry.0 = entry.0.saturating_add_signed(shift);
+        }
     }
 
     fn clear_position_adjusts(&self) {
@@ -2754,6 +2764,7 @@ fn decode_thread(
         let start_samples = samples_for_ns(current.start_ns, target_sample_rate, target_channels);
         out.played_samples.store(start_samples, Ordering::Relaxed);
         shared.cancel_loudness_switch();
+        shared.clear_position_adjusts();
         shared.visualizer.restart_scope();
 
         if resume_fade_ms > 0 {
@@ -3451,10 +3462,12 @@ fn advance_transition_and_preload_signal(
                 let delta = t.boundary_samples - next_start_samples;
                 out.played_samples.fetch_sub(delta, Ordering::Relaxed);
                 session.pushed_samples -= delta;
+                shared.shift_position_adjusts(-(delta as i64));
             } else {
                 let delta = next_start_samples - t.boundary_samples;
                 out.played_samples.fetch_add(delta, Ordering::Relaxed);
                 session.pushed_samples += delta;
+                shared.shift_position_adjusts(delta as i64);
             }
             shared
                 .position
@@ -3812,8 +3825,9 @@ fn mix_outgoing_tail(tail: &mut CrossfadeTail, b: &mut [f32], channels: usize) -
     if let Some(filters) = tail.filters.as_mut() {
         filters.filter_outgoing(&mut tail.fifo[..avail]);
         // The part of the overlap without outgoing audio is silence; the incoming side is
-        // filtered for exactly the span it is mixed over.
+        // filtered for exactly the span it is mixed over, and the outgoing clock keeps level.
         let inside = b.len().min(tail.total.saturating_sub(tail.mixed));
+        filters.skip_outgoing(inside - avail);
         filters.filter_incoming(&mut b[..inside]);
     }
     let n = mix_crossfade(
@@ -3861,12 +3875,10 @@ fn maybe_start_crossfade(session: &mut DecodeSession, shared: &AudioShared) {
     let Some(about_end) = session.current.about_end_ns else {
         return;
     };
-    // The handover point is on the outgoing track's own timeline, so a CUE-sheet track's
-    // beginning applies underneath. A preload that arrives after it starts the overlap now.
-    let handover_ns = session
-        .current
-        .start_ns
-        .saturating_add(plan.handover_at_ms as u64 * 1_000_000);
+    // The handover point is a position in the outgoing file, the same clock the decoder
+    // reports (a CUE-sheet track's beginning is already in it), whatever point playback
+    // started from. A preload that arrives after it starts the overlap now.
+    let handover_ns = plan.handover_at_ms as u64 * 1_000_000;
     if session.current.decoded_pos_ns < handover_ns {
         return;
     }
@@ -5441,6 +5453,43 @@ mod transition_tests {
     }
 
     #[test]
+    fn the_handover_is_a_file_position_whatever_point_playback_started_from() {
+        // The app resumed this track at 6 s; the handover is still 12 s into the file.
+        let a = wav("m_a.wav", 20, &[(0, 16384)]);
+        let b = wav("m_b.wav", 20, &[(0, -16384)]);
+        let shared = test_shared();
+        let mut session = DecodeSession {
+            current: open(&a, 1, 6_000_000_000, 20),
+            next: Some(open(&b, 2, 0, 20)),
+            transition: None,
+            plan: Some(plan(12.0, 4.0, 1.0, TransitionStyle::Fade)),
+            glide: None,
+            crossfade_incoming_gain: 1.0,
+            outgoing: None,
+            pushed_samples: 0,
+            speed: speed::SpeedStage::new(1.0),
+            target_sample_rate: RATE,
+            target_channels: CHANNELS as u16,
+            last_device_check: std::time::Instant::now(),
+            force_device_rebuild: false,
+        };
+        let mut played = 0usize;
+        while session.outgoing.is_none() {
+            maybe_start_crossfade(&mut session, &shared);
+            if session.outgoing.is_some() {
+                break;
+            }
+            match decode_track_packet(&mut session.current, CHANNELS) {
+                PacketStep::Samples(s) => played += shape_chunk(&mut session, &shared, s).len(),
+                PacketStep::Skip if session.current.eof => panic!("never handed over"),
+                _ => {}
+            }
+        }
+        // 6 s to 12 s of the file was played before the overlap began.
+        assert!((secs(played) - 6.0).abs() < 0.3, "{}", secs(played));
+    }
+
+    #[test]
     fn the_incoming_track_starts_at_the_cue() {
         let a = wav("c_a.wav", 20, &[(0, 16384)]);
         // The first 3 s of the incoming track are a different level: the cue skips them.
@@ -5604,7 +5653,7 @@ mod transition_tests {
             .iter()
             .map(|(_, d)| d)
             .sum();
-        let played = fast.out.len() as i64;
+        let played = (fast.out.len() - fast.overlap_start) as i64;
         assert!(
             (played + corrections - decoded as i64).abs() <= 2 * CHANNELS as i64,
             "played {played} + corrections {corrections} vs decoded {decoded}"
@@ -5637,6 +5686,19 @@ mod transition_tests {
         );
         let last = *r.out.last().unwrap();
         assert!((last - level(-16384)).abs() < 1e-6);
+    }
+
+    #[test]
+    fn corrections_scheduled_before_a_rebase_follow_the_counters_onto_the_new_timeline() {
+        let shared = test_shared();
+        shared.schedule_position_adjust(1_000, 40);
+        shared.schedule_position_adjust(2_000, -10);
+        // The incoming track starts 500 samples earlier on its own timeline than the boundary.
+        shared.shift_position_adjusts(-500);
+        let q: Vec<_> = shared.position_adjusts.lock().iter().copied().collect();
+        assert_eq!(q, vec![(500, 40), (1_500, -10)]);
+        shared.clear_position_adjusts();
+        assert!(shared.position_adjusts.lock().is_empty());
     }
 
     #[test]

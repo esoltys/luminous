@@ -1396,10 +1396,17 @@ impl Player {
                     .await
                     .preload_next(crate::audio::track_for(&song), start_ns);
             };
-            let plan = luminous_analysis::plain_fade(
+            let mut plan = luminous_analysis::plain_fade(
                 (out_len_ns / 1_000_000).min(u32::MAX as u64) as u32,
                 (fade_settings.crossfade_auto_duration_secs * 1000.0).round() as u32,
             );
+            // The engine places the handover on the outgoing file's own clock, which a CUE
+            // sheet track's beginning is part of.
+            plan.handover_at_ms =
+                plan.handover_at_ms
+                    .saturating_add(self.current_song.as_ref().map_or(0, |s| {
+                        (s.beginning_nanosec.max(0) as u64 / 1_000_000) as u32
+                    }));
             self.audio.lock().await.preload_next_with_transition(
                 crate::audio::track_for(&song),
                 start_ns,
