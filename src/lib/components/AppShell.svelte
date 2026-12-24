@@ -380,18 +380,20 @@
             <!-- Song progress (#3226): along the window's bottom edge in every immersive view
                with a song, shown only while the dock is tucked away. The dock carries its own
                seek bar, so the two never appear together. -->
-            <div
-              data-testid="immersive-progress"
-              class="pointer-events-none absolute inset-x-0 bottom-0 z-20 transition-opacity duration-200 ease-out {immersiveDock.isHidden
-                ? 'opacity-100'
-                : 'opacity-0'}"
-            >
-              <SongProgressStrip
-                variant="stage"
-                song={playerStore.currentSong}
-                positionNanosec={playerStore.positionNanosec}
-              />
-            </div>
+            {#if windowLayoutStore.effectiveImmersiveMode}
+              <div
+                data-testid="immersive-progress"
+                class="pointer-events-none absolute inset-x-0 bottom-0 z-20 transition-opacity duration-200 ease-out {immersiveDock.isHidden
+                  ? 'opacity-100'
+                  : 'opacity-0'}"
+              >
+                <SongProgressStrip
+                  variant="stage"
+                  song={playerStore.currentSong}
+                  positionNanosec={playerStore.positionNanosec}
+                />
+              </div>
+            {/if}
           </div>
         </div>
       </div>
