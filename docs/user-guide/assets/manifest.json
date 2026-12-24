@@ -516,16 +516,28 @@
           "height": 900
         },
         {
-          "src": "assets/en-CA/screenshots/dark/walkthrough.webp",
-          "name": "walkthrough",
-          "width": 1640,
-          "height": 1090
+          "src": "assets/en-CA/screenshots/dark/albums.webp",
+          "name": "albums",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "src": "assets/en-CA/screenshots/dark/playbar.webp",
+          "name": "playbar",
+          "width": 1200,
+          "height": 80
         },
         {
           "src": "assets/en-CA/screenshots/dark/home.webp",
           "name": "home",
           "width": 1920,
           "height": 1200
+        },
+        {
+          "src": "assets/en-CA/screenshots/dark/walkthrough.webp",
+          "name": "walkthrough",
+          "width": 1640,
+          "height": 1090
         },
         {
           "src": "assets/en-CA/screenshots/dark/albums.webp",
@@ -543,7 +555,7 @@
           "src": "assets/en-CA/screenshots/dark/song-context-menu.webp",
           "name": "song-context-menu",
           "width": 392,
-          "height": 553
+          "height": 609
         },
         {
           "src": "assets/en-CA/screenshots/dark/genres.webp",
@@ -615,7 +627,7 @@
           "src": "assets/en-CA/screenshots/dark/visualizer-menu.webp",
           "name": "visualizer-menu",
           "width": 336,
-          "height": 270
+          "height": 302
         },
         {
           "src": "assets/en-CA/screenshots/dark/playback-speed.webp",
@@ -690,10 +702,16 @@
           "height": 900
         },
         {
+          "src": "assets/en-CA/screenshots/dark/audio-pipeline.webp",
+          "name": "audio-pipeline",
+          "width": 412,
+          "height": 653
+        },
+        {
           "src": "assets/en-CA/screenshots/dark/advanced-search.webp",
           "name": "advanced-search",
           "width": 1111,
-          "height": 729
+          "height": 566
         },
         {
           "src": "assets/en-CA/screenshots/dark/settings-general.webp",
@@ -729,7 +747,7 @@
           "src": "assets/en-CA/screenshots/dark/settings-integration-onedrive.webp",
           "name": "settings-integration-onedrive",
           "width": 608,
-          "height": 612
+          "height": 542
         },
         {
           "src": "assets/en-CA/screenshots/dark/themes.webp",
