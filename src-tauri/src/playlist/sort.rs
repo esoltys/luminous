@@ -64,7 +64,8 @@ fn number<T: Into<f64>>(value: Option<T>) -> SortKey {
 }
 
 /// The first non-blank of `values`, trimmed only for the `*sort` overrides
-/// (matching the frontend's `a.titlesort?.trim() || a.title`).
+/// (matching the frontend's `a.titlesort?.trim() || a.title` shape; titles come
+/// from `Song::title_or_file_name`).
 fn sort_name<'a>(overrides: &[&'a Option<String>], value: &'a Option<String>) -> SortKey {
     overrides
         .iter()
@@ -76,7 +77,10 @@ fn sort_name<'a>(overrides: &[&'a Option<String>], value: &'a Option<String>) ->
 fn sort_key(song: &Song, field: &str, artist_tags: &HashMap<String, String>) -> SortKey {
     match field {
         "track" => number(song.track),
-        "title" => sort_name(&[&song.titlesort], &song.title),
+        "title" => sort_name(
+            &[&song.titlesort],
+            &song.title_or_file_name().map(str::to_string),
+        ),
         "artist" => {
             let name = song
                 .album_artist

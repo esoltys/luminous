@@ -1,5 +1,6 @@
 import type { PlayState } from "../types";
 import { i18n, formatNumber } from "../stores/i18n.svelte";
+import { songDisplayTitle, type TitledSong } from "./songTitle";
 
 export { formatNumber };
 
@@ -92,7 +93,7 @@ export function toTitleCase(str: string): string {
 }
 
 export function formatWindowTitle(
-  song?: { title?: string | null; artist?: string | null } | null,
+  song?: (TitledSong & { artist?: string | null }) | null,
   state?: PlayState,
   appName = "Luminous",
 ): string {
@@ -100,10 +101,9 @@ export function formatWindowTitle(
     return appName;
   }
 
-  const rawTitle = song.title?.trim();
   const rawArtist = song.artist?.trim();
 
-  const title = rawTitle || i18n.t("collection.unknownSong", {}, "Unknown song");
+  const title = songDisplayTitle(song);
   if (rawArtist) {
     return `${title} - ${rawArtist} - ${appName}`;
   }

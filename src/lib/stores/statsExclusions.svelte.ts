@@ -1,3 +1,4 @@
+import { songDisplayTitle } from "../utils/songTitle";
 import { invoke } from "@tauri-apps/api/core";
 import { createEventScope } from "../utils/eventScope";
 import { toastStore } from "./toast.svelte";
@@ -96,7 +97,7 @@ class StatsExclusionsStore {
         : entityType === "artist"
           ? i18n.t("collection.unknownArtist")
           : entityType === "song"
-            ? i18n.t("collection.unknownSong")
+            ? songDisplayTitle({})
             : entityKey;
     const name = displayName || (entityKey ? entityKey : fallback);
     const message = excluded

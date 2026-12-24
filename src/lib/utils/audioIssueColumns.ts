@@ -1,3 +1,4 @@
+import { songTitleOrFileName } from "./songTitle";
 import { displayPath } from "../stores/displayPath.svelte";
 import type { ColumnGroup } from "../components/ColumnSelector.svelte";
 import type { AudioIssueColumnKey, AudioIssueSortField } from "../stores/audioHealth.svelte";
@@ -360,18 +361,19 @@ function compareItems(
   const dir = asc ? 1 : -1;
   const cmpStr = (x: string | null | undefined, y: string | null | undefined) =>
     (x ?? "").localeCompare(y ?? "", undefined, { sensitivity: "base" }) * dir;
+  const cmpTitle = () => cmpStr(songTitleOrFileName(a.song), songTitleOrFileName(b.song));
   const cmpNum = (x: number | null | undefined, y: number | null | undefined) =>
     ((x ?? 0) - (y ?? 0)) * dir;
 
   switch (field) {
     case "title":
-      return cmpStr(a.song.title, b.song.title);
+      return cmpTitle();
     case "artist":
-      return cmpStr(a.song.artist, b.song.artist) || cmpStr(a.song.title, b.song.title);
+      return cmpStr(a.song.artist, b.song.artist) || cmpTitle();
     case "album":
-      return cmpStr(a.song.album, b.song.album) || cmpStr(a.song.title, b.song.title);
+      return cmpStr(a.song.album, b.song.album) || cmpTitle();
     case "format":
-      return cmpStr(a.song.filetype, b.song.filetype) || cmpStr(a.song.title, b.song.title);
+      return cmpStr(a.song.filetype, b.song.filetype) || cmpTitle();
     case "detail":
       return cmpStr(formatAudioIssueDetail(a), formatAudioIssueDetail(b));
     case "severity":

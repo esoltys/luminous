@@ -1,3 +1,4 @@
+import { songDisplayTitle } from "./songTitle";
 import type { Component } from "svelte";
 import type { AutoPlaylistItem, PinnedItem, PinnedItemType, ArtistItem, Playlist } from "../types";
 import { pinnedRefKeyFor } from "../types";
@@ -113,10 +114,7 @@ export function toNavigablePin(item: PinnedItem): NavigablePin {
 
   switch (item.type) {
     case "song": {
-      const title =
-        item.song.title ||
-        (item.song.path ? item.song.path.split(/[/\\]/).pop() : null) ||
-        i18n.t("collection.unknownSong");
+      const title = songDisplayTitle(item.song);
       const subtitle = item.song.artist || undefined;
       const isActive = playerStore.currentSong?.id === item.song.id;
       return {

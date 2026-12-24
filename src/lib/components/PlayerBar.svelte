@@ -3,6 +3,7 @@
   The playback bar docked at the bottom of the window: the current song, transport controls, the waveform seek bar, volume and the player menu. Its layout follows the window size, from a compact row in a narrow window to a full bar with the live spectrum in a wide one, and it fills the window edge to edge when the window is too short for anything else.
 -->
 <script lang="ts">
+  import { songDisplayTitle } from "../utils/songTitle";
   import { fade, fly, prefersReducedMotion, springOut } from "../utils/motion";
   import { cubicOut } from "svelte/easing";
   import { untrack } from "svelte";
@@ -800,7 +801,7 @@
     y={contextMenuState.y}
     {song}
     onPlay={() => playerStore.playSong(song.id)}
-    onAddToPlaylist={() => playlistsStore.addSongsToActiveTarget([song.id], song.title || "Song")}
+    onAddToPlaylist={() => playlistsStore.addSongsToActiveTarget([song.id], songDisplayTitle(song))}
     onGoToArtist={windowLayoutStore.canNavigateToLibrary && song.artist && !isLiveSong(song)
       ? () => {
           windowLayoutStore.exitImmersiveMode();

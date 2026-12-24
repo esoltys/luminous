@@ -670,15 +670,25 @@ impl Song {
         self
     }
 
-    /// Returns the display title, falling back to the filename.
-    pub fn display_title(&self) -> &str {
-        self.title
+    /// The title tag, or for an untitled file on disk its filename without the
+    /// extension. A `path` with a URI scheme (a stream or a remote item) has no
+    /// filename worth showing. The frontend's `songTitleOrFileName` follows the
+    /// same rule.
+    pub fn title_or_file_name(&self) -> Option<&str> {
+        let tag = self
+            .title
             .as_deref()
-            .or(self
-                .path
-                .as_deref()
-                .and_then(|p| std::path::Path::new(p).file_stem().and_then(|s| s.to_str())))
-            .unwrap_or("Unknown Title")
+            .map(str::trim)
+            .filter(|t| !t.is_empty());
+        tag.or_else(|| {
+            let path = self.path.as_deref().filter(|p| !p.contains("://"))?;
+            std::path::Path::new(path).file_stem()?.to_str()
+        })
+    }
+
+    /// Returns [`Self::title_or_file_name`], or "Unknown Title".
+    pub fn display_title(&self) -> &str {
+        self.title_or_file_name().unwrap_or("Unknown Title")
     }
 
     /// Returns the effective album artist (album_artist falling back to artist).
@@ -2626,5 +2636,26 @@ mod tests {
             let updated = format!("{header}\n{import_line}{rest}");
             std::fs::write(&playback_path, updated).expect("write PlaybackState.ts");
         }
+    }
+
+    #[test]
+    fn title_or_file_name_falls_back_for_files_on_disk_only() {
+        let song = |title: Option<&str>, path: &str| Song {
+            title: title.map(str::to_string),
+            path: Some(path.to_string()),
+            ..Default::default()
+        };
+        assert_eq!(
+            song(Some("Tagged"), "/m/a.wav").title_or_file_name(),
+            Some("Tagged")
+        );
+        assert_eq!(
+            song(Some("  "), "/m/001-Original Sin.wav").title_or_file_name(),
+            Some("001-Original Sin")
+        );
+        assert_eq!(
+            song(None, "https://radio.example.com/live.mp3").title_or_file_name(),
+            None
+        );
     }
 }

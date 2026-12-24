@@ -4,6 +4,7 @@
   title and artist.
 -->
 <script lang="ts">
+  import { songDisplayTitle } from "../utils/songTitle";
   import type { Song } from "../types";
   import { i18n } from "../stores/i18n.svelte";
   import CoverArt from "./CoverArt.svelte";
@@ -19,10 +20,7 @@
 </script>
 
 <RowCard
-  label={[
-    song.title || i18n.t("collection.unknownSong"),
-    song.artist || i18n.t("collection.unknownArtist"),
-  ].join(", ")}
+  label={[songDisplayTitle(song), song.artist || i18n.t("collection.unknownArtist")].join(", ")}
   {onclick}
   {oncontextmenu}
   bodyClass="flex flex-col gap-0.5"
@@ -38,7 +36,7 @@
   {/snippet}
 
   <p dir="auto" class="truncate text-sm font-semibold text-brand-text-primary">
-    {song.title || i18n.t("collection.unknownSong")}
+    {songDisplayTitle(song)}
   </p>
   <p dir="auto" class="truncate text-xs text-brand-text-secondary font-medium">
     {song.artist || i18n.t("collection.unknownArtist")}

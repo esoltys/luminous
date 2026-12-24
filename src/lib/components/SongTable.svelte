@@ -1,4 +1,5 @@
 <script lang="ts" module>
+  import { songDisplayTitle } from "../utils/songTitle";
   import { displayPath } from "../stores/displayPath.svelte";
   import type { Song } from "../types";
 
@@ -819,9 +820,9 @@
         rowDisabled(row)
           ? 'line-through'
           : ''}"
-        title={song.title || i18n.t("collection.unknownSong")}
+        title={songDisplayTitle(song)}
       >
-        {song.title || i18n.t("collection.unknownSong")}
+        {songDisplayTitle(song)}
       </span>
     </div>
   {:else if col.key === "artist"}

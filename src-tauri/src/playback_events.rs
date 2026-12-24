@@ -253,17 +253,11 @@ pub(crate) fn format_window_title(
 ) -> String {
     match (song, is_playing) {
         (Some(s), true) => {
-            let song_title = s.title.as_deref().unwrap_or("").trim();
-            let display_title = if song_title.is_empty() {
-                let fallback = unknown_song.trim();
-                if fallback.is_empty() {
-                    "Unknown Song"
-                } else {
-                    fallback
-                }
-            } else {
-                song_title
+            let fallback = match unknown_song.trim() {
+                "" => "Unknown Song",
+                label => label,
             };
+            let display_title = s.title_or_file_name().unwrap_or(fallback);
             let artist = s.artist.as_deref().unwrap_or("").trim();
             if artist.is_empty() {
                 format!("{display_title} - {app_name}")

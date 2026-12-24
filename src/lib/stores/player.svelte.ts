@@ -1,3 +1,4 @@
+import { songDisplayTitle } from "../utils/songTitle";
 import { invoke } from "@tauri-apps/api/core";
 import {
   type PlaybackState,
@@ -105,12 +106,11 @@ export class PlayerStore {
   /** Whether the current track supports seeking (backend capability, #2320). */
   canSeek = $state<boolean>(false);
   /** Title to display for the current song: the track a station announces,
-   *  else "Nothing playing" when there is no song, "Unknown Song" when the
-   *  song has no title tag (#1246). */
+   *  else "Nothing playing" when there is no song (#1246). */
   get currentSongDisplayTitle(): string {
     if (!this.currentSong) return i18n.t("playerBar.notPlaying");
     if (this.stationNowPlaying) return this.stationNowPlaying.title;
-    return this.currentSong.title || i18n.t("collection.unknownSong");
+    return songDisplayTitle(this.currentSong);
   }
   /** The line under the title: the announced artist and the station's name
    *  while a station announces a track, else the song's artist. Empty when
@@ -120,7 +120,7 @@ export class PlayerStore {
     if (!song) return "";
     const np = this.stationNowPlaying;
     if (np) {
-      const station = song.title || i18n.t("collection.unknownSong");
+      const station = songDisplayTitle(song);
       return np.artist ? `${np.artist} · ${station}` : station;
     }
     return song.artist || i18n.t("collection.unknownArtist");
@@ -271,7 +271,7 @@ export class PlayerStore {
         offline?: boolean;
       }>("playback-error", (event) => {
         this._playbackErrorBatch.push({
-          title: event.payload.title || i18n.t("collection.unknownSong"),
+          title: songDisplayTitle(event.payload),
           path: event.payload.path,
           isLive: event.payload.isLive === true,
           message: event.payload.message,
