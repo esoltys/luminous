@@ -22,6 +22,7 @@
   import FileContextMenu from "./FileContextMenu.svelte";
   import DeviceView from "../devices/DeviceView.svelte";
   import { openFile, playFolder, scanFolder } from "./folderActions";
+  import { sourceKindLabel } from "./sourceKindLabel";
 
   const location = $derived(navigationStore.filesLocation);
   const openDevice = $derived(
@@ -417,7 +418,7 @@
                 <span class="flex-1 min-w-0">
                   <span class="block text-sm font-semibold truncate">{entry.name}</span>
                   <span class="block text-xs text-brand-text-secondary">
-                    {i18n.t(`files.kind.${entry.source.kind}`)} · {i18n.plural(
+                    {sourceKindLabel(entry.source.kind)} · {i18n.plural(
                       "files.songCount",
                       entry.songCount,
                     )}

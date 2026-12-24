@@ -81,6 +81,7 @@ export const zhHans = {
       folder: "音乐文件夹",
       subsonic: "媒体服务器",
       webdav: "WebDAV 服务器",
+      onedrive: "OneDrive",
       device: "设备",
     },
     nothingToPlay: "此文件夹中尚无歌曲在您的媒体库中。",

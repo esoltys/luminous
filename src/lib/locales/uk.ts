@@ -96,6 +96,7 @@ export const uk = {
       folder: "Папка з музикою",
       subsonic: "Медіасервер",
       webdav: "Сервер WebDAV",
+      onedrive: "OneDrive",
       device: "Пристрій",
     },
     nothingToPlay: "З цієї папки в бібліотеці поки нічого немає.",

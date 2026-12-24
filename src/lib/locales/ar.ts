@@ -106,6 +106,7 @@ export const ar = {
       folder: "مجلد موسيقى",
       subsonic: "خادم وسائط",
       webdav: "خادم WebDAV",
+      onedrive: "OneDrive",
       device: "جهاز",
     },
     nothingToPlay: "لا يوجد شيء في هذا المجلد داخل مكتبتك بعد.",

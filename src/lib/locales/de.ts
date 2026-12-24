@@ -87,6 +87,7 @@ export const de = {
       folder: "Musikordner",
       subsonic: "Medienserver",
       webdav: "WebDAV-Server",
+      onedrive: "OneDrive",
       device: "Gerät",
     },
     nothingToPlay: "Aus diesem Ordner ist noch nichts in deiner Mediathek.",

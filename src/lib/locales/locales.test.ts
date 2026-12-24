@@ -99,6 +99,7 @@ function extractPlaceholders(str: string): string[] {
  * (e.g. loanwords, shared musical terminology, technical acronyms, brand names, or symbols).
  */
 const IDENTICAL_OK_FR = new Set([
+  "files.kind.onedrive",
   "fades.crossfadeModeAutomix", // the feature name, or a shared term
   "audioPipeline.transitionTempos", // the feature name, or a shared term
   "visualizers.shaderPresets", // the add-on's product name
@@ -248,6 +249,7 @@ const IDENTICAL_OK_FR = new Set([
 ]);
 
 const IDENTICAL_OK_IT = new Set<string>([
+  "files.kind.onedrive",
   "fades.crossfadeModeAutomix", // the feature name, or a shared term
   "audioPipeline.transitionTempos", // the feature name, or a shared term
   "visualizers.shaderPresets", // the add-on's product name
@@ -378,6 +380,7 @@ const IDENTICAL_OK_IT = new Set<string>([
 ]);
 
 const IDENTICAL_OK_ES = new Set<string>([
+  "files.kind.onedrive",
   "fades.crossfadeModeAutomix", // the feature name, or a shared term
   "audioPipeline.transitionTempos", // the feature name, or a shared term
   "visualizers.shaderPresets", // the add-on's product name
@@ -463,6 +466,7 @@ const IDENTICAL_OK_ES = new Set<string>([
 
 // Cognates, loanwords and technical terms Windows and the field also leave in English, plus brands, acronyms and symbols.
 const IDENTICAL_OK_DE = new Set<string>([
+  "files.kind.onedrive",
   "fades.crossfadeModeAutomix", // the feature name, or a shared term
   "audioPipeline.transitionTempos", // the feature name, or a shared term
   "visualizers.shaderPresets", // the add-on's product name
@@ -634,6 +638,7 @@ const IDENTICAL_OK_DE = new Set<string>([
 
 // Brands, acronyms, units, symbols and example URLs or paths that Ukrainian leaves as they are.
 const IDENTICAL_OK_UK = new Set<string>([
+  "files.kind.onedrive",
   "fades.crossfadeModeAutomix", // the feature name, or a shared term
   "visualizers.shaderPresets", // the add-on's product name
   "settings.backgroundTaskProgress", // "{completed} / {total} ({percent}%)"
@@ -683,6 +688,7 @@ const IDENTICAL_OK_UK = new Set<string>([
 
 // Brands, acronyms, units, symbols and example URLs or paths that Russian leaves as they are.
 const IDENTICAL_OK_RU = new Set<string>([
+  "files.kind.onedrive",
   "fades.crossfadeModeAutomix", // the feature name, or a shared term
   "visualizers.shaderPresets", // the add-on's product name
   "settings.backgroundTaskProgress", // "{completed} / {total} ({percent}%)"
@@ -732,6 +738,7 @@ const IDENTICAL_OK_RU = new Set<string>([
 
 // Cognates, loanwords, units, brands, symbols and example URLs/paths that Brazilian Portuguese leaves as they are.
 const IDENTICAL_OK_PT_BR = new Set<string>([
+  "files.kind.onedrive",
   "fades.crossfadeModeAutomix", // the feature name, or a shared term
   "fades.crossfadeModeCrossfade", // the feature name, or a shared term
   "audioPipeline.transitionCrossfade", // the feature name, or a shared term
@@ -846,6 +853,7 @@ const IDENTICAL_OK_PT_BR = new Set<string>([
 
 // Units, acronyms, brands, symbols and example URLs/paths that Hindi leaves in Latin script.
 const IDENTICAL_OK_HI = new Set<string>([
+  "files.kind.onedrive",
   "fades.crossfadeModeAutomix", // the feature name, or a shared term
   "audioPipeline.transitionTempos", // the feature name, or a shared term
   "visualizers.shaderPresets", // the add-on's product name
@@ -903,6 +911,7 @@ const IDENTICAL_OK_HI = new Set<string>([
 
 // Brands, acronyms, units, symbols and example URLs/paths that Simplified Chinese leaves in Latin script.
 const IDENTICAL_OK_ZH_HANS = new Set<string>([
+  "files.kind.onedrive",
   "fades.crossfadeModeAutomix", // the feature name, or a shared term
   "audioPipeline.transitionTempos", // the feature name, or a shared term
   "visualizers.shaderPresets", // the add-on's product name
@@ -959,6 +968,7 @@ const IDENTICAL_OK_ZH_HANS = new Set<string>([
 
 // Brands, acronyms, units, symbols and example URLs/paths that Arabic leaves in Latin script.
 const IDENTICAL_OK_AR = new Set<string>([
+  "files.kind.onedrive",
   "fades.crossfadeModeAutomix", // the feature name, or a shared term
   "visualizers.shaderPresets", // the add-on's product name
   "settings.backgroundTaskProgress", // "{completed} / {total} ({percent}%)"

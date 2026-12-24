@@ -86,6 +86,7 @@ export const hi = {
       folder: "संगीत फ़ोल्डर",
       subsonic: "मीडिया सर्वर",
       webdav: "WebDAV सर्वर",
+      onedrive: "OneDrive",
       device: "डिवाइस",
     },
     nothingToPlay: "इस फ़ोल्डर में अभी कुछ भी आपकी लाइब्रेरी में नहीं है।",
