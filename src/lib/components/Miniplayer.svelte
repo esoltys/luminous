@@ -19,6 +19,7 @@
   import CoverArt from "./CoverArt.svelte";
   import Button from "./Button.svelte";
   import WaveformSeekBar from "./WaveformSeekBar.svelte";
+  import MiniplayerProgress from "./MiniplayerProgress.svelte";
   import SongRating from "./SongRating.svelte";
   import RadioSaveButton from "./radio/RadioSaveButton.svelte";
   import { stationUuidFromPath } from "../stores/radio.svelte";
@@ -591,7 +592,7 @@
         {:else}
           <div
             bind:clientWidth={coverWidth}
-            class="relative aspect-square h-full max-h-full max-w-[90%] rounded-none overflow-hidden border border-brand-border/30 bg-brand-sidebar flex items-center justify-center {isHovered
+            class="@container relative aspect-square h-full max-h-full max-w-[90%] rounded-none overflow-hidden border border-brand-border/30 bg-brand-sidebar flex items-center justify-center {isHovered
               ? 'scale-[0.98]'
               : ''} transition-transform duration-300"
           >
@@ -602,6 +603,10 @@
               artManual={playerStore.currentSong?.art_manual}
               sizeClass="w-full h-full"
               contain={isLiveSong(playerStore.currentSong)}
+            />
+            <MiniplayerProgress
+              song={playerStore.currentSong}
+              positionNanosec={playerStore.positionNanosec}
             />
           </div>
         {/if}
