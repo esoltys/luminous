@@ -36,7 +36,7 @@ A release is only complete when **all four** of the following hold. Never report
 ## GitHub issue/PR body formatting
 - GitHub renders a single `\n` within a paragraph as a hard line break (not CommonMark's soft-wrap-to-space behavior). Never hand-wrap prose paragraphs in an issue/PR body at ~80-100 cols like source code — write each paragraph and each bullet as one unwrapped line, or the rendered body shows spurious mid-sentence line breaks.
 - Epic issues: do not list sub-issues in the description body — GitHub automatically shows them below the description if they are properly added as sub-issues (`gh issue edit <epic-id> --add-sub-issue <ids>`). If there are no related issues, leave the `## Related` section out entirely.
-- Do not add Claude Code attribution to issues, PRs, or commit messages: no "Generated with Claude Code" line, no `Co-Authored-By: Claude` or `Claude-Session:` trailers.
+- Prefer leaving Claude Code attribution out of issues, PRs, and commit messages (see AGENTS.md → Branching & PR Rules). It is a preference: if one appears anyway, don't do extra work to remove it.
 
 ## Claude Code specifics
 

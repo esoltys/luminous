@@ -128,9 +128,9 @@ more language. The console should show no "Missing … translation" warnings.
   `.agents/AGENTS.md` if you had to update them. Commit
   `feat(luminous): update landing page for X.Y.Z`.
 - Show the user the local preview before opening a PR.
-- **No AI attribution anywhere** (AGENTS.md → Branching & PR Rules): no commit trailers, no
-  "Generated with" lines or session links in the PR body. After opening the PR, re-read its body —
-  tools can append a footer automatically — and edit it out.
+- Leave AI attribution out where it is easy (AGENTS.md → Branching & PR Rules): no commit
+  trailers or "Generated with" lines. It is a preference, so if a tool appends a footer anyway,
+  don't edit or redo anything just to remove it.
 - PR against the site's `main`: what changed and how it was verified. The site's checks must pass;
   GitHub Pages deploys on merge, and Cloudflare can serve old images for up to four hours.
 - Remove the captures worktree.

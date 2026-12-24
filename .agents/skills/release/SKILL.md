@@ -165,8 +165,8 @@ Run sequentially **after** `verification-runner` completes:
 1. Confirm no ignored `build/` directory remains from Capture Studio, then run `bun run release`
    (pass version only to override `version:next`; **never** pass `--push`) to bump version, run
    its own checks, commit, and tag locally on the release branch.
-2. Open a PR from the release branch into `main` using the repo PR template (no `--milestone`, no
-   AI attribution). If it's a version-bump-only PR, list the issues/PRs it covers in the
+2. Open a PR from the release branch into `main` using the repo PR template (no `--milestone`; AI
+   attribution is best left out, see AGENTS.md). If it's a version-bump-only PR, list the issues/PRs it covers in the
    description.
 3. **STOP for the user**: pushing the tag starts the signed release build, so it needs their
    go-ahead. Ask the user to review and merge the PR (or approve you merging it once all CI checks
