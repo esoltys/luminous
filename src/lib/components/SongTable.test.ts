@@ -826,9 +826,20 @@ describe("SongTable.svelte — detected vs. tagged BPM and key (#2810)", () => {
       },
     ]);
 
-    expect(getByText("~88")).toHaveAttribute("title", "Estimated from audio");
-    expect(getByText("~Am")).toHaveAttribute("title", "Estimated from audio");
-    expect(getByText("176")).toHaveAttribute("title", "From file tags or manual edit");
-    expect(getByText("C")).toHaveAttribute("title", "From file tags or manual edit");
+    const titled = (text: string) => getByText(text).closest("[title]");
+    expect(titled("~88")).toHaveAttribute("title", "Estimated from audio");
+    expect(titled("~Am")).toHaveAttribute("title", "Estimated from audio");
+    expect(titled("176")).toHaveAttribute("title", "From file tags or manual edit");
+    expect(titled("C")).toHaveAttribute("title", "From file tags or manual edit");
+  });
+
+  it("isolates the value left-to-right so the ~ mark stays in front in RTL locales (#3199)", () => {
+    const { getByText } = renderTable([
+      { key: "1", song: { ...baseSong, id: 1, bpm: 174, bpm_detected: true } },
+    ]);
+
+    const value = getByText("~174");
+    expect(value.tagName).toBe("BDI");
+    expect(value).toHaveAttribute("dir", "ltr");
   });
 });

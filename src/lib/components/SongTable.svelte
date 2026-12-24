@@ -965,21 +965,18 @@
     >
       {song.grouping || "—"}
     </div>
-  {:else if col.key === "bpm"}
-    {const cell = $derived(musicalCell(formatBpm(song.bpm), song.bpm_detected))}
+  {:else if col.key === "bpm" || col.key === "initial_key"}
+    {const cell = $derived(
+      col.key === "bpm"
+        ? musicalCell(formatBpm(song.bpm), song.bpm_detected)
+        : musicalCell(song.initial_key, song.key_detected),
+    )}
     <div
       class="{secondaryColor(song)} truncate pe-2 min-w-0 text-xs font-medium"
       title={cell.title}
     >
-      {cell.text}
-    </div>
-  {:else if col.key === "initial_key"}
-    {const cell = $derived(musicalCell(song.initial_key, song.key_detected))}
-    <div
-      class="{secondaryColor(song)} truncate pe-2 min-w-0 text-xs font-medium"
-      title={cell.title}
-    >
-      {cell.text}
+      <!-- Isolated LTR so the neutral "~" estimate mark stays in front in RTL locales. -->
+      <bdi dir="ltr">{cell.text}</bdi>
     </div>
   {:else if col.key === "musicbrainz_id"}
     <div class="text-center {secondaryColor(song)} text-xs font-medium">
