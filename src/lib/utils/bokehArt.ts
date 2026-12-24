@@ -1,4 +1,4 @@
-import { createPrng } from "./covers";
+import { createPrng } from "./prng";
 
 /**
  * Generated placeholder art for an album, song or radio station that has no

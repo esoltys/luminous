@@ -2,6 +2,7 @@ import { getCoverArtUrl, isLiveSong, resolveArtUrl, type SongSource } from "../t
 import { prefs } from "../stores/prefs.svelte";
 import { customCoversStore } from "../stores/customCovers.svelte";
 import { albumKey } from "./albumKey";
+import { createPrng } from "./prng";
 
 /** A locally-discovered image always wins; a fetched one (cache filename,
  * served by `luminous-art://`) fills in only when there's no local file and
@@ -196,17 +197,6 @@ export function randomCoverSeed(): number {
  * `$derived` update or disagreeing across matching views.
  */
 const SESSION_COVER_SEED = randomCoverSeed();
-
-/** Fast deterministic 32-bit PRNG (Mulberry32). */
-export function createPrng(seed: number): () => number {
-  let state = seed >>> 0;
-  return () => {
-    state = (state + 0x6d2b79f5) | 0;
-    let t = Math.imul(state ^ (state >>> 15), 1 | state);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
 
 /**
  * Visits up to `limit` distinct indices in `[0, n)` in uniform random order via
