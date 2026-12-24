@@ -1,10 +1,12 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import { invoke } from "@tauri-apps/api/core";
 import { welcomeStore } from "./welcome.svelte";
+import { resetFirstRunSkippedForTests } from "../utils/firstRunSkipped";
 
 describe("WelcomeStore", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    resetFirstRunSkippedForTests();
     welcomeStore.hasSeen = false;
     welcomeStore.initialized = false;
   });
@@ -42,6 +44,23 @@ describe("WelcomeStore", () => {
 
     expect(welcomeStore.hasSeen).toBe(true);
     expect(welcomeStore.initialized).toBe(true);
+  });
+
+  it("hides the welcome for the session, recording nothing, when first run is skipped", async () => {
+    const original = vi.mocked(invoke).getMockImplementation();
+    vi.mocked(invoke).mockImplementation(async (cmd) => {
+      if (cmd === "first_run_skipped") return true;
+      if (cmd === "get_all_app_settings") return {};
+      return null;
+    });
+
+    await welcomeStore.init();
+    const writes = vi.mocked(invoke).mock.calls.filter(([cmd]) => cmd === "set_app_setting");
+    vi.mocked(invoke).mockImplementation(original!);
+
+    expect(welcomeStore.hasSeen).toBe(true);
+    expect(welcomeStore.initialized).toBe(true);
+    expect(writes).toEqual([]);
   });
 
   it("markSeen() persists the flag exactly once", () => {

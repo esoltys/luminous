@@ -355,6 +355,24 @@ pub(crate) fn remote_devtools_enabled() -> bool {
         || (cfg!(debug_assertions) && std::env::var_os("LUMINOUS_REMOTE_DEVTOOLS").is_some())
 }
 
+/// Whether this run hides the first-launch surfaces (welcome modal, walkthrough
+/// tour, what's-new modal, sync setup walkthrough). Set by `LUMINOUS_SKIP_FIRST_RUN`
+/// for scripted and agent checks that start from a fresh profile. It hides them
+/// for this run only: nothing is recorded in the profile, so a normal launch of
+/// the same profile still shows them. Honored in every build because it opens no
+/// port and exposes no data, and the builds agents check are release builds.
+pub(crate) fn first_run_skipped() -> bool {
+    first_run_skipped_from(std::env::var("LUMINOUS_SKIP_FIRST_RUN").ok().as_deref())
+}
+
+/// Empty, `0` and `false` (any case) are off; anything else is on.
+fn first_run_skipped_from(value: Option<&str>) -> bool {
+    match value.map(str::trim) {
+        None | Some("") | Some("0") => false,
+        Some(v) => !v.eq_ignore_ascii_case("false"),
+    }
+}
+
 /// The app name shown in the window title. The one source for both the native
 /// title and the page's `document.title`. Windows can't tell the app that it
 /// came from a Store package flight, so a flight build is marked at build time
@@ -1620,6 +1638,7 @@ pub fn run() {
             commands::devices::cancel_device_sync,
             // Window & Miniplayer commands
             commands::window::window_app_name,
+            commands::window::first_run_skipped,
             commands::window::geometry_capture_supported,
             commands::window::enter_miniplayer_mode,
             commands::window::exit_miniplayer_mode,
@@ -1893,5 +1912,31 @@ mod window_app_name_tests {
         assert_eq!(window_app_name_for(false, true), "Luminous Test Flight");
         assert_eq!(window_app_name_for(true, false), "Luminous Debug");
         assert_eq!(window_app_name_for(true, true), "Luminous Debug");
+    }
+}
+
+#[cfg(test)]
+mod first_run_skipped_tests {
+    use super::first_run_skipped_from;
+
+    #[test]
+    fn off_when_unset_empty_zero_or_false() {
+        for value in [
+            None,
+            Some(""),
+            Some("  "),
+            Some("0"),
+            Some("false"),
+            Some("FALSE"),
+        ] {
+            assert!(!first_run_skipped_from(value), "{value:?}");
+        }
+    }
+
+    #[test]
+    fn on_for_any_other_value() {
+        for value in [Some("1"), Some("true"), Some("yes")] {
+            assert!(first_run_skipped_from(value), "{value:?}");
+        }
     }
 }

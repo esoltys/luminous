@@ -12,6 +12,9 @@
  * 2. `localStorage` and browser caches start clean.
  * 3. The process can be driven or inspected over CDP without touching the user's live app.
  * 4. The profile can be cleanly disposed of (or preserved with `keepProfiles`).
+ * 5. The first-launch screens (welcome, tour, what's new) stay hidden through
+ *    `LUMINOUS_SKIP_FIRST_RUN`, without marking them seen in the profile
+ *    (pass `firstRun: true` to see them).
  */
 
 import { Database } from "bun:sqlite";
@@ -87,8 +90,14 @@ export const CDP_PORT = 9222;
 export const TRACK_COLUMNS =
   "id, title, album, filetype, samplerate, bitdepth, bitrate, length_nanosec";
 
-/** First-run UI flags that would otherwise cover the measured or captured view. */
-export const FIRST_RUN_DONE = { welcome_seen: "true", walkthrough_completed: "true" };
+/**
+ * The environment that hides the first-launch screens (welcome modal, tour, what's-new modal)
+ * for one run. They would otherwise cover the measured or captured view. The app hides them
+ * without recording them as seen, so the profile stays a genuinely fresh one.
+ */
+export function skipFirstRunEnv(showFirstRun: boolean): Record<string, string> {
+  return showFirstRun ? {} : { LUMINOUS_SKIP_FIRST_RUN: "1" };
+}
 
 /**
  * An empty value records "no default library" as a deliberate choice, so the
@@ -108,12 +117,10 @@ export const canonicalView = (subTab: "songs" | "albums") => ({
 
 /**
  * Sensible baseline app_state for throwaway profiles:
- * - Suppresses first-run welcome and walkthrough tour.
  * - Disables default library auto-linking (prevents hierarchy sidecars in music folders).
  * - Opens to Collection → Songs view with nothing selected.
  */
 export const DEFAULT_APP_STATE: Record<string, string> = {
-  ...FIRST_RUN_DONE,
   ...NO_DEFAULT_LIBRARY,
   ...canonicalView("songs"),
 };
@@ -145,6 +152,12 @@ export interface ProfileOptions {
   libraryFolders?: string[];
   /** App state keys to pre-seed into SQLite before the first launch. Overrides DEFAULT_APP_STATE. */
   appState?: Record<string, string | null>;
+  /**
+   * Show the first-launch screens (welcome modal, tour, what's-new modal). Defaults to false:
+   * the launch sets `LUMINOUS_SKIP_FIRST_RUN`, so a fresh profile starts in the main window.
+   * Set it to check those screens themselves.
+   */
+  firstRun?: boolean;
   /** If true, keeps temporary profile folders on disk after disposal. */
   keepProfiles?: boolean;
   /**
@@ -368,6 +381,7 @@ export class AppProfile {
    */
   readonly logPath: string;
   private readonly defaultWindow?: WindowDimensions;
+  private readonly firstRun: boolean;
   private isDisposed = false;
   private hasLaunched = false;
 
@@ -388,6 +402,7 @@ export class AppProfile {
       options?.port ??
       (!Number.isNaN(parsedEnvPort) && parsedEnvPort > 0 ? parsedEnvPort : CDP_PORT);
     this.defaultWindow = options?.window;
+    this.firstRun = options?.firstRun ?? false;
 
     // A clone keeps its own library choice; everything else gets the downward defaults.
     if (options?.cloneFrom) {
@@ -398,11 +413,9 @@ export class AppProfile {
         throw err;
       }
     }
-    const baseState = options?.cloneFrom
-      ? { ...FIRST_RUN_DONE, ...canonicalView("songs") }
-      : DEFAULT_APP_STATE;
+    const baseState = options?.cloneFrom ? canonicalView("songs") : DEFAULT_APP_STATE;
 
-    // Pull defaults downward: suppress first-run popups, set canonical songs view, and apply caller overrides
+    // Pull defaults downward: set the canonical songs view and apply caller overrides
     this.writeAppState({
       ...baseState,
       ...(options?.appState ?? {}),
@@ -435,6 +448,7 @@ export class AppProfile {
         ...process.env,
         LUMINOUS_DATA_DIR: this.dataDir,
         LUMINOUS_TEST: "1",
+        ...skipFirstRunEnv(this.firstRun),
         LUMINOUS_REMOTE_DEVTOOLS_PORT: String(this.port),
         WEBVIEW2_USER_DATA_FOLDER: this.webviewDir,
         WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS:

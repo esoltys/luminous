@@ -6,19 +6,17 @@ import {
   AppProfile,
   CDP_PORT,
   DEFAULT_APP_STATE,
-  FIRST_RUN_DONE,
   NO_DEFAULT_LIBRARY,
   canonicalView,
+  skipFirstRunEnv,
   type SongRecord,
 } from "./throwaway-profile";
 
 describe("throwaway-profile", () => {
   it("exports standard constants", () => {
     expect(CDP_PORT).toBe(9222);
-    expect(FIRST_RUN_DONE.welcome_seen).toBe("true");
-    expect(FIRST_RUN_DONE.walkthrough_completed).toBe("true");
     expect(NO_DEFAULT_LIBRARY.default_library_path).toBe("");
-    expect(DEFAULT_APP_STATE.welcome_seen).toBe("true");
+    expect(DEFAULT_APP_STATE.welcome_seen).toBeUndefined();
     expect(DEFAULT_APP_STATE.active_tab).toBe("collection");
     expect(DEFAULT_APP_STATE.active_sub_tab).toBe("songs");
     expect(canonicalView("songs")).toEqual({
@@ -29,6 +27,11 @@ describe("throwaway-profile", () => {
       active_tab: "collection",
       active_sub_tab: "albums",
     });
+  });
+
+  it("hides the first-launch screens by env var, not by marking them seen", () => {
+    expect(skipFirstRunEnv(false)).toEqual({ LUMINOUS_SKIP_FIRST_RUN: "1" });
+    expect(skipFirstRunEnv(true)).toEqual({});
   });
 
   it("creates isolated directory hierarchy in temporary storage", async () => {
@@ -51,14 +54,12 @@ describe("throwaway-profile", () => {
     const defaultProfile = new AppProfile();
     try {
       const db = new Database(defaultProfile.dbPath, { readonly: true });
-      const welcome = db.query("SELECT value FROM app_state WHERE key = 'welcome_seen'").get() as {
-        value: string;
-      };
+      const welcome = db.query("SELECT value FROM app_state WHERE key = 'welcome_seen'").get();
       const subTab = db.query("SELECT value FROM app_state WHERE key = 'active_sub_tab'").get() as {
         value: string;
       };
       db.close();
-      expect(welcome.value).toBe("true");
+      expect(welcome).toBeNull(); // the profile stays fresh; the launch env hides the screens
       expect(subTab.value).toBe("songs");
     } finally {
       await defaultProfile.dispose();
@@ -73,9 +74,6 @@ describe("throwaway-profile", () => {
     });
     try {
       const db = new Database(customProfile.dbPath, { readonly: true });
-      const welcome = db.query("SELECT value FROM app_state WHERE key = 'welcome_seen'").get() as {
-        value: string;
-      };
       const subTab = db.query("SELECT value FROM app_state WHERE key = 'active_sub_tab'").get() as {
         value: string;
       };
@@ -83,7 +81,6 @@ describe("throwaway-profile", () => {
         value: string;
       };
       db.close();
-      expect(welcome.value).toBe("true"); // retained from DEFAULT_APP_STATE
       expect(subTab.value).toBe("albums"); // overridden by caller
       expect(custom.value).toBe("enabled"); // added by caller
 

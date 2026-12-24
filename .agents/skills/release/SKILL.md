@@ -146,6 +146,9 @@ Run sequentially **after** `verification-runner` completes:
    - Run `bun run tauri dev` with `CARGO_TARGET_DIR=target` on a **COPY** of the real data dir
      (`LUMINOUS_DATA_DIR` + `WEBVIEW2_USER_DATA_FOLDER`; real data is in
      `%APPDATA%\39231EricJamesSoltys.LuminousMusicPlayer` — never touch the real profile).
+     Set `LUMINOUS_SKIP_FIRST_RUN=1` too, so a fresh profile or the new version's what's-new modal
+     doesn't cover the view; leave it unset when the release changes the welcome screen, the tour or
+     the what's-new modal itself (`docs/TESTING.md`).
    - Inspect new UI in `de` and `ru` for overflow/truncation, verify local-time behaviour (Home
      greeting, Moment Mix name, and Daypart buckets agree), and exercise anything specific to this
      release (`docs/TESTING.md`). Close when done.

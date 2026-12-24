@@ -72,6 +72,7 @@ pkexec apt-get install -y libasound2-dev libssl-dev pkg-config libayatana-appind
 - **Rust lint (matches CI)**: `cargo clippy --workspace --all-targets -- -D warnings`
 - **Cargo security & licence audit**: `bun run audit:cargo` (or `cargo deny check`)
 - **Headless UI inspection**: run `bun run tauri dev` and connect via Chrome DevTools Protocol (`scripts/monitor-cdp.ts` on port 9222) or the in-app scripting API (`src/lib/scripting/`). See [docs/TESTING.md](docs/TESTING.md).
+- **Checking the running app with a fresh profile**: set `LUMINOUS_DATA_DIR` to a throwaway folder **and** `LUMINOUS_SKIP_FIRST_RUN=1`. Without the second variable a fresh profile opens on the welcome modal and then the walkthrough tour, which cover whatever you are trying to check. The variable hides the welcome modal, tour, what's-new modal and sync walkthrough for that run only and records nothing in the profile; it works in release builds too. `scripts/throwaway-profile.ts` sets it for you. See [docs/TESTING.md](docs/TESTING.md#skipping-the-first-launch-screens-luminous_skip_first_run).
 - **Release build**: `bun run tauri build`
 - **MSIX build (Windows)**: `bun run tauri:windows:build`, but only after `bun run tauri build` (or a `cargo build --release`) has produced the exe — and only with `CARGO_TARGET_DIR` set to the target dir the exe was built into (the workspace-root `target/`, or a shared `build.target-dir` from local Cargo config), or it looks in the wrong place. See [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md).
 

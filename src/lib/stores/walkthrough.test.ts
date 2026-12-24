@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import { invoke } from "@tauri-apps/api/core";
 import { walkthroughStore } from "./walkthrough.svelte";
+import { resetFirstRunSkippedForTests } from "../utils/firstRunSkipped";
 import { navigationStore } from "./navigation.svelte";
 import { windowLayoutStore } from "./windowLayout.svelte";
 import { playerStore } from "./player.svelte";
@@ -17,6 +18,7 @@ vi.mock("@tauri-apps/api/event", () => ({
 describe("WalkthroughStore", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    resetFirstRunSkippedForTests();
     walkthroughStore.isActive = false;
     walkthroughStore.currentStepIndex = 0;
     walkthroughStore.seenStepIds = new Set();
@@ -40,6 +42,33 @@ describe("WalkthroughStore", () => {
     await walkthroughStore.init();
 
     expect(walkthroughStore.seenStepIds).toEqual(new Set(["sidebar", "top-navigation"]));
+  });
+
+  it("suppresses auto-resume, recording nothing, when first run is skipped", async () => {
+    const original = vi.mocked(invoke).getMockImplementation();
+    vi.mocked(invoke).mockImplementation(async (cmd) => {
+      if (cmd === "first_run_skipped") return true;
+      if (cmd === "get_all_app_settings") return {};
+      return null;
+    });
+    walkthroughStore.initialized = false;
+
+    await walkthroughStore.init();
+    walkthroughStore.resumeIfNeeded();
+    const writes = vi
+      .mocked(invoke)
+      .mock.calls.filter(
+        ([cmd, args]) =>
+          cmd === "set_app_setting" && /^walkthrough_/.test((args as { key: string }).key),
+      );
+    vi.mocked(invoke).mockImplementation(original!);
+
+    expect(walkthroughStore.isActive).toBe(false);
+    expect(walkthroughStore.dismissedThisSession).toBe(true);
+    expect(writes).toEqual([]);
+    // An explicit "Take a quick tour" still works.
+    walkthroughStore.start();
+    expect(walkthroughStore.isActive).toBe(true);
   });
 
   it("keeps its own seen steps when sync brings another PC's", async () => {
