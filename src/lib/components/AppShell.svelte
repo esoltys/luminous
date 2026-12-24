@@ -25,6 +25,7 @@
   import Miniplayer from "./Miniplayer.svelte";
   import ImmersiveSessionWrap from "./ImmersiveSessionWrap.svelte";
   import ImmersiveVisualizer from "./ImmersiveVisualizer.svelte";
+  import SongProgressStrip from "./SongProgressStrip.svelte";
   import KeyboardShortcutsModal from "./KeyboardShortcutsModal.svelte";
   import Toast from "./Toast.svelte";
   import ReadOnlyLibraryBanner from "./ReadOnlyLibraryBanner.svelte";
@@ -323,7 +324,7 @@
 
           <!-- BACK FACE: Immersive Dedicated Album Artwork Screen -->
           <div
-            class="flip-face flip-back overflow-hidden bg-brand-main relative select-none {!windowLayoutStore.effectiveImmersiveMode
+            class="@container flip-face flip-back overflow-hidden bg-brand-main relative select-none {!windowLayoutStore.effectiveImmersiveMode
               ? 'pointer-events-none'
               : 'pointer-events-auto'}"
           >
@@ -373,6 +374,25 @@
                     </p>
                   </div>
                 {/if}
+              </div>
+            {/if}
+
+            <!-- Song progress (#3226): along the window's bottom edge in every immersive view
+               with a song, shown only while the dock is tucked away. The dock carries its own
+               seek bar, so the two never appear together. The strip's thickness follows this
+               face's width, which is why the face is an `@container`. -->
+            {#if windowLayoutStore.effectiveImmersiveMode}
+              <div
+                data-testid="immersive-progress"
+                class="pointer-events-none absolute inset-x-0 bottom-0 z-20 transition-opacity duration-200 ease-out {immersiveDock.isHidden
+                  ? 'opacity-100'
+                  : 'opacity-0'}"
+              >
+                <SongProgressStrip
+                  variant="stage"
+                  song={playerStore.currentSong}
+                  positionNanosec={playerStore.positionNanosec}
+                />
               </div>
             {/if}
           </div>

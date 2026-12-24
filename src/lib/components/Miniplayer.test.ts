@@ -92,12 +92,12 @@ describe("Miniplayer.svelte", () => {
     playerStore.currentSong = mockSong;
     playerStore.positionNanosec = 60_000_000_000;
     const first = render(Miniplayer);
-    expect(first.getByTestId("miniplayer-progress-fill").style.width).toBe("25%");
+    expect(first.getByTestId("song-progress-strip-fill").style.width).toBe("25%");
     first.unmount();
 
     playerStore.currentSong = { ...mockSong, isLive: true };
     const live = render(Miniplayer);
-    expect(live.queryByTestId("miniplayer-progress")).toBeNull();
+    expect(live.queryByTestId("song-progress-strip")).toBeNull();
   });
 
   it("toggles play/pause when play button is clicked", async () => {

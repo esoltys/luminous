@@ -112,4 +112,40 @@ describe("AppShell.svelte", () => {
 
     expect(screen.getByTestId("immersive-dock-motion")).toHaveClass("immersive-dock-hidden");
   });
+
+  describe("immersive song progress (#3226)", () => {
+    function enterImmersive(view: "cover" | "visualizer") {
+      windowLayoutStore.toggleImmersiveMode(view);
+      flushSync();
+    }
+    function hideDock() {
+      vi.advanceTimersByTime(2500);
+      flushSync();
+    }
+
+    it.each(["cover", "visualizer"] as const)(
+      "shows the strip in the %s view only once the dock has tucked away",
+      (view) => {
+        playerStore.positionNanosec = 90_000_000_000;
+        render(AppShell, { props: { children: emptyChildren } });
+        enterImmersive(view);
+
+        // The dock carries its own seek bar, so the strip stays hidden while it shows.
+        expect(screen.getByTestId("immersive-progress")).toHaveClass("opacity-0");
+
+        hideDock();
+        expect(screen.getByTestId("immersive-progress")).toHaveClass("opacity-100");
+        expect(screen.getByTestId("song-progress-strip-fill").style.width).toBe("50%");
+      },
+    );
+
+    it("draws no strip for a live stream", () => {
+      playerStore.currentSong = { ...mockSong, isLive: true };
+      render(AppShell, { props: { children: emptyChildren } });
+      enterImmersive("cover");
+      hideDock();
+
+      expect(screen.queryByTestId("song-progress-strip")).toBeNull();
+    });
+  });
 });
