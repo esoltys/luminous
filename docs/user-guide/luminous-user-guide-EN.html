@@ -721,46 +721,46 @@
       <h2 id="operators">Operators</h2>
       <div class="table mw-460 mb-28" style="--cols: 100px 1fr">
         <div class="tr th"><div>Symbol</div><div>Meaning</div></div>
-        <div class="tr"><code>=</code><div>equals</div></div>
-        <div class="tr"><code>!=</code><div>not equal</div></div>
-        <div class="tr"><code>&gt;</code><div>greater than</div></div>
-        <div class="tr"><code>&gt;=</code><div>greater than or equal</div></div>
-        <div class="tr"><code>&lt;</code><div>less than</div></div>
-        <div class="tr"><code>&lt;=</code><div>less than or equal</div></div>
-        <div class="tr"><i>(none)</i><div>contains (text) / equals (numeric)</div></div>
+        <div class="tr"><div><code>=</code></div><div>equals</div></div>
+        <div class="tr"><div><code>!=</code></div><div>not equal</div></div>
+        <div class="tr"><div><code>&gt;</code></div><div>greater than</div></div>
+        <div class="tr"><div><code>&gt;=</code></div><div>greater than or equal</div></div>
+        <div class="tr"><div><code>&lt;</code></div><div>less than</div></div>
+        <div class="tr"><div><code>&lt;=</code></div><div>less than or equal</div></div>
+        <div class="tr"><div><i>(none)</i></div><div>contains (text) / equals (numeric)</div></div>
       </div>
       <h2 id="fields">Fields</h2>
       <p class="mb-18">Every field works in the search bar and as a smart playlist rule.</p>
       <div class="table mw-820 mb-28" style="--cols: 220px 90px 1fr">
         <div class="tr th"><div>Field (aliases)</div><div>Type</div><div>Matches</div></div>
-        <div class="tr"><code>artist</code><div>text</div><div>Artist (falls back to Album Artist)</div></div>
-        <div class="tr"><code>artist_tag</code><div>text</div><div>Artist Tag</div></div>
-        <div class="tr"><code>country</code><div>text</div><div>Artist Country (two-letter code, e.g. <code>country:ca</code>)</div></div>
-        <div class="tr"><code>album_artist</code><div>text</div><div>Album Artist only</div></div>
-        <div class="tr"><code>album</code><div>text</div><div>Album title</div></div>
-        <div class="tr"><code>title</code><div>text</div><div>Song title</div></div>
-        <div class="tr"><code>genre</code><div>text</div><div>Genre</div></div>
-        <div class="tr"><code>composer</code><div>text</div><div>Composer</div></div>
-        <div class="tr"><code>key / initial_key</code><div>text</div><div>Musical key (e.g. "D", "Am", "D♭" or a Camelot code like "8A")</div></div>
-        <div class="tr"><code>bpm</code><div>number</div><div>Beats per minute</div></div>
-        <div class="tr"><code>year</code><div>number</div><div>Release year</div></div>
-        <div class="tr"><code>originalyear / original_year</code><div>number</div><div>Original release year (vs. reissue)</div></div>
-        <div class="tr"><code>rating / stars</code><div>number</div><div>Star rating, 0–5</div></div>
-        <div class="tr"><code>playcount / plays</code><div>number</div><div>Times played</div></div>
-        <div class="tr"><code>skipcount / skips</code><div>number</div><div>Times skipped</div></div>
-        <div class="tr"><code>lastplayed / last_played</code><div>date</div><div>Date last played</div></div>
-        <div class="tr"><code>added</code><div>date</div><div>Date added</div></div>
-        <div class="tr"><code>track / track_number</code><div>number</div><div>Track number</div></div>
-        <div class="tr"><code>disc / disc_number</code><div>number</div><div>Disc number</div></div>
-        <div class="tr"><code>bitrate</code><div>number</div><div>Bitrate (kbps)</div></div>
-        <div class="tr"><code>samplerate / sample_rate</code><div>number</div><div>Sample rate (Hz)</div></div>
-        <div class="tr"><code>bitdepth / bit_depth</code><div>number</div><div>Bit depth</div></div>
-        <div class="tr"><code>channels</code><div>number</div><div>Channel count</div></div>
-        <div class="tr"><code>format</code><div>text</div><div>Audio format (e.g. <code>flac</code>, <code>mp3</code>, <code>m4a</code>, <code>opus</code>)</div></div>
-        <div class="tr"><code>lossless</code><div>true/false</div><div>Lossless formats only (<code>true</code>) or lossy only (<code>false</code>)</div></div>
-        <div class="tr"><code>tempo</code><div>bucket</div><div>A named tempo bucket (<code>tempo:down-tempo</code>, <code>tempo:!=extreme</code>): <code>slow</code>, <code>down-tempo</code>, <code>mid-tempo</code>, <code>uptempo</code>, <code>high-energy</code>, <code>extreme</code>. Songs with no BPM match neither form</div></div>
-        <div class="tr"><code>compilation</code><div>0/1</div><div>Compilation flag</div></div>
-        <div class="tr"><code>duration / length</code><div>duration</div><div>Song length — see below</div></div>
+        <div class="tr"><div><code>artist</code></div><div>text</div><div>Artist (falls back to Album Artist)</div></div>
+        <div class="tr"><div><code>artist_tag</code></div><div>text</div><div>Artist Tag</div></div>
+        <div class="tr"><div><code>country</code></div><div>text</div><div>Artist Country (two-letter code, e.g. <code>country:ca</code>)</div></div>
+        <div class="tr"><div><code>album_artist</code></div><div>text</div><div>Album Artist only</div></div>
+        <div class="tr"><div><code>album</code></div><div>text</div><div>Album title</div></div>
+        <div class="tr"><div><code>title</code></div><div>text</div><div>Song title</div></div>
+        <div class="tr"><div><code>genre</code></div><div>text</div><div>Genre</div></div>
+        <div class="tr"><div><code>composer</code></div><div>text</div><div>Composer</div></div>
+        <div class="tr"><div><code>key / initial_key</code></div><div>text</div><div>Musical key (e.g. "D", "Am", "D♭" or a Camelot code like "8A")</div></div>
+        <div class="tr"><div><code>bpm</code></div><div>number</div><div>Beats per minute</div></div>
+        <div class="tr"><div><code>year</code></div><div>number</div><div>Release year</div></div>
+        <div class="tr"><div><code>originalyear / original_year</code></div><div>number</div><div>Original release year (vs. reissue)</div></div>
+        <div class="tr"><div><code>rating / stars</code></div><div>number</div><div>Star rating, 0–5</div></div>
+        <div class="tr"><div><code>playcount / plays</code></div><div>number</div><div>Times played</div></div>
+        <div class="tr"><div><code>skipcount / skips</code></div><div>number</div><div>Times skipped</div></div>
+        <div class="tr"><div><code>lastplayed / last_played</code></div><div>date</div><div>Date last played</div></div>
+        <div class="tr"><div><code>added</code></div><div>date</div><div>Date added</div></div>
+        <div class="tr"><div><code>track / track_number</code></div><div>number</div><div>Track number</div></div>
+        <div class="tr"><div><code>disc / disc_number</code></div><div>number</div><div>Disc number</div></div>
+        <div class="tr"><div><code>bitrate</code></div><div>number</div><div>Bitrate (kbps)</div></div>
+        <div class="tr"><div><code>samplerate / sample_rate</code></div><div>number</div><div>Sample rate (Hz)</div></div>
+        <div class="tr"><div><code>bitdepth / bit_depth</code></div><div>number</div><div>Bit depth</div></div>
+        <div class="tr"><div><code>channels</code></div><div>number</div><div>Channel count</div></div>
+        <div class="tr"><div><code>format</code></div><div>text</div><div>Audio format (e.g. <code>flac</code>, <code>mp3</code>, <code>m4a</code>, <code>opus</code>)</div></div>
+        <div class="tr"><div><code>lossless</code></div><div>true/false</div><div>Lossless formats only (<code>true</code>) or lossy only (<code>false</code>)</div></div>
+        <div class="tr"><div><code>tempo</code></div><div>bucket</div><div>A named tempo bucket (<code>tempo:down-tempo</code>, <code>tempo:!=extreme</code>): <code>slow</code>, <code>down-tempo</code>, <code>mid-tempo</code>, <code>uptempo</code>, <code>high-energy</code>, <code>extreme</code>. Songs with no BPM match neither form</div></div>
+        <div class="tr"><div><code>compilation</code></div><div>0/1</div><div>Compilation flag</div></div>
+        <div class="tr"><div><code>duration / length</code></div><div>duration</div><div>Song length — see below</div></div>
       </div>
       <h2 id="value-formats">Value formats</h2>
       <p><code>duration</code> takes seconds (<code>duration:&gt;180</code>), <code>MM:SS</code> (<code>duration:&gt;3:30</code>) or <code>H:MM:SS</code> (<code>duration:&lt;1:02:03</code>).</p>
@@ -794,17 +794,17 @@
           <div>Variable</div>
           <div>Fills in with</div>
         </div>
-        <div class="tr"><code>%albumartist</code><div>The album's primary artist</div></div>
-        <div class="tr"><code>%artist</code><div>The song's artist</div></div>
-        <div class="tr"><code>%album</code><div>Album title</div></div>
-        <div class="tr"><code>%disc</code><div>Disc number</div></div>
-        <div class="tr"><code>%disctitle</code><div>Disc subtitle, e.g. "BBC Sessions"</div></div>
-        <div class="tr"><code>%track</code><div>Track number</div></div>
-        <div class="tr"><code>%title</code><div>Song title</div></div>
-        <div class="tr"><code>%year</code><div>Release year</div></div>
-        <div class="tr"><code>%genre</code><div>Genre</div></div>
-        <div class="tr"><code>%track3</code><div>Track number, padded to three digits</div></div>
-        <div class="tr"><code>%rawtrack</code><div>Track number exactly as stored in the tag, no padding</div></div>
+        <div class="tr"><div><code>%albumartist</code></div><div>The album's primary artist</div></div>
+        <div class="tr"><div><code>%artist</code></div><div>The song's artist</div></div>
+        <div class="tr"><div><code>%album</code></div><div>Album title</div></div>
+        <div class="tr"><div><code>%disc</code></div><div>Disc number</div></div>
+        <div class="tr"><div><code>%disctitle</code></div><div>Disc subtitle, e.g. "BBC Sessions"</div></div>
+        <div class="tr"><div><code>%track</code></div><div>Track number</div></div>
+        <div class="tr"><div><code>%title</code></div><div>Song title</div></div>
+        <div class="tr"><div><code>%year</code></div><div>Release year</div></div>
+        <div class="tr"><div><code>%genre</code></div><div>Genre</div></div>
+        <div class="tr"><div><code>%track3</code></div><div>Track number, padded to three digits</div></div>
+        <div class="tr"><div><code>%rawtrack</code></div><div>Track number exactly as stored in the tag, no padding</div></div>
       </div>
       <h2 id="optional-parts">Optional parts</h2>
       <p class="mb-18">Anything inside <b>{ }</b> is written only when the song has a value for a variable in it. When it doesn't, the whole piece is left out, along with the text, spaces and slashes inside the braces. So <code>{%year - }%album</code> gives "2019 - Reservoir", or just "Reservoir" for a song with no year.</p>
@@ -812,14 +812,14 @@
       <h2 id="advanced-organize-examples">Examples</h2>
       <div class="table roomy mw-640 mb-8" style="--cols: 200px 1fr">
         <div class="tr th"><div>Pattern</div><div>Result</div></div>
-        <div class="tr"><code>%disc-%track</code><div>2-07</div></div>
-        <div class="tr"><code>Disc %disc</code><div>Disc 2</div></div>
-        <div class="tr"><code>%year - %album</code><div>2019 - Reservoir</div></div>
-        <div class="tr"><code>{%album/}</code><div>Adds an album-name folder, only if the song has one</div></div>
-        <div class="tr"><code>{%disc-}%track</code><div>Skips the "1-" when there's no disc number: 07, or 1-07</div></div>
-        <div class="tr"><code>{Disc %disc{ - %disctitle}/}</code><div>A disc folder, with the subtitle only when there is one: Disc 2 - BBC Sessions, or Disc 2</div></div>
-        <div class="tr"><code>{%track }%title</code><div>Adds "07 " before the title, only if there's a track number</div></div>
-        <div class="tr"><code>{%track-}%title</code><div>Adds "07-" before the title, only if there's a track number</div></div>
+        <div class="tr"><div><code>%disc-%track</code></div><div>2-07</div></div>
+        <div class="tr"><div><code>Disc %disc</code></div><div>Disc 2</div></div>
+        <div class="tr"><div><code>%year - %album</code></div><div>2019 - Reservoir</div></div>
+        <div class="tr"><div><code>{%album/}</code></div><div>Adds an album-name folder, only if the song has one</div></div>
+        <div class="tr"><div><code>{%disc-}%track</code></div><div>Skips the "1-" when there's no disc number: 07, or 1-07</div></div>
+        <div class="tr"><div><code>{Disc %disc{ - %disctitle}/}</code></div><div>A disc folder, with the subtitle only when there is one: Disc 2 - BBC Sessions, or Disc 2</div></div>
+        <div class="tr"><div><code>{%track }%title</code></div><div>Adds "07 " before the title, only if there's a track number</div></div>
+        <div class="tr"><div><code>{%track-}%title</code></div><div>Adds "07-" before the title, only if there's a track number</div></div>
       </div>
     </section>
 
@@ -830,14 +830,14 @@
       <p class="mb-18">A scan adds files with these extensions, which are the formats Luminous can both play and read tags from.</p>
       <div class="table mw-820 mb-28" style="--cols: 200px 1fr">
         <div class="tr th"><div>Extensions</div><div>Format</div></div>
-        <div class="tr"><code>.mp3</code><div>MP3</div></div>
-        <div class="tr"><code>.flac</code><div>FLAC</div></div>
-        <div class="tr"><code>.ogg</code><div>Ogg Vorbis (and FLAC or Opus in an Ogg container)</div></div>
-        <div class="tr"><code>.opus</code><div>Opus</div></div>
-        <div class="tr"><code>.m4a</code>, <code>.m4b</code>, <code>.aac</code><div>AAC, including HE-AAC (see below)</div></div>
-        <div class="tr"><code>.alac</code>, <code>.m4a</code><div>Apple Lossless (ALAC)</div></div>
-        <div class="tr"><code>.wav</code><div>WAV (PCM)</div></div>
-        <div class="tr"><code>.aiff</code>, <code>.aif</code><div>AIFF (PCM)</div></div>
+        <div class="tr"><div><code>.mp3</code></div><div>MP3</div></div>
+        <div class="tr"><div><code>.flac</code></div><div>FLAC</div></div>
+        <div class="tr"><div><code>.ogg</code></div><div>Ogg Vorbis (and FLAC or Opus in an Ogg container)</div></div>
+        <div class="tr"><div><code>.opus</code></div><div>Opus</div></div>
+        <div class="tr"><div><code>.m4a</code>, <code>.m4b</code>, <code>.aac</code></div><div>AAC, including HE-AAC (see below)</div></div>
+        <div class="tr"><div><code>.alac</code>, <code>.m4a</code></div><div>Apple Lossless (ALAC)</div></div>
+        <div class="tr"><div><code>.wav</code></div><div>WAV (PCM)</div></div>
+        <div class="tr"><div><code>.aiff</code>, <code>.aif</code></div><div>AIFF (PCM)</div></div>
       </div>
       <p>WavPack, Monkey's Audio, Musepack, TTA, DSD and WMA files are not added, because Luminous cannot play them. A <code>.cue</code> sheet beside a single audio file splits it into songs. Full HE-AAC needs Windows, or Linux with libavcodec; otherwise only the AAC core plays, which has little above 11 kHz, and HE-AACv2 plays in mono.</p>
       <h2 id="other-file-types">Other file types</h2>

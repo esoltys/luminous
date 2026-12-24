@@ -148,6 +148,17 @@ describe("website user guide", () => {
     expect(problems).toContain("../Nowhere/");
   }, 60_000);
 
+  it("keeps every table cell in its own element", () => {
+    // A bare <code> or text node directly in a grid row becomes a grid item of its own, so a cell with
+    // several extensions or the commas between them would land in other columns.
+    // Translations still waiting for the revised English guide are fixed when they are translated.
+    for (const lang of BUILT) {
+      const name = `luminous-user-guide-${lang.toUpperCase()}.html`;
+      const html = fs.readFileSync(path.join(USER_GUIDE_DIR, name), "utf8");
+      expect(html.match(/<div class="tr[^"]*">\s*<(?!div)/g) ?? [], name).toEqual([]);
+    }
+  });
+
   it("refuses a guide whose languages differ", () => {
     const dir = editedFrench((html) => html.replace('id="own-artwork"', 'id="vos-images"'));
     expect(() => buildGuideSite(path.join(temp, "unused"), dir)).toThrow(/fr guide/);
