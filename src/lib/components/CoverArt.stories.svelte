@@ -9,7 +9,7 @@
   const logo = (name: string) => new URL(`brand/station-logo-${name}.svg`, document.baseURI).href;
 
   const { Story } = defineMeta({
-    title: "Primitives/CoverArt/Immersive radio logo",
+    title: "Artwork/CoverArt",
     component: CoverArt,
     render: template,
     args: { logo: "large", frame: 380 },
@@ -35,7 +35,7 @@
 <Story name="Large logo fills the frame" args={{ logo: "large" }} />
 <Story name="Small logo in the corner" args={{ logo: "small" }} />
 <Story name="Transparent logo in the corner" args={{ logo: "transparent" }} />
-<Story name="Too small, bokeh alone" args={{ logo: "tiny" }} />
+<Story name="Logo too small, bokeh alone" args={{ logo: "tiny" }} />
 <Story name="Fullscreen: smallest logo still shown" args={{ logo: "min", frame: 700 }} />
 <Story name="Fullscreen: just below the minimum" args={{ logo: "below", frame: 700 }} />
 <Story name="Fullscreen: small logo is dropped" args={{ logo: "small", frame: 700 }} />

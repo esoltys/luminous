@@ -4,7 +4,7 @@
   import Select from "./Select.svelte";
 
   const { Story } = defineMeta({
-    title: "Primitives/Select",
+    title: "Inputs/Select",
     component: Select,
     render: template,
     args: { value: "album", onchange: fn(), ariaLabel: "Sort albums by", disabled: false },

@@ -4,7 +4,7 @@
 
   // The art shown where an album, song or radio station has no cover (#3239).
   const { Story } = defineMeta({
-    title: "Primitives/GeneratedCover",
+    title: "Artwork/GeneratedCover",
     component: GeneratedCover,
     render: template,
     args: { seed: "orchid-fields|paper-lanterns", radio: false },

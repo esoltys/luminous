@@ -28,7 +28,7 @@
   });
 
   const { Story } = defineMeta({
-    title: "Navigation/WaveformSeekBar",
+    title: "Playback/WaveformSeekBar",
     component: WaveformSeekBar,
     render: template,
     // Stories mutate the shared reactive playerStore and set parameters.ipc, so

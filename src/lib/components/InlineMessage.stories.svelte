@@ -4,7 +4,7 @@
   import InlineMessage from "./InlineMessage.svelte";
 
   const { Story } = defineMeta({
-    title: "Primitives/InlineMessage",
+    title: "Feedback/InlineMessage",
     component: InlineMessage,
     render: template,
     args: { size: "default" },

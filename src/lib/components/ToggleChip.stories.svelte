@@ -20,7 +20,7 @@
   let groupValue = $state<Severity>("all");
 
   const { Story } = defineMeta({
-    title: "Primitives/ToggleChip",
+    title: "Inputs/ToggleChip",
     component: ToggleChip,
     render: template,
     args: { pressed: false, size: "md", disabled: false, onclick: fn() },

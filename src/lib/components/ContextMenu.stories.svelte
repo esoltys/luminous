@@ -23,7 +23,7 @@
   // and ContextMenuSubmenu are its rows. The menu opens at the pointer, so each
   // story opens it at a fixed point in the frame.
   const { Story } = defineMeta({
-    title: "Primitives/ContextMenu",
+    title: "Overlays/ContextMenu",
     component: ContextMenu,
     args: { x: 24, y: 24, onClose: fn() },
     parameters: {

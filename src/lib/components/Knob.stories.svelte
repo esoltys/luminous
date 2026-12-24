@@ -8,7 +8,7 @@
   // (TARGET_LUFS_RANGE and FALLBACK_GAIN_DB_RANGE in luminous-analysis), which
   // clamps whatever the dial sends.
   const { Story } = defineMeta({
-    title: "Primitives/Knob",
+    title: "Inputs/Knob",
     component: Knob,
     args: {
       min: -23,

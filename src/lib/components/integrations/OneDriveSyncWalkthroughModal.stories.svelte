@@ -35,7 +35,7 @@
   };
 
   const { Story } = defineMeta({
-    title: "Modals/OneDriveSyncWalkthroughModal",
+    title: "Overlays/OneDriveSyncWalkthroughModal",
     component: OneDriveSyncWalkthroughModal,
     render: template,
     args: {

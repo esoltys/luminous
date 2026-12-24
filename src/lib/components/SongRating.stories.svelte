@@ -22,7 +22,7 @@
   }
 
   const { Story } = defineMeta({
-    title: "Primitives/SongRating",
+    title: "Inputs/SongRating",
     component: SongRating,
     args: { rating: 4, loved: 1, size: "sm", isAlbum: false, onRate: fn(), onSetLoved: fn() },
     argTypes: {

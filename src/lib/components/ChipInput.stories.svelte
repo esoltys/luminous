@@ -7,7 +7,7 @@
   import FormField from "./FormField.svelte";
 
   const { Story } = defineMeta({
-    title: "Primitives/ChipInput",
+    title: "Inputs/ChipInput",
     component: ChipInput,
     args: {
       id: "genre",

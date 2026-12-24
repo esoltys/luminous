@@ -9,7 +9,7 @@
   // preamp is: -24 to +12 dB, a tick every 6 dB, labelled with a sign.
   // The parent owns the value, so a drag writes it back to the story's args.
   const { Story } = defineMeta({
-    title: "Primitives/TickedRangeSlider",
+    title: "Inputs/TickedRangeSlider",
     component: TickedRangeSlider,
     args: {
       id: "preamp",

@@ -8,7 +8,7 @@
   const song = { ...sampleSong, length_nanosec: 4 * MINUTE };
 
   const { Story } = defineMeta({
-    title: "Player/SongProgressStrip",
+    title: "Playback/SongProgressStrip",
     component: SongProgressStrip,
     args: { song, positionNanosec: 1.5 * MINUTE },
   });

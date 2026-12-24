@@ -3,7 +3,7 @@
   import LoadingSpinner from "./LoadingSpinner.svelte";
 
   const { Story } = defineMeta({
-    title: "Primitives/LoadingSpinner",
+    title: "Feedback/LoadingSpinner",
     component: LoadingSpinner,
     args: { label: "Loading user guide…", size: "md" },
   });

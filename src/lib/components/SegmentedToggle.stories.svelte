@@ -24,7 +24,7 @@
   ] as const;
 
   const { Story } = defineMeta({
-    title: "Primitives/SegmentedToggle",
+    title: "Inputs/SegmentedToggle",
     component: SegmentedToggle,
     args: {
       options,
