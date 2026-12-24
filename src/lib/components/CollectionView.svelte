@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { songSortTitle } from "../utils/songTitle";
   import CollectionHeader from "./CollectionHeader.svelte";
   import ViewModeToggle from "./ViewModeToggle.svelte";
   import { invoke } from "@tauri-apps/api/core";
@@ -188,7 +189,7 @@
   function getSongSortKey(song: Song, field: keyof Song): string | number | null {
     let val: unknown = song[field];
     if (field === "title") {
-      val = song.titlesort?.trim() || song.title;
+      val = songSortTitle(song);
     } else if (field === "artist") {
       val =
         song.album_artist_sort?.trim() ||

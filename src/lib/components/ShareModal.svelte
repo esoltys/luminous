@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { songDisplayTitle, songTitleOrFileName } from "../utils/songTitle";
   import { sameAlbum } from "$lib/utils/albumKey";
   import { onMount, untrack } from "svelte";
   import { invoke } from "@tauri-apps/api/core";
@@ -411,7 +412,7 @@
       case "stats-section":
         return entity.sectionTitle;
       case "lyrics":
-        return entity.song.title || i18n.t("collection.unknownSong");
+        return songDisplayTitle(entity.song);
     }
   });
 
@@ -935,7 +936,7 @@
       case "stats-section":
         return entity.sectionTitle || "stats";
       case "lyrics":
-        return `${entity.song.title || "song"}-lyrics`;
+        return `${songTitleOrFileName(entity.song) || "song"}-lyrics`;
     }
   });
 

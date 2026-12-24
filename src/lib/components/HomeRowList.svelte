@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { songDisplayTitle } from "../utils/songTitle";
   import { isLiveSong, type HomeItem, type Song, type Playlist, type AlbumItem } from "../types";
   import CardShell from "./CardShell.svelte";
   import { playerStore } from "../stores/player.svelte";
@@ -52,7 +53,7 @@
   }
 
   function titleFor(item: HomeItem): string {
-    if (item.type === "song") return item.song.title || i18n.t("collection.unknownSong");
+    if (item.type === "song") return songDisplayTitle(item.song);
     if (item.type === "album") return item.album.album || i18n.t("collection.unknownAlbum");
     return getPlaylistDisplayName(item.playlist);
   }

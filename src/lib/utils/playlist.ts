@@ -1,3 +1,4 @@
+import { songDisplayTitle } from "./songTitle";
 import { invoke } from "@tauri-apps/api/core";
 import {
   isLiveSong,
@@ -327,10 +328,7 @@ export async function startSongRadio(song: Song): Promise<void> {
   try {
     await playerStore.startRadio({ type: "song", songId: song.id });
   } catch (err) {
-    showError(
-      i18n.t("actionErrors.startRadio", { name: song.title || i18n.t("collection.unknownSong") }),
-      err,
-    );
+    showError(i18n.t("actionErrors.startRadio", { name: songDisplayTitle(song) }), err);
   }
 }
 

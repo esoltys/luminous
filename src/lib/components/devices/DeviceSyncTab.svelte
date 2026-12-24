@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { songDisplayTitle } from "../../utils/songTitle";
   import { displayPath } from "../../stores/displayPath.svelte";
   import { untrack } from "svelte";
   import { invoke } from "@tauri-apps/api/core";
@@ -250,11 +251,11 @@
         const found = collectionStore.songs.find((s) => s.id === source.id);
         if (found) {
           return i18n.t("devices.songBy", {
-            title: found.title || i18n.t("collection.unknownSong"),
+            title: songDisplayTitle(found),
             artist: found.artist || i18n.t("collection.unknownArtist"),
           });
         }
-        return i18n.t("collection.unknownSong");
+        return songDisplayTitle();
       }
       case "folder":
         return displayPath(source.path);

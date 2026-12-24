@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { songDisplayTitle } from "../utils/songTitle";
   import { isRemoteSource } from "../utils/remoteSource";
   import {
     PlayIcon as Play,
@@ -117,9 +118,7 @@
 
   /** What a toast calls the songs acted on: the song's title, or how many. */
   function songsName(count: number): string {
-    return count > 1
-      ? i18n.plural("playlists.songsCount", count)
-      : song.title || i18n.t("collection.unknownSong");
+    return count > 1 ? i18n.plural("playlists.songsCount", count) : songDisplayTitle(song);
   }
 
   async function handleDefaultAddToQueue() {
@@ -237,11 +236,7 @@
         await statsExclusionsStore.toggleWithToast("artist", artist);
       }
     } else {
-      await statsExclusionsStore.toggleWithToast(
-        "song",
-        String(song.id),
-        song.title || i18n.t("collection.unknownSong"),
-      );
+      await statsExclusionsStore.toggleWithToast("song", String(song.id), songDisplayTitle(song));
     }
   }
 
@@ -273,7 +268,7 @@
       {#if selectedCount > 1}
         {i18n.t("playlists.selectedCount", { count: selectedCount })}
       {:else}
-        {song.title || i18n.t("collection.unknownSong")}
+        {songDisplayTitle(song)}
       {/if}
     </div>
 

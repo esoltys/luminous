@@ -64,19 +64,19 @@ fn number<T: Into<f64>>(value: Option<T>) -> SortKey {
 }
 
 /// The first non-blank of `values`, trimmed only for the `*sort` overrides
-/// (matching the frontend's `a.titlesort?.trim() || a.title`).
-fn sort_name<'a>(overrides: &[&'a Option<String>], value: &'a Option<String>) -> SortKey {
+/// (matching the frontend's `compareSongs`).
+fn sort_name(overrides: &[&Option<String>], value: Option<&str>) -> SortKey {
     overrides
         .iter()
         .filter_map(|o| o.as_deref().map(str::trim))
         .find(|s| !s.is_empty())
-        .map_or_else(|| text(value.as_deref()), |s| SortKey::Text(s.to_string()))
+        .map_or_else(|| text(value), |s| SortKey::Text(s.to_string()))
 }
 
 fn sort_key(song: &Song, field: &str, artist_tags: &HashMap<String, String>) -> SortKey {
     match field {
         "track" => number(song.track),
-        "title" => sort_name(&[&song.titlesort], &song.title),
+        "title" => sort_name(&[&song.titlesort], song.title_or_file_name()),
         "artist" => {
             let name = song
                 .album_artist
@@ -84,10 +84,13 @@ fn sort_key(song: &Song, field: &str, artist_tags: &HashMap<String, String>) -> 
                 .filter(|s| !s.is_empty())
                 .map(str::to_string)
                 .or_else(|| song.artist.clone());
-            sort_name(&[&song.album_artist_sort, &song.artistsort], &name)
+            sort_name(
+                &[&song.album_artist_sort, &song.artistsort],
+                name.as_deref(),
+            )
         }
         "album" => text(song.album.as_deref()),
-        "composer" => sort_name(&[&song.composersort], &song.composer),
+        "composer" => sort_name(&[&song.composersort], song.composer.as_deref()),
         "album_artist" => text(song.album_artist.as_deref()),
         "artist_tag" => {
             let artist = song
@@ -103,7 +106,7 @@ fn sort_key(song: &Song, field: &str, artist_tags: &HashMap<String, String>) -> 
         },
         "year" => number(song.year),
         "originalyear" => number(song.originalyear),
-        "genre" => sort_name(&[&song.genresort], &song.genre),
+        "genre" => sort_name(&[&song.genresort], song.genre.as_deref()),
         "grouping" => text(song.grouping.as_deref()),
         "bpm" => number(song.bpm),
         "initial_key" => text(song.initial_key.as_deref()),

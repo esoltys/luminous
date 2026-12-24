@@ -4,6 +4,7 @@
   with plain/framed card appearance support.
 -->
 <script lang="ts">
+  import { songDisplayTitle } from "../utils/songTitle";
   import type { Song } from "../types";
   import { i18n } from "../stores/i18n.svelte";
   import CoverArt from "./CoverArt.svelte";
@@ -25,10 +26,7 @@
 </script>
 
 <CardShell
-  label={[
-    song.title || i18n.t("collection.unknownSong"),
-    song.artist || i18n.t("collection.unknownArtist"),
-  ].join(", ")}
+  label={[songDisplayTitle(song), song.artist || i18n.t("collection.unknownArtist")].join(", ")}
   {onclick}
   {oncontextmenu}
   class="{widthClass} flex flex-col select-none {plain
@@ -57,7 +55,7 @@
         ? 'text-xs'
         : 'text-sm'} text-brand-text-primary group-hover:text-brand-accent-text group-hover:underline transition-colors duration-150 truncate w-full"
     >
-      {song.title || i18n.t("collection.unknownSong")}
+      {songDisplayTitle(song)}
     </p>
     {#if !compact}
       <p dir="auto" class="text-xs text-brand-text-secondary truncate mt-0.5 font-medium">

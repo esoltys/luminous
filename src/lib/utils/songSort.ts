@@ -1,3 +1,4 @@
+import { songSortTitle } from "./songTitle";
 import type { Song } from "../types";
 import { collectionStore } from "../stores/collection.svelte";
 
@@ -15,8 +16,8 @@ export function compareSongs(a: Song, b: Song, field: keyof Song, asc: boolean):
   let valB: unknown = b[field];
 
   if (field === "title") {
-    valA = a.titlesort?.trim() || a.title;
-    valB = b.titlesort?.trim() || b.title;
+    valA = songSortTitle(a);
+    valB = songSortTitle(b);
   } else if (field === "artist") {
     valA = a.album_artist_sort?.trim() || a.artistsort?.trim() || a.album_artist || a.artist;
     valB = b.album_artist_sort?.trim() || b.artistsort?.trim() || b.album_artist || b.artist;

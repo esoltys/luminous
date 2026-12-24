@@ -126,12 +126,12 @@ describe("PlayerBar.svelte", () => {
     expect(getByText("Test Artist")).toBeInTheDocument();
   });
 
-  it("shows 'Unknown song', not 'Nothing playing', for a playing song with no title tag (#1246)", () => {
+  it("shows the filename, not 'Nothing playing', for a playing song with no title tag (#1246, #3195)", () => {
     playerStore.currentSong = { ...mockSong, title: "", artist: "" };
     playerStore.state = "playing";
 
     const { getByText, queryByText } = render(PlayerBar);
-    expect(getByText("Unknown song")).toBeInTheDocument();
+    expect(getByText("test")).toBeInTheDocument();
     expect(getByText("Unknown artist")).toBeInTheDocument();
     expect(queryByText(/nothing playing/i)).not.toBeInTheDocument();
   });

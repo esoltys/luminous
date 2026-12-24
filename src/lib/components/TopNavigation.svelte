@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { songDisplayTitle } from "../utils/songTitle";
   import IconActionButton from "./IconActionButton.svelte";
   import Button from "./Button.svelte";
   import {
@@ -874,7 +875,7 @@
                         role="button"
                         tabindex="0"
                         onclick={() => {
-                          const songTitle = song.title || i18n.t("collection.unknownSong");
+                          const songTitle = songDisplayTitle(song);
                           if (song.album) {
                             navigationStore.viewAlbum(song.album, song.id);
                           } else {
@@ -914,7 +915,7 @@
                               dir="auto"
                               class="text-sm font-medium text-brand-text-primary truncate group-hover:text-brand-accent-text transition-colors"
                             >
-                              {song.title || i18n.t("collection.unknownSong")}
+                              {songDisplayTitle(song)}
                             </span>
                             <span class="text-xs text-brand-text-secondary truncate">
                               {i18n.t("playerBar.songLabel")} • {song.artist ||

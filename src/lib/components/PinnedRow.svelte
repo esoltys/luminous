@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { songDisplayTitle } from "../utils/songTitle";
   import type { AutoPlaylistItem, PinnedItem, PinnedItemType } from "../types";
   import { pinnedRefKeyFor } from "../types";
   import { pinnedStore } from "../stores/pinned.svelte";
@@ -86,7 +87,7 @@
   function itemLabel(item: PinnedItem): string {
     switch (item.type) {
       case "song":
-        return item.song.title ?? "";
+        return songDisplayTitle(item.song);
       case "album":
         return item.album.album ?? "";
       case "artist":

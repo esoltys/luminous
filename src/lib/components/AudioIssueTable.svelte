@@ -3,6 +3,7 @@
 </script>
 
 <script lang="ts">
+  import { songDisplayTitle } from "../utils/songTitle";
   import { tick, type Snippet } from "svelte";
   import {
     focusRowWhenRendered,
@@ -413,11 +414,11 @@
 
   async function handleAddToQueue(songIds: number[]) {
     if (songIds.length === 0) return;
-    const singleTitle = contextMenu?.item.song.title;
+    const song = contextMenu?.item.song;
     const name =
       songIds.length > 1
         ? i18n.plural("playlists.songsCount", songIds.length)
-        : singleTitle || i18n.t("collection.unknownSong");
+        : songDisplayTitle(song);
     await addSongIdsToQueueWithToast(songIds, name);
   }
 
