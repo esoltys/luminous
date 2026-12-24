@@ -1499,11 +1499,10 @@ class CollectionStore {
     }
   }
 
+  /** Sets the query and fetches the library-wide matches. Never navigates: the
+   * open page filters itself by `searchQuery` (#3196). A caller that wants the
+   * library's results goes through `navigationStore.searchLibrary`. */
   async search(query: string) {
-    if (query.trim() !== "") {
-      navigationStore.selectedArtistName = null;
-      navigationStore.selectedAlbumName = null;
-    }
     this.searchQuery = query;
     if (query.trim() === "") {
       this.searchResults = [];

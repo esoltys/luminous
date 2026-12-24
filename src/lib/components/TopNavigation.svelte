@@ -53,6 +53,12 @@
   let isSearchFocused = $state(false);
 
   const isFilesFilterMode = $derived(filesStore.isFilteringFolder);
+  // An album or artist page shows its own matches, so a library-wide count
+  // beside the query would contradict what is under it.
+  const isDetailPageFiltered = $derived(
+    navigationStore.activeTab === "collection" &&
+      (navigationStore.selectedAlbumName !== null || navigationStore.selectedArtistName !== null),
+  );
   const parsedFilesFilter = $derived(parseFileFilter(filesStore.filterQuery));
   const libraryEscapeQuery = $derived(parsedFilesFilter.freeText.trim());
 
@@ -501,11 +507,13 @@
             title={i18n.t("topNav.searching")}
           ></div>
         {:else if collectionStore.searchQuery}
-          <span
-            class="text-[10px] chip-neutral px-1.5 py-0.5 rounded font-mono flex-shrink-0 select-none"
-          >
-            {i18n.plural("topNav.tracksCount", collectionStore.searchResults.length)}
-          </span>
+          {#if !isDetailPageFiltered}
+            <span
+              class="text-[10px] chip-neutral px-1.5 py-0.5 rounded font-mono flex-shrink-0 select-none"
+            >
+              {i18n.plural("topNav.tracksCount", collectionStore.searchResults.length)}
+            </span>
+          {/if}
           <IconActionButton
             variant="ghost"
             size="sm"
@@ -870,8 +878,7 @@
                           if (song.album) {
                             navigationStore.viewAlbum(song.album, song.id);
                           } else {
-                            collectionStore.searchQuery = songTitle;
-                            collectionStore.search(songTitle);
+                            navigationStore.searchLibrary(songTitle);
                           }
                           collectionStore.addRecentSearch({
                             kind: "song",
@@ -886,7 +893,7 @@
                         onkeydown={(e) => {
                           if (e.key === "Enter") {
                             if (song.album) navigationStore.viewAlbum(song.album, song.id);
-                            else collectionStore.search(song.title || "");
+                            else navigationStore.searchLibrary(song.title || "");
                             isSearchFocused = false;
                           } else {
                             handleSearchResultKeyDown(e);

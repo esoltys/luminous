@@ -49,6 +49,7 @@
   import AlbumMenuItems from "./AlbumMenuItems.svelte";
   import CommunityRating from "./CommunityRating.svelte";
   import {
+    MusicNotesIcon as Music,
     PlayIcon as Play,
     PushPinIcon as Pin,
     PushPinSlashIcon as PinOff,
@@ -66,6 +67,8 @@
   import { prefs } from "../stores/prefs.svelte";
   import { toastStore } from "../stores/toast.svelte";
   import { compareSongs } from "../utils/songSort";
+  import { keepShownSelected, matchesSongSearch } from "../utils/songSearch";
+  import SearchEmptyState from "./SearchEmptyState.svelte";
   import { formatAlbumYear } from "../utils/albumYear";
   import { rememberScroll } from "../utils/scrollMemory";
   import { openInPicard } from "../utils/picard";
@@ -386,10 +389,21 @@
     return [...songs].sort((a, b) => compareSongs(a, b, field, sortAsc));
   });
 
+  // The top bar's query narrows what the table lists, not what the album holds.
+  let searchQuery = $derived(collectionStore.searchQuery.trim());
+  let matchingIds = $derived(
+    new Set(songs.filter((s) => matchesSongSearch(s, searchQuery)).map((s) => s.id)),
+  );
+  let shownSongs = $derived(sortedSongs.filter((s) => matchingIds.has(s.id)));
+  $effect(() => {
+    if (searchQuery) selectedKeys = keepShownSelected(selectedKeys, matchingIds);
+  });
+
   // "Not included" tracks stay visible and individually playable (clicking
-  // a row plays the full `sortedSongs` list, that track included), but bulk
+  // a row plays the `shownSongs` list, that track included), but bulk
   // "play the whole album" actions — Play button and Add to Queue —
-  // build their queue from this filtered list instead (#104).
+  // build their queue from the whole album minus those, whatever the search
+  // query hides (#104, #3196).
   let playableSongs = $derived(sortedSongs.filter((s) => !s.not_included));
 
   // Default column widths (px or fr) — used when no saved width exists for a column.
@@ -435,10 +449,10 @@
   // A heading above each disc ("Disc 2 — BBC Sessions") while the tracks are
   // in their natural disc/track order; any other sort scatters a disc's tracks.
   let discHeadings = $derived(
-    sortField === "track" && sortAsc ? discStarts(sortedSongs) : new Map(),
+    sortField === "track" && sortAsc ? discStarts(shownSongs) : new Map(),
   );
   let tableRows = $derived(
-    sortedSongs.map((song, index) => {
+    shownSongs.map((song, index) => {
       const start = discHeadings.get(index);
       const row = songToRow(song);
       if (!start) return row;
@@ -453,7 +467,7 @@
   );
   // Range (shift-click) selection matches natural track order, not the
   // currently displayed sort — preserving the existing behavior.
-  let rangeSelectionRows = $derived(songs.map(songToRow));
+  let rangeSelectionRows = $derived(songs.filter((s) => matchingIds.has(s.id)).map(songToRow));
 
   function goBack() {
     navigationStore.selectedAlbumName = null;
@@ -461,7 +475,7 @@
   }
 
   async function handlePlaySong(song: Song) {
-    const list = sortedSongs;
+    const list = shownSongs;
     const index = list.findIndex((s) => s.id === song.id);
     const songIds = list.map((s) => s.id);
     await playerStore.playSongs(songIds, index >= 0 ? index : 0, undefined, albumPlayContext());
@@ -760,25 +774,35 @@
     {/if}
 
     <div class="border border-brand-border rounded-lg acrylic-chrome shadow-2xl overflow-hidden">
-      <SongTable
-        bind:this={songTable}
-        rows={tableRows}
-        rangeSelectionOrder={rangeSelectionRows}
-        mode="track"
-        {discCount}
-        leadingColumnWidth="36px"
-        colDefaults={ALBUM_COL_DEFAULTS}
-        {sortField}
-        {sortAsc}
-        onToggleSort={toggleSort}
-        bind:selectedKeys
-        {loading}
-        onRowDoubleClick={(row) => row.song && handlePlaySong(row.song)}
-        onRowContextMenu={handleRowContextMenu}
-        onRate={rateSong}
-        onAddToPlaylist={(song) => handleAddSongToPlaylist(song.id)}
-        onEditTags={(song) => openTagEditor(song)}
-      />
+      {#if searchQuery && !loading && shownSongs.length === 0}
+        <SearchEmptyState
+          icon={Music}
+          title={i18n.t("collection.noSongsTitle")}
+          matchQueryText={i18n.t("collection.noTracksMatchQuery")}
+          query={searchQuery}
+          onReset={() => collectionStore.search("")}
+        />
+      {:else}
+        <SongTable
+          bind:this={songTable}
+          rows={tableRows}
+          rangeSelectionOrder={rangeSelectionRows}
+          mode="track"
+          {discCount}
+          leadingColumnWidth="36px"
+          colDefaults={ALBUM_COL_DEFAULTS}
+          {sortField}
+          {sortAsc}
+          onToggleSort={toggleSort}
+          bind:selectedKeys
+          {loading}
+          onRowDoubleClick={(row) => row.song && handlePlaySong(row.song)}
+          onRowContextMenu={handleRowContextMenu}
+          onRate={rateSong}
+          onAddToPlaylist={(song) => handleAddSongToPlaylist(song.id)}
+          onEditTags={(song) => openTagEditor(song)}
+        />
+      {/if}
     </div>
   </div>
 </div>

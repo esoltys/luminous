@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/svelte";
 import ArtistDetailView from "./ArtistDetailView.svelte";
 import { collectionStore } from "../stores/collection.svelte";
@@ -59,6 +59,7 @@ describe("ArtistDetailView", () => {
     // Extended-artwork cache is on the singleton store — must not leak
     // between tests (#98/#761).
     collectionStore.extendedArtworkByArtist = {};
+    collectionStore.searchQuery = "";
     windowLayoutStore.rightPanelOpen = true;
     contextStore.clearAll();
   });
@@ -958,5 +959,29 @@ describe("ArtistDetailView", () => {
     expect(screen.getByText("Playlist 08")).toBeTruthy();
     expect(screen.queryByText("Playlist 09")).toBeNull();
     expect(screen.queryByText("Playlist 10")).toBeNull();
+  });
+});
+
+describe("ArtistDetailView - top bar search (#3196)", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    collectionStore.searchQuery = "";
+    navigationStore.selectedArtistName = "Shania Twain";
+  });
+
+  afterEach(() => {
+    collectionStore.searchQuery = "";
+  });
+
+  it("stays on the artist and offers to reset when nothing matches", async () => {
+    render(ArtistDetailView, { props: { artistName: "Shania Twain" } });
+
+    await collectionStore.search("zzz");
+
+    const reset = await screen.findByRole("button", { name: /Reset search/ });
+    expect(navigationStore.selectedArtistName).toBe("Shania Twain");
+
+    await fireEvent.click(reset);
+    expect(collectionStore.searchQuery).toBe("");
   });
 });

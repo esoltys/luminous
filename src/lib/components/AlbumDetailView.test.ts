@@ -985,3 +985,96 @@ describe("AlbumDetailView.svelte - Play vs Shuffle Play Queue navigation", () =>
     expect(queryByText("Share card…")).not.toBeInTheDocument();
   });
 });
+
+describe("AlbumDetailView.svelte - top bar search (#3196)", () => {
+  const songs = [
+    { id: 1, title: "Come Together", artist: "The Beatles", album: "Abbey Road" },
+    { id: 2, title: "Something", artist: "The Beatles", album: "Abbey Road" },
+  ];
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    navigationStore.selectedAlbumName = "Abbey Road";
+    collectionStore.albums = [];
+    collectionStore.searchQuery = "";
+    vi.mocked(invoke).mockImplementation((cmd: string) =>
+      Promise.resolve(cmd === "get_songs_by_album" ? songs : []),
+    );
+  });
+
+  afterEach(() => {
+    collectionStore.searchQuery = "";
+  });
+
+  it("filters the tracks and stays on the album", async () => {
+    const { findByText, queryByText } = render(AlbumDetailView, {
+      props: { albumName: "Abbey Road" },
+    });
+    await findByText("Come Together");
+
+    await collectionStore.search("some");
+    await tick();
+
+    expect(navigationStore.selectedAlbumName).toBe("Abbey Road");
+    expect(queryByText("Come Together")).toBeNull();
+    expect(queryByText("Something")).toBeInTheDocument();
+  });
+
+  it("plays the whole album from the Play button while filtered", async () => {
+    const playSongs = vi.spyOn(playerStore, "playSongs").mockResolvedValue(undefined);
+    const { findByText, getByText } = render(AlbumDetailView, {
+      props: { albumName: "Abbey Road" },
+    });
+    await findByText("Come Together");
+    await collectionStore.search("some");
+    await tick();
+
+    await fireEvent.click(getByText("Play").closest("button")!);
+
+    await vi.waitFor(() => expect(playSongs).toHaveBeenCalled());
+    expect(playSongs.mock.calls[0][0]).toEqual([1, 2]);
+    playSongs.mockRestore();
+  });
+
+  it("offers to reset the search when no track matches", async () => {
+    const { findByText, getByText } = render(AlbumDetailView, {
+      props: { albumName: "Abbey Road" },
+    });
+    await findByText("Come Together");
+    await collectionStore.search("zzz");
+    await tick();
+
+    await fireEvent.click(getByText(/Reset search/).closest("button")!);
+    await tick();
+
+    expect(collectionStore.searchQuery).toBe("");
+    expect(getByText("Come Together")).toBeInTheDocument();
+  });
+});
+
+describe("AlbumDetailView.svelte - selection under a search (#3196)", () => {
+  afterEach(() => {
+    collectionStore.searchQuery = "";
+  });
+
+  it("deselects tracks the query hides", async () => {
+    const songs = [
+      { id: 1, title: "Come Together", artist: "The Beatles", album: "Abbey Road" },
+      { id: 2, title: "Something", artist: "The Beatles", album: "Abbey Road" },
+    ];
+    collectionStore.searchQuery = "";
+    vi.mocked(invoke).mockImplementation((cmd: string) =>
+      Promise.resolve(cmd === "get_songs_by_album" ? songs : []),
+    );
+    const { findByText, queryByText } = render(AlbumDetailView, {
+      props: { albumName: "Abbey Road" },
+    });
+    await fireEvent.click(await findByText("Come Together"));
+    expect(queryByText(/1 selected|1 song selected/i)).toBeInTheDocument();
+
+    await collectionStore.search("some");
+    await tick();
+
+    expect(queryByText(/selected/i)).not.toBeInTheDocument();
+  });
+});
