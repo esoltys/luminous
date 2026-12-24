@@ -380,7 +380,7 @@
     }
   }
 
-  let orderedSongs = $derived.by(() => {
+  let sortedSongs = $derived.by(() => {
     if (sortField === "track") {
       if (sortAsc) return songs;
       return [...songs].reverse();
@@ -389,16 +389,19 @@
     return [...songs].sort((a, b) => compareSongs(a, b, field, sortAsc));
   });
 
+  // The top bar's query narrows what the table lists, not what the album holds.
   let searchQuery = $derived(collectionStore.searchQuery.trim());
-  /** What the table shows: the album's tracks narrowed by the top bar's query. */
-  let sortedSongs = $derived(orderedSongs.filter((s) => matchesSongSearch(s, searchQuery)));
+  let matchingIds = $derived(
+    new Set(songs.filter((s) => matchesSongSearch(s, searchQuery)).map((s) => s.id)),
+  );
+  let shownSongs = $derived(sortedSongs.filter((s) => matchingIds.has(s.id)));
 
   // "Not included" tracks stay visible and individually playable (clicking
-  // a row plays the `sortedSongs` list, that track included), but bulk
+  // a row plays the `shownSongs` list, that track included), but bulk
   // "play the whole album" actions — Play button and Add to Queue —
   // build their queue from the whole album minus those, whatever the search
   // query hides (#104, #3196).
-  let playableSongs = $derived(orderedSongs.filter((s) => !s.not_included));
+  let playableSongs = $derived(sortedSongs.filter((s) => !s.not_included));
 
   // Default column widths (px or fr) — used when no saved width exists for a column.
   const ALBUM_COL_DEFAULTS: Partial<Record<keyof typeof collectionStore.visibleColumns, string>> = {
@@ -443,10 +446,10 @@
   // A heading above each disc ("Disc 2 — BBC Sessions") while the tracks are
   // in their natural disc/track order; any other sort scatters a disc's tracks.
   let discHeadings = $derived(
-    sortField === "track" && sortAsc ? discStarts(sortedSongs) : new Map(),
+    sortField === "track" && sortAsc ? discStarts(shownSongs) : new Map(),
   );
   let tableRows = $derived(
-    sortedSongs.map((song, index) => {
+    shownSongs.map((song, index) => {
       const start = discHeadings.get(index);
       const row = songToRow(song);
       if (!start) return row;
@@ -461,9 +464,7 @@
   );
   // Range (shift-click) selection matches natural track order, not the
   // currently displayed sort — preserving the existing behavior.
-  let rangeSelectionRows = $derived(
-    songs.filter((s) => matchesSongSearch(s, searchQuery)).map(songToRow),
-  );
+  let rangeSelectionRows = $derived(songs.filter((s) => matchingIds.has(s.id)).map(songToRow));
 
   function goBack() {
     navigationStore.selectedAlbumName = null;
@@ -471,7 +472,7 @@
   }
 
   async function handlePlaySong(song: Song) {
-    const list = sortedSongs;
+    const list = shownSongs;
     const index = list.findIndex((s) => s.id === song.id);
     const songIds = list.map((s) => s.id);
     await playerStore.playSongs(songIds, index >= 0 ? index : 0, undefined, albumPlayContext());
@@ -770,7 +771,7 @@
     {/if}
 
     <div class="border border-brand-border rounded-lg acrylic-chrome shadow-2xl overflow-hidden">
-      {#if searchQuery && !loading && sortedSongs.length === 0}
+      {#if searchQuery && !loading && shownSongs.length === 0}
         <SearchEmptyState
           icon={Music}
           title={i18n.t("collection.noSongsTitle")}

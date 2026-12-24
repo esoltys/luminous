@@ -441,10 +441,8 @@ class NavigationStore {
     this.isNavigatingHistory = true;
     // The query filters album and artist pages and isn't part of history, so
     // one typed elsewhere must not carry back onto them (#3196).
-    if (snap.selectedAlbumName !== null || snap.selectedArtistName !== null) {
-      collectionStore.searchQuery = "";
-      collectionStore.searchResults = [];
-    }
+    const opensDetail = snap.selectedAlbumName !== null || snap.selectedArtistName !== null;
+    if (snap.activeTab === "collection" && opensDetail) void collectionStore.search("");
     this.activeTab = snap.activeTab;
     this.activeSubTab = snap.activeSubTab;
     this.playlistsSubTab = snap.playlistsSubTab;
@@ -645,22 +643,21 @@ class NavigationStore {
    * as the top search bar's "search the library" does. */
   searchLibrary(query: string) {
     const q = query.trim();
-    if (!q) return;
-    this.selectedArtistName = null;
-    this.selectedAlbumName = null;
-    this.activeTab = "collection";
-    this.activeSubTab = "songs";
-    collectionStore.searchQuery = q;
-    void collectionStore.search(q);
+    if (q) this.showResults("songs", q);
   }
 
   /** Shows the Artists grid filtered to `query`, e.g. from an artist's tag chip. */
   viewArtistsMatching(query: string) {
+    this.showResults("artists", query);
+  }
+
+  /** Closes any album or artist page, which would otherwise cover the grid, and
+   * searches. */
+  private showResults(subTab: "songs" | "artists", query: string) {
     this.selectedArtistName = null;
     this.selectedAlbumName = null;
     this.activeTab = "collection";
-    this.activeSubTab = "artists";
-    collectionStore.searchQuery = query;
+    this.activeSubTab = subTab;
     void collectionStore.search(query);
   }
 

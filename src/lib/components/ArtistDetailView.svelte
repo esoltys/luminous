@@ -597,8 +597,9 @@
     };
   }
 
+  let matchingIds = $derived(new Set(matchingSongs.map((s) => s.id)));
   let singleTableRows = $derived(
-    sortedSingleSongs.filter((s) => matchesSongSearch(s, searchQuery)).map(songToRow),
+    sortedSingleSongs.filter((s) => matchingIds.has(s.id)).map(songToRow),
   );
   let nothingMatches = $derived(
     !!searchQuery &&
