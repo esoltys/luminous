@@ -536,8 +536,6 @@ impl HttpRangeReader {
     }
 }
 
-/// A failed Range read. `link_refused` marks a reply that means the URL itself
-/// is no longer valid (an expired signed link), so a fresh one may succeed.
 /// A playback failure the user can act on: `code` goes to the frontend,
 /// `detail` (never a signed URL) to the log.
 fn playback_failure(code: UserError, detail: impl std::fmt::Display) -> String {
@@ -556,6 +554,8 @@ fn status_failure(status: reqwest::StatusCode) -> Option<UserError> {
     }
 }
 
+/// A failed Range read. `link_refused` marks a reply that means the URL itself
+/// is no longer valid (an expired signed link), so a fresh one may succeed.
 #[derive(Debug)]
 struct RangeError {
     message: String,

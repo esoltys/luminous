@@ -3105,7 +3105,7 @@ export const ptBR = {
     resetFailed: "Não foi possível redefinir a capa: {error}",
   },
   errors: {
-    streamSignInRejected: "O servidor recusou o login. Verifique o usuário e a senha desta fonte.",
+    streamSignInRejected: "O servidor recusou o acesso. Verifique o login desta fonte.",
     streamNotFound: "A música não está mais no servidor. Verifique a fonte novamente.",
     streamUnreachable:
       "Não foi possível acessar o servidor. Verifique sua conexão e se o servidor está ligado.",

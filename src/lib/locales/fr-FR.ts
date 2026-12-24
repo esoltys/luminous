@@ -3156,8 +3156,7 @@ export const frFR: DeepStringRecord<typeof en> = {
     resetFailed: "Impossible de réinitialiser la pochette : {error}",
   },
   errors: {
-    streamSignInRejected:
-      "Le serveur a refusé la connexion. Vérifiez le nom d'utilisateur et le mot de passe de cette source.",
+    streamSignInRejected: "Le serveur a refusé l’accès. Vérifiez la connexion à cette source.",
     streamNotFound: "Le morceau n'est plus sur le serveur. Analysez à nouveau la source.",
     streamUnreachable:
       "Le serveur est injoignable. Vérifiez votre connexion et que le serveur fonctionne.",

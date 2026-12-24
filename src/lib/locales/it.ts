@@ -3131,8 +3131,7 @@ export const it = {
     resetFailed: "Impossibile ripristinare la copertina: {error}",
   },
   errors: {
-    streamSignInRejected:
-      "Il server ha rifiutato l'accesso. Controlla nome utente e password di questa sorgente.",
+    streamSignInRejected: "Il server ha rifiutato l’accesso. Controlla l’accesso di questa fonte.",
     streamNotFound: "Il brano non è più sul server. Scansiona di nuovo la sorgente.",
     streamUnreachable:
       "Impossibile raggiungere il server. Controlla la connessione e che il server sia attivo.",

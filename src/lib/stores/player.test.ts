@@ -193,7 +193,7 @@ describe("PlayerStore", () => {
       });
       await vi.advanceTimersByTimeAsync(500);
       expect(showSpy).toHaveBeenLastCalledWith(
-        'Skipped "Remote Song". The server refused the sign-in. Check this source\'s username and password.',
+        'Skipped "Remote Song". The server refused access. Check this source\'s sign-in.',
         "error",
       );
 

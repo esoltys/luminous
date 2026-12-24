@@ -2860,7 +2860,7 @@ export const zhHans = {
     resetFailed: "无法重置封面：{error}",
   },
   errors: {
-    streamSignInRejected: "服务器拒绝了登录。请检查此来源的用户名和密码。",
+    streamSignInRejected: "服务器拒绝了访问。请检查此来源的登录信息。",
     streamNotFound: "服务器上已没有这首歌曲。请重新扫描该来源。",
     streamUnreachable: "无法连接服务器。请检查网络连接以及服务器是否在运行。",
     streamServerError: "服务器出现问题。请稍后重试。",

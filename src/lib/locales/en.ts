@@ -3047,8 +3047,7 @@ export const en = {
     resetFailed: "Couldn't reset the cover art: {error}",
   },
   errors: {
-    streamSignInRejected:
-      "The server refused the sign-in. Check this source's username and password.",
+    streamSignInRejected: "The server refused access. Check this source's sign-in.",
     streamNotFound: "The song is no longer on the server. Rescan the source.",
     streamUnreachable:
       "Couldn't reach the server. Check your connection and that the server is running.",

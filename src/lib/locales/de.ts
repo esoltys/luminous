@@ -3146,7 +3146,7 @@ export const de = {
   },
   errors: {
     streamSignInRejected:
-      "Der Server hat die Anmeldung abgelehnt. Prüfe Benutzername und Passwort dieser Quelle.",
+      "Der Server hat den Zugriff verweigert. Prüfe die Anmeldung dieser Quelle.",
     streamNotFound: "Der Titel ist nicht mehr auf dem Server. Lies die Quelle neu ein.",
     streamUnreachable:
       "Der Server ist nicht erreichbar. Prüfe deine Verbindung und ob der Server läuft.",

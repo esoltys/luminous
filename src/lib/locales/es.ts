@@ -3134,7 +3134,7 @@ export const es = {
   },
   errors: {
     streamSignInRejected:
-      "El servidor rechazó el inicio de sesión. Revisa el usuario y la contraseña de esta fuente.",
+      "El servidor denegó el acceso. Revisa el inicio de sesión de esta fuente.",
     streamNotFound: "La canción ya no está en el servidor. Vuelve a analizar la fuente.",
     streamUnreachable:
       "No se pudo contactar con el servidor. Comprueba tu conexión y que el servidor esté en marcha.",
