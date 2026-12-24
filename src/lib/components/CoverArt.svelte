@@ -59,6 +59,8 @@
   // so it never starts loading a copy of the wrong size.
   let box = $state<HTMLDivElement>();
   let boxPixels = $state<number | null>(null);
+  // The box's width now, in CSS px (unlike `boxPixels` it follows the box back down).
+  let boxCssPx = $state(0);
   let displaySrc = $derived(
     imgSrc &&
       coverRequestUrl(imgSrc, {
@@ -80,6 +82,7 @@
     const node = box;
     if (!node) return;
     const measure = () => {
+      boxCssPx = node.clientWidth;
       const pixels = node.clientWidth * window.devicePixelRatio;
       if (boxPixels === null || pixels > boxPixels) boxPixels = pixels;
     };
@@ -180,14 +183,14 @@
   // The corner logo sits on a light panel because station logos are drawn for white pages.
   let isLogoFrame = $derived(contain && fullResolution);
   let logoNatural = $state<{ width: number; height: number; frame: number } | null>(null);
-  // Null until the logo has loaded; the logo stays hidden till then. The frame is as wide as
-  // the image was when it loaded (it fills the frame then) or the widest the box has been.
+  // Null until the logo has loaded; the logo stays hidden till then. The frame is the box as
+  // wide as it is now, so a window that leaves fullscreen gets its smaller limits again.
   let logoPlacement = $derived(
     isLogoFrame && logoNatural
       ? stationLogoPlacement(
           logoNatural.width,
           logoNatural.height,
-          Math.max(logoNatural.frame, (boxPixels ?? 0) / window.devicePixelRatio),
+          boxCssPx || logoNatural.frame,
           window.devicePixelRatio,
         )
       : null,
