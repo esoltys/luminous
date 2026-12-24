@@ -192,7 +192,6 @@ describe("FILTER_HINT_FIELDS", () => {
 
   it.each(FILTER_HINT_FIELDS)("the parser accepts %s as a filter field", (field) => {
     const rules = parseSearchRules(`${field}:=1`);
-    expect(rules).toHaveLength(1);
-    expect(rules[0].field.length).toBeGreaterThan(0);
+    expect(rules).toEqual([{ field, op: expect.any(String), value: "1" }]);
   });
 });
