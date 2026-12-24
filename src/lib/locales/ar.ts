@@ -913,9 +913,13 @@ export const ar = {
     aboutDedication: "❤️ إلى بناتي: Nicole وBrooke وRachel",
     aboutCreatedByPrefix: "من تطوير ",
     aboutCreatedBySuffix: " في منطقة Kootenays، كولومبيا البريطانية، كندا",
+    aboutSupportTitle: 'هل تتذكر "Shareware"؟',
     aboutSupportText:
-      "Luminous مجاني ومفتوح المصدر. إذا أصبح جزءًا من استماعك اليومي، فكّر في دعم تطويره.",
+      "Luminous مجاني ومفتوح المصدر، وسيبقى المشغّل كذلك دائمًا. في الماضي كان هذا يُسمّى Shareware، أما اليوم فتدفع ما تشاء على شكل إكرامية لدعم تطوير Luminous.",
+    aboutSupportStoreText:
+      "وتقدّم نسخة Microsoft Store من Luminous أيضًا إضافات تجميلية مثل سمات ومؤثرات بصرية إضافية.",
     aboutSupportButton: "ادعمني على Ko-fi",
+    aboutSupportPaypalButton: "ادعمني على PayPal",
     aboutSponsorButton: "ادعمني على GitHub",
     aboutLicenseSubtitle: "رخصة MIT",
     aboutTrademarkPolicy: "سياسة العلامة التجارية",

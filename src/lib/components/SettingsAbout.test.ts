@@ -31,44 +31,39 @@ describe("SettingsAbout.svelte", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     i18n.currentLocale = "en-CA";
+    updaterStore.installFormatDetected = true;
+    updaterStore.installFormat = { format: "unknown", human_name: "", supports_self_update: false };
   });
 
-  it("renders the localized Ko-fi support callout and opens Ko-fi on click", async () => {
-    const { getByRole, getByText } = render(SettingsAbout);
+  it("replaces the old support card with the landing page's support block", () => {
+    const { getByRole, queryByText } = render(SettingsAbout);
 
-    expect(
-      getByText(
-        "Luminous is free and open source. If it's become part of your daily listening, consider supporting development.",
-      ),
-    ).toBeInTheDocument();
-
-    const kofiButton = getByRole("button", { name: "Support me on Ko-fi" });
-    expect(kofiButton).toBeInTheDocument();
-
-    await fireEvent.click(kofiButton);
-    expect(openExternalUrl).toHaveBeenCalledWith("https://ko-fi.com/K3K711LEE");
+    expect(getByRole("heading", { name: 'Remember "Shareware"?' })).toBeInTheDocument();
+    expect(queryByText(/consider supporting development/)).toBeNull();
   });
 
-  it("localizes the Ko-fi button and support text", async () => {
-    await i18n.setLocale("fr-CA");
-    const { getByRole, getByText } = render(SettingsAbout);
-
-    expect(
-      getByText(
-        "Luminous est gratuit et à code source ouvert. S'il fait désormais partie de votre écoute quotidienne, pensez à soutenir son développement.",
-      ),
-    ).toBeInTheDocument();
-    expect(getByRole("button", { name: "Me soutenir sur Ko-fi" })).toBeInTheDocument();
-    expect(getByRole("button", { name: "Devenir sponsor sur GitHub" })).toBeInTheDocument();
+  it("shows the Store add-ons sentence once the install format is known and is not the Store", async () => {
+    updaterStore.installFormatDetected = true;
+    updaterStore.installFormat = {
+      format: "windows_setup",
+      human_name: "",
+      supports_self_update: true,
+    };
+    const { getByText } = render(SettingsAbout);
+    expect(getByText(/The Microsoft Store version of Luminous also offers/)).toBeInTheDocument();
   });
 
-  it("renders the GitHub Sponsors button and opens GitHub Sponsors on click", async () => {
-    const { getByRole } = render(SettingsAbout);
-    const sponsorButton = getByRole("button", { name: "Sponsor on GitHub" });
-    expect(sponsorButton).toBeInTheDocument();
+  it("leaves the Store add-ons sentence out of the Store build itself", () => {
+    updaterStore.installFormatDetected = true;
+    updaterStore.installFormat = { format: "msix", human_name: "", supports_self_update: false };
+    const { queryByText } = render(SettingsAbout);
+    expect(queryByText(/The Microsoft Store version of Luminous/)).toBeNull();
+  });
 
-    await fireEvent.click(sponsorButton);
-    expect(openExternalUrl).toHaveBeenCalledWith("https://github.com/sponsors/esoltys");
+  it("holds the Store add-ons sentence back until the install format has been detected", () => {
+    updaterStore.installFormatDetected = false;
+    const { queryByText } = render(SettingsAbout);
+    expect(queryByText(/The Microsoft Store version of Luminous/)).toBeNull();
   });
 
   it("reports a problem through the same flow as Help", async () => {

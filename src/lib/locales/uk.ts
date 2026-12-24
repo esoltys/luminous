@@ -848,9 +848,13 @@ export const uk = {
     aboutDedication: "❤️ моїм дівчатам: Ніколь, Брук і Рейчел",
     aboutCreatedByPrefix: "Створив ",
     aboutCreatedBySuffix: " у Британській Колумбії (Кутенеї), Канада",
+    aboutSupportTitle: "Пам’ятаєте «Shareware»?",
     aboutSupportText:
-      "Luminous — безкоштовний програвач із відкритим вихідним кодом. Якщо він став частиною Вашого щоденного прослуховування, Ви можете підтримати розробку.",
+      "Luminous безкоштовний і відкритий, і плеєр таким залишиться завжди. Колись це називалося Shareware, а сьогодні Ви платите скільки хочете — чайовими, щоб підтримати розробку Luminous.",
+    aboutSupportStoreText:
+      "Версія Luminous з Microsoft Store також пропонує косметичні доповнення, як-от додаткові теми та візуалізатори.",
     aboutSupportButton: "Підтримати на Ko-fi",
+    aboutSupportPaypalButton: "Підтримати через PayPal",
     aboutSponsorButton: "Спонсорувати на GitHub",
     aboutLicenseSubtitle: "Ліцензія MIT",
     aboutTrademarkPolicy: "Політика щодо торговельних марок",

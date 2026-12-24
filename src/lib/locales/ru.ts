@@ -852,9 +852,13 @@ export const ru = {
     aboutDedication: "❤️ моим девочкам: Николь, Брук и Рэйчел",
     aboutCreatedByPrefix: "Создано ",
     aboutCreatedBySuffix: " в Кутенеях, Британская Колумбия, Канада",
+    aboutSupportTitle: "Помните шароварные программы?",
     aboutSupportText:
-      "Luminous — бесплатный плеер с открытым исходным кодом. Если он стал частью вашего ежедневного прослушивания, вы можете поддержать разработку.",
+      "Luminous бесплатен и открыт, и плеер таким останется всегда. Раньше это называлось шароварными программами, а сегодня вы платите сколько хотите — чаевыми, чтобы поддержать разработку Luminous.",
+    aboutSupportStoreText:
+      "Версия Luminous из Microsoft Store также предлагает косметические дополнения, например новые темы и визуализаторы.",
     aboutSupportButton: "Поддержать на Ko-fi",
+    aboutSupportPaypalButton: "Поддержать через PayPal",
     aboutSponsorButton: "Спонсировать на GitHub",
     aboutLicenseSubtitle: "Лицензия MIT",
     aboutTrademarkPolicy: "Политика в отношении товарных знаков",

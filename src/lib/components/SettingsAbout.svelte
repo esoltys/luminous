@@ -9,10 +9,17 @@
     ShieldIcon as Shield,
     RedditLogoIcon as Reddit,
     BugIcon as Bug,
-    HeartIcon as Heart,
   } from "phosphor-svelte";
   import LinkButton from "./LinkButton.svelte";
+  import SettingsSupportCard from "./SettingsSupportCard.svelte";
   import SettingsUpdatesCard from "./SettingsUpdatesCard.svelte";
+  import { updaterStore } from "../stores/updater.svelte";
+
+  // The add-ons sentence names the Microsoft Store version, so the Store build itself leaves it out.
+  // Wait for the backend's answer rather than guess: "unknown" is also what macOS reports.
+  let showStoreNote = $derived(
+    updaterStore.installFormatDetected && updaterStore.installFormat.format !== "msix",
+  );
 </script>
 
 <div class="space-y-6 max-w-4xl">
@@ -51,38 +58,7 @@
     </div>
   </div>
 
-  <div
-    class="bg-brand-sidebar border border-brand-border rounded-2xl p-6 flex flex-col @3xl:flex-row items-center justify-between gap-4"
-  >
-    <p
-      class="flex-1 min-w-0 text-xs text-brand-text-secondary leading-relaxed text-center @3xl:text-start"
-    >
-      {i18n.t("settings.aboutSupportText")}
-    </p>
-    <div class="flex flex-wrap items-center justify-center gap-2.5 shrink-0">
-      <button
-        onclick={() => openExternalUrl("https://ko-fi.com/K3K711LEE")}
-        class="shrink-0 inline-flex items-center gap-2.5 rounded-full border border-brand-border bg-brand-main hover:border-brand-accent/60 hover:bg-brand-accent/10 px-4 py-2 text-sm font-bold text-brand-text-primary transition-all group"
-      >
-        <img
-          src="/kofi-logo.png"
-          alt=""
-          class="w-5 h-5 object-contain shrink-0 drop-shadow-[0_0_1.5px_rgba(255,255,255,0.85)] group-hover:scale-105 transition-transform"
-        />
-        <span>{i18n.t("settings.aboutSupportButton")}</span>
-      </button>
-      <button
-        onclick={() => openExternalUrl("https://github.com/sponsors/esoltys")}
-        class="shrink-0 inline-flex items-center gap-2 rounded-full border border-brand-border bg-brand-main hover:border-brand-accent/60 hover:bg-brand-accent/10 px-4 py-2 text-sm font-bold text-brand-text-primary transition-all group"
-      >
-        <Heart
-          class="w-4 h-4 text-brand-accent-text shrink-0 group-hover:scale-105 transition-transform"
-          weight="fill"
-        />
-        <span>{i18n.t("settings.aboutSponsorButton")}</span>
-      </button>
-    </div>
-  </div>
+  <SettingsSupportCard {showStoreNote} />
 
   <SettingsUpdatesCard />
 

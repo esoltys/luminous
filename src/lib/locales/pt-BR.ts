@@ -767,9 +767,13 @@ export const ptBR = {
     aboutDedication: "❤️ para minhas meninas: Nicole, Brooke e Rachel",
     aboutCreatedByPrefix: "Criado por ",
     aboutCreatedBySuffix: " nos Kootenays, Colúmbia Britânica, Canadá",
+    aboutSupportTitle: "Lembra do “shareware”?",
     aboutSupportText:
-      "O Luminous é gratuito e de código aberto. Se ele faz parte do seu dia a dia, considere apoiar o desenvolvimento.",
-    aboutSupportButton: "Apoiar no Ko-fi",
+      "O Luminous é gratuito e de código aberto, e o player sempre será. Antigamente isso se chamava shareware; hoje você paga quanto quiser com uma gorjeta para apoiar o desenvolvimento do Luminous.",
+    aboutSupportStoreText:
+      "A versão do Luminous na Microsoft Store também oferece complementos visuais, como temas e visualizadores adicionais.",
+    aboutSupportButton: "Apoie no Ko-fi",
+    aboutSupportPaypalButton: "Apoie pelo PayPal",
     aboutSponsorButton: "Patrocinar no GitHub",
     aboutLicenseSubtitle: "Licença MIT",
     aboutTrademarkPolicy: "Política de marcas registradas",

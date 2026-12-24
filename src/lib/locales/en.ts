@@ -755,9 +755,13 @@ export const en = {
     aboutDedication: "❤️ to My Girls: Nicole, Brooke, and Rachel",
     aboutCreatedByPrefix: "Created by ",
     aboutCreatedBySuffix: " in the BC Kootenays, Canada",
+    aboutSupportTitle: 'Remember "Shareware"?',
     aboutSupportText:
-      "Luminous is free and open source. If it's become part of your daily listening, consider supporting development.",
-    aboutSupportButton: "Support me on Ko-fi",
+      "Luminous is free and open source, and the player always will be. In the old days it was called Shareware, but today you pay-what-you-want with a tip to support the development of Luminous.",
+    aboutSupportStoreText:
+      "The Microsoft Store version of Luminous also offers cosmetic add-ons like additional themes and visualizers.",
+    aboutSupportButton: "Tip me on Ko-fi",
+    aboutSupportPaypalButton: "Tip me on PayPal",
     aboutSponsorButton: "Sponsor on GitHub",
     aboutLicenseSubtitle: "MIT License",
     aboutTrademarkPolicy: "Trademark policy",

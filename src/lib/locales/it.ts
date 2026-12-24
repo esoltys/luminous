@@ -771,9 +771,13 @@ export const it = {
     aboutDedication: "❤️ alle mie ragazze: Nicole, Brooke e Rachel",
     aboutCreatedByPrefix: "Creato da ",
     aboutCreatedBySuffix: " nei Kootenays, Columbia Britannica, Canada",
+    aboutSupportTitle: "Ti ricordi lo “shareware”?",
     aboutSupportText:
-      "Luminous è gratuito e open source. Se è diventato parte del tuo ascolto quotidiano, valuta di sostenerne lo sviluppo.",
-    aboutSupportButton: "Supportami su Ko-fi",
+      "Luminous è gratuito e open source, e il player lo sarà sempre. Una volta si chiamava shareware; oggi paghi quanto vuoi con una mancia per sostenere lo sviluppo di Luminous.",
+    aboutSupportStoreText:
+      "La versione Microsoft Store di Luminous offre anche componenti aggiuntivi estetici, come temi e visualizzatori extra.",
+    aboutSupportButton: "Lasciami una mancia su Ko-fi",
+    aboutSupportPaypalButton: "Lasciami una mancia su PayPal",
     aboutSponsorButton: "Sponsorizza su GitHub",
     aboutLicenseSubtitle: "Licenza MIT",
     aboutTrademarkPolicy: "Politica sui marchi",

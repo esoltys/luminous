@@ -1441,6 +1441,7 @@ const SENTENCE_CASE_PROPER_WORDS = new Set([
   "KDE",
   "MusicBee",
   "Ko-fi",
+  "Shareware", // the old software category, capitalised as on the landing page
   "GitHub",
   "Reddit",
   "Nextcloud",
