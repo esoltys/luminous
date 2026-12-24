@@ -15,7 +15,7 @@ const SITE = path.join(REPO_ROOT, "guide-site");
 const AXE = createRequire(import.meta.url).resolve("axe-core/axe.min.js");
 
 /** One of each kind of page and script; the words are searched for on that page. */
-const PAGES = [
+const ALL_PAGES = [
   { path: "en/", query: "playlist" },
   { path: "en/now-playing/", query: "equalizer" },
   { path: "en/advanced-search/", query: "artist" },
@@ -25,6 +25,10 @@ const PAGES = [
   { path: "hi/playlists/", query: "गाने" },
   { path: "ru/equalizer/", query: "эквалайзер" },
 ];
+// A language still waiting for a translation (localization-pending.json) is not built.
+const PAGES = ALL_PAGES.filter(({ path: page }) =>
+  fs.existsSync(path.join(SITE, page.split("/")[0])),
+);
 const WIDTHS = [1280, 375];
 const SCHEMES = ["light", "dark"] as const;
 const TYPES: Record<string, string> = {

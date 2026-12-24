@@ -180,13 +180,28 @@ function shape(guide: LanguageGuide): string {
     .join("\n--\n");
 }
 
+/**
+ * Codes of the guide languages still waiting to be translated from a revised
+ * English guide (`localization-pending.json`). Such a language is left out of
+ * the website build and not compared with English; its file is not edited. The
+ * publish workflow refuses to run while any is listed.
+ */
+export function pendingLanguages(guideDir: string): string[] {
+  const file = path.join(guideDir, "localization-pending.json");
+  if (!fs.existsSync(file)) return [];
+  const { languages } = JSON.parse(fs.readFileSync(file, "utf8")) as { languages: string[] };
+  if (languages.includes("EN")) throw new Error("English cannot be pending localization");
+  return languages.map((code) => code.toLowerCase());
+}
+
 /** Every language of the guide, English first. */
 export function readGuide(guideDir: string): LanguageGuide[] {
+  const pending = pendingLanguages(guideDir);
   const guides = fs
     .readdirSync(guideDir)
     .flatMap((file) => {
       const code = file.match(GUIDE_FILE)?.[1].toLowerCase();
-      return code ? [readLanguage(path.join(guideDir, file), code)] : [];
+      return code && !pending.includes(code) ? [readLanguage(path.join(guideDir, file), code)] : [];
     })
     .sort((a, b) => Number(b.code === "en") - Number(a.code === "en"));
 

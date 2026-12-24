@@ -14,6 +14,10 @@ Moved out of `AGENTS.md`; read this before editing the user guide.
 - Screenshots: `docs/user-guide/assets/**.png` are the captures, kept as PNG (light and dark) for the Microsoft Store listing and the landing page. The guides reference a lossy WebP copy (`<name>.webp`, committed next to each PNG), and the website publishes the dark ones. The capture scripts refresh the copies automatically; after replacing a PNG by hand run `bun run guide-webp` (needs ImageMagick).
 - Guide image contract: `docs/user-guide/assets/manifest.json` defines every screenshot and expected pixel dimensions per language. `bun run guide:web` and `src/lib/locales/guide-manifest.test.ts` validate complete parity between the guide HTML, manifest, and disk files (WebP and PNG masters), failing on missing files or dimension mismatches. Run `bun scripts/guide-manifest.ts` to validate manually, or `bun scripts/guide-manifest.ts --generate` to update the manifest.
 
+## English first, then translations
+
+When the English guide is restructured ahead of its translations, list the other languages in `docs/user-guide/localization-pending.json`. While a code is listed, the website build leaves that language out and does not compare its sections, ids or images with English, and its file is left untouched; the guide tests that read translated pages skip themselves. The publish workflow refuses to run while the list is not empty, because publishing would remove those languages from the website. When a language has been translated, remove its code, and it is checked and published like the others. The list is empty in normal times.
+
 ## Website
 
 The same files are published as web pages at <https://esoltys.dev/luminous/guide/>. This repository is the only source: the site repository holds generated output, which is never edited there.

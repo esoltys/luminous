@@ -4,10 +4,16 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { buildGuideSite, checkGuideSite } from "./guide-web.ts";
+import { pendingLanguages } from "./guide-web/model.ts";
 import { USER_GUIDE_DIR } from "./guide-assets.ts";
 import { buildIndex, createSearch } from "./guide-web/search.js";
 
 const LANGUAGES = ["ar", "de", "en", "es", "fr", "hi", "it", "pt", "ru", "uk", "zh"];
+
+// Languages waiting for a translation of the revised English guide are not built (#3229).
+const PENDING = pendingLanguages(USER_GUIDE_DIR);
+const BUILT = LANGUAGES.filter((l) => !PENDING.includes(l));
+const built = (...langs: string[]) => langs.every((l) => BUILT.includes(l));
 
 let temp: string;
 let site: string;
@@ -26,11 +32,30 @@ const read = (file: string, dir = site) => fs.readFileSync(path.join(dir, file),
 function editedGuide(file: string, edit: (html: string) => string): string {
   const dir = fs.mkdtempSync(path.join(temp, "guide-"));
   for (const name of fs.readdirSync(USER_GUIDE_DIR)) {
-    if (name.endsWith(".html")) {
+    if (name.endsWith(".html") || name === "localization-pending.json") {
       fs.copyFileSync(path.join(USER_GUIDE_DIR, name), path.join(dir, name));
     }
   }
   fs.writeFileSync(path.join(dir, file), edit(read(file, dir)));
+  return dir;
+}
+
+/**
+ * A copy of the guide sources in which French is a copy of English, then edited, and no other
+ * language is pending. Lets a test change one thing in a translation without depending on the
+ * state of the real translations.
+ */
+function editedFrench(edit: (html: string) => string): string {
+  const dir = editedGuide("luminous-user-guide-FR.html", () =>
+    fs.readFileSync(path.join(USER_GUIDE_DIR, "luminous-user-guide-EN.html"), "utf8"),
+  );
+  const others = LANGUAGES.filter((l) => l !== "en" && l !== "fr").map((l) => l.toUpperCase());
+  fs.writeFileSync(
+    path.join(dir, "localization-pending.json"),
+    JSON.stringify({ languages: others }),
+  );
+  const fr = path.join(dir, "luminous-user-guide-FR.html");
+  fs.writeFileSync(fr, edit(fs.readFileSync(fr, "utf8")));
   return dir;
 }
 
@@ -41,18 +66,22 @@ describe("website user guide", () => {
 
   it("has every language, each with a page per section and the reporting page", () => {
     const dirs = fs.readdirSync(site).filter((d) => LANGUAGES.includes(d));
-    expect(dirs.sort()).toEqual(LANGUAGES);
-    for (const lang of LANGUAGES) {
+    expect(dirs.sort()).toEqual(BUILT);
+    for (const lang of BUILT) {
       expect(read(`${lang}/reporting-a-problem/index.html`)).toContain(
         "https://github.com/esoltys/luminous/issues/new?template=bug_report.yml",
       );
     }
-    expect(read("ar/sources/index.html")).toContain('<html lang="ar" dir="rtl">');
-    expect(read("pt/sources/index.html")).toContain('<html lang="pt-BR" dir="ltr">');
+    if (built("ar")) {
+      expect(read("ar/sources/index.html")).toContain('<html lang="ar" dir="rtl">');
+    }
+    if (built("pt")) {
+      expect(read("pt/sources/index.html")).toContain('<html lang="pt-BR" dir="ltr">');
+    }
   });
 
   it("sends <lang>/#<id> to the page holding the id", () => {
-    const [, json] = read("de/index.html").match(/id="guide-anchors">([^<]*)</)!;
+    const [, json] = read("en/index.html").match(/id="guide-anchors">([^<]*)</)!;
     const anchors = JSON.parse(json);
     expect(anchors.sources).toBe("sources");
     expect(anchors["own-artwork"]).toBe("sources");
@@ -99,9 +128,9 @@ describe("website user guide", () => {
   it("reports a search result that leads nowhere", async () => {
     const copy = path.join(temp, "stale-index");
     fs.cpSync(site, copy, { recursive: true });
-    const index = JSON.parse(read("de/search.json", copy));
+    const index = JSON.parse(read("en/search.json", copy));
     index[0][2][1][0] = "gone";
-    fs.writeFileSync(path.join(copy, "de", "search.json"), JSON.stringify(index));
+    fs.writeFileSync(path.join(copy, "en", "search.json"), JSON.stringify(index));
     expect((await checkGuideSite(copy)).join("\n")).toContain("getting-started/#gone");
   }, 60_000);
 
@@ -120,9 +149,7 @@ describe("website user guide", () => {
   }, 60_000);
 
   it("refuses a guide whose languages differ", () => {
-    const dir = editedGuide("luminous-user-guide-FR.html", (html) =>
-      html.replace('id="own-artwork"', 'id="vos-images"'),
-    );
+    const dir = editedFrench((html) => html.replace('id="own-artwork"', 'id="vos-images"'));
     expect(() => buildGuideSite(path.join(temp, "unused"), dir)).toThrow(/fr guide/);
   });
 
@@ -134,7 +161,7 @@ describe("website user guide", () => {
   });
 
   it("refuses a heading at another level than in English", () => {
-    const dir = editedGuide("luminous-user-guide-FR.html", (html) =>
+    const dir = editedFrench((html) =>
       html.replace(/<h3( id="own-artwork"[^>]*>.*?)<\/h3>/, "<h2$1</h2>"),
     );
     expect(() => buildGuideSite(path.join(temp, "unused"), dir)).toThrow(/heading levels/);
@@ -172,14 +199,18 @@ describe("website user guide search", () => {
       query: string,
     ) => { extract: string[] }[];
 
-  it("finds a section of the built guide in Chinese, Hindi, Arabic and Russian", () => {
-    // Inside a run of characters with no spaces.
-    expect(urls("zh", "列表")[0]).toBe("playlists/");
-    expect(urls("hi", "प्लेलिस्ट")).toContain("playlists/");
-    // Typed with ha for ta marbuta, and without the article the guide writes.
-    expect(urls("ar", "مكتبه")).toContain("collection/");
-    expect(urls("ru", "ЭКВАЛАЙЗЕР")[0]).toBe("equalizer/");
-  });
+  // Needs the translations; runs again once they are no longer pending (#3229).
+  it.skipIf(!built("zh", "hi", "ar", "ru"))(
+    "finds a section of the built guide in Chinese, Hindi, Arabic and Russian",
+    () => {
+      // Inside a run of characters with no spaces.
+      expect(urls("zh", "列表")[0]).toBe("playlists/");
+      expect(urls("hi", "प्लेलिस्ट")).toContain("playlists/");
+      // Typed with ha for ta marbuta, and without the article the guide writes.
+      expect(urls("ar", "مكتبه")).toContain("collection/");
+      expect(urls("ru", "ЭКВАЛАЙЗЕР")[0]).toBe("equalizer/");
+    },
+  );
 
   it.each([
     ["accents and case", "Égaliseur à l’écran", "ecran EGALI"],
