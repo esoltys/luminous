@@ -70,7 +70,7 @@ match.
 
 ## 4. Copy
 
-There is no "What's New" section on the page. A release changes the copy in three places:
+There is no "What's New" section on the page. Check these for anything the release changed:
 
 - **"Built for your collection" cards** (`highlights.*`): short points grouped under "Enjoying your
   music", "Looking after your library" and "Wherever you are". Add a point only for something a
@@ -78,6 +78,15 @@ There is no "What's New" section on the page. A release changes the copy in thre
 - **Feature rows and grid** (`features.*`): fix anything the release made untrue, and check every
   number and list (radio stations, visualizers, languages) against the app.
 - **Images' `alt` text**, if what they show changed.
+- **"Why Luminous" cards** (`why.*`) and **switching cards** (`switching.*`): claims about privacy,
+  files, price, imports, artwork names and scrobbling.
+- **Download notes** (`download.*`): the privacy note names Settings › Integrations as the app does in
+  each language and lists what the Offline switch stops; the first-launch note says the portable ZIP
+  is not code-signed. **Support block** (`cta.support*`): the free promise, the add-ons sentence and
+  the Ko-fi and PayPal links.
+- **Comparison page** (`luminous/compare/`, `compare.*`): fix any Luminous cell the release changed.
+  Check another player's cell on that player's own site before changing it, and update
+  `compare.checked`. Its header and footer repeat the landing page's; change both.
 
 Write it in the Luminous voice: `VOICE.md` and `GUIDE.md` in the `luminous-posts` repo. Say what the
 listener gets to do, in plain words, not a list of features and formats. When you edit a section,
@@ -103,14 +112,14 @@ as they are. Tell the user which languages have new text no native speaker has c
 ## 7. Verify
 
 ```bash
-bunx html-validate index.html luminous/index.html
+bunx html-validate index.html luminous/index.html luminous/compare/index.html
 bun scripts/check-site.ts
 ```
 
 Serve the site over HTTP (`main.js` is an ES module, so `file://` won't run it):
 `uv run python -m http.server 8765` from the site root, then open
 `http://localhost:8765/luminous/` and **look at it**: the hero, the cards, Genres and the visualizer
-slideshow, at desktop and phone widths, light and dark, in English, Arabic (right-to-left) and one
+slideshow, and `luminous/compare/`, at desktop and phone widths, light and dark, in English, Arabic (right-to-left) and one
 more language. The console should show no "Missing … translation" warnings.
 
 ## 8. Ship
