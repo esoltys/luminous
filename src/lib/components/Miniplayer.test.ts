@@ -88,6 +88,18 @@ describe("Miniplayer.svelte", () => {
     expect(queryByText("1/1")).toBeNull();
   });
 
+  it("shows song progress along the cover art, but not for live streams (#3222)", () => {
+    playerStore.currentSong = mockSong;
+    playerStore.positionNanosec = 60_000_000_000;
+    const first = render(Miniplayer);
+    expect(first.getByTestId("miniplayer-progress-fill").style.width).toBe("25%");
+    first.unmount();
+
+    playerStore.currentSong = { ...mockSong, isLive: true };
+    const live = render(Miniplayer);
+    expect(live.queryByTestId("miniplayer-progress")).toBeNull();
+  });
+
   it("toggles play/pause when play button is clicked", async () => {
     playerStore.currentSong = mockSong;
     playerStore.state = "paused";
