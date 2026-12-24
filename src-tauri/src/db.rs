@@ -10,7 +10,7 @@ use std::sync::Arc;
 pub type DbPool = Pool<SqliteConnectionManager>;
 
 /// Current schema version. Increment when adding migrations.
-pub const CURRENT_SCHEMA_VERSION: i32 = 125;
+pub const CURRENT_SCHEMA_VERSION: i32 = 126;
 
 /// SQL predicate (over `songs s` joined to a sidecar table `alias` with `mtime`
 /// and nullable `filesize`) that holds when the sidecar row still matches
@@ -34,11 +34,12 @@ pub(crate) fn sql_stamp_stale(alias: &str) -> String {
 /// the song's file stamp by [`sql_stamp_fresh`] / [`sql_stamp_stale`]. A new
 /// table of that kind belongs here, so [`record_tag_write`] keeps it fresh
 /// too.
-const AUDIO_ANALYSIS_TABLES: [&str; 4] = [
+const AUDIO_ANALYSIS_TABLES: [&str; 5] = [
     "song_provenance",
     "song_integrity",
     "song_musical_analysis",
     "song_audio_hashes",
+    "song_track_edges",
 ];
 
 /// Records the file stamp `path` has after Luminous wrote tags or embedded
@@ -1552,6 +1553,22 @@ const MIGRATIONS: &[Migration] = &[
         version: 125,
         description: "clear folder art assigned to every album of a mixed-album WebDAV or OneDrive folder, and read those files again (#3114)",
         apply: migrate_reread_mixed_remote_folder_art,
+    },
+    Migration {
+        version: 126,
+        description: "song_track_edges: intro/outro beat grids and silence for Automix transitions (#2762)",
+        apply: |conn| {
+            conn.execute_batch(
+                "CREATE TABLE IF NOT EXISTS song_track_edges (
+                    song_id  INTEGER PRIMARY KEY REFERENCES songs(id) ON DELETE CASCADE,
+                    mtime    INTEGER,
+                    filesize INTEGER,
+                    version  INTEGER NOT NULL,
+                    edges    TEXT NOT NULL
+                );",
+            )?;
+            Ok(())
+        },
     },
 ];
 

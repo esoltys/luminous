@@ -19,3 +19,4 @@ log.workspace = true
 [dev-dependencies]
 luminous-audio = { path = "../luminous-audio", features = ["test-util"] }
 tempfile = "3"
+serde_json.workspace = true

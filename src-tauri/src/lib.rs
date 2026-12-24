@@ -93,6 +93,7 @@ pub mod tags;
 #[cfg(target_os = "windows")]
 pub mod taskbar;
 pub mod test_guard;
+pub mod track_edges;
 pub mod tray;
 pub mod user_error;
 pub mod waveform;

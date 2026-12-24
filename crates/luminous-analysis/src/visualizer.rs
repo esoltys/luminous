@@ -1,5 +1,6 @@
 //! Waveform peak envelope and 3-band FFT visualizer calculation.
 
+use crate::edges::{analyze_edges, TrackEdges};
 use crate::musical::{analyze_musical_properties, MusicalAnalysis};
 use rustfft::{num_complex::Complex, FftPlanner};
 
@@ -44,8 +45,18 @@ pub const BAND_WAVEFORM_STYLE_VERSION: i64 = 3;
 /// resolution than the waveform's coarser peak envelope needs.
 pub const BAND_WAVEFORM_POINTS: usize = 512;
 
+/// Which optional analyses [`analyze_visualizer`] runs on top of the waveforms. Each costs extra
+/// CPU on the shared decode, so callers ask only for what they will store.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct VisualizerOptions {
+    /// Tempo and key (#1943).
+    pub musical: bool,
+    /// Intro/outro beat grids and silence, for Automix transitions (#2762).
+    pub edges: bool,
+}
+
 /// Everything computed from a single audio decode pass: the waveform displays, plus the tempo
-/// and key estimates that share the same mono downmix (#1943).
+/// and key estimates and the track-edge analysis that share the same mono downmix (#1943, #2762).
 #[derive(Debug, Clone, PartialEq)]
 pub struct VisualizerAnalysis {
     /// 150-point RMS peak envelope (0..255).
@@ -55,6 +66,8 @@ pub struct VisualizerAnalysis {
     /// Tempo and key estimates; `None` when the caller did not ask for them, `Some` with `None`
     /// fields when they were asked for but not confidently detected.
     pub musical: Option<MusicalAnalysis>,
+    /// Intro/outro analysis; `None` when the caller did not ask for it.
+    pub edges: Option<TrackEdges>,
 }
 
 /// Compute waveform amplitude envelope (0..255) for a sample buffer, normalized
@@ -234,21 +247,25 @@ pub fn decode_mono(decoder: luminous_audio::OfflineDecoder) -> (Vec<f32>, u32) {
 }
 
 /// Decodes the audio file once and derives the waveform and band waveform from that single pass,
-/// plus the tempo/key estimates when `detect_musical` is set (they cost extra CPU, so callers that
+/// plus whatever `options` asks for (tempo/key, track edges: they cost extra CPU, so callers that
 /// don't want them don't pay for them).
 pub fn analyze_visualizer(
     decoder: luminous_audio::OfflineDecoder,
-    detect_musical: bool,
+    options: VisualizerOptions,
 ) -> VisualizerAnalysis {
     let (samples, sample_rate) = decode_mono(decoder);
     let waveform_peaks = compute_waveform_peaks(&samples, WAVEFORM_POINTS);
     let band_waveform_data =
         compute_band_waveform_data(&samples, sample_rate, BAND_WAVEFORM_POINTS);
-    let musical = detect_musical.then(|| analyze_musical_properties(&samples, sample_rate));
+    let musical = options
+        .musical
+        .then(|| analyze_musical_properties(&samples, sample_rate));
+    let edges = options.edges.then(|| analyze_edges(&samples, sample_rate));
     VisualizerAnalysis {
         waveform_peaks,
         band_waveform_data,
         musical,
+        edges,
     }
 }
 
@@ -349,15 +366,16 @@ mod tests {
         luminous_audio::write_test_pcm16_wav(&path, 8000, &[samples]);
 
         let decoder = luminous_audio::OfflineDecoder::open_file(&path).expect("open");
-        let analysis = analyze_visualizer(decoder, false);
+        let analysis = analyze_visualizer(decoder, VisualizerOptions::default());
 
         assert_eq!(analysis.waveform_peaks.len(), WAVEFORM_POINTS);
         assert_eq!(analysis.band_waveform_data.len(), BAND_WAVEFORM_POINTS * 3);
         assert_eq!(analysis.musical, None);
+        assert_eq!(analysis.edges, None);
     }
 
     #[test]
-    fn test_analyze_visualizer_detects_musical_only_when_asked() {
+    fn test_analyze_visualizer_runs_optional_analyses_only_when_asked() {
         let dir = tempfile::tempdir().expect("temp dir");
         let path = dir.path().join("test.wav");
         let samples: Vec<i16> = (0..8000)
@@ -367,7 +385,14 @@ mod tests {
 
         let decoder = luminous_audio::OfflineDecoder::open_file(&path).expect("open");
         // One second of audio is too short to judge, but it was asked for.
-        let analysis = analyze_visualizer(decoder, true);
+        let analysis = analyze_visualizer(
+            decoder,
+            VisualizerOptions {
+                musical: true,
+                edges: true,
+            },
+        );
         assert!(analysis.musical.is_some());
+        assert!(analysis.edges.is_some());
     }
 }
