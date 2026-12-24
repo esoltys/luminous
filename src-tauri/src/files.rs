@@ -394,40 +394,32 @@ pub fn songs_under(conn: &Connection, source: &FileSource, path: &[String]) -> R
 
 /// The smart playlist rule matching the songs at and below `path` in
 /// `source`, the same folder [`songs_under`] reads, but kept up to date as
-/// songs come and go. `None` where no rule can name a folder: a Subsonic
-/// folder is an artist or album tag, and a device's files aren't library songs.
-pub fn folder_rule(
-    conn: &Connection,
-    source: &FileSource,
-    path: &[String],
-) -> Result<Option<String>> {
+/// songs come and go. An error for Subsonic, whose folders are artist and
+/// album tags, and devices, whose files aren't library songs: the Files view
+/// offers no rule there (`hasFolderRule` in `folderActions.ts`).
+pub fn folder_rule(conn: &Connection, source: &FileSource, path: &[String]) -> Result<String> {
     let location = match source {
         FileSource::Folder { id } => join_local(&folder_root(conn, *id)?, &clean_path(path))
             .to_string_lossy()
             .into_owned(),
-        // The stored form of its songs' locations (see `list_webdav`).
+        // The stored form of its songs' locations.
         FileSource::Webdav { id } => {
             let server = webdav_server(conn, *id)?;
             let dir = webdav_dir_href(&server.remote_path, &clean_path(path));
-            crate::webdav::WebDavClient::new(
-                server.url,
-                server.username,
-                server.password,
-                crate::APP_USER_AGENT,
-            )?
-            .playback_url(&dir)
+            webdav_client(server)?.playback_url(&dir)
         }
         // OneDrive songs have no folder path, so the rule names the drive item.
         FileSource::Onedrive { id } => {
             let (drive, item) =
                 crate::onedrive::music_source::folder_at(conn, *id, &clean_path(path))?
                     .ok_or_else(|| anyhow!("source-not-found"))?;
-            return Ok(Some(format!("onedrive:={drive}/{item}")));
+            return Ok(format!("onedrive:={drive}/{item}"));
         }
-        FileSource::Subsonic { .. } | FileSource::Device { .. } => return Ok(None),
+        FileSource::Subsonic { .. } | FileSource::Device { .. } => {
+            return Err(anyhow!("no-folder-rule"))
+        }
     };
-    let quoted = location.replace('\\', "\\\\").replace('"', "\\\"");
-    Ok(Some(format!("folder:=\"{quoted}\"")))
+    Ok(crate::filter_parser::exact_token("folder", &location))
 }
 
 /// The local folder at `path` in a folder source, for scanning or showing
@@ -1340,6 +1332,15 @@ fn webdav_server(conn: &Connection, id: i64) -> Result<WebDavServerRow> {
     .ok_or_else(|| anyhow!("source-not-found"))
 }
 
+fn webdav_client(server: WebDavServerRow) -> Result<crate::webdav::WebDavClient> {
+    crate::webdav::WebDavClient::new(
+        server.url,
+        server.username,
+        server.password,
+        crate::APP_USER_AGENT,
+    )
+}
+
 /// Characters escaped in a WebDAV path segment.
 const SEGMENT: &AsciiSet = &CONTROLS
     .add(b' ')
@@ -1436,12 +1437,7 @@ fn list_webdav(db: &Database, id: i64, path: &[String]) -> Result<DirListing> {
         (server, songs)
     };
     let dir = webdav_dir_href(&server.remote_path, path);
-    let client = crate::webdav::WebDavClient::new(
-        server.url,
-        server.username,
-        server.password,
-        crate::APP_USER_AGENT,
-    )?;
+    let client = webdav_client(server)?;
     let items = client.list_directory(&dir).context("server-unreachable")?;
 
     let entries = items
@@ -1600,7 +1596,7 @@ mod tests {
     /// Ids of the songs a folder's smart playlist rule selects.
     fn rule_matches(conn: &Connection, source: &FileSource, path: &[&str]) -> Vec<i64> {
         let path: Vec<String> = path.iter().map(|p| p.to_string()).collect();
-        let rule = folder_rule(conn, source, &path).unwrap().unwrap();
+        let rule = folder_rule(conn, source, &path).unwrap();
         let mut filters = crate::filter_parser::parse_query(&rule).field_filters;
         assert_eq!(filters.len(), 1, "one filter from {rule}");
         let mut values: Vec<Box<dyn rusqlite::ToSql>> = Vec::new();
@@ -1669,8 +1665,8 @@ mod tests {
     fn a_subsonic_folder_has_no_rule() {
         let f = fixture(&[], &[]);
         let conn = f.db.pool.get().unwrap();
-        let rule = folder_rule(&conn, &FileSource::Subsonic { id: 1 }, &[]).unwrap();
-        assert_eq!(rule, None);
+        let err = folder_rule(&conn, &FileSource::Subsonic { id: 1 }, &[]).unwrap_err();
+        assert_eq!(err.to_string(), "no-folder-rule");
     }
 
     fn status_of(listing: &DirListing, name: &str) -> Option<EntryStatus> {

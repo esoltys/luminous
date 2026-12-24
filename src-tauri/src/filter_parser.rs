@@ -501,6 +501,13 @@ fn tokenize(input: &str) -> Vec<String> {
     tokens
 }
 
+/// The spec token matching `value` exactly in `field`, quoted so that
+/// [`parse_query`] reads the same text back, spaces and quotes included.
+pub(crate) fn exact_token(field: &str, value: &str) -> String {
+    let quoted = value.replace('\\', "\\\\").replace('"', "\\\"");
+    format!("{field}:=\"{quoted}\"")
+}
+
 fn strip_enclosing_quotes(mut s: &str) -> &str {
     loop {
         let trimmed = s.trim();

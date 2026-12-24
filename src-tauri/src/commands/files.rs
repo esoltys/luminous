@@ -71,14 +71,14 @@ pub async fn get_source_songs(
     .map_err(|e| e.to_string())
 }
 
-/// The smart playlist rule for a folder of a source, or `None` where no rule
-/// can name one (see [`files::folder_rule`]).
+/// The smart playlist rule for a folder of a source (see
+/// [`files::folder_rule`]).
 #[tauri::command]
 pub async fn get_source_folder_rule(
     source: FileSource,
     path: Vec<String>,
     state: State<'_, AppState>,
-) -> Result<Option<String>, String> {
+) -> Result<String, String> {
     crate::db::run_blocking(&state.db, move |conn| {
         files::folder_rule(conn, &source, &path)
     })

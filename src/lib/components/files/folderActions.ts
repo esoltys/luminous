@@ -68,8 +68,7 @@ export async function queueFolder(source: FileSource, path: string[], name: stri
  */
 export async function smartPlaylistFromFolder(source: FileSource, path: string[], name: string) {
   try {
-    const rule = await invoke<string | null>("get_source_folder_rule", { source, path });
-    if (!rule) throw new Error(`No folder rule for a ${source.kind} source`);
+    const rule = await invoke<string>("get_source_folder_rule", { source, path });
     const playlist = await playlistsStore.createPlaylist(name);
     await playlistsStore.updatePlaylistSpec(playlist.id, rule);
     navigationStore.viewPlaylist(playlist.id);
@@ -79,9 +78,18 @@ export async function smartPlaylistFromFolder(source: FileSource, path: string[]
   }
 }
 
-/** Whether a smart playlist rule can name a folder of this source. */
+/** Which sources' folders a rule can name. A record so that a new source kind
+ * must answer; the backend's `folder_rule` refuses the same ones. */
+const FOLDER_RULE_SOURCES: Record<FileSource["kind"], boolean> = {
+  folder: true,
+  webdav: true,
+  onedrive: true,
+  subsonic: false,
+  device: false,
+};
+
 export function hasFolderRule(source: FileSource): boolean {
-  return source.kind === "folder" || source.kind === "webdav" || source.kind === "onedrive";
+  return FOLDER_RULE_SOURCES[source.kind];
 }
 
 /** A new custom playlist named after the folder, holding its songs: for
