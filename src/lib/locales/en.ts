@@ -86,6 +86,7 @@ export const en = {
       folder: "Music folder",
       subsonic: "Media server",
       webdav: "WebDAV server",
+      onedrive: "OneDrive",
       device: "Device",
     },
     nothingToPlay: "Nothing in this folder is in your library yet.",

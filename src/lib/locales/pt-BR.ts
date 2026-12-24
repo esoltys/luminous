@@ -87,6 +87,7 @@ export const ptBR = {
       folder: "Pasta de música",
       subsonic: "Servidor de mídia",
       webdav: "Servidor WebDAV",
+      onedrive: "OneDrive",
       device: "Dispositivo",
     },
     nothingToPlay: "Nada nesta pasta está na sua biblioteca ainda.",

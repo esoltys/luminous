@@ -87,6 +87,7 @@ export const es = {
       folder: "Carpeta de música",
       subsonic: "Servidor multimedia",
       webdav: "Servidor WebDAV",
+      onedrive: "OneDrive",
       device: "Dispositivo",
     },
     nothingToPlay: "Nada de esta carpeta está todavía en tu biblioteca.",

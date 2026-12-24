@@ -93,6 +93,7 @@ export const frFR: DeepStringRecord<typeof en> = {
       folder: "Dossier de musique",
       subsonic: "Serveur multimédia",
       webdav: "Serveur WebDAV",
+      onedrive: "OneDrive",
       device: "Appareil",
     },
     nothingToPlay: "Aucun fichier de ce dossier n'est encore dans votre bibliothèque.",
