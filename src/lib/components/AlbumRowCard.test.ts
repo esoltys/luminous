@@ -37,6 +37,17 @@ describe("AlbumRowCard.svelte", () => {
     expect(getByText("Barenaked Ladies")).toBeInTheDocument();
   });
 
+  it("leaves the year out of the row and its label when hideYear is set", () => {
+    const { queryByText, getByRole } = render(AlbumRowCard, {
+      props: { album: mockAlbum, hideYear: true },
+    });
+
+    expect(queryByText("2017")).not.toBeInTheDocument();
+    expect(getByRole("button", { name: /Fake Nudes/ }).getAttribute("aria-label")).not.toContain(
+      "2017",
+    );
+  });
+
   it("keeps the unrated rating control inside a hover/focus `group` so it can be revealed", () => {
     const { container } = render(AlbumRowCard, { props: { album: mockAlbum } });
     const control = container.querySelector('[role="group"][aria-label="Rating"]')!;

@@ -478,7 +478,11 @@
 
             <div class="grid grid-cols-1 @3xl:grid-cols-2 gap-3">
               {#each displayedUnillustrated as album (album.album_key)}
-                <AlbumRowCard album={toAlbumItem(album)} onclick={() => openAlbumEditor(album)}>
+                <AlbumRowCard
+                  album={toAlbumItem(album)}
+                  hideYear
+                  onclick={() => openAlbumEditor(album)}
+                >
                   {#snippet suffix()}
                     <Button
                       variant="secondary"
@@ -543,6 +547,7 @@
               {#each displayedIncomplete as album (album.album_key)}
                 <AlbumRowCard
                   album={toAlbumItem(album)}
+                  hideYear
                   onclick={() => navigationStore.viewAlbum(album.album, undefined, album.album_key)}
                 >
                   {#snippet suffix()}
