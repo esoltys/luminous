@@ -15,9 +15,10 @@
 //! callback, `TrackTransitioned` is emitted so the player can advance its
 //! bookkeeping without issuing a new `Play`.
 //!
-//! ## Auto-crossfade (#1238)
-//! When the player answers with `PreloadNextCrossfade` instead, the handover
-//! starts that many seconds before the current track's end: the preloaded
+//! ## Auto-crossfade (#1238) and transitions (#2764)
+//! When the player answers with `PreloadNextTransition` instead, the handover
+//! starts at the plan's `handover_at_ms` (anywhere in the outgoing track's last
+//! [`TRANSITION_WINDOW_SECS`], not necessarily `overlap` before its end): the preloaded
 //! track becomes current and the old one's tail is mixed into it on the
 //! decode thread with an equal-power curve. The handover is tracked exactly
 //! like a gapless one, so `TrackTransitioned` fires when the overlap becomes
@@ -53,6 +54,7 @@ pub mod sink;
 mod source;
 mod spectrum;
 mod speed;
+mod transition_filter;
 mod transition_plan;
 // Each sink's platform-neutral helpers (failure mapping, device naming) are
 // only called on its own platform, but are built and tested everywhere.
@@ -110,20 +112,26 @@ use symphonia::core::{
 /// Consumers: gapless preload (here), auto-crossfade (#79), CUE
 /// sibling-track continuation (#78). Measured from the *audible* position,
 /// while decode runs up to ~1.5s ahead of it, so this must exceed the longest
-/// auto-crossfade (`CROSSFADE_AUTO_DURATION_SECS_RANGE`, 8s) plus that lead
-/// plus time to open the next track — otherwise the crossfade window has
-/// already been decoded by the time the preload arrives (#1238).
-const PRELOAD_LEAD_NS: u64 = 12_000_000_000;
+/// transition window ([`TRANSITION_WINDOW_SECS`]) plus that lead plus time to
+/// open the next track — otherwise a handover at the window's start has
+/// already been decoded by the time the preload arrives (#1238, #2764).
+const PRELOAD_LEAD_NS: u64 = 36_000_000_000;
 
-/// The longest auto-crossfade the engine can honour (#79): the preload must
-/// arrive before the crossfade window has been decoded, so `PRELOAD_LEAD_NS`
-/// is sized from this. The app's crossfade setting takes its upper bound
-/// from here rather than retyping it.
-pub const MAX_AUTO_CROSSFADE_SECS: f32 = 8.0;
+/// How far before a track's end a transition may begin (#2764): the planner
+/// places the handover anywhere in this window. The preload must arrive before
+/// the window has been decoded, so `PRELOAD_LEAD_NS` is sized from this.
+pub const TRANSITION_WINDOW_SECS: u32 = 30;
+
+/// The longest overlap the engine accepts (#79, #2764): room for 16 beats at
+/// 60 BPM. The app's crossfade setting takes its upper bound from here rather
+/// than retyping it.
+pub const MAX_AUTO_CROSSFADE_SECS: f32 = 16.0;
 
 /// Decode runs up to ~1.5 s ahead of what is audible, and opening the next
-/// track takes time too; this much must remain after the longest crossfade.
-const _: () = assert!(PRELOAD_LEAD_NS >= (MAX_AUTO_CROSSFADE_SECS as u64 + 3) * 1_000_000_000);
+/// track takes time too; this much must remain after the whole window, and
+/// the longest overlap must fit inside the window.
+const _: () = assert!(PRELOAD_LEAD_NS >= (TRANSITION_WINDOW_SECS as u64 + 3) * 1_000_000_000);
+const _: () = assert!(MAX_AUTO_CROSSFADE_SECS as u32 <= TRANSITION_WINDOW_SECS);
 
 /// Maximum linear amplitude allowed when dynamic processing (loudness normalization
 /// or equalizer) is active. Set to -1.0 dBTP (True Peak) ≈ 0.8912509 linear amplitude
@@ -262,10 +270,10 @@ enum AudioCommand {
     SeekTo(u64), // target position in nanoseconds
     /// Prime the next track for a gapless transition after the current one.
     PreloadNext(PlayRequest),
-    /// Prime the next track for an auto-crossfade transition (#79).
-    /// Carries the crossfade length in seconds and the incoming track's
-    /// loudness-normalization gain, which takes over when the overlap starts.
-    PreloadNextCrossfade(PlayRequest, f32, f32),
+    /// Prime the next track for a planned transition (#79, #2764). Carries the
+    /// plan and the incoming track's loudness-normalization gain, which takes
+    /// over when the overlap starts.
+    PreloadNextTransition(PlayRequest, TransitionPlan, f32),
     /// Drop a primed next track (playback context changed) and re-arm the
     /// `AboutToFinish` signal so a fresh preload can be requested.
     ClearPreload,
@@ -581,6 +589,11 @@ pub(crate) struct AudioShared {
     /// Fraction of a timeline sample the output callback has played but not
     /// yet added to `played_samples` (it only counts whole samples).
     pub(crate) speed_carry: AtomicU64,
+    /// Corrections to `played_samples` the output callback applies when playback reaches them
+    /// (#2764): while a transition tempo-matches the incoming track, the ring holds audio at
+    /// another rate than the track's own timeline, and these keep the position on that timeline.
+    /// `(played-sample index, signed correction)`, in order. Bounded; never grows in the callback.
+    pub(crate) position_adjusts: Mutex<std::collections::VecDeque<(u64, i64)>>,
     pub(crate) fade_gain: Arc<RampedGain>,
     /// Bypass software volume scaling in `OutputRenderer::render` when device
     /// hardware controls master volume; synced with `output.hardware_volume`
@@ -752,6 +765,9 @@ impl AudioEngine {
             loudness_switch_gain: AtomicU32::new(1.0f32.to_bits()),
             speed: AtomicU32::new(1.0f32.to_bits()),
             speed_carry: AtomicU64::new(0.0f64.to_bits()),
+            position_adjusts: Mutex::new(std::collections::VecDeque::with_capacity(
+                POSITION_ADJUST_CAPACITY,
+            )),
             fade_gain: Arc::new(RampedGain::new(1.0)),
             skip_software_volume: AtomicBool::new(false),
             event_tx: event_tx.clone(),
@@ -812,22 +828,31 @@ impl AudioEngine {
         }))
     }
 
-    /// Like `preload_next`, but overlap the two tracks for `crossfade_secs`
-    /// (at most [`MAX_AUTO_CROSSFADE_SECS`]); `loudness_gain` takes over
-    /// when the overlap starts.
-    pub fn preload_next_with_crossfade(
+    /// Like `preload_next`, but carry out `plan` instead of a gapless handover:
+    /// when the outgoing track reaches `plan.handover_at_ms`, overlap it with
+    /// `track` started at `plan.incoming_cue_ms` (on top of `start_nanosec`, the
+    /// track's own beginning, which a CUE-sheet track keeps). A plain fade plan
+    /// behaves exactly like the auto-crossfade it replaces. `plan.handover_at_ms` is a
+    /// position in the outgoing *file* (a CUE-sheet track's beginning included), not an offset
+    /// from where playback happened to start. `loudness_gain` takes over when the overlap starts.
+    ///
+    /// A plan the engine cannot honour exactly (the preload arrived after the
+    /// handover point, or the outgoing file is shorter than tagged) degrades to
+    /// the best it still can: a later handover, or a plain fade from wherever
+    /// playback is. It never errors or goes silent.
+    pub fn preload_next_with_transition(
         &self,
         track: Track,
         start_nanosec: u64,
-        crossfade_secs: f32,
+        plan: TransitionPlan,
         loudness_gain: f32,
     ) -> Result<()> {
-        self.send_cmd(AudioCommand::PreloadNextCrossfade(
+        self.send_cmd(AudioCommand::PreloadNextTransition(
             PlayRequest {
                 track,
                 start_nanosec,
             },
-            crossfade_secs,
+            plan,
             loudness_gain,
         ))
     }
@@ -1389,6 +1414,40 @@ struct PendingTransition {
     finished: Track,
 }
 
+/// Most pending position corrections; the queue is pre-allocated to this and merges beyond it.
+const POSITION_ADJUST_CAPACITY: usize = 512;
+
+impl AudioShared {
+    /// Schedule a correction of `delta` samples to the played-sample counter for when playback
+    /// reaches `at` (#2764).
+    fn schedule_position_adjust(&self, at: u64, delta: i64) {
+        let mut q = self.position_adjusts.lock();
+        if q.len() >= POSITION_ADJUST_CAPACITY {
+            if let Some(last) = q.back_mut() {
+                // Full: fold into the newest entry rather than grow.
+                last.0 = at;
+                last.1 += delta;
+                return;
+            }
+        }
+        // Reserved to POSITION_ADJUST_CAPACITY up front; the full case above merges instead.
+        q.push_back((at, delta));
+    }
+
+    /// Shift every pending correction by `shift`, when the counters it was scheduled against are
+    /// rebased onto the incoming track's timeline (the decode thread schedules them before
+    /// playback reaches that rebase).
+    fn shift_position_adjusts(&self, shift: i64) {
+        for entry in self.position_adjusts.lock().iter_mut() {
+            entry.0 = entry.0.saturating_add_signed(shift);
+        }
+    }
+
+    fn clear_position_adjusts(&self) {
+        self.position_adjusts.lock().clear();
+    }
+}
+
 /// The outgoing track of an auto-crossfade (#1238). Once the crossfade
 /// starts, the incoming track becomes `DecodeSession::current` and this
 /// track's remaining audio is mixed into it on the decode thread — the
@@ -1406,6 +1465,8 @@ struct CrossfadeTail {
     /// Decoded tail samples not yet consumed by a mix (packets from the two
     /// tracks don't line up).
     fifo: Vec<f32>,
+    /// Filter sweep / bass handover shaping the overlap; `None` for a plain fade.
+    filters: Option<transition_filter::TransitionFilters>,
 }
 
 /// Offset into a callback buffer of `played` samples, which starts at
@@ -2081,7 +2142,20 @@ impl OutputRenderer {
                 .store((carried - whole).to_bits(), Ordering::Relaxed);
             whole as u64
         };
-        let total_played = self.played_samples.fetch_add(advance, Ordering::Relaxed) + advance;
+        let mut total_played = self.played_samples.fetch_add(advance, Ordering::Relaxed) + advance;
+        // A transition that tempo-matches the incoming track corrects the counter back onto the
+        // track's own timeline as playback reaches each stretch it stretched (#2764).
+        if let Some(mut adjusts) = self.shared.position_adjusts.try_lock() {
+            while let Some(&(at, delta)) = adjusts.front() {
+                if total_played < at {
+                    break;
+                }
+                adjusts.pop_front();
+                self.played_samples
+                    .fetch_add(delta as u64, Ordering::Relaxed);
+                total_played = total_played.wrapping_add(delta as u64);
+            }
+        }
         let pos_ns = (total_played as f64 * 1_000_000_000.0
             / (self.sample_rate as f64 * self.channels as f64)) as u64;
         self.shared.position.store(pos_ns, Ordering::Relaxed);
@@ -2400,9 +2474,11 @@ struct DecodeSession {
     current: ActiveTrack,
     next: Option<ActiveTrack>,
     transition: Option<PendingTransition>,
-    /// Auto-crossfade length requested for the handover into `next`, in
-    /// seconds; 0 for a plain gapless handover.
-    crossfade_secs: f32,
+    /// The transition requested for the handover into `next`; `None` for a plain gapless
+    /// handover.
+    plan: Option<TransitionPlan>,
+    /// Tempo match of the incoming track while a transition is playing out and gliding back.
+    glide: Option<speed::RateGlide>,
     /// Loudness gain of the preloaded crossfade track, applied from the
     /// overlap's first sample.
     crossfade_incoming_gain: f32,
@@ -2688,6 +2764,7 @@ fn decode_thread(
         let start_samples = samples_for_ns(current.start_ns, target_sample_rate, target_channels);
         out.played_samples.store(start_samples, Ordering::Relaxed);
         shared.cancel_loudness_switch();
+        shared.clear_position_adjusts();
         shared.visualizer.restart_scope();
 
         if resume_fade_ms > 0 {
@@ -2715,7 +2792,8 @@ fn decode_thread(
             current,
             next: None,
             transition: None,
-            crossfade_secs: 0.0,
+            plan: None,
+            glide: None,
             crossfade_incoming_gain: 1.0,
             outgoing: None,
             pushed_samples: start_samples,
@@ -2766,7 +2844,7 @@ fn decode_thread(
 
             maybe_start_crossfade(&mut session, &shared);
 
-            match handle_eof(out, &mut session, &shared.play_state, &event_tx) {
+            match handle_eof(out, &mut session, &shared, &shared.play_state, &event_tx) {
                 EofOutcome::NotEof => {}
                 EofOutcome::ContinueDecode => continue 'decode,
                 EofOutcome::BreakDecode => break 'decode,
@@ -3023,6 +3101,8 @@ fn check_and_rebuild_output(
                 session.target_channels = new_out.channels;
 
                 session.outgoing = None;
+                session.glide = None;
+                shared.clear_position_adjusts();
                 shared.cancel_loudness_switch();
                 shared.visualizer.restart_scope();
                 if let Some(t) = session.transition.take() {
@@ -3215,22 +3295,26 @@ fn handle_decode_command(
                 return CmdOutcome::Continue;
             }
             session.next = open_preload(out, session, shared, preq);
-            session.crossfade_secs = 0.0;
+            session.plan = None;
             CmdOutcome::Continue
         }
-        Ok(AudioCommand::PreloadNextCrossfade(preq, secs, gain)) => {
+        Ok(AudioCommand::PreloadNextTransition(mut preq, plan, gain)) => {
             if session.current.spec.live {
                 return CmdOutcome::Continue;
             }
+            // The cue is a point in the incoming track, on top of its own beginning.
+            preq.start_nanosec = preq
+                .start_nanosec
+                .saturating_add(plan.incoming_cue_ms as u64 * 1_000_000);
             session.next = open_preload(out, session, shared, preq);
-            session.crossfade_secs = if session.next.is_some() { secs } else { 0.0 };
+            session.plan = session.next.is_some().then_some(plan);
             session.crossfade_incoming_gain = gain;
             CmdOutcome::Continue
         }
         Ok(AudioCommand::ClearPreload) => {
             if session.transition.is_none() {
                 session.next = None;
-                session.crossfade_secs = 0.0;
+                session.plan = None;
                 session.current.about_to_finish_sent = false;
             }
             CmdOutcome::Continue
@@ -3262,8 +3346,10 @@ fn seek_session(
     let position = &shared.position;
     log::debug!("SeekTo command received. target_ns: {target_ns}");
 
-    // A seek cuts any crossfade tail still being mixed in.
+    // A seek cuts any crossfade tail still being mixed in, and any tempo match with it.
     session.outgoing = None;
+    session.glide = None;
+    shared.clear_position_adjusts();
     shared.cancel_loudness_switch();
     shared.visualizer.restart_scope();
     if let Some(t) = session.transition.take() {
@@ -3376,10 +3462,12 @@ fn advance_transition_and_preload_signal(
                 let delta = t.boundary_samples - next_start_samples;
                 out.played_samples.fetch_sub(delta, Ordering::Relaxed);
                 session.pushed_samples -= delta;
+                shared.shift_position_adjusts(-(delta as i64));
             } else {
                 let delta = next_start_samples - t.boundary_samples;
                 out.played_samples.fetch_add(delta, Ordering::Relaxed);
                 session.pushed_samples += delta;
+                shared.shift_position_adjusts(delta as i64);
             }
             shared
                 .position
@@ -3421,6 +3509,7 @@ fn advance_transition_and_preload_signal(
 fn handle_eof(
     out: &mut AudioOutput,
     session: &mut DecodeSession,
+    shared: &AudioShared,
     play_state: &Mutex<EngineState>,
     event_tx: &mpsc::Sender<AudioEvent>,
 ) -> EofOutcome {
@@ -3430,6 +3519,22 @@ fn handle_eof(
     // The incoming track ended inside its own crossfade window (its tagged
     // length overstated it) — nothing left to mix the tail into.
     session.outgoing = None;
+
+    // A tempo match still gliding when the track ends: let out what it holds.
+    if let Some(mut glide) = session.glide.take() {
+        let held = glide.flush();
+        let n = held.len() as u64;
+        let held = session.speed.process(
+            held,
+            session.target_sample_rate,
+            session.target_channels as usize,
+        );
+        push_to_ring(out, &held);
+        // These samples belong to input already counted when it went in.
+        session.pushed_samples += n;
+        shared.schedule_position_adjust(session.pushed_samples, -(n as i64));
+        session.pushed_samples -= n;
+    }
 
     // Whatever the speed stage still holds belongs to this track: play it
     // out before a handover or the drain, then start the next track clean.
@@ -3448,7 +3553,7 @@ fn handle_eof(
         // Gapless handover: continue decoding the preloaded track into the
         // same ring buffer — no drain, no pause. Also the fallback when a
         // crossfade never started (the track ended before its tagged length).
-        session.crossfade_secs = 0.0;
+        session.plan = None;
         session.transition = Some(PendingTransition {
             boundary_samples: session.pushed_samples,
             finished: std::mem::replace(&mut session.current, n).spec,
@@ -3473,6 +3578,57 @@ fn handle_eof(
         std::thread::sleep(std::time::Duration::from_millis(20));
         EofOutcome::ContinueDecode
     }
+}
+
+/// Everything between a decoded chunk of the current track and the ring buffer: the transition's
+/// tempo match, the outgoing tail's mix, the user's speed stage, and the position bookkeeping.
+/// Returns the samples to push.
+fn shape_chunk(
+    session: &mut DecodeSession,
+    shared: &AudioShared,
+    mut resampled: Vec<f32>,
+) -> Vec<f32> {
+    let channels = session.target_channels as usize;
+    // The incoming track of a transition is tempo-matched before the mix, so the overlap lines
+    // up with the outgoing tail. `input_samples` is what the track's own timeline advanced by.
+    let input_samples = resampled.len() as u64;
+    let mut matched = false;
+    if let Some(glide) = session.glide.as_mut() {
+        let (stretched, done) = glide.process(
+            resampled,
+            session.outgoing.is_some(),
+            session.target_sample_rate,
+            channels,
+        );
+        resampled = stretched;
+        matched = true;
+        if done {
+            session.glide = None;
+        }
+    }
+
+    if let Some(tail) = session.outgoing.as_mut() {
+        if mix_outgoing_tail(tail, &mut resampled, channels) {
+            session.outgoing = None;
+        }
+    }
+
+    // Samples going into the speed stage, before it changes the length.
+    let timeline_samples = resampled.len() as u64;
+    let resampled = session.speed.process(
+        resampled,
+        session.target_sample_rate,
+        session.target_channels as usize,
+    );
+    session.pushed_samples += timeline_samples;
+    if matched && input_samples != timeline_samples {
+        // The tempo match changed how much audio this stretch of the track took; put the
+        // position back on the track's own timeline once playback reaches it.
+        let delta = input_samples as i64 - timeline_samples as i64;
+        shared.schedule_position_adjust(session.pushed_samples, delta);
+        session.pushed_samples = session.pushed_samples.saturating_add_signed(delta);
+    }
+    resampled
 }
 
 /// Drives steps 6+7 of one `'decode` iteration: the ring-buffer-full rate
@@ -3500,7 +3656,7 @@ fn decode_one_packet(
         *shared.input_info.write() = Some(session.current.input_info.clone());
         let _ = event_tx.send(AudioEvent::PipelineChanged);
     }
-    let mut resampled = match step {
+    let resampled = match step {
         PacketStep::Samples(samples) => samples,
         PacketStep::Skip => return DecodeStepOutcome::ContinueDecode,
         PacketStep::DecoderFailed => return DecodeStepOutcome::BreakDecode,
@@ -3510,21 +3666,8 @@ fn decode_one_packet(
         }
     };
 
-    if let Some(tail) = session.outgoing.as_mut() {
-        if mix_outgoing_tail(tail, &mut resampled, channels) {
-            session.outgoing = None;
-        }
-    }
-
-    // Timeline samples consumed, before the speed stage changes the length.
-    let timeline_samples = resampled.len() as u64;
-    let resampled = session.speed.process(
-        resampled,
-        session.target_sample_rate,
-        session.target_channels as usize,
-    );
-    push_to_ring(out, &resampled);
-    session.pushed_samples += timeline_samples;
+    let shaped = shape_chunk(session, shared, resampled);
+    push_to_ring(out, &shaped);
     DecodeStepOutcome::Decoded
 }
 
@@ -3679,6 +3822,14 @@ fn mix_outgoing_tail(tail: &mut CrossfadeTail, b: &mut [f32], channels: usize) -
         }
     }
     let avail = tail.fifo.len().min(need);
+    if let Some(filters) = tail.filters.as_mut() {
+        filters.filter_outgoing(&mut tail.fifo[..avail]);
+        // The part of the overlap without outgoing audio is silence; the incoming side is
+        // filtered for exactly the span it is mixed over, and the outgoing clock keeps level.
+        let inside = b.len().min(tail.total.saturating_sub(tail.mixed));
+        filters.skip_outgoing(inside - avail);
+        filters.filter_incoming(&mut b[..inside]);
+    }
     let n = mix_crossfade(
         b,
         &tail.fifo[..avail],
@@ -3712,11 +3863,10 @@ fn tail_gain_ratio(old_gain: f32, new_gain: f32) -> f32 {
 /// crossfade becomes audible. If the overlap works out to zero the preload
 /// stays in `next` and `handle_eof` hands over gaplessly.
 fn maybe_start_crossfade(session: &mut DecodeSession, shared: &AudioShared) {
-    if session.crossfade_secs <= 0.0
-        || session.outgoing.is_some()
-        || session.transition.is_some()
-        || session.current.eof
-    {
+    let Some(plan) = session.plan else {
+        return;
+    };
+    if session.outgoing.is_some() || session.transition.is_some() || session.current.eof {
         return;
     }
     let Some(next) = session.next.as_ref() else {
@@ -3725,19 +3875,22 @@ fn maybe_start_crossfade(session: &mut DecodeSession, shared: &AudioShared) {
     let Some(about_end) = session.current.about_end_ns else {
         return;
     };
-    let window_ns = (session.crossfade_secs as f64 * 1_000_000_000.0) as u64;
-    if session.current.decoded_pos_ns.saturating_add(window_ns) < about_end {
+    // The handover point is a position in the outgoing file, the same clock the decoder
+    // reports (a CUE-sheet track's beginning is already in it), whatever point playback
+    // started from. A preload that arrives after it starts the overlap now.
+    let handover_ns = plan.handover_at_ms as u64 * 1_000_000;
+    if session.current.decoded_pos_ns < handover_ns {
         return;
     }
     let total = crossfade_overlap_samples(
-        session.crossfade_secs,
+        plan.overlap_ms as f32 / 1000.0,
         Some(about_end.saturating_sub(session.current.decoded_pos_ns)),
         next.about_end_ns
             .map(|end| end.saturating_sub(next.start_ns)),
         session.target_sample_rate,
         session.target_channels,
     );
-    session.crossfade_secs = 0.0;
+    session.plan = None;
     if total == 0 {
         return;
     }
@@ -3746,10 +3899,11 @@ fn maybe_start_crossfade(session: &mut DecodeSession, shared: &AudioShared) {
     };
     let old = std::mem::replace(&mut session.current, incoming);
     log::debug!(
-        "Crossfading {} -> {} over {} samples",
+        "Transition {} -> {} over {} samples: {:?}",
         old.spec.id,
         session.current.spec.id,
-        total
+        total,
+        plan.style
     );
     session.transition = Some(PendingTransition {
         boundary_samples: session.pushed_samples,
@@ -3761,13 +3915,33 @@ fn maybe_start_crossfade(session: &mut DecodeSession, shared: &AudioShared) {
     let old_gain = shared.loudness_gain.get();
     let new_gain = session.crossfade_incoming_gain;
     shared.schedule_loudness_switch(session.pushed_samples, new_gain);
+    let channels = session.target_channels as usize;
+    session.glide = rate_glide_for(&plan, session.target_sample_rate, channels);
     session.outgoing = Some(CrossfadeTail {
         track: old,
         total,
         mixed: 0,
         gain: tail_gain_ratio(old_gain, new_gain),
         fifo: Vec::with_capacity(total.min(1 << 16)),
+        filters: transition_filter::TransitionFilters::for_plan(
+            &plan,
+            total,
+            session.target_sample_rate,
+            channels,
+        ),
     });
+}
+
+/// The incoming track's tempo match for `plan`, or `None` at normal tempo. It holds the match
+/// rate for the overlap, then glides back to 1.0 over as long again (at least two seconds), so
+/// the speed never lurches.
+fn rate_glide_for(plan: &TransitionPlan, rate: u32, channels: usize) -> Option<speed::RateGlide> {
+    if !plan.incoming_rate.is_finite() || (plan.incoming_rate - 1.0).abs() < 0.001 {
+        return None;
+    }
+    let glide_ms = plan.overlap_ms.max(2_000) as u64;
+    let samples = glide_ms * rate as u64 / 1000 * channels as u64;
+    Some(speed::RateGlide::new(plan.incoming_rate, samples))
 }
 
 // ---------------------------------------------------------------------------
@@ -3986,7 +4160,7 @@ mod tests {
         }
     }
 
-    fn test_shared() -> AudioShared {
+    pub(super) fn test_shared() -> AudioShared {
         AudioShared {
             position: AtomicU64::new(0),
             volume: AtomicU32::new(1.0f32.to_bits()),
@@ -4007,6 +4181,9 @@ mod tests {
             loudness_switch_gain: AtomicU32::new(1.0f32.to_bits()),
             speed: AtomicU32::new(1.0f32.to_bits()),
             speed_carry: AtomicU64::new(0.0f64.to_bits()),
+            position_adjusts: Mutex::new(std::collections::VecDeque::with_capacity(
+                POSITION_ADJUST_CAPACITY,
+            )),
             fade_gain: Arc::new(RampedGain::new(1.0)),
             skip_software_volume: AtomicBool::new(false),
             event_tx: mpsc::channel().0,
@@ -5109,5 +5286,446 @@ Sink #76
         );
 
         let _ = std::fs::remove_dir_all(&dir);
+    }
+}
+
+/// Transitions through the real decode path (#2764): tracks are WAV files, and the harness runs
+/// the same chunk-by-chunk steps as the decode thread, with everything but the sound card.
+#[cfg(test)]
+mod transition_tests {
+    use super::tests::test_shared;
+    use super::*;
+
+    const RATE: u32 = 8_000;
+    const CHANNELS: usize = 2;
+
+    /// A sample value an `i16` DC level decodes to.
+    fn level(v: i16) -> f32 {
+        v as f32 / 32768.0
+    }
+
+    /// A stereo WAV whose level steps through `(from_seconds, i16 level)` segments.
+    fn wav(name: &str, secs: u32, steps: &[(u32, i16)]) -> std::path::PathBuf {
+        let dir = std::env::temp_dir().join(format!("luminous-transition-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join(name);
+        let frames = (secs * RATE) as usize;
+        let samples: Vec<i16> = (0..frames)
+            .map(|i| {
+                let t = i as u32 / RATE;
+                steps.iter().rev().find(|(from, _)| t >= *from).unwrap().1
+            })
+            .collect();
+        write_test_pcm16_wav(&path, RATE, &[samples.clone(), samples]);
+        path
+    }
+
+    fn open(path: &std::path::Path, id: i64, start_ns: u64, secs: u32) -> ActiveTrack {
+        let real = path.to_string_lossy().into_owned();
+        let opener = move |_: &str| open_file(&real);
+        let spec = Track {
+            id,
+            location: format!("test://{id}"),
+            extension_hint: Some("wav".into()),
+            length_ns: Some(secs as u64 * 1_000_000_000),
+            ..Track::default()
+        };
+        ActiveTrack::open(&opener, spec, start_ns, RATE, CHANNELS).expect("opens")
+    }
+
+    fn plan(handover_s: f32, overlap_s: f32, rate: f32, style: TransitionStyle) -> TransitionPlan {
+        TransitionPlan {
+            handover_at_ms: (handover_s * 1000.0) as u32,
+            incoming_cue_ms: 0,
+            overlap_ms: (overlap_s * 1000.0) as u32,
+            incoming_rate: rate,
+            style,
+        }
+    }
+
+    struct Run {
+        /// Everything pushed to the ring buffer.
+        out: Vec<f32>,
+        /// Index into `out` where the overlap began.
+        overlap_start: usize,
+        session: DecodeSession,
+        shared: AudioShared,
+        boundary: u64,
+    }
+
+    /// Plays `outgoing` into `incoming` per `plan`. The preload arrives once the outgoing track
+    /// has decoded `preload_at_s` seconds.
+    fn run(
+        outgoing: &std::path::Path,
+        out_secs: u32,
+        incoming: &std::path::Path,
+        in_secs: u32,
+        plan: TransitionPlan,
+        preload_at_s: f32,
+    ) -> Run {
+        let shared = test_shared();
+        let cue_ns = plan.incoming_cue_ms as u64 * 1_000_000;
+        let mut session = DecodeSession {
+            current: open(outgoing, 1, 0, out_secs),
+            next: None,
+            transition: None,
+            plan: None,
+            glide: None,
+            crossfade_incoming_gain: 1.0,
+            outgoing: None,
+            pushed_samples: 0,
+            speed: speed::SpeedStage::new(1.0),
+            target_sample_rate: RATE,
+            target_channels: CHANNELS as u16,
+            last_device_check: std::time::Instant::now(),
+            force_device_rebuild: false,
+        };
+        let mut out = Vec::new();
+        let mut overlap_start = 0;
+        let mut boundary = 0;
+        let mut preloaded = false;
+        loop {
+            if !preloaded && session.current.decoded_pos_ns as f32 >= preload_at_s * 1e9 {
+                session.next = Some(open(incoming, 2, cue_ns, in_secs));
+                session.plan = Some(plan);
+                preloaded = true;
+            }
+            let before = session.outgoing.is_some();
+            maybe_start_crossfade(&mut session, &shared);
+            if !before && session.outgoing.is_some() {
+                overlap_start = out.len();
+                boundary = session.transition.as_ref().unwrap().boundary_samples;
+            }
+            if session.current.eof {
+                break;
+            }
+            match decode_track_packet(&mut session.current, CHANNELS) {
+                PacketStep::Samples(s) => out.extend(shape_chunk(&mut session, &shared, s)),
+                PacketStep::Skip => {}
+                _ => panic!("decode failed"),
+            }
+        }
+        // End of the track, as `handle_eof` does for a tempo match still gliding.
+        if let Some(mut g) = session.glide.take() {
+            let held = g.flush();
+            out.extend(held);
+        }
+        Run {
+            out,
+            overlap_start,
+            session,
+            shared,
+            boundary,
+        }
+    }
+
+    fn secs(samples: usize) -> f32 {
+        samples as f32 / (RATE as usize * CHANNELS) as f32
+    }
+
+    #[test]
+    fn the_overlap_starts_at_the_handover_and_ends_the_outgoing_track_early() {
+        let a = wav("a.wav", 20, &[(0, 16384)]);
+        let b = wav("b.wav", 20, &[(0, -16384)]);
+        let r = run(
+            &a,
+            20,
+            &b,
+            20,
+            plan(12.0, 4.0, 1.0, TransitionStyle::Fade),
+            0.0,
+        );
+        // A packet is a few hundredths of a second; the handover lands on the first one after 12 s.
+        assert!(
+            (secs(r.overlap_start) - 12.0).abs() < 0.3,
+            "{}",
+            secs(r.overlap_start)
+        );
+        // The outgoing track's last 4 s are never played: 12 s of it, then the whole incoming one.
+        assert!(
+            (secs(r.out.len()) - 32.0).abs() < 0.3,
+            "{}",
+            secs(r.out.len())
+        );
+        assert!(r.out[..r.overlap_start]
+            .iter()
+            .all(|s| (*s - level(16384)).abs() < 1e-6));
+    }
+
+    #[test]
+    fn the_handover_is_a_file_position_whatever_point_playback_started_from() {
+        // The app resumed this track at 6 s; the handover is still 12 s into the file.
+        let a = wav("m_a.wav", 20, &[(0, 16384)]);
+        let b = wav("m_b.wav", 20, &[(0, -16384)]);
+        let shared = test_shared();
+        let mut session = DecodeSession {
+            current: open(&a, 1, 6_000_000_000, 20),
+            next: Some(open(&b, 2, 0, 20)),
+            transition: None,
+            plan: Some(plan(12.0, 4.0, 1.0, TransitionStyle::Fade)),
+            glide: None,
+            crossfade_incoming_gain: 1.0,
+            outgoing: None,
+            pushed_samples: 0,
+            speed: speed::SpeedStage::new(1.0),
+            target_sample_rate: RATE,
+            target_channels: CHANNELS as u16,
+            last_device_check: std::time::Instant::now(),
+            force_device_rebuild: false,
+        };
+        let mut played = 0usize;
+        while session.outgoing.is_none() {
+            maybe_start_crossfade(&mut session, &shared);
+            if session.outgoing.is_some() {
+                break;
+            }
+            match decode_track_packet(&mut session.current, CHANNELS) {
+                PacketStep::Samples(s) => played += shape_chunk(&mut session, &shared, s).len(),
+                PacketStep::Skip if session.current.eof => panic!("never handed over"),
+                _ => {}
+            }
+        }
+        // 6 s to 12 s of the file was played before the overlap began.
+        assert!((secs(played) - 6.0).abs() < 0.3, "{}", secs(played));
+    }
+
+    #[test]
+    fn the_incoming_track_starts_at_the_cue() {
+        let a = wav("c_a.wav", 20, &[(0, 16384)]);
+        // The first 3 s of the incoming track are a different level: the cue skips them.
+        let b = wav("c_b.wav", 20, &[(0, 8192), (3, -16384)]);
+        let mut p = plan(12.0, 2.0, 1.0, TransitionStyle::Fade);
+        p.incoming_cue_ms = 3_000;
+        let r = run(&a, 20, &b, 20, p, 0.0);
+        assert!(
+            (secs(r.out.len()) - (12.0 + 17.0)).abs() < 0.3,
+            "{}",
+            secs(r.out.len())
+        );
+        let last = *r.out.last().unwrap();
+        assert!((last - level(-16384)).abs() < 1e-6, "{last}");
+        // The overlap's incoming side never plays the skipped 8192 level.
+        let overlap = &r.out[r.overlap_start..r.overlap_start + 2 * RATE as usize * CHANNELS];
+        // A seek lands on a packet boundary, so the first fraction of a second may start
+        // a little early; past it the cue is exact.
+        for (i, s) in overlap
+            .iter()
+            .enumerate()
+            .skip(CHANNELS * RATE as usize / 2)
+        {
+            let p = (i / CHANNELS) as f32 / (2 * RATE) as f32;
+            let (ga, gb) = equal_power_gains(p);
+            let want = level(16384) * ga + level(-16384) * gb;
+            assert!((s - want).abs() < 2e-3, "{i}: {s} vs {want}");
+        }
+    }
+
+    #[test]
+    fn a_plain_fade_is_exactly_todays_equal_power_crossfade() {
+        let a = wav("p_a.wav", 20, &[(0, 16384)]);
+        let b = wav("p_b.wav", 20, &[(0, -8192)]);
+        let r = run(
+            &a,
+            20,
+            &b,
+            20,
+            plan(16.0, 4.0, 1.0, TransitionStyle::Fade),
+            0.0,
+        );
+        // The handover lands on a packet boundary, so a hair under 4 s of the outgoing track is
+        // left; the overlap is whatever is left, as it always was.
+        let total = 20 * RATE as usize * CHANNELS - r.overlap_start;
+        assert!(total <= 4 * RATE as usize * CHANNELS);
+        let overlap = &r.out[r.overlap_start..r.overlap_start + total];
+        // The reference: each file decoded on its own, mixed by the engine's one crossfade
+        // function. The plain-fade plan must produce exactly that.
+        let decode_all = |path: &std::path::Path| {
+            let mut t = open(path, 9, 0, 20);
+            let mut all = Vec::new();
+            while !t.eof {
+                if let PacketStep::Samples(s) = decode_track_packet(&mut t, CHANNELS) {
+                    all.extend(s);
+                }
+            }
+            all
+        };
+        let (a_all, b_all) = (decode_all(&a), decode_all(&b));
+        let mut expected = b_all[..total].to_vec();
+        mix_crossfade(
+            &mut expected,
+            &a_all[r.overlap_start..r.overlap_start + total],
+            1.0,
+            0,
+            total,
+            CHANNELS,
+        );
+        assert_eq!(overlap, &expected[..]);
+        // Only the one equal-power path: nothing else was scheduled or stretched.
+        assert!(r.shared.position_adjusts.lock().is_empty());
+    }
+
+    #[test]
+    fn a_filter_fade_keeps_the_equal_power_curve_and_closes_the_outgoing_low_pass() {
+        // Both tracks DC: a low-pass passes DC, so the level follows the plain curve.
+        let a = wav("f_a.wav", 20, &[(0, 16384)]);
+        let b = wav("f_b.wav", 20, &[(0, 16384)]);
+        let r = run(
+            &a,
+            20,
+            &b,
+            20,
+            plan(12.0, 4.0, 1.0, TransitionStyle::FilterFade),
+            0.0,
+        );
+        let total = 4 * RATE as usize * CHANNELS;
+        let overlap = &r.out[r.overlap_start..r.overlap_start + total];
+        for (i, s) in overlap.iter().enumerate().skip(CHANNELS * 800) {
+            let frame = i / CHANNELS;
+            let (ga, gb) = equal_power_gains(frame as f32 / (total / CHANNELS) as f32);
+            let want = level(16384) * (ga + gb);
+            assert!((s - want).abs() < 0.01, "{i}: {s} vs {want}");
+        }
+    }
+
+    #[test]
+    fn a_blend_hands_the_bass_across_at_the_swap_point() {
+        let a = wav("s_a.wav", 20, &[(0, 16384)]);
+        let b = wav("s_b.wav", 20, &[(0, 16384)]);
+        let style = TransitionStyle::Blend { bass_swap: 0.5 };
+        let r = run(&a, 20, &b, 20, plan(12.0, 4.0, 1.0, style), 0.0);
+        let total = 4 * RATE as usize * CHANNELS;
+        let overlap = &r.out[r.overlap_start..r.overlap_start + total];
+        let cut = 10f32.powf(BASS_CUT_DB_FOR_TEST / 20.0);
+        let at = |p: f32| {
+            let frame = (p * (total / CHANNELS) as f32) as usize;
+            let (ga, gb) = equal_power_gains(p);
+            (overlap[frame * CHANNELS], ga, gb)
+        };
+        // DC is all bass: before the swap the incoming side is cut, after it the outgoing is.
+        let (s, ga, gb) = at(0.3);
+        let want = level(16384) * (ga + gb * cut);
+        assert!((s - want).abs() < 0.01, "before: {s} vs {want}");
+        let (s, ga, gb) = at(0.8);
+        let want = level(16384) * (ga * cut + gb);
+        assert!((s - want).abs() < 0.01, "after: {s} vs {want}");
+    }
+    const BASS_CUT_DB_FOR_TEST: f32 = -24.0;
+
+    #[test]
+    fn a_tempo_match_changes_the_overlap_and_the_position_stays_on_the_timeline() {
+        let a = wav("t_a.wav", 20, &[(0, 16384)]);
+        let b = wav("t_b.wav", 20, &[(0, 16384)]);
+        let flat = run(
+            &a,
+            20,
+            &b,
+            20,
+            plan(12.0, 4.0, 1.0, TransitionStyle::Fade),
+            0.0,
+        );
+        let fast = run(
+            &a,
+            20,
+            &b,
+            20,
+            plan(12.0, 4.0, 1.1, TransitionStyle::Fade),
+            0.0,
+        );
+        // Faster incoming audio plays in less time: ~4 s at 1.1x, then a glide back.
+        let saved = secs(flat.out.len()) - secs(fast.out.len());
+        assert!((0.3..0.9).contains(&saved), "saved {saved}s");
+        // The overlap itself is still 4 s of the outgoing track.
+        assert_eq!(fast.overlap_start, flat.overlap_start);
+
+        // Position bookkeeping is on the incoming track's own timeline: everything it decoded is
+        // counted once, whatever the stretch did to the number of samples played.
+        let counted = fast.session.pushed_samples - fast.boundary;
+        let decoded = 20 * RATE as u64 * CHANNELS as u64;
+        assert!(
+            counted.abs_diff(decoded) <= 2 * CHANNELS as u64,
+            "counted {counted}, decoded {decoded}"
+        );
+        // And the corrections the callback will apply sum to exactly the difference.
+        let corrections: i64 = fast
+            .shared
+            .position_adjusts
+            .lock()
+            .iter()
+            .map(|(_, d)| d)
+            .sum();
+        let played = (fast.out.len() - fast.overlap_start) as i64;
+        assert!(
+            (played + corrections - decoded as i64).abs() <= 2 * CHANNELS as i64,
+            "played {played} + corrections {corrections} vs decoded {decoded}"
+        );
+    }
+
+    #[test]
+    fn a_late_preload_degrades_to_a_shorter_fade_from_where_playback_is() {
+        let a = wav("l_a.wav", 20, &[(0, 16384)]);
+        let b = wav("l_b.wav", 20, &[(0, -16384)]);
+        // The handover was due at 5 s, but the preload only arrives at 18 s: 2 s are left.
+        let r = run(
+            &a,
+            20,
+            &b,
+            20,
+            plan(5.0, 6.0, 1.0, TransitionStyle::Fade),
+            18.0,
+        );
+        assert!(
+            (secs(r.overlap_start) - 18.0).abs() < 0.3,
+            "{}",
+            secs(r.overlap_start)
+        );
+        // It fades over what is left of the outgoing track, never erroring or going silent.
+        assert!(
+            (secs(r.out.len()) - 38.0).abs() < 0.3,
+            "{}",
+            secs(r.out.len())
+        );
+        let last = *r.out.last().unwrap();
+        assert!((last - level(-16384)).abs() < 1e-6);
+    }
+
+    #[test]
+    fn corrections_scheduled_before_a_rebase_follow_the_counters_onto_the_new_timeline() {
+        let shared = test_shared();
+        shared.schedule_position_adjust(1_000, 40);
+        shared.schedule_position_adjust(2_000, -10);
+        // The incoming track starts 500 samples earlier on its own timeline than the boundary.
+        shared.shift_position_adjusts(-500);
+        let q: Vec<_> = shared.position_adjusts.lock().iter().copied().collect();
+        assert_eq!(q, vec![(500, 40), (1_500, -10)]);
+        shared.clear_position_adjusts();
+        assert!(shared.position_adjusts.lock().is_empty());
+    }
+
+    #[test]
+    fn the_glide_returns_to_normal_tempo_without_a_step() {
+        // Feed a tone through the glide in 1 s steps and watch how fast it plays.
+        let mut glide = speed::RateGlide::new(1.2, 4 * RATE as u64 * CHANNELS as u64);
+        let tone: Vec<f32> = (0..RATE as usize)
+            .flat_map(|i| {
+                let v = (i as f32 / RATE as f32 * 220.0 * std::f32::consts::TAU).sin() * 0.5;
+                [v, v]
+            })
+            .collect();
+        let mut ratios = Vec::new();
+        for second in 0..16 {
+            let (out, done) = glide.process(tone.clone(), second < 3, RATE, CHANNELS);
+            if second >= 1 {
+                ratios.push(tone.len() as f32 / out.len().max(1) as f32);
+            }
+            if done {
+                break;
+            }
+        }
+        assert!(ratios.first().unwrap() > &1.1, "{ratios:?}");
+        // Ends at normal tempo, and each step toward it is small.
+        assert!((ratios.last().unwrap() - 1.0).abs() < 0.1, "{ratios:?}");
+        for pair in ratios.windows(2) {
+            assert!((pair[1] - pair[0]).abs() < 0.12, "a step in {ratios:?}");
+        }
     }
 }

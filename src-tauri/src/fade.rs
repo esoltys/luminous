@@ -74,6 +74,6 @@ mod tests {
         }
         let s = get_fade_settings_from_db(&db).unwrap();
         assert_eq!(s.fade_pause_duration_ms, 1000);
-        assert_eq!(s.crossfade_auto_duration_secs, 8.0);
+        assert_eq!(s.crossfade_auto_duration_secs, 16.0);
     }
 }
