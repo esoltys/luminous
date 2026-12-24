@@ -406,3 +406,52 @@ describe("CoverArt.svelte - low-resolution rejection (#2713)", () => {
     expect(art("album-a")).not.toBe(art("album-b"));
   });
 });
+
+describe("CoverArt.svelte - radio logo in the immersive frame (#3241)", () => {
+  async function loadLogo(natural: number, frame = 380) {
+    vi.mocked(invoke).mockResolvedValue(null);
+    const result = render(CoverArt, {
+      props: {
+        songId: 7,
+        artAutomatic: "https://example.com/logo.png",
+        fullResolution: true,
+        contain: true,
+      },
+    });
+    const img = await vi.waitFor(() => {
+      const el = result.container.querySelector("img");
+      expect(el).not.toBeNull();
+      return el!;
+    });
+    Object.defineProperties(img, {
+      naturalWidth: { value: natural, configurable: true },
+      naturalHeight: { value: natural, configurable: true },
+      clientWidth: { value: frame, configurable: true },
+      clientHeight: { value: frame, configurable: true },
+    });
+    await fireEvent.load(img);
+    await tick();
+    return result.container;
+  }
+
+  it("fills the frame with a logo that needs no more than a 2x stretch", async () => {
+    const container = await loadLogo(256);
+    expect(container.querySelector("img")?.className).toContain("w-full");
+    expect(container.querySelector('[data-testid="cover-broadcast-fallback"]')).toBeNull();
+  });
+
+  it("shows a smaller logo in the bottom left corner over the generated art", async () => {
+    const container = await loadLogo(96);
+    const img = container.querySelector("img")!;
+    expect(img.className).toContain("bottom-3");
+    expect(img.className).toContain("left-3");
+    expect(img.getAttribute("style")).toContain("width: 96px");
+    expect(container.querySelector('[data-testid="cover-broadcast-fallback"]')).toBeInTheDocument();
+  });
+
+  it("leaves the generated art alone when the logo is too small to show", async () => {
+    const container = await loadLogo(24);
+    await vi.waitFor(() => expect(container.querySelector("img")).toBeNull());
+    expect(container.querySelector('[data-testid="cover-broadcast-fallback"]')).toBeInTheDocument();
+  });
+});
