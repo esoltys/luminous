@@ -355,10 +355,7 @@ mod tests {
         let inc = steady(124.0);
         let p = plan(&out, &inc, 6_000);
         assert!(matches!(p.style, TransitionStyle::Blend { .. }), "{p:?}");
-        assert_eq!(
-            p.overlap_ms, 8_000,
-            "16 beats at 120 BPM is the engine maximum"
-        );
+        assert_eq!(p.overlap_ms, 8_000, "16 beats at 120 BPM is 8 s");
         assert!(on_grid(
             p.handover_at_ms,
             &out.outro.beat_grid.unwrap(),
@@ -376,10 +373,10 @@ mod tests {
 
     #[test]
     fn a_slow_tempo_blends_over_fewer_beats() {
-        // 16 beats at 90 BPM is 10.7 s, over the engine's 8 s; 8 beats is 5.3 s.
-        let p = plan(&steady(90.0), &steady(90.0), 6_000);
+        // 16 beats at 50 BPM is 19.2 s, over the engine's 16 s; 8 beats is 9.6 s.
+        let p = plan(&steady(50.0), &steady(50.0), 6_000);
         assert!(matches!(p.style, TransitionStyle::Blend { .. }), "{p:?}");
-        assert_eq!(p.overlap_ms, 5_333);
+        assert_eq!(p.overlap_ms, 9_600);
     }
 
     #[test]
@@ -449,6 +446,14 @@ mod tests {
     }
 
     #[test]
+    fn the_edge_window_is_the_engines_transition_window() {
+        assert_eq!(
+            EDGE_WINDOW_SECONDS,
+            luminous_audio::TRANSITION_WINDOW_SECS as usize
+        );
+    }
+
+    #[test]
     fn plain_fade_is_todays_crossfade() {
         let p = plain_fade(180_000, 5_000);
         assert_eq!(p.handover_at_ms, 175_000);
@@ -457,7 +462,7 @@ mod tests {
         assert_eq!(p.incoming_rate, 1.0);
         assert_eq!(p.style, TransitionStyle::Fade);
         // Never longer than the engine supports or than the track.
-        assert_eq!(plain_fade(180_000, 60_000).overlap_ms, 8_000);
+        assert_eq!(plain_fade(180_000, 60_000).overlap_ms, 16_000);
         assert_eq!(plain_fade(3_000, 5_000).handover_at_ms, 0);
     }
 

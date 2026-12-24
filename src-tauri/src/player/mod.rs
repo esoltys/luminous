@@ -1339,6 +1339,16 @@ impl Player {
         }
     }
 
+    /// How long the current track plays, from its own beginning to the end the engine will
+    /// stop it at (a CUE track's end, else its tagged length); `None` for a live stream or an
+    /// unknown length.
+    fn current_track_length_ns(&self) -> Option<u64> {
+        let song = self.current_song.as_ref()?;
+        let track = crate::audio::track_for(song);
+        let end = track.end_ns.or(track.length_ns)?;
+        Some(end.saturating_sub(song.beginning_nanosec.max(0) as u64))
+    }
+
     /// Respond to the engine's `AboutToFinish` signal: prime the next track
     /// for a gapless or crossfade handover (#79). Does nothing when playback will
     /// naturally stop after the current track.
@@ -1376,10 +1386,24 @@ impl Player {
                     1.0
                 }
             };
-            self.audio.lock().await.preload_next_with_crossfade(
+            // The plain crossfade: the engine's one transition path, with the overlap ending
+            // where the outgoing track does. A track of unknown length has no end to anchor
+            // it to, so it hands over gaplessly, as it always did.
+            let Some(out_len_ns) = self.current_track_length_ns() else {
+                return self
+                    .audio
+                    .lock()
+                    .await
+                    .preload_next(crate::audio::track_for(&song), start_ns);
+            };
+            let plan = luminous_analysis::plain_fade(
+                (out_len_ns / 1_000_000).min(u32::MAX as u64) as u32,
+                (fade_settings.crossfade_auto_duration_secs * 1000.0).round() as u32,
+            );
+            self.audio.lock().await.preload_next_with_transition(
                 crate::audio::track_for(&song),
                 start_ns,
-                fade_settings.crossfade_auto_duration_secs,
+                plan,
                 incoming_gain,
             )
         } else {

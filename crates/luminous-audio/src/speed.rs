@@ -121,6 +121,93 @@ impl SpeedStage {
     }
 }
 
+/// Tempo-matches the incoming track of a transition (#2764): plays it at `rate` for the overlap,
+/// then glides back to normal over the audio that follows, so the speed never snaps. It sits on
+/// the incoming track before the mix, on top of the user's playback speed, and is dropped (after
+/// flushing) once the glide is done.
+pub(crate) struct RateGlide {
+    rate: f32,
+    /// Output samples (interleaved) the glide back to 1.0 takes, counted after the overlap.
+    glide_samples: u64,
+    glided: u64,
+    stretch: Option<TimeStretch>,
+}
+
+impl RateGlide {
+    pub(crate) fn new(rate: f32, glide_samples: u64) -> Self {
+        Self {
+            rate: rate.clamp(MIN_SPEED, MAX_SPEED),
+            glide_samples: glide_samples.max(1),
+            glided: 0,
+            stretch: None,
+        }
+    }
+
+    /// The tempo for the next stretch of audio.
+    fn tempo(&self, overlapping: bool) -> f32 {
+        if overlapping {
+            return self.rate;
+        }
+        let p = (self.glided as f32 / self.glide_samples as f32).min(1.0);
+        self.rate + (1.0 - self.rate) * p
+    }
+
+    /// Stretch `input` (interleaved, `channels` wide, at `rate` Hz). While `overlapping` the tempo
+    /// is held at the match rate; after it, the tempo eases to 1.0. Returns the stretched audio
+    /// and whether the glide has finished (the stage is then empty and can be dropped).
+    pub(crate) fn process(
+        &mut self,
+        input: Vec<f32>,
+        overlapping: bool,
+        rate: u32,
+        channels: usize,
+    ) -> (Vec<f32>, bool) {
+        let tempo = self.tempo(overlapping);
+        let Some(stretch) = Self::stretcher(&mut self.stretch, tempo, rate, channels) else {
+            return (input, true);
+        };
+        stretch.set_tempo(tempo);
+        stretch.push(&input);
+        let mut out = SpeedStage::pull_all(stretch);
+        if !overlapping {
+            self.glided += out.len() as u64;
+        }
+        let done = !overlapping && self.glided >= self.glide_samples;
+        if done {
+            out.extend(self.flush());
+        }
+        (out, done)
+    }
+
+    /// The audio still inside the stretcher, once no more input will come.
+    pub(crate) fn flush(&mut self) -> Vec<f32> {
+        let Some(stretch) = self.stretch.as_mut() else {
+            return Vec::new();
+        };
+        stretch.set_draining();
+        SpeedStage::pull_all(stretch)
+    }
+
+    fn stretcher(
+        slot: &mut Option<TimeStretch>,
+        tempo: f32,
+        rate: u32,
+        channels: usize,
+    ) -> Option<&mut TimeStretch> {
+        if slot.is_none() {
+            let (rate, channels) = (NonZeroU32::new(rate)?, NonZeroU16::new(channels as u16)?);
+            let config = Config {
+                hop_ms: 20.0,
+                search_ms: 15.0,
+            };
+            let mut s = TimeStretch::with_config(rate, channels, config).ok()?;
+            s.set_tempo(tempo);
+            *slot = Some(s);
+        }
+        slot.as_mut()
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
