@@ -678,6 +678,18 @@
           "height": 900
         },
         {
+          "src": "assets/en-CA/screenshots/dark/organize-duplicates.webp",
+          "name": "organize-duplicates",
+          "width": 928,
+          "height": 924
+        },
+        {
+          "src": "assets/en-CA/screenshots/dark/organize-audio-health.webp",
+          "name": "organize-audio-health",
+          "width": 1086,
+          "height": 805
+        },
+        {
           "src": "assets/en-CA/screenshots/dark/organize.webp",
           "name": "organize",
           "width": 928,

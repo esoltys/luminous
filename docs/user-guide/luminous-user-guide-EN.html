@@ -509,9 +509,15 @@
         <li><b>Albums needing attention</b>: A quiet shelf below the file preview points out albums missing cover art or track numbers and songs missing key tags, each with a button to sort it out: edit the album, open it in Picard or review the tags.</li>
         <li><b>An unplugged drive</b>: if a large share of a folder's songs disappear at once, as when an external drive is unplugged, Luminous keeps them in your library and shows a notice. Click <b>Review</b>, then <b>Keep songs</b> to wait for the drive to come back, or <b>Remove songs</b> to remove them. <b>Clean up library</b> asks the same question before removing them.</li>
       </ul>
+      <figure class="shot mw-700 mb-20">
+        <img src="assets/en-CA/screenshots/dark/organize-duplicates.webp" alt="The Compare duplicate pressings dialog, with the FLAC and MP3 copies of a song side by side" width="928" height="924" loading="lazy">
+      </figure>
       <h2 id="fix-audio-issues-and-tag-clutter">Fix audio issues and tag clutter</h2>
       <h3 id="audio-health-and-provenance">Audio health &amp; provenance</h3>
       <p>Songs that fail to decode or fail file verification, and lossless files that look transcoded, upsampled or padded, are listed in one table grouped by problem with the most serious first. Filter by severity or category, and right-click a row to <b>Re-verify</b>, <b>Fix file…</b>, <b>Ignore warning</b> or <b>Move to Trash…</b>. Ignored warnings wait under <b>Ignored</b>. A FLAC checksum mismatch is fixed in place; other repairs need <a href="#integrations">FFmpeg</a> and move the original file to the Trash. Before anything changes, the confirmation says what each repair does.</p>
+      <figure class="shot mw-700 mb-20">
+        <img src="assets/en-CA/screenshots/dark/organize-audio-health.webp" alt="The Audio health and provenance table, with the Suspected lossy group open" width="1086" height="805" loading="lazy">
+      </figure>
       <h3 id="clean-up-library-and-tags">Clean up library &amp; tags</h3>
       <p>Open the <b>⋯</b> menu at the top of Organize to run <b>Clean up library</b> (removes missing songs, empty folders and duplicate entries) or <b>Clean up tags…</b>.</p>
       <p><b>Clean up tags…</b> finds tag clutter across your library: promotional download links in comments and other fields, encoder banners, rip group signatures such as PMEDIA, iTunes volume data and old ID3v1 tags. Untick anything you want to keep, then click <b>Remove selected</b>. Core tags like title, artist, album and artwork are never changed. Click <b>Run in background</b> to keep using Luminous, then <b>Review</b> on the notification when the check finishes. The same button in the tag editor cleans a single song.</p>
