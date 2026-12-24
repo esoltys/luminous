@@ -7,7 +7,7 @@
   import { i18n } from "../stores/i18n.svelte";
   import { prefs } from "../stores/prefs.svelte";
   import { collectionStore } from "../stores/collection.svelte";
-  import { coverRequestUrl, isArtTooLowResolution } from "../utils/covers";
+  import { coverRequestUrl, isArtTooLowResolution, stationLogoPlacement } from "../utils/covers";
 
   interface Props {
     songId: number | undefined;
@@ -48,6 +48,10 @@
   // handing over a new song object) and must not bring it back (#2975).
   let failedSrc = $state<string | null>(null);
   let loadToken = 0;
+  $effect(() => {
+    void displaySrc;
+    logoNatural = null;
+  });
   let placeholderSeed = $derived(seed ?? (songId ? `song:${songId}` : "none"));
   // The box's widest measured width in device pixels, so a card loads a
   // cover copy near its drawn size (#1528). Never shrinks, so a narrowing
@@ -170,17 +174,41 @@
     if (!recovered || displaySrc === failedSrc) onError?.();
   }
 
+  // Radio station logos (`contain`) in large full-resolution frames (ImmersiveCover) are
+  // often small favicons, so instead of stretching or rejecting them, a small logo sits at
+  // its own size in the corner of the station's generated art (#3241).
+  // The corner logo sits on a light panel: station logos are drawn for white pages.
+  let isLogoFrame = $derived(contain && fullResolution);
+  let logoNatural = $state<{ width: number; height: number; frame: number } | null>(null);
+  // Null until the logo has loaded; the logo stays hidden till then. The frame is as wide as
+  // the image was when it loaded (it fills the frame then) or the widest the box has been.
+  let logoPlacement = $derived(
+    isLogoFrame && logoNatural
+      ? stationLogoPlacement(
+          logoNatural.width,
+          logoNatural.height,
+          Math.max(logoNatural.frame, (boxPixels ?? 0) / window.devicePixelRatio),
+          window.devicePixelRatio,
+        )
+      : null,
+  );
+  let cornerLogoPx = $derived(logoPlacement?.kind === "corner" ? logoPlacement.sizeCssPx : null);
+
+  $effect(() => {
+    if (logoPlacement?.kind === "none") void handleImageError();
+  });
+
   function handleImageLoad(e: Event) {
-    // Radio station logos (`contain`) in large full-resolution frames (ImmersiveCover)
-    // are often small favicons; only reject degenerate/empty images there.
-    if (
-      isArtTooLowResolution(
-        e.currentTarget as HTMLImageElement,
-        contain && fullResolution ? Infinity : undefined,
-      )
-    ) {
-      void handleImageError();
+    const img = e.currentTarget as HTMLImageElement;
+    if (isLogoFrame) {
+      logoNatural = {
+        width: img.naturalWidth,
+        height: img.naturalHeight,
+        frame: img.clientWidth,
+      };
+      return;
     }
+    if (isArtTooLowResolution(img)) void handleImageError();
   }
 
   $effect(() => {
@@ -206,17 +234,27 @@
   class="{sizeClass} relative overflow-hidden rounded-[inherit] bg-brand-sidebar border border-brand-border flex items-center justify-center text-brand-text-secondary group shrink-0"
 >
   {#if displaySrc && boxPixels !== null && displaySrc !== failedSrc}
+    {#if cornerLogoPx}
+      <GeneratedCover seed={placeholderSeed} radio={contain} class="absolute inset-0" />
+    {/if}
     <img
       src={displaySrc}
       crossorigin={isLocalArtUrl ? "anonymous" : undefined}
       alt={i18n.t("common.albumArtAlt")}
       loading="lazy"
-      class="w-full h-full {contain
+      class="{cornerLogoPx
+        ? 'absolute bottom-3 left-3 rounded-md bg-white/90 p-1 shadow-md'
+        : 'w-full h-full'} {contain
         ? 'object-contain'
-        : 'object-cover'} transition-opacity duration-300 {isLoading
+        : 'object-cover'} transition-opacity duration-300 {isLoading ||
+      (isLogoFrame && logoPlacement === null)
         ? 'opacity-0'
         : 'opacity-100'} {animateSpin ? 'animate-spin' : ''}"
-      style={animateSpin ? "animation-duration: 6s;" : ""}
+      style={cornerLogoPx
+        ? `width: ${cornerLogoPx}px; height: ${cornerLogoPx}px; box-sizing: content-box;`
+        : animateSpin
+          ? "animation-duration: 6s;"
+          : ""}
       onload={handleImageLoad}
       onerror={handleImageError}
     />

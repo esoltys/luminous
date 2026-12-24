@@ -157,6 +157,37 @@ export function isArtTooLowResolution(
   return naturalMax * maxUpscaleRatio < renderedMax;
 }
 
+/** Smallest on-screen width, in CSS px, at which a small station logo is still worth showing. */
+const MIN_CORNER_LOGO_CSS_PX = 48;
+
+/** Widest a corner logo may be, as a share of its frame, so it never competes with the art. */
+const MAX_CORNER_LOGO_SHARE = 0.3;
+
+export type StationLogoPlacement =
+  { kind: "fill" } | { kind: "corner"; sizeCssPx: number } | { kind: "none" };
+
+/**
+ * Where a radio station's logo goes in a large frame such as the immersive view (#3241).
+ * A logo that needs no more than the usual 2x stretch fills the frame. A smaller one is
+ * shown at its own sharp size (one image pixel per device pixel, so never enlarged) in a
+ * corner over the station's generated art, provided that is at least 48 CSS px wide; a
+ * logo smaller than that is dropped, so the art never carries a tiny logo. The corner
+ * logo is capped at 30% of the frame.
+ */
+export function stationLogoPlacement(
+  naturalWidth: number,
+  naturalHeight: number,
+  frameCssPx: number,
+  devicePixelRatio = 1,
+): StationLogoPlacement {
+  const natural = Math.max(naturalWidth, naturalHeight);
+  if (natural <= 0 || frameCssPx <= 0) return { kind: "none" };
+  if (natural * MAX_ART_UPSCALE_RATIO >= frameCssPx) return { kind: "fill" };
+  const sharpCssPx = natural / Math.max(devicePixelRatio, 1);
+  if (sharpCssPx < MIN_CORNER_LOGO_CSS_PX) return { kind: "none" };
+  return { kind: "corner", sizeCssPx: Math.min(sharpCssPx, frameCssPx * MAX_CORNER_LOGO_SHARE) };
+}
+
 export interface AlbumCoverSource {
   album_key?: string | null;
   sample_song_id?: number | null;
