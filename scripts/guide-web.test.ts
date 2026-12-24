@@ -108,7 +108,7 @@ describe("website user guide", () => {
     const list = (file: string) =>
       read(file).match(/<nav class="on-this-page"[\s\S]*?<\/nav>/)?.[0];
     const playback = list("en/now-playing/index.html")!;
-    expect(playback).toContain('<a href="#spectrogram">');
+    expect(playback).toContain('<a href="#visualizer-engine">');
     expect(playback).not.toContain("tech-info");
     // Two headings are not enough for a list.
     expect(list("en/files/index.html")).toBeUndefined();
