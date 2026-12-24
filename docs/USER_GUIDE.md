@@ -11,6 +11,15 @@ Moved out of `AGENTS.md`; read this before editing the user guide.
 - Specs go in a "Tech Info" sidebar (`<aside class="tech-info">` after its text, both inside `<div class="with-tech">`), following "Tech Info sidebars" in `VOICE.md`. The main text never refers to one and reads complete without it.
 - The published pages make no third-party requests: no CDN scripts or remote web fonts. Colours and fonts come from `scripts/guide-web/site.css`, so don't hard-code a palette.
 - To preview, run `bun run guide:web` and serve `guide-site/`. The files under `docs/user-guide/` are sources, not finished pages.
+- What makes a good screenshot (from the English revamp review):
+  - Show the thing the text is about, not the whole window. Crop to the card, menu or panel being discussed, and open the state the text describes: a right-clicked column menu beats a bare table, and three open folder columns beat the Files landing page. Capture the cropped scenes at the same size as the others (settings cards are 800 px wide).
+  - A crop must never include something unrelated, such as the player bar, another card or a half-cut row. Use a viewport tall enough to clear the player bar, and check the picture before using it.
+  - Use Eric's real library, not mock data: it looks better and shows real covers and real names. Capture from a copy with scanning, watching and artwork writing off, never the real profile, and delete the copy afterwards. Machine names and folder paths are fine; keep passwords, tokens and sign-in codes out of every picture.
+  - Never show real song lyrics (copyright): the lyrics scene swaps in invented lines.
+  - Show a setting in the state the text says is normal. A picture of "Off by default" with the switch on contradicts the sentence.
+  - Place each picture right beside the paragraph or list it illustrates, and give it alt text that says what it shows and what state it is in.
+  - Never show a defect. If a screenshot exposes a bug, file it, and patch the picture only if the fix is in review.
+  - Order matches the app: shortcut tables, settings cards and sections follow the order the user meets them in.
 - Screenshots: `docs/user-guide/assets/**.png` are the captures, kept as PNG (light and dark) for the Microsoft Store listing and the landing page. The guides reference a lossy WebP copy (`<name>.webp`, committed next to each PNG), and the website publishes the dark ones. The capture scripts refresh the copies automatically; after replacing a PNG by hand run `bun run guide-webp` (needs ImageMagick).
 - Guide image contract: `docs/user-guide/assets/manifest.json` defines every screenshot and expected pixel dimensions per language. `bun run guide:web` and `src/lib/locales/guide-manifest.test.ts` validate complete parity between the guide HTML, manifest, and disk files (WebP and PNG masters), failing on missing files or dimension mismatches. Run `bun scripts/guide-manifest.ts` to validate manually, or `bun scripts/guide-manifest.ts --generate` to update the manifest.
 
