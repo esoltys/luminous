@@ -379,7 +379,8 @@
 
             <!-- Song progress (#3226): along the window's bottom edge in every immersive view
                with a song, shown only while the dock is tucked away. The dock carries its own
-               seek bar, so the two never appear together. -->
+               seek bar, so the two never appear together. The strip's thickness follows this
+               face's width, which is why the face is an `@container`. -->
             {#if windowLayoutStore.effectiveImmersiveMode}
               <div
                 data-testid="immersive-progress"
