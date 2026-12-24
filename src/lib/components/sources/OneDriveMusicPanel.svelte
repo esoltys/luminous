@@ -17,11 +17,11 @@
   import { i18n } from "../../stores/i18n.svelte";
   import ErrorWithDetails from "../ErrorWithDetails.svelte";
   import { navigationStore } from "../../stores/navigation.svelte";
-  import { playlistsStore } from "../../stores/playlists.svelte";
   import { onedriveStore } from "../../stores/onedrive.svelte";
   import { onedriveMusicStore, type OneDriveMusicFolder } from "../../stores/onedriveMusic.svelte";
   import { formatDateAdded } from "../../utils/date";
   import Button from "../Button.svelte";
+  import { smartPlaylistFromFolder } from "../files/folderActions";
   import FolderEditModal from "../FolderEditModal.svelte";
   import IconActionButton from "../IconActionButton.svelte";
   import InlineMessage from "../InlineMessage.svelte";
@@ -30,19 +30,6 @@
 
   const progress = $derived(onedriveMusicStore.progress);
   let editing = $state<OneDriveMusicFolder | null>(null);
-
-  async function createPlaylist(folder: OneDriveMusicFolder) {
-    try {
-      const playlist = await playlistsStore.createPlaylist(folder.nickname?.trim() || folder.name);
-      await playlistsStore.updatePlaylistSpec(
-        playlist.id,
-        `onedrive:=${onedriveMusicStore.folderKey(folder)}`,
-      );
-      navigationStore.viewPlaylist(playlist.id);
-    } catch (err) {
-      console.error("Failed to create smart playlist from OneDrive folder:", err);
-    }
-  }
 
   async function remove(folder: OneDriveMusicFolder) {
     const message = i18n.t("settingsCards.onedriveConfirmRemove", { name: folder.name });
@@ -115,7 +102,12 @@
                 {},
                 "Create smart playlist from folder",
               )}
-              onclick={() => createPlaylist(folder)}
+              onclick={() =>
+                smartPlaylistFromFolder(
+                  { kind: "onedrive", id: folder.id },
+                  [],
+                  folder.nickname?.trim() || folder.name,
+                )}
               size="md"
             >
               {#snippet icon()}<ListMusic class="w-4 h-4 text-brand-accent-text" />{/snippet}

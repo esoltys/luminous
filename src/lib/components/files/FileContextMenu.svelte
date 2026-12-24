@@ -10,6 +10,7 @@
     ArrowSquareOutIcon,
     PencilSimpleIcon,
     GearIcon,
+    PlaylistIcon,
   } from "phosphor-svelte";
   import PlusIcon from "../PlusIcon.svelte";
   import { navigationStore } from "../../stores/navigation.svelte";
@@ -35,6 +36,8 @@
     playlistFromFolder,
     queueFolder,
     scanFolder,
+    hasFolderRule,
+    smartPlaylistFromFolder,
   } from "./folderActions";
   import { reveal, revealLabel } from "../../utils/reveal";
 
@@ -240,11 +243,20 @@
       label={i18n.t("playlists.contextMenuAddQueue")}
       onclick={() => runAndClose(() => queueFolder(source, dirPath, dirName))}
     />
-    <ContextMenuItem
-      icon={PlusIcon}
-      label={i18n.t("files.newPlaylistFromFolder")}
-      onclick={() => runAndClose(() => playlistFromFolder(source, dirPath, dirName))}
-    />
+    {#if hasFolderRule(source)}
+      <ContextMenuItem
+        icon={PlaylistIcon}
+        label={i18n.t("settings.folderCreatePlaylist")}
+        onclick={() => runAndClose(() => smartPlaylistFromFolder(source, dirPath, dirName))}
+      />
+    {:else if source.kind !== "device"}
+      <!-- A device's files aren't library songs, so there is nothing to put in a playlist. -->
+      <ContextMenuItem
+        icon={PlusIcon}
+        label={i18n.t("files.newPlaylistFromFolder")}
+        onclick={() => runAndClose(() => playlistFromFolder(source, dirPath, dirName))}
+      />
+    {/if}
     {#if canScanDir || syncDevices.length > 0}
       <ContextMenuDivider />
     {/if}

@@ -71,6 +71,21 @@ pub async fn get_source_songs(
     .map_err(|e| e.to_string())
 }
 
+/// The smart playlist rule for a folder of a source (see
+/// [`files::folder_rule`]).
+#[tauri::command]
+pub async fn get_source_folder_rule(
+    source: FileSource,
+    path: Vec<String>,
+    state: State<'_, AppState>,
+) -> Result<String, String> {
+    crate::db::run_blocking(&state.db, move |conn| {
+        files::folder_rule(conn, &source, &path)
+    })
+    .await
+    .map_err(|e| e.to_string())
+}
+
 /// Where a library song is in the Files view, for View in Files; `None` when
 /// it has no place there (a stream, a file outside every watched folder).
 #[tauri::command]

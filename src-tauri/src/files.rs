@@ -392,6 +392,36 @@ pub fn songs_under(conn: &Connection, source: &FileSource, path: &[String]) -> R
     }
 }
 
+/// The smart playlist rule matching the songs at and below `path` in
+/// `source`, the same folder [`songs_under`] reads, but kept up to date as
+/// songs come and go. An error for Subsonic, whose folders are artist and
+/// album tags, and devices, whose files aren't library songs: the Files view
+/// offers no rule there (`hasFolderRule` in `folderActions.ts`).
+pub fn folder_rule(conn: &Connection, source: &FileSource, path: &[String]) -> Result<String> {
+    let location = match source {
+        FileSource::Folder { id } => join_local(&folder_root(conn, *id)?, &clean_path(path))
+            .to_string_lossy()
+            .into_owned(),
+        // The stored form of its songs' locations.
+        FileSource::Webdav { id } => {
+            let server = webdav_server(conn, *id)?;
+            let dir = webdav_dir_href(&server.remote_path, &clean_path(path));
+            webdav_client(server)?.playback_url(&dir)
+        }
+        // OneDrive songs have no folder path, so the rule names the drive item.
+        FileSource::Onedrive { id } => {
+            let (drive, item) =
+                crate::onedrive::music_source::folder_at(conn, *id, &clean_path(path))?
+                    .ok_or_else(|| anyhow!("source-not-found"))?;
+            return Ok(format!("onedrive:={drive}/{item}"));
+        }
+        FileSource::Subsonic { .. } | FileSource::Device { .. } => {
+            return Err(anyhow!("no-folder-rule"))
+        }
+    };
+    Ok(crate::filter_parser::exact_token("folder", &location))
+}
+
 /// The local folder at `path` in a folder source, for scanning or showing
 /// in the file manager. `None` for other sources.
 pub fn local_folder(
@@ -1302,6 +1332,15 @@ fn webdav_server(conn: &Connection, id: i64) -> Result<WebDavServerRow> {
     .ok_or_else(|| anyhow!("source-not-found"))
 }
 
+fn webdav_client(server: WebDavServerRow) -> Result<crate::webdav::WebDavClient> {
+    crate::webdav::WebDavClient::new(
+        server.url,
+        server.username,
+        server.password,
+        crate::APP_USER_AGENT,
+    )
+}
+
 /// Characters escaped in a WebDAV path segment.
 const SEGMENT: &AsciiSet = &CONTROLS
     .add(b' ')
@@ -1398,12 +1437,7 @@ fn list_webdav(db: &Database, id: i64, path: &[String]) -> Result<DirListing> {
         (server, songs)
     };
     let dir = webdav_dir_href(&server.remote_path, path);
-    let client = crate::webdav::WebDavClient::new(
-        server.url,
-        server.username,
-        server.password,
-        crate::APP_USER_AGENT,
-    )?;
+    let client = webdav_client(server)?;
     let items = client.list_directory(&dir).context("server-unreachable")?;
 
     let entries = items
@@ -1557,6 +1591,82 @@ mod tests {
             crate::onedrive::music_source::place_of_song(&conn, 9).unwrap(),
             Some((5, vec!["Rock".to_string(), "a.flac".to_string()]))
         );
+    }
+
+    /// Ids of the songs a folder's smart playlist rule selects.
+    fn rule_matches(conn: &Connection, source: &FileSource, path: &[&str]) -> Vec<i64> {
+        let path: Vec<String> = path.iter().map(|p| p.to_string()).collect();
+        let rule = folder_rule(conn, source, &path).unwrap();
+        let mut filters = crate::filter_parser::parse_query(&rule).field_filters;
+        assert_eq!(filters.len(), 1, "one filter from {rule}");
+        let mut values: Vec<Box<dyn rusqlite::ToSql>> = Vec::new();
+        let clause = filters.remove(0).push_clause(&mut values);
+        let mut stmt = conn
+            .prepare(&format!("SELECT id FROM songs WHERE {clause} ORDER BY id"))
+            .unwrap();
+        stmt.query_map(rusqlite::params_from_iter(values.iter()), |r| r.get(0))
+            .unwrap()
+            .collect::<rusqlite::Result<_>>()
+            .unwrap()
+    }
+
+    #[test]
+    fn a_folder_rule_takes_the_folder_and_below_and_no_lookalike() {
+        // `_` and `%` are wildcards to LIKE, and ordinary in a folder's name.
+        let f = fixture(
+            &[],
+            &["a_b/1.flac", "a_b/sub/2.flac", "axb/3.flac", "100%/4.flac"],
+        );
+        let conn = f.db.pool.get().unwrap();
+        let source = FileSource::Folder { id: 1 };
+        assert_eq!(rule_matches(&conn, &source, &["a_b"]).len(), 2);
+        assert_eq!(rule_matches(&conn, &source, &["100%"]).len(), 1);
+        assert_eq!(rule_matches(&conn, &source, &[]).len(), 4);
+    }
+
+    #[test]
+    fn a_onedrive_folder_rule_reaches_a_subfolder() {
+        let f = onedrive_fixture();
+        let conn = f.db.pool.get().unwrap();
+        let source = FileSource::Onedrive { id: 5 };
+        for path in [&[][..], &["Rock"][..]] {
+            assert_eq!(rule_matches(&conn, &source, path), [9], "{path:?}");
+        }
+    }
+
+    #[test]
+    fn a_webdav_folder_rule_matches_its_songs_stored_urls() {
+        let f = fixture(&[], &[]);
+        let conn = f.db.pool.get().unwrap();
+        conn.execute(
+            "INSERT INTO webdav_servers (id, name, url, remote_path) VALUES (1, 'w', 'https://host/dav', '/Music')",
+            [],
+        )
+        .unwrap();
+        let client = crate::webdav::WebDavClient::new(
+            "https://host/dav".to_string(),
+            None,
+            None,
+            crate::APP_USER_AGENT,
+        )
+        .unwrap();
+        for (id, href) in [(1, "/Music/My%20Mix/a.flac"), (2, "/Music/My-20Mix/b.flac")] {
+            conn.execute(
+                "INSERT INTO songs (id, source, path, title) VALUES (?1, ?2, ?3, 't')",
+                params![id, SongSource::WebDav as i32, client.playback_url(href)],
+            )
+            .unwrap();
+        }
+        let source = FileSource::Webdav { id: 1 };
+        assert_eq!(rule_matches(&conn, &source, &["My Mix"]), [1]);
+    }
+
+    #[test]
+    fn a_subsonic_folder_has_no_rule() {
+        let f = fixture(&[], &[]);
+        let conn = f.db.pool.get().unwrap();
+        let err = folder_rule(&conn, &FileSource::Subsonic { id: 1 }, &[]).unwrap_err();
+        assert_eq!(err.to_string(), "no-folder-rule");
     }
 
     fn status_of(listing: &DirListing, name: &str) -> Option<EntryStatus> {

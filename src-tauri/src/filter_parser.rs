@@ -279,13 +279,17 @@ impl FieldFilter {
                 crate::onedrive::music_source::location_sql("drive_id", "item_id"),
             )
         } else if self.sql_column == "path" {
+            // "This folder or below it". `_` and `%` are ordinary characters in a
+            // folder's name, so the LIKE pattern escapes them.
+            let below = format!(
+                "REPLACE(REPLACE(REPLACE(?{param_idx}, '!', '!!'), '%', '!%'), '_', '!_') || '/%' ESCAPE '!'"
+            );
+            let inside = format!(
+                "(REPLACE(path, '\\', '/') = ?{param_idx} OR REPLACE(path, '\\', '/') LIKE {below})"
+            );
             match self.op {
-                Op::Eq => format!(
-                    "(REPLACE(path, '\\', '/') = ?{param_idx} OR REPLACE(path, '\\', '/') LIKE ?{param_idx} || '/%')"
-                ),
-                Op::Neq => format!(
-                    "NOT (REPLACE(path, '\\', '/') = ?{param_idx} OR REPLACE(path, '\\', '/') LIKE ?{param_idx} || '/%')"
-                ),
+                Op::Eq => inside,
+                Op::Neq => format!("NOT {inside}"),
                 Op::Contains => format!("REPLACE(path, '\\', '/') LIKE ?{param_idx}"),
                 _ => format!("REPLACE(path, '\\', '/') {} ?{param_idx}", self.op.to_sql()),
             }
@@ -495,6 +499,13 @@ fn tokenize(input: &str) -> Vec<String> {
     }
 
     tokens
+}
+
+/// The spec token matching `value` exactly in `field`, quoted so that
+/// [`parse_query`] reads the same text back, spaces and quotes included.
+pub(crate) fn exact_token(field: &str, value: &str) -> String {
+    let quoted = value.replace('\\', "\\\\").replace('"', "\\\"");
+    format!("{field}:=\"{quoted}\"")
 }
 
 fn strip_enclosing_quotes(mut s: &str) -> &str {
@@ -1248,7 +1259,7 @@ mod tests {
         );
         assert_eq!(
             q4.field_filters[0].to_sql_clause(1),
-            "(REPLACE(path, '\\', '/') = ?1 OR REPLACE(path, '\\', '/') LIKE ?1 || '/%')"
+            "(REPLACE(path, '\\', '/') = ?1 OR REPLACE(path, '\\', '/') LIKE REPLACE(REPLACE(REPLACE(?1, '!', '!!'), '%', '!%'), '_', '!_') || '/%' ESCAPE '!')"
         );
 
         // Double-quoted path from file picker
@@ -1300,7 +1311,7 @@ mod tests {
         assert_eq!(q9.field_filters[0].op, Op::Neq);
         assert_eq!(
             q9.field_filters[0].to_sql_clause(1),
-            "NOT (REPLACE(path, '\\', '/') = ?1 OR REPLACE(path, '\\', '/') LIKE ?1 || '/%')"
+            "NOT (REPLACE(path, '\\', '/') = ?1 OR REPLACE(path, '\\', '/') LIKE REPLACE(REPLACE(REPLACE(?1, '!', '!!'), '%', '!%'), '_', '!_') || '/%' ESCAPE '!')"
         );
 
         // Accumulated triple-quoted path recovery

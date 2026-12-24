@@ -1599,6 +1599,7 @@ pub fn run() {
             commands::files::resolve_display_path,
             commands::files::list_source_dir,
             commands::files::get_source_songs,
+            commands::files::get_source_folder_rule,
             commands::files::locate_song_in_files,
             commands::files::locate_album_in_files,
             commands::files::search_source_folders,
