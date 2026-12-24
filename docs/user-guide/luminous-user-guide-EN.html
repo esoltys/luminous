@@ -86,7 +86,7 @@
         <li>Watch the sidebar. <b>Scanning</b> appears while Luminous reads your files. A large collection takes a few minutes; you can keep listening meanwhile.</li>
         <li>When the scan ends, open <b>Library</b> in the sidebar. Your music is there.</li>
       </ol>
-      <p>Luminous now keeps an eye on that folder. Songs you add, move or rename later show up on their own.</p>
+      <p>Luminous now keeps an eye on that folder. Songs you add to it later show up on their own.</p>
       <h2 id="look-around-your-library">Look around your library</h2>
       <p>Under <b>Library</b> you will find <b>Artists</b>, <b>Albums</b>, <b>Songs</b> and <b>Genres</b>.</p>
       <ol>
@@ -103,7 +103,7 @@
       <ol>
         <li>Click the heart (or the stars) to rate the song. Luminous uses ratings later to build mixes for you.</li>
         <li>Click somewhere on the waveform. The song jumps to that point.</li>
-        <li>Click <b>Queue</b> at the right. The list of what plays next slides open. Click it again to close it.</li>
+        <li>Click the <b>Queue</b> button, the stack of layers beside the volume slider. Luminous opens the queue, the list of what plays next. Use the back arrow at the top left to return.</li>
         <li>Click the cover art. Luminous switches to Immersive Mode, a full-window view of what is playing. Press <kbd>Esc</kbd> to come back.</li>
       </ol>
       <figure class="shot mw-640 mb-28">
@@ -111,7 +111,7 @@
       </figure>
       <h2 id="find-a-song">Find a song</h2>
       <ol>
-        <li>Press <kbd>Ctrl</kbd><kbd>L</kbd>. The cursor jumps to the search bar at the top.</li>
+        <li>Press <kbd>Ctrl</kbd><kbd>F</kbd>. The cursor jumps to the search bar at the top, which reads “Search and filter (Ctrl+F)”.</li>
         <li>Type a few letters of a song, an album or an artist. Results appear as you type.</li>
         <li>Press <kbd>Esc</kbd> to close the results, or click a result to open it.</li>
       </ol>
@@ -123,7 +123,7 @@
         <li>Open <b>Playlists</b> again and choose your playlist. Double-click the first song. Your playlist plays.</li>
       </ol>
       <p>You have made a custom playlist. Luminous can also make <a href="#smart-playlists">smart playlists</a> that fill themselves from rules.</p>
-      <h2 id="your-home-screen">Come back to Home</h2>
+      <h2 id="your-home-screen">Come back to the home screen</h2>
       <p>Choose <b>Home</b> in the sidebar. The more you listen, the more it fills in: <b>Top albums this week</b>, mixes made from your own listening (<b>Moment Mix</b>, <b>On Repeat</b>, <b>Rewind</b>), and <b>Daily mixes</b>. Come back in a few days and see what has appeared. Everything on Home is worked out on your computer and never sent anywhere.</p>
       <figure class="shot mw-640 mb-28">
         <img src="assets/en-CA/screenshots/dark/home.webp" alt="The Home screen with Top albums this week and mixes" width="1920" height="1200" loading="lazy">
@@ -646,8 +646,8 @@
       </ol>
       <p>Whatever the source, the result is held between −30 dB and +12 dB, so a bad tag or a freak measurement cannot make a song absurdly loud or silent. The <b>Audio pipeline</b> panel names the source for the song playing: analyzed, ReplayGain, dynamic range log or fallback.</p>
       <h2 id="track-vs-album">Track mode and album mode</h2>
-      <p>Normalizing every song to the same level is right for a shuffled mix, and wrong for an album built on contrast: the hush before a crescendo should still be hushed. <b>Normalize by Album</b> prefers values measured or tagged for the whole album, so every song moves by the same amount and their differences survive. A ReplayGain tag, by the way, is referenced to −18 LUFS, so Luminous shifts it by the difference between that and your target.</p>
-      <h2 id="replaygain-and-r128">ReplayGain and EBU R 128</h2>
+      <p>Normalizing every song to the same level is right for a shuffled mix, and wrong for an album built on contrast: the hush before a crescendo should still be hushed. Setting <b>Normalize by</b> to <b>Album</b> prefers values measured or tagged for the whole album, so every song moves by the same amount and their differences survive. A ReplayGain tag, by the way, is referenced to −18 LUFS, so Luminous shifts it by the difference between that and your target.</p>
+      <h2 id="replaygain-and-r128">ReplayGain and the EBU standard</h2>
       <p>ReplayGain is an older, informal way of doing the same job: a program measures each song once and writes the correction into tags, and any player that understands the tags applies it. Luminous reads those tags as a fallback, and measures for itself when it can. Both ideas are explained, with their history, in <a href="#a-little-history">A little history of digital audio</a>.</p>
       <h2 id="loudness-trade-offs">What it can and cannot do</h2>
       <ul>
@@ -693,7 +693,7 @@
       <h2 id="what-lives-in-your-files">In your files</h2>
       <p>Tags (title, artist, album, genre, year, cover art embedded in the song, and the like) live inside your music files. When you use <b>Edit song tags</b>, Luminous writes the change into the file, and records it in <b>Tag history</b> so you can undo it. Songs on a remote server are read-only, so edits to them are kept by Luminous only. Scanning your folders never changes a file.</p>
       <h2 id="what-lives-in-luminous">In Luminous</h2>
-      <p>Your <b>ratings, play counts and skip counts, play history, playlists, equalizer settings and the cover art you chose in Luminous</b> are kept in Luminous's own database, not in your files. Every time a song is moved or renamed inside a watched folder, Luminous follows it, so these stay attached. If you point Luminous at another computer's copy of your music, or reinstall, those notes do not come along by themselves; that is what the library backups and sync under <b>Microsoft OneDrive</b> are for.</p>
+      <p>Your <b>ratings, play counts and skip counts, play history, playlists, equalizer settings and the cover art you chose in Luminous</b> are kept in Luminous's own database, not in your files. If you move a whole watched folder, point Luminous at its new place with <b>Locate…</b> and these stay attached. If you point Luminous at another computer's copy of your music, or reinstall, those notes do not come along by themselves; that is what the library backups and sync under <b>Microsoft OneDrive</b> are for.</p>
       <h2 id="what-sits-next-to-your-music">Next to your music</h2>
       <p>A few things are written beside your music because they are meant to travel with it:</p>
       <ul>
@@ -710,7 +710,7 @@
     <section id="a-little-history" data-section>
       <h1>A little history of digital audio</h1>
       <p>Several choices in the settings and tags of a music player are older than the player: the number 44.1, the idea of a lossless file, a reference level for loudness. Here is where some of them come from. Each claim links to a source, and where sources disagree, this page says so.</p>
-      <h2 id="why-44100">Why 44,100 Hz?</h2>
+      <h2 id="why-44100">Why 44,100 hertz?</h2>
       <p>The standard CD sample rate was inherited from tape. In the late 1970s, the practical way to record digital audio was a PCM adaptor, a box that turned sound into a black-and-white video signal that an ordinary video cassette recorder could store. The sample rate was tied to video timing: 44.1 kHz comes from counting the audio samples that fit into the lines of a video field. Sony's PCM adaptors, such as the PCM-1600, used it, and it carried over when the CD format was being specified. Sources differ on exact years (for the CD, 1980 for the specification and 1982 for release both appear). See the <a href="https://en.wikipedia.org/wiki/44,100_Hz" target="_blank" rel="noopener">overview of 44,100 Hz</a> and <a href="https://www.cs.columbia.edu/~hgs/audio/44.1.html" target="_blank" rel="noopener">this explanation of the CD rate</a>.</p>
       <h2 id="lossless-and-lossy">Lossy and lossless</h2>
       <p>Lossy formats such as MP3, AAC, Vorbis and Opus throw away detail that listeners are least likely to miss, to make a file much smaller. Lossless formats such as FLAC and ALAC keep every sample and still shrink the file by packing the data more cleverly, as a ZIP file does. FLAC was first released in July 2001 by Josh Coalson and the Xiph.Org Foundation, and was formally specified as RFC 9639 in December 2024 (<a href="https://en.wikipedia.org/wiki/FLAC" target="_blank" rel="noopener">FLAC</a>, <a href="https://xiph.org/flac/news.html" target="_blank" rel="noopener">Xiph.Org's news</a>). Opus, designed for both speech and music, was standardized by the IETF as RFC 6716 in 2012 (<a href="https://en.wikipedia.org/wiki/Opus_(audio_format)" target="_blank" rel="noopener">Opus</a>).</p>

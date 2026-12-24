@@ -120,8 +120,8 @@ describe("website user guide", () => {
         (m) => `${m[2]} ${m[1]}`,
       );
     expect(pager("en/getting-started/index.html")).toEqual(["next ../collection/"]);
-    // The last of "Basics" and the first of the next group.
-    expect(pager("en/lyrics/index.html")).toEqual(["prev ../share/", "next ../advanced-search/"]);
+    // The last of "Everyday use" and the first of "How it works".
+    expect(pager("en/lyrics/index.html")).toEqual(["prev ../share/", "next ../audio-pipeline/"]);
     expect(pager("en/reporting-a-problem/index.html")).toEqual(["prev ../tips/"]);
   });
 
