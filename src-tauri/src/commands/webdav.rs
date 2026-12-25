@@ -378,7 +378,22 @@ pub async fn sync_webdav_server(
     state: State<'_, AppState>,
 ) -> Result<WebDavSyncStats, String> {
     // "Sync Now" is the user asking for a thorough check: list every folder.
-    sync_webdav_server_inner(id, app, state.db.clone(), state.cover_manager.clone(), true).await
+    let stats = sync_webdav_server_inner(
+        id,
+        app.clone(),
+        state.db.clone(),
+        state.cover_manager.clone(),
+        true,
+    )
+    .await?;
+    state.remote_auto_sync.restart(
+        app,
+        state.db.clone(),
+        state.cover_manager.clone(),
+        RemoteKind::WebDav,
+        id,
+    );
+    Ok(stats)
 }
 
 /// Core sync routine shared by the [`sync_webdav_server`] command (manual
