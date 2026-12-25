@@ -992,7 +992,7 @@ export const en = {
       "A tiny cryptid dances along the top of the player bar. Updated to adapt to your colour theme.",
     addonDescriptionShaderVisualizer:
       "Includes Luminous presets that adapt to your theme, and plays your own MilkDrop-style presets in time with your music.",
-    addonFindPresets: "Find presets at milkdrop.org",
+    addonFindPresets: "Find more presets at milkdrop.org",
     addonOpenPresetFolder: "Open preset folder",
     addonDescriptionGiftWrap: "Wraps your theme in matching ribbon, bow, and festive paper.",
     addonDescriptionSnowFalling: "Snow falls along the top and drifts across the player bar.",

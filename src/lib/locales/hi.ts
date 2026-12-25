@@ -982,7 +982,7 @@ export const hi = {
       "एक छोटा-सा क्रिप्टिड प्लेयर बार के ऊपर नाचता है। आपकी कलर थीम के अनुसार ढलने के लिए अपडेट किया गया।",
     addonDescriptionShaderVisualizer:
       "इसमें आपकी थीम के अनुसार ढलने वाले Luminous प्रीसेट शामिल हैं, और यह आपके अपने MilkDrop-शैली के प्रीसेट भी संगीत की लय पर चलाता है।",
-    addonFindPresets: "milkdrop.org पर प्रीसेट खोजें",
+    addonFindPresets: "milkdrop.org पर और प्रीसेट खोजें",
     addonOpenPresetFolder: "प्रीसेट फ़ोल्डर खोलें",
     addonDescriptionGiftWrap: "आपकी थीम को मेल खाते रिबन, बो और गिफ्ट रैप से सजाता है।",
     addonDescriptionSnowFalling: "ऊपर से बर्फ गिरती है और प्लेयर बार के ऊपर जमती है।",

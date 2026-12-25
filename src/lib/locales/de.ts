@@ -1022,7 +1022,7 @@ export const de = {
       "Ein winziges Fabelwesen tanzt am oberen Rand der Wiedergabeleiste. Aktualisiert, um sich deinem Farbthema anzupassen.",
     addonDescriptionShaderVisualizer:
       "Enthält Luminous-Presets, die sich deinem Farbthema anpassen, und spielt auch deine eigenen Presets im MilkDrop-Stil passend zu deiner Musik ab.",
-    addonFindPresets: "Presets auf milkdrop.org finden",
+    addonFindPresets: "Weitere Presets auf milkdrop.org finden",
     addonOpenPresetFolder: "Preset-Ordner öffnen",
     addonDescriptionGiftWrap:
       "Verpackt dein Thema mit passendem Band, Schleife und Geschenkpapier.",
