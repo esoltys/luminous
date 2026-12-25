@@ -549,7 +549,7 @@ pub async fn sync_subsonic_server_inner(
 ) -> Result<SubsonicSyncStats, String> {
     let guard = SyncGuard::acquire(RemoteKind::Subsonic, id)?;
 
-    tokio::task::spawn_blocking(move || {
+    let result = tokio::task::spawn_blocking(move || {
         let _guard = guard;
         let emit = |name: &str, phase: &'static str, count: usize, stats: &SubsonicSyncStats, done: bool, error: Option<String>| {
             let _ = app.emit(
@@ -630,7 +630,9 @@ pub async fn sync_subsonic_server_inner(
         }
     })
     .await
-    .map_err(|e| e.to_string())?
+    .map_err(|e| e.to_string())?;
+    crate::diagnostics::record_sync_outcome(crate::diagnostics::Integration::Subsonic(id), &result);
+    result
 }
 
 #[cfg(test)]
