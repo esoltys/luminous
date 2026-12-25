@@ -428,6 +428,7 @@ function createVariants(catalog: BuiltinCatalog): VisualizerVariants {
     },
     label: (name) => catalog.label(name),
     failed: (name) => failedFiles.has(name),
+    themed: (name) => builtinIdOf(name) !== null,
   };
 }
 

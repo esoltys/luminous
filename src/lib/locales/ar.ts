@@ -4214,6 +4214,7 @@ export const ar = {
     filterPresets: "تصفية الإعدادات المسبقة…",
     noMatchingPresets: "لا توجد إعدادات مطابقة",
     presetFailed: "تعذّر تشغيله في المحاولة الأخيرة",
+    presetThemed: "يتكيف مع سمة Luminous",
     pinPreset: "تثبيت {name}",
     unpinPreset: "إلغاء تثبيت {name}",
     pinShortcut: "يثبّت Ctrl+Enter الإعداد المسبق المميَّز أو يلغي تثبيته",

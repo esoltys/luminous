@@ -125,6 +125,8 @@ describe("shader preset", () => {
     ]);
     expect(preset.variants?.label("builtin:orbital-crescent")).toBe("Luminous/Orbital Crescent");
     expect(preset.variants?.label("pack/a.milk")).toBe("pack/a");
+    expect(preset.variants?.themed?.("builtin:orbital-crescent")).toBe(true);
+    expect(preset.variants?.themed?.("a.milk")).toBe(false);
 
     // Clicking cycles through bundled presets and then into user files.
     expect(instance.onClick?.(0, 0)).toBe(true);

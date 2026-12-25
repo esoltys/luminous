@@ -3539,6 +3539,7 @@ export const zhHans = {
     filterPresets: "筛选预设…",
     noMatchingPresets: "没有匹配的预设",
     presetFailed: "上次尝试时无法播放",
+    presetThemed: "随 Luminous 主题自适应",
     pinPreset: "固定 {name}",
     unpinPreset: "取消固定 {name}",
     pinShortcut: "按 Ctrl+Enter 固定或取消固定高亮的预设",

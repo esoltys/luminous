@@ -4073,6 +4073,7 @@ export const uk = {
     filterPresets: "Фільтр пресетів…",
     noMatchingPresets: "Немає відповідних пресетів",
     presetFailed: "Не вдалося відтворити під час останньої спроби",
+    presetThemed: "Підлаштовується під тему Luminous",
     pinPreset: "Закріпити {name}",
     unpinPreset: "Відкріпити {name}",
     pinShortcut: "Ctrl+Enter закріплює або відкріплює виділений пресет",

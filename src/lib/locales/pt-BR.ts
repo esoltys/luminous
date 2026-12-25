@@ -3851,6 +3851,7 @@ export const ptBR = {
     filterPresets: "Filtrar predefinições…",
     noMatchingPresets: "Nenhuma predefinição encontrada",
     presetFailed: "Não foi possível reproduzir na última tentativa",
+    presetThemed: "Adapta-se ao seu tema do Luminous",
     pinPreset: "Fixar {name}",
     unpinPreset: "Desafixar {name}",
     pinShortcut: "Ctrl+Enter fixa ou desafixa a predefinição destacada",
