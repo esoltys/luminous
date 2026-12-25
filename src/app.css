@@ -29,6 +29,17 @@
   /* sub-settings that belong to the control above them: a tinted panel flush with the content edge, not a left-border accent */
   @apply p-3 rounded-lg bg-brand-main;
 }
+@utility chip-caps {
+  /* A chip whose text is all capitals or digits. A line box leaves room for descenders, so such
+     text sits high; trimming to the capitals centres it, and the padding puts the chip's height
+     back. `--chip-pad` is the space around the line box. Not for translated text, whose accents
+     and descenders would reach into the padding. */
+  padding-block: var(--chip-pad, 2px);
+  @supports (text-box: trim-both cap alphabetic) {
+    text-box: trim-both cap alphabetic;
+    padding-block: calc((1lh - 1cap) / 2 + var(--chip-pad, 2px));
+  }
+}
 @utility code-caps {
   /* The one sanctioned uppercase: codes and abbreviations that are data, not
      labels (hex values, language codes, file types, quality badges). */

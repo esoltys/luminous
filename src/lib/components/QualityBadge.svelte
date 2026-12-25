@@ -119,7 +119,7 @@
         { tier: label },
         `Audio quality: ${label} — click to view audio pipeline`,
       )}
-      class="inline-flex items-center justify-center px-1.5 py-0.5 text-[9px] code-caps leading-none rounded transition-all cursor-pointer select-none active:scale-95 {styleClasses} {className}"
+      class="chip-caps inline-block text-center px-1.5 text-[9px] code-caps leading-none rounded transition-all cursor-pointer select-none active:scale-95 {styleClasses} {className}"
       aria-label={i18n.t(
         "audioPipeline.badgeTooltip",
         { tier: label },
@@ -139,7 +139,7 @@
   {:else}
     <span
       title={tierDescription}
-      class="inline-flex items-center justify-center px-1.5 py-0.5 text-[9px] code-caps leading-none rounded select-none {styleClasses} {className}"
+      class="chip-caps inline-block text-center px-1.5 text-[9px] code-caps leading-none rounded select-none {styleClasses} {className}"
     >
       {label}
     </span>

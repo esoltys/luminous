@@ -378,7 +378,7 @@
                   >
                     <span>{i18n.t("curation.sectionAudio")}</span>
                     <span
-                      class="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-brand-main border border-brand-border/60 text-brand-text-primary"
+                      class="chip-caps px-1.5 rounded text-[10px] font-semibold bg-brand-main border border-brand-border/60 text-brand-text-primary"
                     >
                       {formatFormatBadge(candidate.song.filetype)}
                     </span>
