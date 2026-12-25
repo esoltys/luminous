@@ -1029,7 +1029,7 @@ export const frFR: DeepStringRecord<typeof en> = {
       "Un minuscule cryptide danse en haut de la barre de lecture. Mis à jour pour s'adapter à votre thème de couleurs.",
     addonDescriptionShaderVisualizer:
       "Comprend des préréglages Luminous qui s'adaptent à votre thème, et joue vos propres préréglages de style MilkDrop au rythme de votre musique.",
-    addonFindPresets: "Trouver des préréglages sur milkdrop.org",
+    addonFindPresets: "Trouver d'autres préréglages sur milkdrop.org",
     addonOpenPresetFolder: "Ouvrir le dossier des préréglages",
     addonDescriptionGiftWrap:
       "Enveloppe votre thème d'un ruban, d'un nœud et de papier cadeau assortis.",

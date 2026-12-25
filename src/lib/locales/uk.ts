@@ -1098,7 +1098,7 @@ export const uk = {
       "Крихітний криптид танцює вздовж верхнього краю панелі плеєра. Оновлено для адаптації до вашої кольорової теми.",
     addonDescriptionShaderVisualizer:
       "Містить пресети Luminous, що підлаштовуються під вашу тему, і відтворює ваші власні пресети в стилі MilkDrop у такт музиці.",
-    addonFindPresets: "Знайти пресети на milkdrop.org",
+    addonFindPresets: "Знайти більше пресетів на milkdrop.org",
     addonOpenPresetFolder: "Відкрити теку пресетів",
     addonDescriptionGiftWrap: "Загортає тему у відповідну стрічку, бант і подарунковий папір.",
     addonDescriptionSnowFalling: "Сніг падає згори та лягає на панель плеєра.",

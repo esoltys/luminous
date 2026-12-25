@@ -1162,7 +1162,7 @@ export const ar = {
       "مخلوق غامض صغير يرقص على طول الحافة العلوية لشريط المشغل. تم تحديثه ليتكيف مع سمة ألوانك.",
     addonDescriptionShaderVisualizer:
       "يتضمن إعدادات مسبقة من Luminous تتكيف مع سمتك، ويشغّل إعداداتك المسبقة بأسلوب MilkDrop بتناغم مع موسيقاك.",
-    addonFindPresets: "ابحث عن إعدادات مسبقة على milkdrop.org",
+    addonFindPresets: "ابحث عن مزيد من الإعدادات المسبقة على milkdrop.org",
     addonOpenPresetFolder: "فتح مجلد الإعدادات المسبقة",
     addonDescriptionGiftWrap: "يغلف السمة بشريط وعقدة وورق هدايا متناسق مع ألوانها.",
     addonDescriptionSnowFalling: "يتساقط الثلج من الأعلى ويتراكم فوق شريط المشغل.",

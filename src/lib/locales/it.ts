@@ -1019,7 +1019,7 @@ export const it = {
       "Un minuscolo criptide danza lungo il bordo superiore della barra del lettore. Aggiornato per adattarsi al tuo tema di colori.",
     addonDescriptionShaderVisualizer:
       "Include preset Luminous che si adattano al tuo tema e riproduce anche i tuoi preset in stile MilkDrop a ritmo della tua musica.",
-    addonFindPresets: "Trova preset su milkdrop.org",
+    addonFindPresets: "Trova altri preset su milkdrop.org",
     addonOpenPresetFolder: "Apri la cartella dei preset",
     addonDescriptionGiftWrap: "Avvolge il tema con nastro, fiocco e carta da regalo coordinati.",
     addonDescriptionSnowFalling: "La neve scende dall'alto e si posa sulla barra del lettore.",
