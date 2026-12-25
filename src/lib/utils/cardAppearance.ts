@@ -26,8 +26,15 @@ export function useCardAppearance(): CardAppearance {
   return getContext<CardAppearance | undefined>(APPEARANCE_KEY) ?? "boxed";
 }
 
-/** Shared by every compact list row (cover, two text lines, optional trailing bits). */
-const ROW_BASE = "group flex items-center gap-3 px-3 py-2.5 select-none";
+/**
+ * Shared by every compact list row (cover, two text lines, optional trailing bits).
+ *
+ * `min-h-17` is the one row height: lists sit side by side, so a row without a rating or a
+ * second line must be as tall as one with both (#3309). It covers the tallest natural row (two
+ * lines, the second holding a 24px control), so content must not grow past that.
+ * `ListRows.stories.svelte` measures it.
+ */
+const ROW_BASE = "group flex items-center gap-3 min-h-17 px-3 py-2.5 select-none";
 
 const ROW_BOXED =
   "rounded-lg bg-brand-sidebar border border-brand-border/60 outline-2 -outline-offset-2 outline-transparent hover:outline-brand-accent transition-[outline-color,border-color] duration-200";
