@@ -25,10 +25,13 @@ pub async fn export_diagnostics(
     app: AppHandle,
     state: tauri::State<'_, crate::AppState>,
     export_path: String,
+    gpu: Option<String>,
 ) -> Result<(), String> {
     let app_data_dir = crate::paths::resolve_app_data_dir(&app);
     let version = app.package_info().version.to_string();
-    let env = crate::diagnostics::DiagnosticsEnvironment::from_db(&state.db);
+    let onedrive = crate::diagnostics::OneDriveAccess::of(&state.onedrive);
+    let env = crate::diagnostics::DiagnosticsEnvironment::from_db(&state.db, onedrive)
+        .with_gpu(system_info::tidy_gpu(gpu.as_deref()));
     let bundle = crate::diagnostics::build_diagnostics_bundle(&app_data_dir, &version, Some(&env));
     std::fs::write(&export_path, bundle).map_err(|e| e.to_string())
 }
@@ -64,12 +67,13 @@ pub async fn prepare_problem_report(
     gpu: Option<String>,
 ) -> Result<ProblemReport, String> {
     let db = state.db.clone();
+    let onedrive = crate::diagnostics::OneDriveAccess::of(&state.onedrive);
     tokio::task::spawn_blocking(move || {
         let data = crate::paths::resolve_app_data_dir_info(&app);
         let version = app.package_info().version.to_string();
         let gpu = system_info::tidy_gpu(gpu.as_deref());
         let environment = problem_report::environment_line(&version, gpu.as_deref());
-        let env = crate::diagnostics::DiagnosticsEnvironment::from_db(&db).with_gpu(gpu);
+        let env = crate::diagnostics::DiagnosticsEnvironment::from_db(&db, onedrive).with_gpu(gpu);
         let bundle = crate::diagnostics::build_diagnostics_bundle(&data.path, &version, Some(&env));
         let dir = problem_report::report_dir(data, app.path().download_dir().ok());
         problem_report::prepare(environment, &dir, &bundle, |file| {

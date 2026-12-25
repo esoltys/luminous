@@ -1023,7 +1023,7 @@ where
     run_blocking(db, f).await.map_err(|e| e.to_string())
 }
 
-fn read_status_on_conn(
+pub(crate) fn read_status_on_conn(
     conn: &Connection,
     syncing: bool,
     show_notification: bool,
