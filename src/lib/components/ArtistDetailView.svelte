@@ -332,6 +332,9 @@
     await playlistsStore.addSongsToActiveTarget([songId], songDisplayTitle(songObj));
   }
 
+  /** What the page calls the artist; a blank name is the Unknown artist. */
+  let displayName = $derived(artistName || i18n.t("collection.unknownArtist"));
+
   let albums = $derived(getArtistAlbums(collectionStore.albums, artistName));
   // Artists with no proper album releases (loose singles only) have nothing
   // in `albums` to draw covers from — fall back to the songs' own art.
@@ -456,8 +459,12 @@
   // elsewhere (its `albums.length` going from 0 to 1 turned this fallback
   // off entirely, even though the loose songs and real albums are disjoint
   // sets and can coexist).
+  // The Unknown artist can also have songs on a Various Artists release, which
+  // is not one of its own: those are listed here too rather than nowhere.
   let looseSongs = $derived(
-    songs.filter((s) => !s.album).sort((a, b) => (a.title || "").localeCompare(b.title || "")),
+    songs
+      .filter((s) => !s.album || (!artistName && !albums.some((a) => sameAlbum(s.album, a.album))))
+      .sort((a, b) => (a.title || "").localeCompare(b.title || "")),
   );
 
   // Grouped singles are AlbumItems (track_count === 1), but they render as a
@@ -593,9 +600,9 @@
           <h1
             dir="auto"
             class="text-3xl @xl:text-4xl font-heading font-bold text-brand-text-primary leading-snug truncate py-0.5"
-            title={artistName}
+            title={displayName}
           >
-            {artistName}
+            {displayName}
           </h1>
 
           <div
@@ -674,7 +681,7 @@
             <CoverMosaic
               covers={headerCovers}
               heroImageUrl={artistPortraitUrl}
-              heroImageAlt={artistName}
+              heroImageAlt={displayName}
               sizeClass="h-36"
               fit
               align="end"

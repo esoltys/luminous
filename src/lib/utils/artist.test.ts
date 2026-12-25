@@ -21,6 +21,23 @@ describe("artist utils", () => {
     });
   });
 
+  describe("the Unknown artist (blank name)", () => {
+    it("has only the songs with neither artist tag", () => {
+      const songs = [
+        { id: 1 } as Song,
+        { id: 2, artist: "" } as Song,
+        { id: 3, artist: "A" } as Song,
+        { id: 4, album_artist: "B" } as Song,
+      ];
+      expect(getArtistSongs(songs, "").map((s) => s.id)).toEqual([1, 2]);
+    });
+
+    it("has the albums with no artist", () => {
+      const albums = [{ album: "None" } as AlbumItem, { album: "B", artist: "B" } as AlbumItem];
+      expect(getArtistAlbums(albums, "").map((a) => a.album)).toEqual(["None"]);
+    });
+  });
+
   describe("getArtistAlbums", () => {
     it("matches artist case-insensitively and sorts newest first", () => {
       const albums = [

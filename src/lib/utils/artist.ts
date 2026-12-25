@@ -11,17 +11,24 @@ function sameArtist(a: string, b: string): boolean {
   return a.trim().toLowerCase() === b.trim().toLowerCase();
 }
 
-/** An artist's albums, newest first. */
+/**
+ * An artist's albums, newest first. A blank name is the Unknown artist: the
+ * albums with no artist.
+ */
 export function getArtistAlbums(albums: AlbumItem[], name: string | null): AlbumItem[] {
-  if (!name) return [];
+  if (name === null) return [];
   return albums
-    .filter((a) => a.artist && sameArtist(a.artist, name))
+    .filter((a) => sameArtist(a.artist ?? "", name))
     .sort((a, b) => compareAlbumsByYear(a, b, false));
 }
 
-/** An artist's songs, matched by either album_artist or (per-track) artist. */
+/**
+ * An artist's songs, matched by either album_artist or (per-track) artist.
+ * A blank name matches only songs with neither.
+ */
 export function getArtistSongs(songs: Song[], name: string | null): Song[] {
-  if (!name) return [];
+  if (name === null) return [];
+  if (!name.trim()) return songs.filter((s) => !s.album_artist && !s.artist);
   return songs.filter(
     (s) =>
       (s.album_artist && sameArtist(s.album_artist, name)) ||

@@ -105,8 +105,7 @@
   let artistAlbumsIndex = $derived.by(() => {
     const map = new Map<string, AlbumItem[]>();
     for (const a of collectionStore.albums) {
-      if (!a.artist) continue;
-      const key = a.artist.trim().toLowerCase();
+      const key = (a.artist ?? "").trim().toLowerCase();
       let list = map.get(key);
       if (!list) {
         list = [];
@@ -132,6 +131,8 @@
       const keys = new Set<string>();
       if (s.album_artist) keys.add(s.album_artist.trim().toLowerCase());
       if (s.artist) keys.add(s.artist.trim().toLowerCase());
+      // Neither tag: the Unknown artist card.
+      if (keys.size === 0) keys.add("");
       for (const key of keys) {
         let list = map.get(key);
         if (!list) {
@@ -147,12 +148,12 @@
   });
 
   function getArtistAlbumsFor(name: string | null): AlbumItem[] {
-    if (!name) return [];
+    if (name === null) return [];
     return artistAlbumsIndex.get(name.trim().toLowerCase()) ?? [];
   }
 
   function getArtistSongsFor(name: string | null): Song[] {
-    if (!name) return [];
+    if (name === null) return [];
     return artistSongsIndex.get(name.trim().toLowerCase()) ?? [];
   }
 

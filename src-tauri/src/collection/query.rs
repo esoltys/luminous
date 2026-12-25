@@ -23,6 +23,9 @@ use anyhow::Result;
 use rusqlite::{params, Connection, OptionalExtension, ToSql};
 use std::path::PathBuf;
 
+/// The artist a song is filed under: album artist, else artist, else blank.
+const EFFECTIVE_ARTIST_SQL: &str = "COALESCE(NULLIF(album_artist, ''), artist, '')";
+
 /// SQL predicate identifying tracks missing any core identity tag (title, artist, or album).
 /// Shared between `get_songs_missing_core_tags` and curation health queries (`curation.rs`).
 pub(crate) const MISSING_CORE_TAGS_SQL: &str = "(title IS NULL OR TRIM(title) = '' OR artist IS NULL OR TRIM(artist) = '' OR album IS NULL OR TRIM(album) = '')";
@@ -289,21 +292,35 @@ impl CollectionScanner {
     /// rather than to both artists' cards/counts. Full fan-out of that
     /// grouping is tracked as separate follow-up work, same scope decision
     /// #143 made for genre.
+    ///
+    /// A blank `artist` is the Unknown artist card, so it means what that
+    /// card counts in `get_artists`: no artist at all. The per-column match
+    /// above would instead take any song with one of the two tags blank.
     pub fn get_songs_by_artist(&self, artist: &str) -> Result<Vec<Song>> {
         let conn = self.db.pool.get()?;
+        let (artist_matches, pattern) = if artist.is_empty() {
+            (format!("{EFFECTIVE_ARTIST_SQL} = ''"), None)
+        } else {
+            (
+                format!(
+                    "({} OR {})",
+                    multi_value_contains_sql("COALESCE(artist, '')", "?1"),
+                    multi_value_contains_sql("COALESCE(album_artist, '')", "?1"),
+                ),
+                Some(multi_value_contains_pattern(artist)),
+            )
+        };
         let sql = format!(
             "SELECT {} FROM songs
-             WHERE ({} OR {})
+             WHERE {artist_matches}
                AND {lib_where}
              ORDER BY COALESCE(albumsort, album), disc, track",
             SONG_SELECT_COLS,
-            multi_value_contains_sql("COALESCE(artist, '')", "?1"),
-            multi_value_contains_sql("COALESCE(album_artist, '')", "?1"),
             lib_where = library_song_where("")
         );
         let mut stmt = conn.prepare(&sql)?;
         let songs = stmt
-            .query_map(params![multi_value_contains_pattern(artist)], row_to_song)?
+            .query_map(rusqlite::params_from_iter(pattern), row_to_song)?
             .filter_map(|r| r.ok())
             .collect();
         Ok(songs)
@@ -322,6 +339,11 @@ impl CollectionScanner {
     /// aggregated shape as `get_albums()`, but with `artist` always
     /// "Various Artists" since these are compilations by definition.
     pub fn get_compilations_by_artist(&self, artist: &str) -> Result<Vec<AlbumItem>> {
+        // Nothing "features" the Unknown artist: its albums are listed as its
+        // own, and the blank pattern would match any blank artist tag.
+        if artist.is_empty() {
+            return Ok(Vec::new());
+        }
         let conn = self.db.pool.get()?;
         let sql = format!(
             "SELECT
@@ -2598,6 +2620,61 @@ mod tests {
     }
 
     /// Regression test for the artist click-through gap found while testing
+    /// The blank name is the Unknown artist card: it means no artist at all,
+    /// not "either artist tag is blank".
+    #[test]
+    fn test_unknown_artist_lists_only_songs_with_no_artist_at_all() {
+        let temp_dir_guard = tempfile::Builder::new()
+            .prefix("luminous_unknown_artist_test_")
+            .tempdir()
+            .unwrap();
+        let db = Arc::new(Database::new(temp_dir_guard.path().to_path_buf()).unwrap());
+        let conn = db.pool.get().unwrap();
+
+        for (title, artist, album_artist, compilation) in [
+            ("untagged", None, None, false),
+            ("empty strings", Some(""), Some(""), false),
+            ("artist only", Some("A"), None, false),
+            ("album artist only", None, Some("B"), false),
+            ("compilation", None, None, true),
+        ] {
+            upsert_song(
+                &conn,
+                &Song {
+                    title: Some(title.to_string()),
+                    artist: artist.map(str::to_string),
+                    album_artist: album_artist.map(str::to_string),
+                    album: Some(format!("{title} album")),
+                    compilation,
+                    source: SongSource::LocalFile,
+                    path: Some(format!(r"C:\Music\{title}.ogg")),
+                    ..Default::default()
+                },
+            )
+            .unwrap();
+        }
+
+        let scanner = CollectionScanner::new(db.clone());
+        let mut titles: Vec<_> = scanner
+            .get_songs_by_artist("")
+            .unwrap()
+            .into_iter()
+            .filter_map(|s| s.title)
+            .collect();
+        titles.sort();
+        assert_eq!(titles, ["compilation", "empty strings", "untagged"]);
+
+        let card = scanner
+            .get_artists()
+            .unwrap()
+            .into_iter()
+            .find(|a| a.name.as_deref() == Some(""))
+            .unwrap();
+        assert_eq!(card.song_count, 3, "the card and its page must agree");
+
+        assert!(scanner.get_compilations_by_artist("").unwrap().is_empty());
+    }
+
     /// #150: `get_songs_by_artist` used to match with exact equality against
     /// a single "effective" column (album_artist, falling back to artist),
     /// so a collab track credited to artist = "Evergrey; Mikael Stanne" with
