@@ -7,10 +7,6 @@ import { collectionStore } from "../stores/collection.svelte";
 import { windowLayoutStore } from "../stores/windowLayout.svelte";
 import type { Song } from "../types";
 
-vi.mock("@tauri-apps/api/core", () => ({
-  invoke: vi.fn().mockResolvedValue(null),
-}));
-
 describe("ImmersiveSessionWrap.svelte (#1380)", () => {
   const mockSession: CompletedSession = {
     contextName: "Queue",

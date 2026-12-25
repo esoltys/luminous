@@ -5,10 +5,6 @@ import { invoke } from "@tauri-apps/api/core";
 import WebDavModal from "./WebDavModal.svelte";
 import type { WebDavServer } from "../types";
 
-vi.mock("@tauri-apps/api/core", () => ({
-  invoke: vi.fn(),
-}));
-
 const existing: WebDavServer = {
   id: 1,
   name: "My NAS",

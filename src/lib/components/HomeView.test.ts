@@ -8,6 +8,7 @@ import { navigationStore } from "../stores/navigation.svelte";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import type { MixSummary, HomeItem, AlbumItem, TopAlbumItem, ScanProgress, Song } from "../types";
+import { mockIpc } from "../testing/mockIpc";
 
 function makeAlbum(overrides: Partial<AlbumItem> = {}): AlbumItem {
   return {
@@ -72,18 +73,12 @@ let mockRecentlyAdded: HomeItem[] = [];
 let mockFeaturedAlbums: HomeItem[] = [];
 let mockMixes: MixSummary[] = [];
 
-vi.mock("@tauri-apps/api/core", () => ({
-  invoke: vi.fn((cmd: string, args?: any) => {
-    if (cmd === "get_top_albums") return Promise.resolve(mockTopAlbums);
-    if (cmd === "get_recently_added") return Promise.resolve(mockRecentlyAdded);
-    if (cmd === "get_featured_albums") return Promise.resolve(mockFeaturedAlbums);
-    if (cmd === "get_mixes") return Promise.resolve(mockMixes);
-    // collectionStore initializes itself on module load and expects this shape.
-    if (cmd === "get_library_snapshot")
-      return Promise.resolve({ songs: [], albums: [], artists: [] });
-    return Promise.resolve([]);
-  }),
-}));
+mockIpc((cmd: string, args?: any) => {
+  if (cmd === "get_top_albums") return Promise.resolve(mockTopAlbums);
+  if (cmd === "get_recently_added") return Promise.resolve(mockRecentlyAdded);
+  if (cmd === "get_featured_albums") return Promise.resolve(mockFeaturedAlbums);
+  if (cmd === "get_mixes") return Promise.resolve(mockMixes);
+});
 
 describe("HomeView.svelte", () => {
   beforeEach(() => {

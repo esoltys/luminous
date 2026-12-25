@@ -11,10 +11,6 @@ import { tagEditorStore } from "../stores/tagEditor.svelte";
 import type { AudioIssueItem, Song } from "../types";
 import AudioIssueTable from "./AudioIssueTable.svelte";
 
-vi.mock("@tauri-apps/api/core", () => ({
-  invoke: vi.fn().mockResolvedValue(null),
-}));
-
 function makeSong(overrides: Partial<Song> = {}): Song {
   return {
     id: 1,

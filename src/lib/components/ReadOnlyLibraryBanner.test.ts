@@ -5,8 +5,6 @@ import ReadOnlyLibraryBanner from "./ReadOnlyLibraryBanner.svelte";
 import { collectionStore } from "../stores/collection.svelte";
 import type { DbAccess } from "../types";
 
-vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn().mockResolvedValue(null) }));
-
 function setAccess(db_access: DbAccess) {
   collectionStore.dbSchemaStatus = { db_version: 130, app_version: 120, db_access };
 }

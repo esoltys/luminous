@@ -2,15 +2,12 @@ import { fireEvent, render, screen } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { SyncSetupSummary } from "../../stores/onedrive.svelte";
 import OneDriveSyncWalkthroughModal from "./OneDriveSyncWalkthroughModal.svelte";
+import { invoke } from "@tauri-apps/api/core";
 
-const { invokeMock, listenMock } = vi.hoisted(() => ({
-  invokeMock: vi.fn(async () => null),
+const { listenMock } = vi.hoisted(() => ({
   listenMock: vi.fn(async () => () => {}),
 }));
-
-vi.mock("@tauri-apps/api/core", () => ({
-  invoke: invokeMock,
-}));
+const invokeMock = vi.mocked(invoke);
 
 vi.mock("@tauri-apps/api/event", () => ({
   listen: listenMock,

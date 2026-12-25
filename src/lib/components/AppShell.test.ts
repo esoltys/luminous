@@ -10,10 +10,6 @@ import { windowLayoutStore } from "../stores/windowLayout.svelte";
 import { immersiveDock } from "../stores/immersiveDock.svelte";
 import type { Song } from "../types";
 
-vi.mock("@tauri-apps/api/core", () => ({
-  invoke: vi.fn().mockResolvedValue([]),
-}));
-
 const emptyChildren = createRawSnippet(() => ({
   render: () => "<div data-testid='shell-child'></div>",
 }));

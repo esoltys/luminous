@@ -13,12 +13,6 @@ import { tick } from "svelte";
 import { stationForPlaylistItem } from "../utils/radioColumns";
 import type { ConnectedDevice, Playlist, PlaylistItem, PlaylistSizeFit, Song } from "../types";
 
-vi.mock("@tauri-apps/api/core", () => ({
-  // Lists for every command except the size-limit answer, which is an object or null.
-  invoke: vi
-    .fn()
-    .mockImplementation(async (cmd: string) => (cmd === "get_playlist_size_fit" ? null : [])),
-}));
 vi.mock("@tauri-apps/api/event", () => ({ listen: vi.fn().mockResolvedValue(() => {}) }));
 
 /** What `get_playlist_size_fit` answers; every other command answers a list. */

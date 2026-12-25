@@ -5,10 +5,6 @@ import DuplicateReviewModal from "./DuplicateReviewModal.svelte";
 import { invoke } from "@tauri-apps/api/core";
 import type { DuplicateTrackGroup } from "../types";
 
-vi.mock("@tauri-apps/api/core", () => ({
-  invoke: vi.fn(),
-}));
-
 describe("DuplicateReviewModal.svelte", () => {
   const mockGroups: DuplicateTrackGroup[] = [
     {

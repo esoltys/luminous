@@ -7,10 +7,6 @@ import { ALBUM_TAG_SAVE_TASK_ID, collectionStore } from "../stores/collection.sv
 import { tasksStore } from "../stores/tasks.svelte";
 import type { Song } from "../types";
 
-vi.mock("@tauri-apps/api/core", () => ({
-  invoke: vi.fn(),
-}));
-
 const KEEP = { mode: "keep" };
 const set = <T>(value: T) => ({ mode: "set", value });
 

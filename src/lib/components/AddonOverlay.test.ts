@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render } from "@testing-library/svelte";
 import { tick } from "svelte";
 
-const listenMock = vi.fn(async () => () => {});
+const listenMock = vi.hoisted(() => vi.fn(async () => () => {}));
 vi.mock("@tauri-apps/api/event", () => ({
   listen: (...a: unknown[]) => (listenMock as any)(...a),
 }));

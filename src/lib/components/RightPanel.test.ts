@@ -15,10 +15,6 @@ import type { Song } from "../types";
 
 import { invoke } from "@tauri-apps/api/core";
 
-vi.mock("@tauri-apps/api/core", () => ({
-  invoke: vi.fn().mockResolvedValue(null),
-}));
-
 const openExternalUrlMock = vi.fn();
 vi.mock("../utils/openExternalUrl", () => ({
   openExternalUrl: (url: string) => openExternalUrlMock(url),

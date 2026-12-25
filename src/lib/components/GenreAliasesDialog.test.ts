@@ -4,8 +4,6 @@ import { invoke } from "@tauri-apps/api/core";
 import GenreAliasesDialog from "./GenreAliasesDialog.svelte";
 import { tagsStore } from "../stores/tags.svelte";
 
-vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn() }));
-
 describe("GenreAliasesDialog", () => {
   let aliases: { alias: string; canonical: string; song_count: number }[];
 

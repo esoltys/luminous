@@ -2,17 +2,14 @@ import "@testing-library/jest-dom";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, within } from "@testing-library/svelte";
 
-const mockInvoke = vi.hoisted(() => vi.fn());
-vi.mock("@tauri-apps/api/core", () => ({
-  invoke: (...args: unknown[]) => mockInvoke(...args),
-}));
-
+const mockInvoke = vi.mocked(invoke);
 vi.mock("@tauri-apps/api/event", () => ({
   listen: vi.fn(async () => () => {}),
 }));
 
 import GenreBrowseView from "./GenreBrowseView.svelte";
 import { tagsStore } from "../stores/tags.svelte";
+import { invoke } from "@tauri-apps/api/core";
 
 describe("GenreBrowseView", () => {
   beforeEach(() => {

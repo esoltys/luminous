@@ -8,6 +8,8 @@ import { windowLayoutStore } from "../stores/windowLayout.svelte";
 import { contextStore } from "../stores/context.svelte";
 import { prefs } from "../stores/prefs.svelte";
 import { invoke } from "@tauri-apps/api/core";
+import { tagsStore } from "../stores/tags.svelte";
+import { mockIpc } from "../testing/mockIpc";
 
 const SONG = {
   id: 1,
@@ -18,31 +20,28 @@ const SONG = {
   duration: 100,
 };
 
-vi.mock("@tauri-apps/api/core", () => ({
-  invoke: vi.fn((cmd: string, args?: any) => {
-    if (cmd === "get_songs_by_artist") return Promise.resolve([SONG]);
-    if (cmd === "get_playlists_by_artist") return Promise.resolve([]);
-    if (cmd === "get_compilations_by_artist") return Promise.resolve([]);
-    if (cmd === "get_artist_profile") {
-      return Promise.resolve({
-        artist_key: args?.artist || "Shania Twain",
-        website: "https://www.shaniatwain.com",
-        tags: ["country", "canadian", "pop"],
-        social_links: [{ platform: "instagram", handle_or_url: "@shaniatwain" }],
-        bio: "Canadian music icon",
-      });
-    }
-    if (cmd === "start_radio") {
-      return Promise.resolve({
-        songIds: [SONG.id],
-        contextName: `${args?.seed?.artist || "Artist"} Radio`,
-        seedTitle: args?.seed?.artist || "Artist",
-        songCount: 1,
-      });
-    }
-    return Promise.resolve();
-  }),
-}));
+mockIpc((cmd: string, args?: any) => {
+  if (cmd === "get_songs_by_artist") return Promise.resolve([SONG]);
+  if (cmd === "get_playlists_by_artist") return Promise.resolve([]);
+  if (cmd === "get_compilations_by_artist") return Promise.resolve([]);
+  if (cmd === "get_artist_profile") {
+    return Promise.resolve({
+      artist_key: args?.artist || "Shania Twain",
+      website: "https://www.shaniatwain.com",
+      tags: ["country", "canadian", "pop"],
+      social_links: [{ platform: "instagram", handle_or_url: "@shaniatwain" }],
+      bio: "Canadian music icon",
+    });
+  }
+  if (cmd === "start_radio") {
+    return Promise.resolve({
+      songIds: [SONG.id],
+      contextName: `${args?.seed?.artist || "Artist"} Radio`,
+      seedTitle: args?.seed?.artist || "Artist",
+      songCount: 1,
+    });
+  }
+});
 
 describe("ArtistDetailView", () => {
   beforeEach(() => {
@@ -312,6 +311,8 @@ describe("ArtistDetailView", () => {
       }
       return Promise.resolve();
     });
+    // The store already loaded the empty fixture list when it was imported.
+    await tagsStore.load();
 
     render(ArtistDetailView, { props: { artistName: "Shania Twain" } });
 

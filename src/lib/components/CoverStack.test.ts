@@ -6,10 +6,6 @@ import type { ExtendedArtworkResponse } from "../types";
 import CoverStack from "./CoverStack.svelte";
 import { HOVER_ZOOM_STACKED } from "../utils/cardAppearance";
 
-vi.mock("@tauri-apps/api/core", () => ({
-  invoke: vi.fn().mockResolvedValue(""),
-}));
-
 vi.mock("@tauri-apps/api/window", () => ({
   getCurrentWindow: vi.fn(() => ({
     onResized: vi.fn(() => Promise.resolve(() => {})),

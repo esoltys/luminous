@@ -7,34 +7,32 @@ import { musicbrainzStore } from "../stores/musicbrainz.svelte";
 import { scrobblerStore } from "../stores/scrobbler.svelte";
 import { navigationStore } from "../stores/navigation.svelte";
 import { openExternalUrl } from "../utils/openExternalUrl";
+import { mockIpc } from "../testing/mockIpc";
 
-vi.mock("@tauri-apps/api/core", () => ({
-  invoke: vi.fn().mockImplementation((cmd: string) => {
-    if (cmd === "get_scrobbler_settings") {
-      return Promise.resolve({
-        listenbrainz_enabled: false,
-        listenbrainz_token: "",
-        listenbrainz_username: null,
-        scrobble_now_playing: true,
-        scrobble_ratings: true,
-        scrobble_paused: false,
-        min_duration_secs: 30,
-        discord_enabled: false,
-        discord_client_id: "1548913001715990610",
-        discord_show_album: true,
-        discord_show_time: true,
-      });
-    }
-    if (cmd === "get_scrobble_cache_status") {
-      return Promise.resolve({
-        pending_count: 0,
-        last_error: null,
-        last_attempt: null,
-      });
-    }
-    return Promise.resolve(null);
-  }),
-}));
+mockIpc((cmd: string) => {
+  if (cmd === "get_scrobbler_settings") {
+    return Promise.resolve({
+      listenbrainz_enabled: false,
+      listenbrainz_token: "",
+      listenbrainz_username: null,
+      scrobble_now_playing: true,
+      scrobble_ratings: true,
+      scrobble_paused: false,
+      min_duration_secs: 30,
+      discord_enabled: false,
+      discord_client_id: "1548913001715990610",
+      discord_show_album: true,
+      discord_show_time: true,
+    });
+  }
+  if (cmd === "get_scrobble_cache_status") {
+    return Promise.resolve({
+      pending_count: 0,
+      last_error: null,
+      last_attempt: null,
+    });
+  }
+});
 
 vi.mock("../utils/openExternalUrl", () => ({
   openExternalUrl: vi.fn(),

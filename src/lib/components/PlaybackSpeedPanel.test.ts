@@ -4,11 +4,9 @@ import { render, fireEvent, screen } from "@testing-library/svelte";
 import { invoke } from "@tauri-apps/api/core";
 import PlaybackSpeedPanel from "./PlaybackSpeedPanel.svelte";
 import { playerStore } from "../stores/player.svelte";
+import { mockIpc } from "../testing/mockIpc";
 
-vi.mock("@tauri-apps/api/core", () => ({
-  // The backend answers with the speed it applied.
-  invoke: vi.fn(async (_cmd: string, args?: { speed?: number }) => args?.speed ?? null),
-}));
+mockIpc(async (_cmd: string, args?: { speed?: number }) => args?.speed);
 
 describe("PlaybackSpeedPanel.svelte (#2142)", () => {
   beforeEach(() => {

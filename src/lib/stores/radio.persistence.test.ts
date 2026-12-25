@@ -1,10 +1,9 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import type { RadioDirectoryFacets, RadioDirectoryStatus } from "../types";
+import { invoke } from "@tauri-apps/api/core";
+import { mockIpc } from "../testing/mockIpc";
 
-const mockInvoke = vi.hoisted(() => vi.fn());
-vi.mock("@tauri-apps/api/core", () => ({
-  invoke: (...args: unknown[]) => mockInvoke(...args),
-}));
+const mockInvoke = vi.mocked(invoke);
 vi.mock("@tauri-apps/api/event", () => ({
   listen: vi.fn(async () => () => {}),
 }));
@@ -31,11 +30,10 @@ function facets(languages: string[]): RadioDirectoryFacets {
 }
 
 function mockBackend(languages: string[]) {
-  mockInvoke.mockImplementation(async (cmd: string) => {
+  mockIpc(async (cmd: string) => {
     if (cmd === "get_radio_directory_status") return status;
     if (cmd === "get_radio_directory_facets") return facets(languages);
     if (cmd === "query_radio_directory") return [];
-    return [];
   });
 }
 
@@ -48,7 +46,7 @@ async function freshStore() {
 
 function lastDiscoverQuery() {
   const calls = mockInvoke.mock.calls.filter(([cmd]) => cmd === "query_radio_directory");
-  return calls.at(-1)?.[1]?.query;
+  return (calls.at(-1)?.[1] as { query?: unknown } | undefined)?.query;
 }
 
 describe("radio Discover filter persistence", () => {
@@ -107,7 +105,7 @@ describe("radio Discover filter persistence", () => {
   });
 
   it("openDiscoverForStationCountry switches to Discover, resolves countrycode, and clears other filters", async () => {
-    mockInvoke.mockImplementation(async (cmd: string) => {
+    mockIpc(async (cmd: string) => {
       if (cmd === "get_radio_directory_status") return status;
       if (cmd === "get_radio_directory_facets") return facets(["english"]);
       if (cmd === "query_radio_directory") return [];
@@ -119,7 +117,6 @@ describe("radio Discover filter persistence", () => {
           countrycode: "CA",
         };
       }
-      return [];
     });
 
     const store = await freshStore();
@@ -142,12 +139,11 @@ describe("radio Discover filter persistence", () => {
   });
 
   it("openDiscoverForStationCountry falls back to fallbackCountry when station lookup fails", async () => {
-    mockInvoke.mockImplementation(async (cmd: string) => {
+    mockIpc(async (cmd: string) => {
       if (cmd === "get_radio_directory_status") return status;
       if (cmd === "get_radio_directory_facets") return facets(["english"]);
       if (cmd === "query_radio_directory") return [];
       if (cmd === "get_radio_directory_station") throw new Error("not found");
-      return [];
     });
 
     const store = await freshStore();

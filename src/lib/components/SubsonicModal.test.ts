@@ -5,10 +5,6 @@ import { invoke } from "@tauri-apps/api/core";
 import SubsonicModal from "./SubsonicModal.svelte";
 import type { SubsonicServer } from "../types";
 
-vi.mock("@tauri-apps/api/core", () => ({
-  invoke: vi.fn(),
-}));
-
 const existing: SubsonicServer = {
   id: 4,
   name: "Home Navidrome",

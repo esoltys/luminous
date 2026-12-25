@@ -12,10 +12,6 @@ import {
   VIEWPORT_EDGE_PADDING_PX,
 } from "../constants";
 
-vi.mock("@tauri-apps/api/core", () => ({
-  invoke: vi.fn().mockResolvedValue(null),
-}));
-
 const Icon = (() => {}) as never;
 const items = createRawSnippet(() => ({
   render: () =>

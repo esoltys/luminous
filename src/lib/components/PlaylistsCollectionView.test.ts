@@ -7,42 +7,40 @@ import { navigationStore } from "../stores/navigation.svelte";
 import { playlistsStore } from "../stores/playlists.svelte";
 import { pinnedStore } from "../stores/pinned.svelte";
 import { invoke } from "@tauri-apps/api/core";
+import { mockIpc } from "../testing/mockIpc";
 
-vi.mock("@tauri-apps/api/core", () => ({
-  invoke: vi.fn().mockImplementation((cmd: string) => {
-    if (cmd === "get_playlists") {
-      return Promise.resolve([
-        {
-          id: 1,
-          name: "1980s",
-          dynamic_enabled: true,
-          is_queue: false,
-          kind: "system_auto",
-          dynamic_spec: "decade:1980s",
-          track_count: 12,
-          created: 1700000000,
-          updated: 1700000000,
-        },
-        {
-          id: 2,
-          name: "Rock",
-          dynamic_enabled: true,
-          is_queue: false,
-          kind: "system_auto",
-          dynamic_spec: "tag:Rock",
-          track_count: 8,
-          created: 1700000000,
-          updated: 1700000000,
-        },
-      ]);
-    }
-    if (cmd === "get_favourite_songs") return Promise.resolve([]);
-    if (cmd === "get_recently_added_songs") return Promise.resolve([]);
-    if (cmd === "sync_all_auto_playlists") return Promise.resolve(null);
-    if (cmd === "refresh_all_auto_playlists") return Promise.resolve(null);
-    return Promise.resolve([]);
-  }),
-}));
+mockIpc((cmd: string) => {
+  if (cmd === "get_playlists") {
+    return Promise.resolve([
+      {
+        id: 1,
+        name: "1980s",
+        dynamic_enabled: true,
+        is_queue: false,
+        kind: "system_auto",
+        dynamic_spec: "decade:1980s",
+        track_count: 12,
+        created: 1700000000,
+        updated: 1700000000,
+      },
+      {
+        id: 2,
+        name: "Rock",
+        dynamic_enabled: true,
+        is_queue: false,
+        kind: "system_auto",
+        dynamic_spec: "tag:Rock",
+        track_count: 8,
+        created: 1700000000,
+        updated: 1700000000,
+      },
+    ]);
+  }
+  if (cmd === "get_favourite_songs") return Promise.resolve([]);
+  if (cmd === "get_recently_added_songs") return Promise.resolve([]);
+  if (cmd === "sync_all_auto_playlists") return Promise.resolve(null);
+  if (cmd === "refresh_all_auto_playlists") return Promise.resolve(null);
+});
 
 vi.mock("@tauri-apps/plugin-dialog", () => ({
   open: vi.fn().mockResolvedValue(null),

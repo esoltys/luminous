@@ -5,6 +5,7 @@ import { invoke } from "@tauri-apps/api/core";
 import LibraryFolderSuggestions from "./LibraryFolderSuggestions.svelte";
 import { collectionStore } from "../stores/collection.svelte";
 import type { SuggestedFolder } from "../types";
+import { mockIpc } from "../testing/mockIpc";
 
 // Captures listen() callbacks by event name so tests can fire them the way the
 // backend would emit them.
@@ -21,15 +22,9 @@ vi.mock("@tauri-apps/api/event", () => ({
 
 let mockFolders: SuggestedFolder[] = [];
 
-vi.mock("@tauri-apps/api/core", () => ({
-  invoke: vi.fn((cmd: string) => {
-    if (cmd === "get_suggested_library_folders") return Promise.resolve(mockFolders);
-    // collectionStore initializes itself on module load and expects this shape.
-    if (cmd === "get_library_snapshot")
-      return Promise.resolve({ songs: [], albums: [], artists: [] });
-    return Promise.resolve([]);
-  }),
-}));
+mockIpc((cmd: string) => {
+  if (cmd === "get_suggested_library_folders") return Promise.resolve(mockFolders);
+});
 
 const MUSIC: SuggestedFolder = { path: "E:\\Music\\Jazz", song_count: 3, last_played: 100 };
 const PODCASTS: SuggestedFolder = { path: "/home/me/Tunes", song_count: 1, last_played: null };

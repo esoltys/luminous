@@ -19,6 +19,8 @@ const EMPTY_LIST_COMMANDS = [
   "get_all_artist_profiles",
   "get_custom_covers",
   "get_all_album_profiles",
+  "get_audio_output_devices",
+  "get_languages_overview",
   "get_directories",
   "list_webdav_servers",
   "get_favourite_songs",
@@ -51,6 +53,7 @@ const EMPTY_LIST_COMMANDS = [
   "get_artist_events",
   "get_featured_albums",
   "get_mixes",
+  "get_mix_songs",
   "get_recently_added",
   "get_suggested_library_folders",
   "get_top_albums",
@@ -90,6 +93,13 @@ const FIXTURES: Record<string, Fixture> = {
     images: ["jpg", "png"],
   }),
   get_custom_cover_art: () => null,
+  get_audio_output_settings: () => ({ backend: "cpal", device_id: null }),
+  get_fanart_key_status: () => ({
+    has_env_key: false,
+    has_build_key: false,
+    has_custom_key: false,
+  }),
+  get_tags_overview: () => ({ tags: [], graph: [], no_genre_count: 0 }),
   get_playlists: () => [
     {
       id: 1,

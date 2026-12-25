@@ -1,5 +1,5 @@
 import "@testing-library/jest-dom/vitest";
-import { afterEach, vi } from "vitest";
+import { afterAll, afterEach, vi } from "vitest";
 import { clearPendingClickSwallow } from "./src/lib/utils/pointerDrag";
 
 // A drag test leaves the helper's one-shot click guard armed (no real press follows to retract it).
@@ -56,17 +56,36 @@ if (typeof window !== "undefined" && typeof (window as any).ResizeObserver === "
 const debugTauriMock = Boolean(process.env.DEBUG_TAURI_MOCK);
 
 // Default replies come from the table shared with Storybook; a command with no
-// fixture replies null. Tests override per call with vi.mocked(invoke).
+// fixture replies null. Tests override replies with `mockIpc` (src/lib/testing)
+// rather than mocking this module again, which would drop the fixtures.
 vi.mock("@tauri-apps/api/core", async () => {
   const { ipcFixture } = await import("./src/lib/testing/tauriFixtures");
   return {
-    invoke: vi.fn().mockImplementation(async (cmd: string, args: unknown) => {
+    // Passed to vi.fn (not mockImplementation) so mockReset() restores it.
+    invoke: vi.fn(async (cmd: string, args: unknown) => {
       if (debugTauriMock) {
         console.log(`[Tauri Mock Invoke] ${cmd}`, args);
       }
       return ipcFixture(cmd, args) ?? null;
     }),
+    convertFileSrc: (path: string) => `asset://${path}`,
   };
+});
+
+// A store that fails to start logs and carries on half-initialized, so the test
+// file would pass while testing nothing real behind it. Fail the file instead.
+const initFailures = new Set<string>();
+const consoleError = console.error;
+console.error = (...args: unknown[]) => {
+  if (typeof args[0] === "string" && args[0].startsWith("Failed to initialize")) {
+    initFailures.add(`${args[0]} ${String(args[1])}`);
+  }
+  consoleError(...args);
+};
+afterAll(() => {
+  if (initFailures.size > 0) {
+    throw new Error(`Stores failed to start:\n${[...initFailures].join("\n")}`);
+  }
 });
 
 vi.mock("@tauri-apps/api/event", () => {

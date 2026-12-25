@@ -5,10 +5,6 @@ import { invoke } from "@tauri-apps/api/core";
 import BlockedMetadataModal from "./BlockedMetadataModal.svelte";
 import type { MetadataRejection } from "../types";
 
-vi.mock("@tauri-apps/api/core", () => ({
-  invoke: vi.fn(),
-}));
-
 const mockRejections: MetadataRejection[] = [
   {
     id: 1,

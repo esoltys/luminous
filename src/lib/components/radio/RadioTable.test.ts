@@ -9,12 +9,9 @@ import StationListModal from "./StationListModal.svelte";
 import { radioStore } from "../../stores/radio.svelte";
 import { DEFAULT_RADIO_VISIBLE_COLUMNS } from "../../utils/radioColumns";
 import type { RadioDirectoryStation } from "../../types";
+import { invoke } from "@tauri-apps/api/core";
 
-const mockInvoke = vi.hoisted(() => vi.fn().mockResolvedValue(null));
-vi.mock("@tauri-apps/api/core", () => ({
-  invoke: (...args: unknown[]) => mockInvoke(...args),
-}));
-
+const mockInvoke = vi.mocked(invoke);
 const sampleStation: RadioDirectoryStation = {
   stationuuid: "uuid-1",
   name: "Christmas FM Non-stop!",

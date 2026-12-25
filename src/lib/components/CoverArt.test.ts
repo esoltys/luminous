@@ -7,11 +7,6 @@ import CoverArt from "./CoverArt.svelte";
 import { prefs } from "../stores/prefs.svelte";
 import { collectionStore } from "../stores/collection.svelte";
 
-vi.mock("@tauri-apps/api/core", () => ({
-  invoke: vi.fn(),
-  convertFileSrc: (path: string) => `asset://${path}`,
-}));
-
 vi.mock("@tauri-apps/api/window", () => ({
   getCurrentWindow: () => ({
     onResized: vi.fn().mockResolvedValue(() => {}),

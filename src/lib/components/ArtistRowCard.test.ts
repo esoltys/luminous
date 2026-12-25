@@ -5,10 +5,6 @@ import { invoke } from "@tauri-apps/api/core";
 import ArtistRowCard from "./ArtistRowCard.svelte";
 import type { ArtistItem, AlbumItem } from "../types";
 
-vi.mock("@tauri-apps/api/core", () => ({
-  invoke: vi.fn().mockResolvedValue([]),
-}));
-
 vi.mock("@tauri-apps/api/window", () => ({
   getCurrentWindow: vi.fn(() => ({
     onResized: vi.fn(() => Promise.resolve(() => {})),

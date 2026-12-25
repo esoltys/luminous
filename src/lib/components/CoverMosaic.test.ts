@@ -3,10 +3,6 @@ import { describe, it, expect, vi } from "vitest";
 import { render } from "@testing-library/svelte";
 import CoverMosaic from "./CoverMosaic.svelte";
 
-vi.mock("@tauri-apps/api/core", () => ({
-  invoke: vi.fn().mockResolvedValue(""),
-}));
-
 const cover = (songId: number) => ({ songId, artAutomatic: `cover${songId}.jpg` });
 
 function tiles(container: HTMLElement) {

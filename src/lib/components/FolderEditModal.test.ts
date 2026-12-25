@@ -7,10 +7,6 @@ import { toastStore } from "../stores/toast.svelte";
 import { i18n } from "../stores/i18n.svelte";
 import type { MusicDirectory } from "../types";
 
-vi.mock("@tauri-apps/api/core", () => ({
-  invoke: vi.fn().mockResolvedValue(undefined),
-}));
-
 const directory = {
   id: 7,
   path: "Z:\\Music Library",

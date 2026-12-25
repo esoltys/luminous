@@ -6,16 +6,14 @@ import { navigationStore } from "../stores/navigation.svelte";
 import { prefs } from "../stores/prefs.svelte";
 import { invoke } from "@tauri-apps/api/core";
 import type { StatsTopItem } from "../types";
+import { mockIpc } from "../testing/mockIpc";
 
-vi.mock("@tauri-apps/api/core", () => ({
-  invoke: vi.fn((cmd: string) => {
-    if (cmd === "set_song_rating") return Promise.resolve(5);
-    if (cmd === "set_album_rating") return Promise.resolve(4);
-    if (cmd === "get_cover_art_uri") return Promise.resolve(null);
-    if (cmd === "fetch_remote_cover") return Promise.resolve(null);
-    return Promise.resolve(null);
-  }),
-}));
+mockIpc((cmd: string) => {
+  if (cmd === "set_song_rating") return Promise.resolve(5);
+  if (cmd === "set_album_rating") return Promise.resolve(4);
+  if (cmd === "get_cover_art_uri") return Promise.resolve(null);
+  if (cmd === "fetch_remote_cover") return Promise.resolve(null);
+});
 
 describe("TopTenList.svelte", () => {
   beforeEach(() => {

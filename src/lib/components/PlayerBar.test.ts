@@ -15,10 +15,6 @@ import { DEFAULT_PRESET, listPresets, registerPreset } from "../visualizers/regi
 import type { VisualizerPreset } from "../visualizers/types";
 import type { Song, Playlist } from "../types";
 
-vi.mock("@tauri-apps/api/core", () => ({
-  invoke: vi.fn().mockResolvedValue(null),
-}));
-
 /** The live spectrum, which sits in the right-hand cluster (the seek bar has its own canvas). */
 const TOOLBAR_CANVAS = '[data-walkthrough-target="player-bar-toolbar"] canvas';
 

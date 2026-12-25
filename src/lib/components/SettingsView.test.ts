@@ -2,15 +2,13 @@ import "@testing-library/jest-dom";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, fireEvent } from "@testing-library/svelte";
 import SettingsView from "./SettingsView.svelte";
+import { mockIpc } from "../testing/mockIpc";
 
-vi.mock("@tauri-apps/api/core", () => ({
-  invoke: vi.fn().mockImplementation((cmd: string) => {
-    if (cmd === "get_all_app_settings") {
-      return Promise.resolve({ active_settings_tab: "general" });
-    }
-    return Promise.resolve([]);
-  }),
-}));
+mockIpc((cmd: string) => {
+  if (cmd === "get_all_app_settings") {
+    return Promise.resolve({ active_settings_tab: "general" });
+  }
+});
 
 vi.mock("@tauri-apps/api/app", () => ({
   getVersion: vi.fn().mockResolvedValue("0.75.0"),

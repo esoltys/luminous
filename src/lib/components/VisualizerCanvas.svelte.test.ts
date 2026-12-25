@@ -4,8 +4,6 @@ import { flushSync } from "svelte";
 import VisualizerCanvas from "./VisualizerCanvas.svelte";
 import type { VisualizerPreset } from "../visualizers/types";
 
-vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn().mockResolvedValue(undefined) }));
-
 function countingPreset(releaseWhenInactive: boolean) {
   const dispose = vi.fn();
   const create = vi.fn(() => ({
