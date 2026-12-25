@@ -14,7 +14,7 @@ use luminous_sync::{
     station_key_id, AlbumProfileField, ArtistProfileField, EqPresetSnapshot, LocalChange,
     PlaylistSnapshot, RadioStationSnapshot, SmartPlaylistSnapshot,
 };
-use rusqlite::{params, Connection, OptionalExtension};
+use rusqlite::{params, Connection, OptionalExtension, Transaction, TransactionBehavior};
 use std::path::Path;
 use std::sync::Arc;
 use tauri::{Emitter, Manager};
@@ -347,7 +347,12 @@ async fn apply_changes_batched_inner(
         let chunk: Vec<LocalChange> = ordered_changes[offset..end].to_vec();
         let covers = covers_dir.clone();
         let batch_report = run_blocking(db, move |conn| {
-            apply_changes_on_conn_with_covers(conn, &chunk, covers.as_deref())
+            // One commit per chunk, taking the write lock up front so a
+            // read-then-write inside it can't fail on a stale snapshot.
+            let tx = Transaction::new_unchecked(conn, TransactionBehavior::Immediate)?;
+            let report = apply_changes_on_conn_with_covers(&tx, &chunk, covers.as_deref())?;
+            tx.commit()?;
+            Ok(report)
         })
         .await
         .map_err(|e| anyhow::anyhow!("sync apply batch failed: {e}"))?;
@@ -730,6 +735,7 @@ fn apply_one(
         LocalChange::SetMusicSource { source_key, source } => {
             if super::sources::apply_music_source(conn, source_key, source.as_ref())? {
                 report.emit_sources_changed = true;
+                report.emit_library_changed |= source.is_none();
                 report.applied += 1;
             }
         }
@@ -1019,7 +1025,7 @@ fn apply_put_playlist(
     report: &mut ApplyReport,
     covers_dir: Option<&Path>,
 ) -> Result<bool> {
-    if snapshot.name.trim().eq_ignore_ascii_case("queue") {
+    if crate::models::Playlist::is_queue_row(&snapshot.name, false) {
         report.skipped += 1;
         return Ok(false);
     }
@@ -1235,11 +1241,10 @@ fn apply_put_smart_playlist(
     report: &mut ApplyReport,
     covers_dir: Option<&Path>,
 ) -> Result<bool> {
-    // Reject Queue and any system auto-playlist spec (e.g. ops already written
-    // to OneDrive by an older client before #2950 excluded `is_system = 1`).
-    if snapshot.name.trim().eq_ignore_ascii_case("queue")
-        || crate::models::Playlist::is_system_auto_spec(&snapshot.rules_json)
-    {
+    // Reject any system auto-playlist spec (e.g. ops already written to
+    // OneDrive by an older client before #2950 excluded `is_system = 1`). A
+    // smart playlist is never the Queue, whatever it is called.
+    if crate::models::Playlist::is_system_auto_spec(&snapshot.rules_json) {
         report.skipped += 1;
         return Ok(false);
     }
@@ -2920,5 +2925,124 @@ mod tests {
             exported_uuids,
             vec!["pruned-dir".to_string(), custom.stationuuid]
         );
+    }
+
+    #[test]
+    fn a_smart_playlist_named_queue_is_kept() {
+        let (_dir, db) = test_db();
+        let conn = db.pool.get().unwrap();
+        let report = apply_changes_on_conn(
+            &conn,
+            &[LocalChange::PutSmartPlaylist {
+                playlist_id: "spl-queue".into(),
+                snapshot: SmartPlaylistSnapshot {
+                    name: "Queue".into(),
+                    rules_json: "genre:ambient".into(),
+                    sort_by: None,
+                    sort_dir: None,
+                    limit: None,
+                    custom_cover_hash: None,
+                },
+            }],
+        )
+        .unwrap();
+
+        assert_eq!((report.applied, report.skipped), (1, 0));
+        let dynamic: bool = conn
+            .query_row(
+                "SELECT dynamic_enabled FROM playlists WHERE sync_id = 'spl-queue'",
+                [],
+                |r| r.get(0),
+            )
+            .unwrap();
+        assert!(dynamic);
+    }
+
+    fn put_playlist(id: &str, name: &str) -> LocalChange {
+        LocalChange::PutPlaylist {
+            playlist_id: id.into(),
+            snapshot: PlaylistSnapshot {
+                name: name.into(),
+                description: None,
+                song_keys: Vec::new(),
+                is_pinned: false,
+                custom_cover_hash: None,
+                spec: None,
+                stations: None,
+            },
+        }
+    }
+
+    #[tokio::test]
+    async fn a_chunk_that_cannot_commit_leaves_none_of_its_changes() {
+        let (_dir, db) = test_db();
+        db.pool
+            .get()
+            .unwrap()
+            .execute_batch(
+                "CREATE TRIGGER boom BEFORE INSERT ON playlists WHEN NEW.name = 'Boom'
+                 BEGIN SELECT RAISE(ROLLBACK, 'boom'); END;",
+            )
+            .unwrap();
+
+        let changes = vec![
+            put_playlist("pl-good", "Good"),
+            put_playlist("pl-boom", "Boom"),
+        ];
+        assert!(apply_changes_batched(&db, None, changes).await.is_err());
+
+        let kept: i64 = db
+            .pool
+            .get()
+            .unwrap()
+            .query_row(
+                "SELECT COUNT(*) FROM playlists WHERE sync_id = 'pl-good'",
+                [],
+                |r| r.get(0),
+            )
+            .unwrap();
+        assert_eq!(kept, 0);
+    }
+
+    #[tokio::test]
+    async fn a_remotely_removed_onedrive_folder_retires_its_songs() {
+        let (_dir, db) = test_db();
+        let conn = db.pool.get().unwrap();
+        let song_id = insert_song(&conn, "onedrive://d/a", "Song A", None);
+        conn.execute_batch(&format!(
+            "INSERT INTO onedrive_sources (drive_id, item_id, name, path)
+                 VALUES ('d', 'music', 'Music', '/Music');
+             INSERT INTO onedrive_items (drive_id, item_id, parent_id, name, is_folder)
+                 VALUES ('d', 'music', NULL, 'Music', 1);
+             INSERT INTO onedrive_items (drive_id, item_id, parent_id, name, song_id)
+                 VALUES ('d', 'a', 'music', 'a.flac', {song_id});"
+        ))
+        .unwrap();
+
+        // Batched, so the removal runs inside the chunk's transaction.
+        let report = apply_changes_batched(
+            &db,
+            None,
+            vec![LocalChange::SetMusicSource {
+                source_key: luminous_sync::onedrive_source_key("d", "music"),
+                source: None,
+            }],
+        )
+        .await
+        .unwrap();
+
+        assert_eq!((report.applied, report.skipped), (1, 0));
+        assert!(report.emit_library_changed);
+        let (unavailable, linked): (bool, i64) = conn
+            .query_row(
+                "SELECT unavailable,
+                        (SELECT COUNT(*) FROM onedrive_items WHERE song_id IS NOT NULL)
+                 FROM songs WHERE id = ?1",
+                [song_id],
+                |r| Ok((r.get(0)?, r.get(1)?)),
+            )
+            .unwrap();
+        assert!(unavailable);
+        assert_eq!(linked, 0);
     }
 }

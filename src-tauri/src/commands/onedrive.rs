@@ -311,8 +311,8 @@ pub async fn onedrive_remove_music_folder(
 ) -> Result<(), String> {
     let db = std::sync::Arc::clone(&state.db);
     tokio::task::spawn_blocking(move || {
-        let mut conn = db.pool.get().map_err(|e| e.to_string())?;
-        music_source::remove_folder(&mut conn, id).map_err(|e| e.to_string())
+        let conn = db.pool.get().map_err(|e| e.to_string())?;
+        music_source::remove_folder(&conn, id).map_err(|e| e.to_string())
     })
     .await
     .map_err(|e| e.to_string())??;

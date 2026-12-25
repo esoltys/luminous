@@ -275,11 +275,14 @@ fn remove_music_source(conn: &Connection, source_key: &str) -> Result<bool> {
             return Ok(false);
         };
         let canon = normalize_drive_id(drive_id);
-        let n = conn.execute(
-            "DELETE FROM onedrive_sources WHERE LOWER(drive_id) = ?1 AND item_id = ?2",
-            params![canon, item_id],
-        )?;
-        return Ok(n > 0);
+        let ids = conn
+            .prepare("SELECT id FROM onedrive_sources WHERE LOWER(drive_id) = ?1 AND item_id = ?2")?
+            .query_map(params![canon, item_id], |r| r.get::<_, i64>(0))?
+            .collect::<rusqlite::Result<Vec<_>>>()?;
+        for id in &ids {
+            crate::onedrive::music_source::remove_folder(conn, *id)?;
+        }
+        return Ok(!ids.is_empty());
     }
 
     if source_key.starts_with("local:") {

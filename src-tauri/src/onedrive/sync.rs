@@ -342,7 +342,8 @@ impl SyncCoordinator {
         let announced = self.show_notification.swap(false, Ordering::Relaxed);
         self.busy.store(false, Ordering::Relaxed);
         match res {
-            Ok(mut status) => {
+            Ok(()) => {
+                let mut status = self.status(db);
                 status.show_notification = announced;
                 if let Some(handle) = app {
                     let _ = handle.emit("onedrive-sync-updated", &status);
@@ -372,7 +373,7 @@ impl SyncCoordinator {
         db: &Arc<Database>,
         store: &S,
         app_data_dir: &Path,
-    ) -> Result<OneDriveSyncStatus, String> {
+    ) -> Result<(), String> {
         let (enabled, paid_active, device_id) = run_db(db, |conn| {
             let enabled = sync::is_onedrive_sync_enabled(conn);
             let paid = sync::is_paid_sync_enabled(conn);
@@ -382,7 +383,7 @@ impl SyncCoordinator {
         .await?;
 
         if !enabled || paid_active {
-            return Ok(self.status(db));
+            return Ok(());
         }
 
         // Ensure initial library export has queued existing local data into sync_pending_ops.
@@ -680,7 +681,7 @@ impl SyncCoordinator {
         }
 
         let now_secs = now_epoch_secs();
-        let status = run_db(db, move |conn| {
+        run_db(db, move |conn| {
             let _ = write_sync_meta(conn, KEY_LAST_SYNC_AT, Some(&now_secs.to_string()));
             let _ = write_sync_meta(
                 conn,
@@ -688,11 +689,9 @@ impl SyncCoordinator {
                 Some(&total_remote_bytes.to_string()),
             );
             let _ = write_sync_meta(conn, KEY_LAST_ERROR, None);
-            Ok(read_status_on_conn(conn, false, false))
+            Ok(())
         })
-        .await?;
-
-        Ok(status)
+        .await
     }
 
     /// Uploads queued local ops to this PC's own folder, promoting the cycle's
@@ -2901,5 +2900,18 @@ mod tests {
             .await
             .unwrap();
         assert!(status.show_notification);
+    }
+
+    #[tokio::test]
+    async fn a_cycle_that_has_nothing_to_do_does_not_report_itself_still_syncing() {
+        let dir = tempfile::tempdir().unwrap();
+        let db = Arc::new(Database::new(dir.path().to_path_buf()).unwrap());
+
+        let status = SyncCoordinator::new()
+            .run_sync_with_store(None, &db, &MockAppFolderStore::default(), dir.path())
+            .await
+            .unwrap();
+
+        assert!(!status.syncing);
     }
 }

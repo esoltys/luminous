@@ -20,6 +20,7 @@ use luminous_sync::{
 };
 use rusqlite::{params, Connection, OptionalExtension};
 use std::cell::Cell;
+use std::marker::PhantomData;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 /// This build's database version, which decides the ops it may apply.
@@ -38,13 +39,27 @@ thread_local! {
 
 /// RAII guard that suppresses local sync op recording on the current thread
 /// while applying remote ops (#2801) or running internal migrations/reconciles.
-pub struct SyncSuppressGuard;
+///
+/// Not `Send`: the depth it raises belongs to one thread, so holding it across
+/// an `.await` would lower another thread's (#3267).
+pub struct SyncSuppressGuard(PhantomData<*const ()>);
+
+// Stops compiling if the guard ever becomes `Send`, which would leave two
+// candidates for `check`.
+const _: fn() = || {
+    trait NotSend<A> {
+        fn check() {}
+    }
+    impl<T: ?Sized> NotSend<()> for T {}
+    impl<T: ?Sized + Send> NotSend<u8> for T {}
+    let _ = <SyncSuppressGuard as NotSend<_>>::check;
+};
 
 impl SyncSuppressGuard {
     /// Suppresses sync recording on the current thread until dropped.
     pub fn enter() -> Self {
         SUPPRESS_DEPTH.with(|d| d.set(d.get().saturating_add(1)));
-        Self
+        Self(PhantomData)
     }
 
     /// Returns `true` if sync recording is currently suppressed on this thread.
