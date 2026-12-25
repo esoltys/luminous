@@ -3,7 +3,11 @@
   import AppShell from "../lib/components/AppShell.svelte";
   import { collectionStore } from "../lib/stores/collection.svelte";
   import { navigationStore } from "../lib/stores/navigation.svelte";
-  import { escapeFallbackAction, immersiveViewForShortcut } from "../lib/utils/globalShortcuts";
+  import {
+    escapeFallbackAction,
+    immersiveViewForShortcut,
+    installKeylessKeydownGuard,
+  } from "../lib/utils/globalShortcuts";
   import { windowLayoutStore } from "../lib/stores/windowLayout.svelte";
   import { openerStore } from "../lib/stores/opener.svelte";
   import { playerStore } from "../lib/stores/player.svelte";
@@ -259,6 +263,7 @@
         console.warn("Failed to attach window focus listener:", e);
       });
 
+    const removeKeylessKeydownGuard = installKeylessKeydownGuard();
     window.addEventListener("keydown", handleGlobalHotkeys);
 
     // Forwards uncaught JS errors/rejections to the backend crash log (#684)
@@ -271,6 +276,7 @@
 
     return () => {
       window.removeEventListener("keydown", handleGlobalHotkeys);
+      removeKeylessKeydownGuard();
       window.removeEventListener("focus", handleWindowFocus);
       window.removeEventListener("error", errorReporter.handleWindowError);
       window.removeEventListener("unhandledrejection", errorReporter.handleUnhandledRejection);
