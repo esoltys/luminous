@@ -3882,6 +3882,7 @@ export const es = {
     filterPresets: "Filtrar preajustes…",
     noMatchingPresets: "Ningún preajuste coincide",
     presetFailed: "No se pudo reproducir en el último intento",
+    presetThemed: "Se adapta a tu tema de Luminous",
     pinPreset: "Fijar {name}",
     unpinPreset: "Desfijar {name}",
     pinShortcut: "Ctrl+Intro fija o desfija el preajuste resaltado",

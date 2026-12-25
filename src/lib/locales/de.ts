@@ -3893,6 +3893,7 @@ export const de = {
     filterPresets: "Presets filtern…",
     noMatchingPresets: "Keine passenden Presets",
     presetFailed: "Konnte beim letzten Versuch nicht abgespielt werden",
+    presetThemed: "Passt sich deinem Luminous-Design an",
     pinPreset: "{name} anheften",
     unpinPreset: "{name} lösen",
     pinShortcut: "Strg+Enter heftet das markierte Preset an oder löst es",

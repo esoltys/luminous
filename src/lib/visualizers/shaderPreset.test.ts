@@ -103,20 +103,22 @@ describe("shader preset", () => {
     expect(shown(instance)).toContain("c");
   });
 
-  it("lists bundled presets before user files under the Luminous group and loads them without disk reads", async () => {
+  it("lists bundled presets alphabetically before user files under the Luminous group and loads them without disk reads", async () => {
     mockBuiltins = [
-      { id: "orbital-crescent", name: "Orbital Crescent" },
       { id: "vinyl-sheen", name: "Vinyl Sheen" },
+      { id: "acrylic-caustics", name: "Acrylic Caustics" },
+      { id: "orbital-crescent", name: "Orbital Crescent" },
     ];
     const preset = shaderPreset("frame.html");
     const instance = await stage(preset);
 
-    expect(loads).toEqual([{ kind: "builtin", id: "orbital-crescent" }]);
+    expect(loads).toEqual([{ kind: "builtin", id: "acrylic-caustics" }]);
     expect(invoke).not.toHaveBeenCalledWith("read_shader_preset", expect.anything());
-    expect(appSettingsStore.get("shader_preset_file")).toBe("builtin:orbital-crescent");
-    expect(shown(instance)).toContain("Orbital Crescent");
+    expect(appSettingsStore.get("shader_preset_file")).toBe("builtin:acrylic-caustics");
+    expect(shown(instance)).toContain("Acrylic Caustics");
 
     expect(await preset.variants?.list()).toEqual([
+      "builtin:acrylic-caustics",
       "builtin:orbital-crescent",
       "builtin:vinyl-sheen",
       "a.milk",
@@ -125,13 +127,18 @@ describe("shader preset", () => {
     ]);
     expect(preset.variants?.label("builtin:orbital-crescent")).toBe("Luminous/Orbital Crescent");
     expect(preset.variants?.label("pack/a.milk")).toBe("pack/a");
+    expect(preset.variants?.themed?.("builtin:orbital-crescent")).toBe(true);
+    expect(preset.variants?.themed?.("a.milk")).toBe(false);
 
-    // Clicking cycles through bundled presets and then into user files.
+    // Clicking cycles through bundled presets in alphabetical order and then into user files.
+    expect(instance.onClick?.(0, 0)).toBe(true);
+    await settle();
     expect(instance.onClick?.(0, 0)).toBe(true);
     await settle();
     expect(instance.onClick?.(0, 0)).toBe(true);
     await settle();
     expect(loads.map(sourceKey)).toEqual([
+      "builtin:acrylic-caustics",
       "builtin:orbital-crescent",
       "builtin:vinyl-sheen",
       "a.milk",

@@ -3779,6 +3779,7 @@ export const en = {
     filterPresets: "Filter presets…",
     noMatchingPresets: "No presets match",
     presetFailed: "Couldn't be played when last tried",
+    presetThemed: "Adapts to your Luminous theme",
     pinPreset: "Pin {name}",
     unpinPreset: "Unpin {name}",
     pinShortcut: "Ctrl+Enter pins or unpins the highlighted preset",

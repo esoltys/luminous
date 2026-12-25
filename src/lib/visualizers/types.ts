@@ -106,6 +106,8 @@ export interface VisualizerVariants {
   label(name: string): string;
   /** Optional. True for one that couldn't be shown when last tried; it can still be picked. */
   failed?(name: string): boolean;
+  /** Optional. True when the variant adapts dynamically to the active Luminous theme. */
+  themed?(name: string): boolean;
 }
 
 /** A selectable visualizer, registered in `registry.ts`. */

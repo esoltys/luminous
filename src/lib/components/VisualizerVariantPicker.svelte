@@ -10,6 +10,7 @@
   import { tick } from "svelte";
   import {
     CaretDownIcon as CaretDown,
+    PaletteIcon as Palette,
     PushPinIcon as Pin,
     WarningIcon as AlertTriangle,
   } from "phosphor-svelte";
@@ -181,6 +182,7 @@
             {const index = $derived(first + i)}
             {const row = $derived(parts(name))}
             {const failed = $derived(variants.failed?.(name) ?? false)}
+            {const themed = $derived(variants.themed?.(name) ?? false)}
             {const isPinned = $derived(pinned.has(name))}
             <!-- A press keeps focus in the filter box: a focused pin button would take the keys,
                  and lose them when its row moves out of view. -->
@@ -213,6 +215,15 @@
                     aria-label={i18n.t("visualizers.presetFailed")}
                   >
                     <AlertTriangle class="w-3.5 h-3.5 text-brand-text-primary" />
+                  </span>
+                {:else if themed}
+                  <span
+                    class="mr-1.5 shrink-0"
+                    role="img"
+                    title={i18n.t("visualizers.presetThemed")}
+                    aria-label={i18n.t("visualizers.presetThemed")}
+                  >
+                    <Palette class="w-3.5 h-3.5 text-brand-accent-text" />
                   </span>
                 {/if}
                 <span class="min-w-0" title={row.label}>

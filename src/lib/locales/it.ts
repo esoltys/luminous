@@ -3872,6 +3872,7 @@ export const it = {
     filterPresets: "Filtra preset…",
     noMatchingPresets: "Nessun preset corrisponde",
     presetFailed: "Impossibile riprodurlo all'ultimo tentativo",
+    presetThemed: "Si adatta al tuo tema Luminous",
     pinPreset: "Fissa {name}",
     unpinPreset: "Rimuovi {name} dai fissati",
     pinShortcut: "Ctrl+Invio fissa il preset evidenziato o lo rimuove dai fissati",

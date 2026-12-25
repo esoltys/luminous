@@ -67,6 +67,22 @@ describe("VisualizerVariantPicker.svelte", () => {
     expect(getByText("preset 1")).toHaveClass("line-through");
   });
 
+  it("shows a palette icon only on themed presets unless they failed", async () => {
+    const source = {
+      ...variants(3),
+      themed: (name: string) => name === "preset 0.milk" || name === "preset 2.milk",
+      failed: (name: string) => name === "preset 2.milk",
+    };
+    const { getByRole, findByRole, getAllByRole } = render(VisualizerVariantPicker, {
+      variants: source,
+    });
+    await fireEvent.click(getByRole("button", { name: "preset 0" }));
+    await findByRole("combobox");
+
+    expect(getAllByRole("img", { name: "Adapts to your Luminous theme" })).toHaveLength(1);
+    expect(getAllByRole("img", { name: "Couldn't be played when last tried" })).toHaveLength(1);
+  });
+
   it("lists pinned presets first, in folder order, and opens on them", async () => {
     const source = {
       ...variants(20),
