@@ -23,6 +23,7 @@ use luminous_remote::onedrive::{DeltaChanges, DeltaItem, GraphClient, GraphError
 use rusqlite::{params, Connection, OptionalExtension};
 use serde::Serialize;
 
+use crate::covermanager::ArtBatch;
 use crate::covermanager::{best_folder_art, folder_art_rank, CoverManager};
 use crate::db::Database;
 use crate::models::{FileType, Song, SongSource};
@@ -47,12 +48,6 @@ pub fn song_location(drive_id: &str, item_id: &str) -> String {
 }
 
 /// Splits a stored location into `(drive_id, item_id)`.
-/// [`song_location`] as a SQL expression over the two columns, for queries that
-/// match songs to drive items.
-pub(crate) fn location_sql(drive_col: &str, item_col: &str) -> String {
-    format!("'{URI_SCHEME}' || {drive_col} || '/' || {item_col}")
-}
-
 pub fn parse_location(location: &str) -> Option<(&str, &str)> {
     let rest = location.strip_prefix(URI_SCHEME)?;
     let (drive, item) = rest.split_once('/')?;
@@ -535,14 +530,14 @@ pub fn place_of_song(
     conn: &Connection,
     song_id: i64,
 ) -> rusqlite::Result<Option<(i64, Vec<String>)>> {
-    let start: Option<(String, String, String)> = conn
+    let start: Option<(String, Option<String>, String)> = conn
         .query_row(
-            "SELECT drive_id, item_id, name FROM onedrive_items WHERE song_id = ?1",
+            "SELECT drive_id, parent_id, name FROM onedrive_items WHERE song_id = ?1",
             [song_id],
             |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
         )
         .optional()?;
-    let Some((drive_id, mut item, file_name)) = start else {
+    let Some((drive_id, mut parent, file_name)) = start else {
         return Ok(None);
     };
     let roots: HashMap<String, i64> = {
@@ -555,33 +550,25 @@ pub fn place_of_song(
     };
     // Names from the file up to the nearest picked folder.
     let mut names = vec![file_name];
+    let mut folder = conn.prepare(
+        "SELECT parent_id, name FROM onedrive_items WHERE drive_id = ?1 AND item_id = ?2",
+    )?;
     for _ in 0..MAX_DEPTH {
-        let up: Option<(Option<String>, String)> = conn
-            .query_row(
-                "SELECT parent_id, name FROM onedrive_items WHERE drive_id = ?1 AND item_id = ?2",
-                params![drive_id, item],
-                |r| Ok((r.get(0)?, r.get(1)?)),
-            )
-            .optional()?;
-        let Some((Some(parent), _)) = up else {
+        let Some(item) = parent else {
             return Ok(None);
         };
-        if let Some(source) = roots.get(&parent) {
+        if let Some(source) = roots.get(&item) {
             names.reverse();
             return Ok(Some((*source, names)));
         }
-        let parent_name: Option<String> = conn
-            .query_row(
-                "SELECT name FROM onedrive_items WHERE drive_id = ?1 AND item_id = ?2",
-                params![drive_id, parent],
-                |r| r.get(0),
-            )
+        let above: Option<(Option<String>, String)> = folder
+            .query_row(params![drive_id, item], |r| Ok((r.get(0)?, r.get(1)?)))
             .optional()?;
-        let Some(parent_name) = parent_name else {
+        let Some((above_parent, name)) = above else {
             return Ok(None);
         };
-        names.push(parent_name);
-        item = parent;
+        names.push(name);
+        parent = above_parent;
     }
     Ok(None)
 }
@@ -735,14 +722,9 @@ async fn apply_folder_art(
     cover_manager: &Arc<CoverManager>,
     graph: &GraphClient,
     drive_id: &str,
-    read: &HashSet<String>,
+    covers: Vec<FolderCover>,
+    just_read: &HashSet<i64>,
 ) -> anyhow::Result<usize> {
-    let tree = load_tree(&*db.pool.get()?, drive_id)?;
-    let just_read: HashSet<i64> = read
-        .iter()
-        .filter_map(|id| tree.nodes.get(id)?.song_id)
-        .collect();
-    let covers = folder_covers(&tree);
     let mut updated = 0;
     for cover in covers {
         let needing = crate::remote_folder_art::songs_needing(
@@ -769,6 +751,41 @@ async fn apply_folder_art(
         }
     }
     Ok(updated)
+}
+
+/// Why a scan failed.
+#[derive(Debug)]
+pub enum ScanError {
+    Graph(GraphError),
+    /// Reading or writing the library failed.
+    Library(String),
+}
+
+impl std::fmt::Display for ScanError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Graph(e) => f.write_str(&super::format_graph_error(e)),
+            Self::Library(message) => write!(f, "Database error: {message}"),
+        }
+    }
+}
+
+impl From<GraphError> for ScanError {
+    fn from(e: GraphError) -> Self {
+        Self::Graph(e)
+    }
+}
+
+impl From<rusqlite::Error> for ScanError {
+    fn from(e: rusqlite::Error) -> Self {
+        Self::Library(e.to_string())
+    }
+}
+
+impl From<r2d2::Error> for ScanError {
+    fn from(e: r2d2::Error) -> Self {
+        Self::Library(e.to_string())
+    }
 }
 
 /// One scan at a time: a scheduled scan and a click on "Sync now" never overlap.
@@ -805,53 +822,60 @@ pub fn is_syncing() -> bool {
 /// couldn't be read is retried by the next scan. Returns `Ok` with nothing done
 /// when there are no picked folders, or a scan is already running.
 ///
-/// Emits `on_progress` with `done: false` immediately upon acquiring the scan
-/// lock and pairs it with a `done: true` event on `Ok` (including when there
-/// are no picked folders). If a scan is already running, nothing is emitted.
-/// On `Err`, callers such as [`sync_and_notify`] emit the terminal error event.
+/// Emits `on_progress` with `done: false` as soon as it takes the scan lock,
+/// and pairs that with one `done: true` event, carrying the error if the scan
+/// failed. If a scan is already running, nothing is emitted.
 pub async fn sync_drive(
     graph: &GraphClient,
     db: &Arc<Database>,
     cover_manager: &Arc<CoverManager>,
     on_progress: impl Fn(&MusicSyncProgress) + Send + Sync,
-) -> Result<MusicSyncProgress, GraphError> {
+) -> Result<MusicSyncProgress, ScanError> {
     let Some(_running) = SyncRunning::acquire() else {
         return Ok(MusicSyncProgress::default());
     };
     // Emit immediately so callers show an active scan while fetching the drive
     // id and paging through the delta feed (which can take over a minute).
     on_progress(&MusicSyncProgress::default());
-    let drive_id = graph.my_drive_id().await?;
-    let db_err = |e: rusqlite::Error| GraphError::Http {
-        status: 0,
-        message: format!("Database error: {e}"),
-    };
+    let result = scan_drive(graph, db, cover_manager, &on_progress).await;
+    match &result {
+        Ok(progress) => on_progress(progress),
+        Err(e) => on_progress(&MusicSyncProgress {
+            done: true,
+            error: Some(e.to_string()),
+            ..Default::default()
+        }),
+    }
+    result
+}
 
+/// [`sync_drive`] between its first and last events.
+async fn scan_drive(
+    graph: &GraphClient,
+    db: &Arc<Database>,
+    cover_manager: &Arc<CoverManager>,
+    on_progress: &(impl Fn(&MusicSyncProgress) + Send + Sync),
+) -> Result<MusicSyncProgress, ScanError> {
+    let drive_id = graph.my_drive_id().await?;
     let (roots, mut tree, delta_link) = {
-        let conn = db.pool.get().map_err(|e| GraphError::Http {
-            status: 0,
-            message: format!("Database error: {e}"),
-        })?;
-        let roots = picked_folders(&conn, &drive_id).map_err(db_err)?;
-        let tree = load_tree(&conn, &drive_id).map_err(db_err)?;
+        let conn = db.pool.get()?;
+        let roots = picked_folders(&conn, &drive_id)?;
+        let tree = load_tree(&conn, &drive_id)?;
         let link: Option<String> = conn
             .query_row(
                 "SELECT delta_link FROM onedrive_drive_state WHERE drive_id = ?1",
                 [&drive_id],
                 |r| r.get(0),
             )
-            .optional()
-            .map_err(db_err)?
+            .optional()?
             .flatten();
         (roots, tree, link)
     };
     if roots.is_empty() {
-        let done = MusicSyncProgress {
+        return Ok(MusicSyncProgress {
             done: true,
             ..Default::default()
-        };
-        on_progress(&done);
-        return Ok(done);
+        });
     }
 
     let (changes, full): (DeltaChanges, bool) = match graph.drive_delta(delta_link.as_deref()).await
@@ -861,7 +885,7 @@ pub async fn sync_drive(
             log::info!("OneDrive delta link expired; listing the drive again");
             (graph.drive_delta(None).await?, true)
         }
-        Err(e) => return Err(e),
+        Err(e) => return Err(e.into()),
     };
     let mut gone = tree.apply(&changes.items, full);
 
@@ -912,53 +936,81 @@ pub async fn sync_drive(
     // Files read by this scan, already counted as added or updated.
     let read: HashSet<String> = probed.iter().map(|p| p.item_id.clone()).collect();
     let (write_db, write_covers) = (Arc::clone(db), Arc::clone(cover_manager));
-    let write_drive = drive_id.clone();
-    let delta_link = changes.delta_link;
-    let mut result = tokio::task::spawn_blocking(move || {
-        write_scan(
-            &write_db,
-            &write_covers,
-            &write_drive,
-            tree,
-            probed,
-            &gone,
-            &still_available,
-            &delta_link,
-            progress,
-        )
-    })
+    let commit = ScanCommit {
+        drive_id: drive_id.clone(),
+        tree,
+        probed,
+        gone,
+        still_available,
+        delta_link: changes.delta_link,
+        progress,
+    };
+    let written = tokio::task::spawn_blocking(move || write_scan(&write_db, &write_covers, commit))
+        .await
+        .map_err(|e| ScanError::Library(format!("OneDrive scan task failed: {e}")))??;
+    // Files read by this scan are already counted as added or updated.
+    let just_read: HashSet<i64> = written
+        .tree
+        .nodes
+        .iter()
+        .filter(|(id, _)| read.contains(*id))
+        .filter_map(|(_, n)| n.song_id)
+        .collect();
+    let mut result = written.progress;
+    match apply_folder_art(
+        db,
+        cover_manager,
+        graph,
+        &drive_id,
+        folder_covers(&written.tree),
+        &just_read,
+    )
     .await
-    .map_err(|e| GraphError::Http {
-        status: 0,
-        message: format!("OneDrive scan task failed: {e}"),
-    })?
-    .map_err(db_err)?;
-    match apply_folder_art(db, cover_manager, graph, &drive_id, &read).await {
+    {
         Ok(updated) => result.updated += updated,
         Err(e) => log::warn!("Failed to apply OneDrive folder art: {e}"),
     }
-    on_progress(&result);
     Ok(result)
 }
 
-#[allow(clippy::too_many_arguments)]
+/// Everything one scan found, to be written together.
+struct ScanCommit {
+    drive_id: String,
+    tree: DriveTree,
+    probed: Vec<Probed>,
+    gone: Vec<i64>,
+    still_available: Vec<i64>,
+    delta_link: String,
+    progress: MusicSyncProgress,
+}
+
+/// What [`write_scan`] leaves behind: the totals and the tree as saved.
+struct Written {
+    progress: MusicSyncProgress,
+    tree: DriveTree,
+}
+
 fn write_scan(
     db: &Database,
     cover_manager: &CoverManager,
-    drive_id: &str,
-    mut tree: DriveTree,
-    probed: Vec<Probed>,
-    gone: &[i64],
-    still_available: &[i64],
-    delta_link: &str,
-    mut progress: MusicSyncProgress,
-) -> rusqlite::Result<MusicSyncProgress> {
+    commit: ScanCommit,
+) -> rusqlite::Result<Written> {
+    let ScanCommit {
+        drive_id,
+        mut tree,
+        probed,
+        gone,
+        still_available,
+        delta_link,
+        mut progress,
+    } = commit;
+    let drive_id = drive_id.as_str();
     let mut conn = db
         .pool
         .get()
         .map_err(|e| rusqlite::Error::ToSqlConversionFailure(Box::new(e)))?;
     let tx = conn.transaction()?;
-    let mut art_cache: HashMap<(String, String), String> = HashMap::new();
+    let mut art = ArtBatch::default();
 
     for p in probed {
         let (mut song, embedded) = match p.result {
@@ -974,29 +1026,9 @@ fn write_scan(
         song.url = Some(location.clone());
         song.stream_url = Some(location.clone());
         if let (None, Some(bytes)) = (&song.art_automatic, &embedded) {
-            let artist = song
-                .album_artist
-                .clone()
-                .filter(|a| !a.trim().is_empty())
-                .or_else(|| song.artist.clone())
-                .unwrap_or_default();
-            let album = song
-                .album
-                .clone()
-                .filter(|a| !a.trim().is_empty())
-                .or_else(|| song.title.clone())
-                .unwrap_or_default();
-            let key = (artist, album);
-            if let Some(cached) = art_cache.get(&key) {
-                song.art_automatic = Some(cached.clone());
-            } else {
-                match cover_manager.cache_art_bytes(&key.0, &key.1, bytes) {
-                    Ok(file) => {
-                        art_cache.insert(key, file.clone());
-                        song.art_automatic = Some(file);
-                    }
-                    Err(e) => log::warn!("Failed to cache OneDrive art: {e}"),
-                }
+            match art.cache(cover_manager, &song, bytes) {
+                Ok(file) => song.art_automatic = Some(file),
+                Err(e) => log::warn!("Failed to cache OneDrive art: {e}"),
             }
         }
         if let Err(e) = crate::collection::upsert_song(&tx, &song) {
@@ -1023,7 +1055,7 @@ fn write_scan(
     }
 
     let mut restore = tx.prepare_cached("UPDATE songs SET unavailable = 0 WHERE id = ?1")?;
-    for id in still_available {
+    for id in &still_available {
         restore.execute([id])?;
     }
     drop(restore);
@@ -1036,7 +1068,7 @@ fn write_scan(
             tree.dirty.insert(id.clone());
         }
     }
-    retire_songs(&tx, gone)?;
+    retire_songs(&tx, &gone)?;
     forget_other_drives(&tx, drive_id)?;
     progress.removed = gone_ids.len();
     save_tree(&tx, drive_id, &tree)?;
@@ -1049,7 +1081,7 @@ fn write_scan(
     )?;
     tx.commit()?;
     progress.done = true;
-    Ok(progress)
+    Ok(Written { progress, tree })
 }
 
 /// The picked folders of `drive_id`, with how many available songs each holds.
@@ -1127,9 +1159,21 @@ pub fn item_folders(conn: &Connection) -> rusqlite::Result<HashMap<String, i64>>
 }
 
 /// The recursive-query body `under(drive_id, item_id)`: the folder
-/// `source_param` names (a picked folder's id, or the drive and item of a
-/// picked folder or any scanned folder) and every item below it. Callers write `WITH RECURSIVE` and
-/// join `under`; `UNION` (not `UNION ALL`) keeps a corrupt cycle from recursing
+/// Whether a song's `path` is under the folder `source_param` names, or with
+/// `negated` is not, as a SQL condition. See [`items_under_source`].
+pub(crate) fn song_in_folder_sql(source_param: &str, negated: bool) -> String {
+    let membership = if negated { "NOT IN" } else { "IN" };
+    format!(
+        "path {membership} (WITH RECURSIVE {} \
+         SELECT '{URI_SCHEME}' || drive_id || '/' || item_id FROM under)",
+        items_under_source(source_param)
+    )
+}
+
+/// The `under` table of a recursive query: the folder `source_param` names (a
+/// picked folder's id, or the drive and item of a picked folder or any scanned
+/// folder) and every item below it. Callers write `WITH RECURSIVE` and join
+/// `under`; `UNION` (not `UNION ALL`) keeps a corrupt cycle from recursing
 /// forever. Shared so the song count, the library and the `onedrive:` smart
 /// playlist filter all read "below a picked folder" the same way.
 ///
@@ -1137,7 +1181,7 @@ pub fn item_folders(conn: &Connection) -> rusqlite::Result<HashMap<String, i64>>
 /// lowercased (the stored spelling, see `luminous_remote::onedrive::normalize_drive_id`), so a playlist
 /// synced from a PC that stored the other case still matches (#2964). The item
 /// id is compared exactly.
-pub(crate) fn items_under_source(source_param: &str) -> String {
+fn items_under_source(source_param: &str) -> String {
     let token = format!("CAST({source_param} AS TEXT)");
     format!(
         "under(drive_id, item_id) AS (
@@ -1297,18 +1341,7 @@ pub async fn sync_and_notify(
             crate::diagnostics::record_operation(&summary);
             Ok(progress)
         }
-        Err(e) => {
-            let message = super::format_graph_error(&e);
-            let _ = app.emit(
-                PROGRESS_EVENT,
-                MusicSyncProgress {
-                    done: true,
-                    error: Some(message.clone()),
-                    ..Default::default()
-                },
-            );
-            Err(message)
-        }
+        Err(e) => Err(e.to_string()),
     }
 }
 

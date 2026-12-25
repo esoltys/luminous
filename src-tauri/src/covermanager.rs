@@ -980,6 +980,37 @@ type InflightRemoteFetches = Arc<
     >,
 >;
 
+/// Embedded art cached while storing a batch of songs, so an album's picture is
+/// written once rather than once per track.
+#[derive(Default)]
+pub struct ArtBatch(std::collections::HashMap<(String, String), String>);
+
+impl ArtBatch {
+    /// The cache filename for the embedded picture `data` of `song`'s album.
+    pub fn cache(
+        &mut self,
+        covers: &CoverManager,
+        song: &crate::models::Song,
+        data: &[u8],
+    ) -> Result<String> {
+        let filled = |value: &Option<String>| value.clone().filter(|v| !v.trim().is_empty());
+        let key = (
+            filled(&song.album_artist)
+                .or_else(|| song.artist.clone())
+                .unwrap_or_default(),
+            filled(&song.album)
+                .or_else(|| song.title.clone())
+                .unwrap_or_default(),
+        );
+        if let Some(cached) = self.0.get(&key) {
+            return Ok(cached.clone());
+        }
+        let file = covers.cache_art_bytes(&key.0, &key.1, data)?;
+        self.0.insert(key, file.clone());
+        Ok(file)
+    }
+}
+
 #[derive(Debug, Clone)]
 pub struct CoverManager {
     db: Arc<Database>,

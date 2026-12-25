@@ -655,7 +655,7 @@ pub async fn sync_webdav_server_inner(
 
                 // Embedded art is shared by the album's songs, so decode and cache it
                 // once per album rather than once per song.
-                let mut cached_art: HashMap<(String, String), String> = HashMap::new();
+                let mut cached_art = crate::covermanager::ArtBatch::default();
 
                 // One transaction per directory instead of an autocommit per row.
                 let write_started = std::time::Instant::now();
@@ -689,35 +689,15 @@ pub async fn sync_webdav_server_inner(
 
                             if song.art_automatic.is_none() {
                                 if let Some(bytes) = embedded_art.as_ref() {
-                                    let artist = song
-                                        .album_artist
-                                        .clone()
-                                        .filter(|a| !a.trim().is_empty())
-                                        .or_else(|| song.artist.clone())
-                                        .unwrap_or_default();
-                                    let album = song
-                                        .album
-                                        .clone()
-                                        .filter(|a| !a.trim().is_empty())
-                                        .or_else(|| song.title.clone())
-                                        .unwrap_or_default();
-                                    let key = (artist, album);
-                                    if let Some(filename) = cached_art.get(&key) {
-                                        song.art_automatic = Some(filename.clone());
-                                    } else {
-                                        let art_started = std::time::Instant::now();
-                                        let cached = cover_manager.cache_art_bytes(&key.0, &key.1, bytes);
-                                        art_time += art_started.elapsed();
-                                        match cached {
-                                            Ok(filename) => {
-                                                cached_art.insert(key, filename.clone());
-                                                song.art_automatic = Some(filename);
-                                            }
-                                            Err(e) => log::warn!(
-                                                "Failed to cache WebDAV art for {}: {e}",
-                                                item.href
-                                            ),
-                                        }
+                                    let art_started = std::time::Instant::now();
+                                    let cached = cached_art.cache(&cover_manager, &song, bytes);
+                                    art_time += art_started.elapsed();
+                                    match cached {
+                                        Ok(filename) => song.art_automatic = Some(filename),
+                                        Err(e) => log::warn!(
+                                            "Failed to cache WebDAV art for {}: {e}",
+                                            item.href
+                                        ),
                                     }
                                 }
                             }
