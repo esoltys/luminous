@@ -6081,6 +6081,46 @@ Official DR value: DR13\n",
     }
 
     #[tokio::test]
+    async fn test_scan_gives_a_later_folder_cover_to_songs_without_an_album() {
+        let temp = tempfile::tempdir().expect("temp dir");
+        let app_data_dir = temp.path().join("app_data");
+        let music = temp.path().join("music");
+        std::fs::create_dir_all(&music).unwrap();
+        write_test_wav(&music.join("bare.wav"));
+        write_test_wav_with_embedded_art(&music.join("embedded.wav"), None);
+
+        let db = Arc::new(Database::new(temp.path().to_path_buf()).unwrap());
+        let scanner = CollectionScanner::new(Arc::clone(&db));
+        scanner.add_directory(&music.to_string_lossy()).unwrap();
+        let rescan = || scanner.scan_all_core(app_data_dir.clone(), false, false, false, |_| {});
+        let art = |file: &str| -> Option<String> {
+            db.pool
+                .get()
+                .unwrap()
+                .query_row(
+                    "SELECT art_automatic FROM songs WHERE path = ?1",
+                    params![music.join(file).to_string_lossy()],
+                    |row| row.get(0),
+                )
+                .unwrap()
+        };
+
+        rescan().await.unwrap();
+        assert_eq!(art("bare.wav"), None);
+        let own = art("embedded.wav").expect("the embedded picture");
+
+        let cover = music.join("cover.jpg");
+        std::fs::write(&cover, b"image").unwrap();
+        rescan().await.unwrap();
+
+        assert_eq!(
+            art("bare.wav").as_deref(),
+            Some(cover.to_string_lossy().as_ref())
+        );
+        assert_eq!(art("embedded.wav"), Some(own));
+    }
+
+    #[tokio::test]
     async fn test_scan_picks_up_user_added_folder_art_when_reread_is_zero() {
         let temp_dir = tempfile::tempdir().expect("temp dir");
         let app_data_dir = temp_dir.path().join("app_data");
