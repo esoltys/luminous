@@ -1,9 +1,11 @@
 <script lang="ts">
+  import { smartBuilderStore } from "../lib/stores/smartBuilder.svelte";
   import { onMount } from "svelte";
   import { invoke } from "@tauri-apps/api/core";
   import { themeStore } from "../lib/stores/theme.svelte";
   import { addonsStore } from "../lib/stores/addons.svelte";
   import { syncAddonVisualizers } from "../lib/visualizers/addonVisualizers";
+  import { announceUpgrade } from "../lib/utils/announceUpgrade";
   import { collectionStore } from "../lib/stores/collection.svelte";
   import {
     navigationStore,
@@ -112,6 +114,8 @@
         console.error("Failed to restore app settings:", e);
       } finally {
         isInitialized = true;
+        // After the restore, so the modal opens over the state the user left.
+        void announceUpgrade();
       }
     })();
 
@@ -201,10 +205,10 @@
   </div>
 </div>
 
-{#if collectionStore.isSmartBuilderOpen}
+{#if smartBuilderStore.isOpen}
   <SmartPlaylistBuilderModal
-    initialRules={collectionStore.smartBuilderRules}
-    editing={collectionStore.smartBuilderEditing}
-    onClose={() => collectionStore.closeSmartBuilder()}
+    initialRules={smartBuilderStore.rules}
+    editing={smartBuilderStore.editing}
+    onClose={() => smartBuilderStore.close()}
   />
 {/if}

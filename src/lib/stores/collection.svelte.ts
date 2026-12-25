@@ -1,14 +1,12 @@
 import { invoke } from "@tauri-apps/api/core";
 import { announceCoverRepair } from "$lib/utils/coverRepairNotice";
 import { open } from "@tauri-apps/plugin-dialog";
-import { getVersion } from "@tauri-apps/api/app";
 import { stripEnclosingQuotes } from "../utils/filterParser";
 import { createEventScope } from "../utils/eventScope";
 import { artistMatchesQuery, parseArtistQuery } from "../utils/artistQuery";
 import { collectUniqueValues } from "../utils/multiValue";
 import { i18n } from "./i18n.svelte";
 import { showError } from "../utils/actionError";
-import { updateModalStore } from "./updateModal.svelte";
 import { appSettingsStore } from "./appSettings.svelte";
 import type {
   AlbumArtRetrievalResult,
@@ -30,7 +28,6 @@ import type {
   ExtendedArtworkResponse,
   LibrarySnapshot,
   RecentSearchItem,
-  QueuePopulationMode,
   WebDavServer,
   WebDavSyncProgressPayload,
   SubsonicServer,
@@ -61,7 +58,6 @@ import {
   TOAST_DURATION_MS,
 } from "../constants";
 import { ALBUM_KEY_SEPARATOR, albumKey, sameAlbum } from "$lib/utils/albumKey";
-import { firstRunSkipped } from "$lib/utils/firstRunSkipped";
 import { matchWebDavPath } from "../webdavDisplay";
 
 const libraryToasts = toastStore.channel("library");
@@ -346,31 +342,6 @@ class CollectionStore {
     appSettingsStore.setJson("luminous_column_widths", this.columnWidths);
   }
 
-  isSmartBuilderOpen = $state<boolean>(false);
-  smartBuilderRules = $state<Array<{ field: string; op: string; value: string }>>([]);
-  smartBuilderEditing = $state<{
-    id: number;
-    name: string;
-    populationMode?: QueuePopulationMode;
-  } | null>(null);
-
-  openSmartBuilder(
-    rules?: Array<{ field: string; op: string; value: string }>,
-    editing?: { id: number; name: string; populationMode?: QueuePopulationMode },
-  ) {
-    this.smartBuilderRules = rules || [];
-    this.smartBuilderEditing = editing ?? null;
-    this.isSmartBuilderOpen = true;
-    navigationStore.activeTab = "playlists";
-    navigationStore.playlistsSubTab = "custom";
-  }
-
-  closeSmartBuilder() {
-    this.isSmartBuilderOpen = false;
-    this.smartBuilderRules = [];
-    this.smartBuilderEditing = null;
-  }
-
   watchFoldersRealtime = $state<boolean>(true);
   scanOnStartup = $state<boolean>(false);
   lastScanTime = $state<string | null>(null);
@@ -408,23 +379,6 @@ class CollectionStore {
         }
         if (settings.last_scan_time) {
           this.lastScanTime = settings.last_scan_time;
-        }
-
-        // New-version detection (#2691) — persists `launched_version` on every
-        // release and opens the UpdateModal only when upgrading from a
-        // previously recorded version (never on first run).
-        let appVersion = "";
-        try {
-          appVersion = await getVersion();
-        } catch {
-          /* not in Tauri context */
-        }
-        // LUMINOUS_SKIP_FIRST_RUN skips both the modal and the record, so the profile stays untouched.
-        if (appVersion && settings.launched_version !== appVersion && !(await firstRunSkipped())) {
-          invoke("set_app_setting", { key: "launched_version", value: appVersion });
-          if (settings.launched_version) {
-            void updateModalStore.showForVersion(appVersion, i18n.currentLocale);
-          }
         }
       }
 

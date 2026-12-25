@@ -1,10 +1,10 @@
 <script lang="ts">
+  import { smartBuilderStore } from "../stores/smartBuilder.svelte";
   import CollectionHeader from "./CollectionHeader.svelte";
   import ViewModeToggle from "./ViewModeToggle.svelte";
   import { invoke } from "@tauri-apps/api/core";
   import { onMount } from "svelte";
   import { open } from "@tauri-apps/plugin-dialog";
-  import { collectionStore } from "../stores/collection.svelte";
   import { navigationStore } from "../stores/navigation.svelte";
   import { playlistsStore } from "../stores/playlists.svelte";
   import { i18n } from "../stores/i18n.svelte";
@@ -519,7 +519,7 @@
               <span>{i18n.t("playlists.newPlaylistBtn")}</span>
             </Button>
             <Button
-              onclick={() => collectionStore.openSmartBuilder()}
+              onclick={() => smartBuilderStore.open()}
               variant="secondary"
               title={i18n.t("playlists.newSmartPlaylistBtn")}
             >

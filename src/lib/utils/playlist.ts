@@ -1,3 +1,4 @@
+import { smartBuilderStore } from "../stores/smartBuilder.svelte";
 import { songDisplayTitle } from "./songTitle";
 import { invoke } from "@tauri-apps/api/core";
 import {
@@ -18,7 +19,6 @@ import { getLanguageDisplayName } from "./language";
 import { formatBpmRange, toTitleCase } from "./formatters";
 import { parseSearchRules } from "./filterParser";
 import type { PlaylistCardThemeKind } from "./playlistCardTheme";
-import { collectionStore } from "../stores/collection.svelte";
 import { playerStore } from "../stores/player.svelte";
 import { playlistsStore } from "../stores/playlists.svelte";
 import { toastStore } from "../stores/toast.svelte";
@@ -682,7 +682,7 @@ export function unavailablePlaylistItemReason(item: PlaylistItem): string {
 /** Opens the Smart Playlist Builder on an existing smart playlist. */
 export function openSmartPlaylistEditor(playlist: Playlist): void {
   const rules = parseSearchRules((playlist.dynamic_spec ?? "").replace(/;/g, " "));
-  collectionStore.openSmartBuilder(rules, {
+  smartBuilderStore.open(rules, {
     id: playlist.id,
     name: playlist.name,
     populationMode: playlist.population_mode ?? "all",

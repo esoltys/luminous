@@ -1,4 +1,4 @@
-import { collectionStore } from "../stores/collection.svelte";
+import { smartBuilderStore } from "../stores/smartBuilder.svelte";
 import { closeSearchIfOpen } from "./screens";
 import { toastStore } from "../stores/toast.svelte";
 import { welcomeStore } from "../stores/welcome.svelte";
@@ -47,7 +47,7 @@ export function createDialogsController(wait: ScriptWaitApi): ScriptDialogsApi {
       if (activeHostControls) {
         activeHostControls.closeAll();
       }
-      collectionStore.closeSmartBuilder();
+      smartBuilderStore.close();
       closeSearchIfOpen();
       if (walkthroughStore.isActive) {
         walkthroughStore.finish();
