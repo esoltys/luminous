@@ -315,7 +315,7 @@ ${toast.detail}`
               if (copyTimeout) clearTimeout(copyTimeout);
               copiedToastId = null;
             }
-            toastStore.dismiss(toast.id);
+            toastStore.close(toast.id);
           }}
           class="opacity-60 hover:opacity-100 transition-opacity p-0.5 rounded cursor-pointer"
           title={i18n.t("toast.dismiss", {}, "Dismiss notification")}

@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { invoke } from "@tauri-apps/api/core";
+import { getCurrentWindow } from "@tauri-apps/api/window";
 import { onedriveStore } from "../stores/onedrive.svelte";
 import { onedriveMusicStore } from "../stores/onedriveMusic.svelte";
 import { mockIpc } from "../testing/mockIpc";
@@ -34,6 +35,12 @@ function backend(webdav: object[], settings: Record<string, string> = {}) {
 
 const toastTexts = () => toastStore.messages.map((m) => m.text);
 
+/** What was saved as answered, if anything was. */
+function answer(): Record<string, number> | undefined {
+  const call = vi.mocked(invoke).mock.calls.find(([cmd]) => cmd === "set_app_setting");
+  return call && JSON.parse((call[1] as { value: string }).value);
+}
+
 describe("isOverdue", () => {
   const source = (lastSyncedAt: number | null, intervalS?: number) => ({
     id: "a",
@@ -61,19 +68,70 @@ describe("offerOverdueSyncs", () => {
     onedriveStore.backupEnabled = false;
     onedriveStore.syncEnabled = false;
     prefs.onlineEnabled = true;
+    toastStore.preferences = {};
   });
 
-  it("raises one notification naming every overdue source and remembers it", async () => {
+  it("raises one notification naming every overdue source", async () => {
     backend([server({}), server({ id: 2, name: "Shed" }), server({ id: 3, lastSyncedAt: NOW })]);
 
     await offerOverdueSyncs(NOW);
 
     expect(toastTexts()).toEqual(["Not synced in a while: Attic and Shed."]);
     expect(toastStore.messages[0].action?.label).toBe("Sync now");
-    expect(invoke).toHaveBeenCalledWith("set_app_setting", {
-      key: "overdue_sync_offered",
-      value: JSON.stringify({ "webdav-1": NOW, "webdav-2": NOW }),
+    expect(answer()).toBeUndefined();
+  });
+
+  it("remembers the sources when the user closes it", async () => {
+    backend([server({})]);
+    await offerOverdueSyncs(NOW);
+
+    toastStore.close(toastStore.messages[0].id);
+
+    expect(answer()).toHaveProperty("webdav-1");
+  });
+
+  it("remembers nothing when a low priority one closes by itself", async () => {
+    backend([server({})]);
+    toastStore.preferences = { devices: "low" };
+    vi.useFakeTimers();
+
+    await offerOverdueSyncs(NOW);
+    expect(toastStore.messages).toHaveLength(1);
+    await vi.advanceTimersByTimeAsync(60_000);
+
+    expect(toastTexts()).toEqual([]);
+    expect(answer()).toBeUndefined();
+    vi.useRealTimers();
+  });
+
+  it("remembers nothing when the type is turned off", async () => {
+    backend([server({})]);
+    toastStore.preferences = { devices: "off" };
+
+    await offerOverdueSyncs(NOW);
+
+    expect(toastTexts()).toEqual([]);
+    expect(answer()).toBeUndefined();
+  });
+
+  it("waits for a minimized window to be shown", async () => {
+    backend([server({})]);
+    const appWindow = getCurrentWindow();
+    let focus = (_: { payload: boolean }) => {};
+    vi.mocked(appWindow.isMinimized).mockResolvedValue(true);
+    vi.mocked(appWindow.onFocusChanged).mockImplementation(async (handler) => {
+      focus = handler as typeof focus;
+      return () => {};
     });
+
+    const offering = offerOverdueSyncs(NOW);
+    await vi.waitFor(() => expect(appWindow.onFocusChanged).toHaveBeenCalled());
+    expect(toastTexts()).toEqual([]);
+    vi.mocked(appWindow.isMinimized).mockResolvedValue(false);
+    focus({ payload: true });
+    await offering;
+
+    expect(toastTexts()).toEqual(["Not synced in a while: Attic."]);
   });
 
   it("syncs what it named when accepted", async () => {
@@ -87,7 +145,7 @@ describe("offerOverdueSyncs", () => {
 
   it("stays quiet about a source offered in the last three days", async () => {
     backend([server({})], {
-      overdue_sync_offered: JSON.stringify({ "webdav-1": NOW - 2 * DAY }),
+      overdue_sync_answered: JSON.stringify({ "webdav-1": NOW - 2 * DAY }),
     });
 
     await offerOverdueSyncs(NOW);

@@ -4,6 +4,7 @@
  * ones can't run while signed out, so either can fall behind without anything failing.
  */
 import { invoke } from "@tauri-apps/api/core";
+import { getCurrentWindow } from "@tauri-apps/api/window";
 import { RemoteSourceList } from "../components/sources/remoteSources.svelte";
 import { collectionStore } from "../stores/collection.svelte";
 import { i18n } from "../stores/i18n.svelte";
@@ -20,9 +21,9 @@ const CHECK_DELAY_MS = 3 * 60 * 1000;
 const DAY_S = 24 * 60 * 60;
 /** A source is overdue after this, or after two of its own intervals if that is longer. */
 const MIN_OVERDUE_S = 2 * DAY_S;
-/** A source that was offered isn't offered again for this long. */
+/** A source whose offer the user closed or took up isn't offered again for this long. */
 const QUIET_S = 3 * DAY_S;
-const SETTING_KEY = "overdue_sync_offered";
+const SETTING_KEY = "overdue_sync_answered";
 
 /** Why a source can't sync until the user does something. */
 type Blocker = "signIn" | "permission";
@@ -149,7 +150,7 @@ async function collectSources(): Promise<SyncSource[]> {
   return groups.flatMap((g) => (g.status === "fulfilled" ? (g.value ?? []) : []));
 }
 
-function parseOffered(value: string | undefined): Record<string, number> {
+function parseAnswered(value: string | undefined): Record<string, number> {
   try {
     return JSON.parse(value ?? "{}") ?? {};
   } catch {
@@ -157,14 +158,33 @@ function parseOffered(value: string | undefined): Record<string, number> {
   }
 }
 
+/**
+ * Resolves once the window is on screen, so a notification that closes itself isn't spent
+ * while the app is minimized or in the tray. Restoring the window focuses it.
+ */
+async function windowShown(): Promise<void> {
+  const appWindow = getCurrentWindow();
+  const shown = async () => !(await appWindow.isMinimized()) && (await appWindow.isVisible());
+  if (await shown()) return;
+  await new Promise<void>((resolve, reject) => {
+    const listening = appWindow.onFocusChanged(async ({ payload: focused }) => {
+      if (!focused || !(await shown())) return;
+      resolve();
+      (await listening)();
+    });
+    listening.catch(reject);
+  });
+}
+
 /** Raises one notification for everything overdue, if anything is. */
 export async function offerOverdueSyncs(nowS = Math.floor(Date.now() / 1000)): Promise<void> {
+  await windowShown();
   // Offline is the user's choice or out of their hands; either way there's nothing to offer.
   if (!prefs.onlineEnabled || !navigator.onLine) return;
   const settings = await invoke<Record<string, string> | null>("get_all_app_settings");
-  const offered = parseOffered(settings?.[SETTING_KEY]);
+  const answered = parseAnswered(settings?.[SETTING_KEY]);
   const due = (await collectSources()).filter(
-    (s) => isOverdue(s, nowS) && !(nowS - (offered[s.id] ?? 0) < QUIET_S),
+    (s) => isOverdue(s, nowS) && !(nowS - (answered[s.id] ?? 0) < QUIET_S),
   );
   if (due.length === 0) return;
 
@@ -179,18 +199,32 @@ export async function offerOverdueSyncs(nowS = Math.floor(Date.now() / 1000)): P
     lines.push(i18n.t(key, { names: names(held) }));
   }
 
-  const toastId = toastStore.channel("library").show(lines.join(" "), "info", 0, undefined, {
-    label: i18n.t(ready.length > 0 ? "overdueSync.syncNow" : "overdueSync.openSettings"),
-    icon: ready.length > 0 ? "refresh" : undefined,
-    onClick: () => {
-      toastStore.dismiss(toastId);
-      if (ready.length === 0) due[0].openSettings?.();
-      else void Promise.allSettled(ready.map((s) => s.run()));
+  // Only an answer starts the quiet period: one that timed out unseen, or was turned off,
+  // is offered again at the next launch.
+  const remember = () => {
+    const at = Math.floor(Date.now() / 1000);
+    for (const source of due) answered[source.id] = at;
+    invoke("set_app_setting", { key: SETTING_KEY, value: JSON.stringify(answered) }).catch((err) =>
+      console.error("Failed to save the overdue sync answer:", err),
+    );
+  };
+  const toastId = toastStore.channel("devices").show(
+    lines.join(" "),
+    "info",
+    0,
+    undefined,
+    {
+      label: i18n.t(ready.length > 0 ? "overdueSync.syncNow" : "overdueSync.openSettings"),
+      icon: ready.length > 0 ? "refresh" : undefined,
+      onClick: () => {
+        remember();
+        toastStore.dismiss(toastId);
+        if (ready.length === 0) due[0].openSettings?.();
+        else void Promise.allSettled(ready.map((s) => s.run()));
+      },
     },
-  });
-
-  for (const source of due) offered[source.id] = nowS;
-  await invoke("set_app_setting", { key: SETTING_KEY, value: JSON.stringify(offered) });
+    remember,
+  );
 }
 
 /** Checks once, a while after launch. Returns the function that cancels the check. */
