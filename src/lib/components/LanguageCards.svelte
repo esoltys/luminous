@@ -68,7 +68,7 @@
                 {displayName}
               </span>
               <span
-                class="text-[10px] code-caps font-mono font-bold px-1.5 py-0.5 rounded chip-neutral shrink-0"
+                class="text-[10px] code-caps font-mono font-bold chip-caps px-1.5 rounded chip-neutral shrink-0"
               >
                 {item.code}
               </span>
@@ -103,7 +103,7 @@
               <Translate class="w-5 h-5" />
             </div>
             <span
-              class="text-[11px] code-caps font-mono font-bold px-2 py-0.5 rounded-full chip-neutral"
+              class="text-[11px] code-caps font-mono font-bold chip-caps px-2 rounded-full chip-neutral"
             >
               {item.code}
             </span>

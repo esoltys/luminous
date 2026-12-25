@@ -638,7 +638,7 @@
           {station.codec}
         </span>
         {#if station.hls}
-          <span class="label-small px-1 py-0.5 rounded chip-neutral">HLS</span>
+          <span class="label-small chip-caps px-1 rounded chip-neutral">HLS</span>
         {/if}
       {:else}
         <span class="text-brand-text-secondary">—</span>
