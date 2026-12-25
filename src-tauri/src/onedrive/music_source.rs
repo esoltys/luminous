@@ -1360,7 +1360,7 @@ pub fn spawn_scheduler(
         loop {
             interval.tick().await;
             if !can_scan(&onedrive)
-                || !crate::commands::context::is_online(&db)
+                || !crate::network_policy::is_online(&db)
                 || db.scan_gate.is_scanning()
             {
                 continue;

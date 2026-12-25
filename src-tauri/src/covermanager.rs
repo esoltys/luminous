@@ -1748,7 +1748,7 @@ impl CoverManager {
     /// redundant network queries and scheduler stalls (#1671).
     pub async fn fetch_remote_cover(&self, song_id: i64) -> Result<Option<String>> {
         let query_info = crate::db::run_blocking(&self.db, move |conn| {
-            if !crate::commands::context::is_online_enabled(conn) {
+            if !crate::network_policy::is_online_enabled(conn) {
                 return Ok(None);
             }
             conn.query_row(
@@ -2245,7 +2245,7 @@ impl CoverManager {
     /// missed), so it never displaces a cover found any other way.
     pub fn fanart_album_art(&self, song_id: i64) -> Result<(Option<String>, Option<String>)> {
         let conn = self.db.pool.get()?;
-        if !crate::commands::context::is_online_enabled(&conn) {
+        if !crate::network_policy::is_online_enabled(&conn) {
             return Ok((None, None));
         }
         let prefs = crate::commands::settings::load_ui_preferences(&conn);

@@ -9,6 +9,7 @@ use crate::context::{
     ARTIST_EVENTS_FLIGHT, ARTIST_FLIGHT, RELEASE_GROUP_FLIGHT, STATION_CONTEXT_FLIGHT,
 };
 use crate::db::Database;
+use crate::network_policy::is_online_enabled;
 use crate::profiles::get_artist_profile;
 use crate::AppState;
 use rusqlite::params;
@@ -62,27 +63,6 @@ pub const ONLINE_ENABLED_KEY: &str = "context_enrichment_enabled";
 
 /// Error returned by network entry points while the master toggle is Offline.
 pub const OFFLINE_ERROR: &str = "Luminous is offline: turn Online on in Settings › Integrations";
-
-/// Master Online/Offline toggle. When `false`, Luminous must make no requests
-/// to third-party internet services (art, lyrics, bios, ListenBrainz,
-/// MusicBrainz, update checks). Subsonic/WebDAV libraries are the user's own
-/// servers and are exempt. Defaults to enabled: absent means "never turned off".
-pub fn is_online_enabled(conn: &rusqlite::Connection) -> bool {
-    let stored: Option<String> = conn
-        .query_row(
-            "SELECT value FROM app_state WHERE key = 'context_enrichment_enabled'",
-            [],
-            |row| row.get(0),
-        )
-        .ok();
-    stored.map(|v| v != "false").unwrap_or(true)
-}
-
-/// [`is_online_enabled`] for callers that hold the database, not a connection.
-/// An unreadable database counts as Offline.
-pub fn is_online(db: &crate::db::Database) -> bool {
-    db.pool.get().is_ok_and(|conn| is_online_enabled(&conn))
-}
 
 /// Persist the master toggle, apply its side effects (Discord, ListenBrainz)
 /// and tell every window via `online-mode-changed`.
@@ -502,13 +482,8 @@ async fn get_radio_station_context(
         let Some(ref uuid) = uuid_for_db else {
             return Ok((None, None));
         };
-        let dir_meta: Option<(String, String, String, String)> = conn
-            .query_row(
-                "SELECT name, country, language, homepage FROM radio_directory WHERE stationuuid = ?1",
-                params![uuid],
-                |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)),
-            )
-            .ok();
+        let dir_meta = crate::radio_directory::find_station(conn, uuid)?
+            .map(|s| (s.name, s.country, s.language, s.homepage));
         let cached = conn
             .query_row(
                 "SELECT wikidata_id, wikipedia_extract, wikipedia_page_url,

@@ -1304,7 +1304,7 @@ async fn should_run_scheduled_backup(
     if read_app_state(&conn, KEY_ENABLED).as_deref() != Some("true") {
         return false;
     }
-    if !crate::commands::context::is_online_enabled(&conn) {
+    if !crate::network_policy::is_online_enabled(&conn) {
         return false;
     }
 

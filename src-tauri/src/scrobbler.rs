@@ -237,7 +237,7 @@ impl ScrobblerManager {
         let online = db
             .pool
             .get()
-            .map(|conn| crate::commands::context::is_online_enabled(&conn))
+            .map(|conn| crate::network_policy::is_online_enabled(&conn))
             .unwrap_or(true);
 
         Self {

@@ -90,7 +90,7 @@ pub(crate) fn is_refused_offline(db: &Database, location: &str) -> bool {
 /// Refuses internet radio, web streams and OneDrive while the master toggle is
 /// Offline. Local files and the user's own WebDAV and Subsonic servers open.
 fn refuse_while_offline(db: &Database, location: &str) -> Result<(), String> {
-    if crate::commands::context::is_online(db) {
+    if crate::network_policy::is_online(db) {
         return Ok(());
     }
     let third_party = location.starts_with(crate::onedrive::music_source::URI_SCHEME)

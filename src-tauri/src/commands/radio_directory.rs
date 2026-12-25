@@ -5,12 +5,11 @@ use crate::playlist::RadioStationListSpec;
 use crate::radio_directory::{
     self, RadioDirectoryFacets, RadioDirectoryQuery, RadioDirectoryStation, RadioDirectoryStatus,
     RadioDirectorySyncStats, RADIO_BROWSER_SCHEDULER_ID, RADIO_BROWSER_SYNC_INTERVAL_MINUTES,
-    RADIO_BROWSER_USER_AGENT,
 };
 use crate::radio_listening::{self, TopStationsChart};
 use crate::remote_scheduler::{RemoteKind, SyncGuard};
 use crate::AppState;
-use luminous_remote::radiobrowser::{RadioBrowserClient, RadioBrowserFacetEntry};
+use luminous_remote::radiobrowser::RadioBrowserFacetEntry;
 use std::sync::Arc;
 use tauri::{AppHandle, State};
 
@@ -127,37 +126,10 @@ pub async fn materialize_radio_station(
     state: State<'_, AppState>,
 ) -> Result<crate::models::Song, String> {
     crate::db::run_blocking(&state.db, move |conn| {
-        let song = crate::radio_directory::materialize_station(conn, &stationuuid)?;
-        let _ = crate::radio_directory::gc_unreferenced_stations(
-            conn,
-            crate::radio_directory::DEFAULT_RECENT_STATION_TAIL,
-            Some(song.id),
-        );
-        Ok(song)
+        radio_directory::materialize_station_and_gc(conn, &stationuuid)
     })
     .await
     .map_err(|e| e.to_string())
-}
-
-/// Sends a per-play click report (`/json/url/{stationuuid}`) to Radio Browser when online
-/// lookups are enabled, returning the resolved stream URL.
-pub async fn report_station_click_if_online(
-    db: &std::sync::Arc<crate::db::Database>,
-    stationuuid: String,
-) -> Result<Option<String>, String> {
-    let online = crate::db::run_blocking(db, |conn| {
-        Ok(crate::commands::context::is_online_enabled(conn))
-    })
-    .await
-    .map_err(|e| e.to_string())?;
-
-    if !online {
-        return Ok(None);
-    }
-
-    let client = RadioBrowserClient::new(RADIO_BROWSER_USER_AGENT);
-    let url = client.report_station_click(&stationuuid).await?;
-    Ok(Some(url))
 }
 
 /// Sends a per-play click report (`/json/url/{stationuuid}`) to Radio Browser when online
@@ -167,7 +139,7 @@ pub async fn report_radio_station_click(
     stationuuid: String,
     state: State<'_, AppState>,
 ) -> Result<Option<String>, String> {
-    report_station_click_if_online(&state.db, stationuuid).await
+    radio_directory::report_station_click(&state.db, &stationuuid).await
 }
 
 /// Saves a radio station to `radio_saved` (idempotent) (#2005).
@@ -286,13 +258,7 @@ pub async fn play_radio_station(
 ) -> Result<crate::models::Song, String> {
     let uuid_for_db = stationuuid.clone();
     let song = crate::db::run_blocking(&state.db, move |conn| {
-        let song = crate::radio_directory::materialize_station(conn, &uuid_for_db)?;
-        let _ = crate::radio_directory::gc_unreferenced_stations(
-            conn,
-            crate::radio_directory::DEFAULT_RECENT_STATION_TAIL,
-            Some(song.id),
-        );
-        Ok(song)
+        radio_directory::materialize_station_and_gc(conn, &uuid_for_db)
     })
     .await
     .map_err(|e| e.to_string())?;
@@ -308,7 +274,7 @@ pub async fn play_radio_station(
     if song.source == crate::models::SongSource::RadioBrowser {
         let db = Arc::clone(&state.db);
         tauri::async_runtime::spawn(async move {
-            let _ = report_station_click_if_online(&db, stationuuid).await;
+            let _ = radio_directory::report_station_click(&db, &stationuuid).await;
         });
     }
 
@@ -441,7 +407,7 @@ pub async fn add_custom_radio_station(
     tags: Option<String>,
     state: State<'_, AppState>,
 ) -> Result<RadioDirectoryStation, String> {
-    let online = crate::commands::context::is_online(&state.db);
+    let online = crate::network_policy::is_online(&state.db);
     let (final_name, stream_url, tags) = resolve_station_inputs(name, url, tags, online).await?;
     crate::db::run_blocking(&state.db, move |conn| {
         radio_directory::add_custom_station(conn, &final_name, &stream_url, &tags)
@@ -460,7 +426,7 @@ pub async fn update_custom_radio_station(
     tags: Option<String>,
     state: State<'_, AppState>,
 ) -> Result<RadioDirectoryStation, String> {
-    let online = crate::commands::context::is_online(&state.db);
+    let online = crate::network_policy::is_online(&state.db);
     let (final_name, stream_url, tags) = resolve_station_inputs(name, url, tags, online).await?;
     crate::db::run_blocking(&state.db, move |conn| {
         radio_directory::update_custom_station(conn, &stationuuid, &final_name, &stream_url, &tags)
@@ -514,8 +480,8 @@ pub async fn test_radio_station_url(
     url: String,
     state: State<'_, AppState>,
 ) -> Result<radio_directory::RadioConnectionTestResult, String> {
-    if !crate::commands::context::is_online(&state.db) {
-        return Err(crate::user_error::UserError::Offline.into());
-    }
-    Ok(radio_directory::test_station_url(&url).await)
+    let online = crate::network_policy::is_online(&state.db);
+    radio_directory::test_station_url(&url, online)
+        .await
+        .map_err(|e| e.to_string())
 }

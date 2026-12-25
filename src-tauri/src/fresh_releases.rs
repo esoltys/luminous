@@ -442,7 +442,7 @@ pub async fn get_for_artist(
     let now = crate::clock::unix_now();
     let (online_enabled, updated_at, has_mbids) = crate::db::run_blocking(db, |conn| {
         Ok((
-            crate::commands::context::is_online_enabled(conn),
+            crate::network_policy::is_online_enabled(conn),
             read_meta_updated_at(conn),
             has_any_library_artist_mbid(conn),
         ))

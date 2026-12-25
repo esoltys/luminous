@@ -643,7 +643,7 @@ pub async fn get_lyrics_for_song(
     // Offline master toggle (#1398): sidecar files and cached lyrics were
     // already tried above; never fall through to the online providers, and
     // leave the cache untouched so lookup resumes when back online.
-    if !crate::commands::context::is_online_enabled(&conn) {
+    if !crate::network_policy::is_online_enabled(&conn) {
         return match cached_lyrics {
             Some(lyrics) if !lyrics.trim().is_empty() => Ok(LyricsPayload {
                 text: lyrics,

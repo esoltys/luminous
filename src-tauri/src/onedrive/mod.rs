@@ -165,7 +165,7 @@ impl OneDriveTokenSource {
     /// OneDrive features quiet while the master toggle is Offline.
     fn require_online(&self) -> Result<(), GraphError> {
         match self.db.get() {
-            Some(db) if !crate::commands::context::is_online(db) => Err(GraphError::Offline),
+            Some(db) if !crate::network_policy::is_online(db) => Err(GraphError::Offline),
             _ => Ok(()),
         }
     }

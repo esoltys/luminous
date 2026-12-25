@@ -145,6 +145,12 @@ fn synced_domains_record_expected_ops_and_suppress_guard_works() {
     eq_store::delete(&conn, eq_id).unwrap();
 
     // 13. Saved radio stations
+    conn.execute(
+        "INSERT INTO radio_directory (stationuuid, name, url_resolved, updated_at)
+         VALUES ('station-uuid-1', 'Station One', 'https://radio.example/live', 0)",
+        [],
+    )
+    .unwrap();
     radio_directory::save_station(&conn, "station-uuid-1").unwrap();
     radio_directory::unsave_station(&conn, "station-uuid-1").unwrap();
 
