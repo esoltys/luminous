@@ -1,7 +1,7 @@
 <!--
   @component
   A status as an icon plus words (never colour alone): filled check for `ok`, hollow circle for
-  `off`, warning for `attention`. Shared by the overview cards and by status lines inside detail modals.
+  `off`, warning for `attention`. A status with an `onclick` is a link. Shared by the overview cards and by status lines inside detail modals.
 -->
 <script lang="ts">
   import {
@@ -27,5 +27,16 @@
   {:else}
     <Warning weight="duotone" class="w-4 h-4 shrink-0" aria-hidden="true" />
   {/if}
-  <span class="min-w-0 break-words">{status.text}</span>
+  {#if status.onclick}
+    <!-- Above the stretched button of the card it sits on (see `CardShell`). -->
+    <button
+      type="button"
+      class="relative z-10 min-w-0 min-h-6 break-words text-start text-brand-accent-text underline underline-offset-2 cursor-pointer"
+      onclick={status.onclick}
+    >
+      {status.text}
+    </button>
+  {:else}
+    <span class="min-w-0 break-words">{status.text}</span>
+  {/if}
 </div>

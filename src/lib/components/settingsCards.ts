@@ -3,6 +3,8 @@ export interface SettingsCardStatus {
   /** `ok` = working, `off` = not set up, `attention` = needs the user. Never a colour of its own. */
   kind: "ok" | "off" | "attention";
   text: string;
+  /** Set when the text says what to do first: the card shows it as a link that goes there. */
+  onclick?: () => void;
 }
 
 /** Translates a key, filling `{placeholders}` from `params`. */

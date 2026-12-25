@@ -40,14 +40,16 @@ export function folderSourcesStatus(
 
 /**
  * One-line status of the OneDrive card. Without a Microsoft sign-in there is nothing to scan, and
- * the card says where to start.
+ * the card says where to start and links there.
  */
 export function onedriveSourcesStatus(
   t: Translate,
   p: PluralTranslate,
-  s: { signedIn: boolean; total: number; syncing: boolean },
+  s: { signedIn: boolean; total: number; syncing: boolean; openSignIn: () => void },
 ): SettingsCardStatus {
-  if (!s.signedIn) return off(t("settingsCards.onedriveSignInFirst"));
+  if (!s.signedIn) {
+    return { ...off(t("settingsCards.onedriveSignInFirst")), onclick: s.openSignIn };
+  }
   if (s.total === 0) return off(t("settingsCards.noneAdded"));
   if (s.syncing) return ok(t("settings.webdavStatusSyncing"));
   return ok(p("settingsCards.folderCount", s.total));
