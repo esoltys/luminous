@@ -798,7 +798,10 @@ fn build_where_clauses(
         for clean_tag in tag_filters {
             bind_params.push(Box::new(format!("%,{clean_tag},%")));
             let idx = bind_params.len();
-            or_parts.push(format!("(',' || tags || ',') LIKE ?{idx}"));
+            // Earlier versions saved synced stations' tags as "a, b".
+            or_parts.push(format!(
+                "(',' || REPLACE(tags, ', ', ',') || ',') LIKE ?{idx}"
+            ));
         }
         clauses.push(format!("({})", or_parts.join(" OR ")));
     }
@@ -1484,15 +1487,22 @@ pub(crate) fn station_snapshot(
     )?;
     Ok(conn
         .query_row(
-            "SELECT title, stream_url, url, genre FROM songs WHERE path = ?1 LIMIT 1",
+            // `materialize_station` keeps the country in `artist` and the
+            // favicon in `art_manual`.
+            "SELECT title, stream_url, url, genre, artist, art_manual
+             FROM songs WHERE path = ?1 LIMIT 1",
             params![station_uri(stationuuid)],
             |r| {
                 Ok(luminous_sync::RadioStationSnapshot {
                     name: r.get::<_, Option<String>>(0)?.unwrap_or_default(),
                     stream_url: r.get::<_, Option<String>>(1)?.unwrap_or_default(),
                     homepage: r.get::<_, Option<String>>(2)?,
-                    favicon: None,
-                    country: None,
+                    favicon: r
+                        .get::<_, Option<String>>(5)?
+                        .filter(|f| luminous_metadata::playlist::is_http_url(f)),
+                    country: r
+                        .get::<_, Option<String>>(4)?
+                        .filter(|c| !c.trim().is_empty()),
                     tags: crate::sync::parse_radio_tags(
                         &r.get::<_, Option<String>>(3)?
                             .unwrap_or_default()
@@ -1503,6 +1513,17 @@ pub(crate) fn station_snapshot(
             },
         )
         .optional()?)
+}
+
+/// The `radio_directory.tags` form: trimmed tags separated by a bare comma,
+/// which tag filtering and the facet counts rely on.
+fn directory_tags(tags: &[String]) -> String {
+    let tags: Vec<&str> = tags
+        .iter()
+        .map(|t| t.trim())
+        .filter(|t| !t.is_empty())
+        .collect();
+    tags.join(",")
 }
 
 /// Writes a synced station into `radio_directory`, without saving it to the
@@ -1531,7 +1552,7 @@ pub(crate) fn upsert_synced_directory_station(
             snap.homepage.as_deref().unwrap_or(""),
             snap.favicon.as_deref().unwrap_or(""),
             snap.country.as_deref().unwrap_or(""),
-            snap.tags.join(", "),
+            directory_tags(&snap.tags),
             crate::clock::unix_now(),
         ],
     )?;
@@ -2129,7 +2150,7 @@ pub fn update_custom_station(
     let genre = station_tags_to_genre(tags);
     let updated = conn.execute(
         "UPDATE songs
-         SET title = ?1, stream_url = ?2, genre = ?3, mtime = ?4
+         SET title = ?1, stream_url = ?2, genre = ?3, mtime = ?4, unavailable = 0
          WHERE path = ?5 AND source = ?6",
         params![
             trimmed_name,
@@ -4120,5 +4141,86 @@ mod tests {
         )
         .unwrap();
         assert_eq!(crate::sync::pending_count(&conn).unwrap(), count_before);
+    }
+
+    fn synced_snapshot(tags: &[&str]) -> luminous_sync::RadioStationSnapshot {
+        luminous_sync::RadioStationSnapshot {
+            name: "KEXP".into(),
+            stream_url: "https://example.org/stream".into(),
+            homepage: None,
+            favicon: Some("https://example.org/icon.png".into()),
+            country: Some("US".into()),
+            tags: tags.iter().map(|t| t.to_string()).collect(),
+            custom_cover_hash: None,
+        }
+    }
+
+    fn names_tagged(conn: &Connection, tag: &str) -> Vec<String> {
+        query_stations(
+            conn,
+            &RadioDirectoryQuery {
+                tag: Some(tag.into()),
+                // A synced snapshot carries no codec.
+                hide_unsupported: false,
+                ..Default::default()
+            },
+        )
+        .unwrap()
+        .into_iter()
+        .map(|s| s.name)
+        .collect()
+    }
+
+    #[test]
+    fn every_tag_of_a_synced_station_can_be_filtered_on() {
+        let (_dir, db) = test_db();
+        let conn = db.pool.get().unwrap();
+        upsert_synced_directory_station(&conn, "u1", &synced_snapshot(&["indie", " rock "]))
+            .unwrap();
+        assert_eq!(names_tagged(&conn, "rock"), ["KEXP"]);
+
+        // As an earlier version wrote it.
+        conn.execute("UPDATE radio_directory SET tags = 'indie, rock'", [])
+            .unwrap();
+        assert_eq!(names_tagged(&conn, "rock"), ["KEXP"]);
+    }
+
+    #[test]
+    fn a_pruned_station_keeps_its_country_and_favicon_in_snapshots() {
+        let (_dir, db) = test_db();
+        let conn = db.pool.get().unwrap();
+        upsert_synced_directory_station(&conn, "u1", &synced_snapshot(&["indie"])).unwrap();
+        materialize_station(&conn, "u1").unwrap();
+        conn.execute("DELETE FROM radio_directory", []).unwrap();
+
+        let snap = station_snapshot(&conn, "u1").unwrap().unwrap();
+        assert_eq!(snap.country.as_deref(), Some("US"));
+        assert_eq!(
+            snap.favicon.as_deref(),
+            Some("https://example.org/icon.png")
+        );
+    }
+
+    #[test]
+    fn editing_a_custom_station_marks_it_available_again() {
+        let (_dir, db) = test_db();
+        let conn = db.pool.get().unwrap();
+        let added = add_custom_station(&conn, "Mine", "https://example.org/old", "").unwrap();
+        conn.execute("UPDATE songs SET unavailable = 1", [])
+            .unwrap();
+
+        update_custom_station(
+            &conn,
+            &added.stationuuid,
+            "Mine",
+            "https://example.org/new",
+            "",
+        )
+        .unwrap();
+
+        let unavailable: bool = conn
+            .query_row("SELECT unavailable FROM songs", [], |r| r.get(0))
+            .unwrap();
+        assert!(!unavailable);
     }
 }
