@@ -28,6 +28,8 @@
     e.preventDefault();
     presetMenu = { x: e.clientX, y: e.clientY };
   }
+  // The format chip the cover button shows, which its accessible name has to include.
+  let coverFormat = $state<string | null>(null);
 </script>
 
 <!-- Full-bleed immersive stage: all presets render edge-to-edge without a card
@@ -66,6 +68,9 @@
         type="button"
         onclick={() => windowLayoutStore.toggleImmersiveMode("cover")}
         title={i18n.t("playerBar.immersiveTitle", {}, "Immersive mode")}
+        aria-label={[i18n.t("playerBar.immersiveTitle", {}, "Immersive mode"), coverFormat]
+          .filter(Boolean)
+          .join(", ")}
         style={detailsHeight > 0
           ? `width: ${detailsHeight}px; height: ${detailsHeight}px;`
           : undefined}
@@ -77,6 +82,7 @@
           artAutomatic={playerStore.currentSong.art_automatic}
           artManual={playerStore.currentSong.art_manual}
           format={playerStore.currentSong.filetype}
+          onFormatShown={(label) => (coverFormat = label)}
           sizeClass="w-full h-full"
           contain={isLiveSong(playerStore.currentSong)}
         />

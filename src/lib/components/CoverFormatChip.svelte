@@ -28,6 +28,11 @@
     DSDIFF: "DSD",
     ASF: "WMA",
   };
+
+  /** The text the chip shows for a file type, or `null` when it shows none. */
+  export function formatChipLabel(format: FileType | undefined): string | null {
+    return format ? LABELS[format] : null;
+  }
 </script>
 
 <script lang="ts">
@@ -35,7 +40,7 @@
 
   let { format }: { format: FileType } = $props();
 
-  let label = $derived(LABELS[format]);
+  let label = $derived(formatChipLabel(format));
 </script>
 
 {#if label}
