@@ -2,8 +2,9 @@
   import { invoke } from "@tauri-apps/api/core";
   import { untrack } from "svelte";
   import { CircleNotchIcon as LoaderCircle } from "phosphor-svelte";
+  import CoverFormatChip, { formatChipLabel } from "./CoverFormatChip.svelte";
   import GeneratedCover from "./GeneratedCover.svelte";
-  import { getCoverArtUrl, resolveArtUrl } from "../types";
+  import { getCoverArtUrl, resolveArtUrl, type FileType } from "../types";
   import { i18n } from "../stores/i18n.svelte";
   import { prefs } from "../stores/prefs.svelte";
   import { collectionStore } from "../stores/collection.svelte";
@@ -24,6 +25,12 @@
     /** Identity of the item (album key, station id) that seeds the generated art shown when
      * there is no cover. Without one the song id is used (#3239). */
     seed?: string;
+    /** The song's file format, named on the generated art when there is no cover (#3298). Pass
+     * it only where the cover stands for one song, not an album, artist or playlist. */
+    format?: FileType;
+    /** Told the chip's text while it is on screen, else `null`. A button wrapping the cover has
+     * to put it in its accessible name (axe label-content-name-mismatch). */
+    onFormatShown?: (label: string | null) => void;
     /** Called if the resolved image fails to load. */
     onError?: () => void;
   }
@@ -38,6 +45,8 @@
     fullResolution = false,
     contain = false,
     seed,
+    format,
+    onFormatShown,
     onError,
   }: Props = $props();
 
@@ -68,6 +77,10 @@
         version: collectionStore.coverArtVersion,
       }),
   );
+  let showsImage = $derived(Boolean(displaySrc && boxPixels !== null && displaySrc !== failedSrc));
+  $effect(() => {
+    onFormatShown?.(showsImage || isLoading ? null : formatChipLabel(format));
+  });
   // Only set crossorigin="anonymous" for local luminous-art URLs; external HTTP(S)
   // radio station favicons often omit CORS headers and would otherwise be blocked.
   let isLocalArtUrl = $derived(
@@ -236,7 +249,7 @@
   bind:this={box}
   class="{sizeClass} relative overflow-hidden rounded-[inherit] bg-brand-sidebar border border-brand-border flex items-center justify-center text-brand-text-secondary group shrink-0"
 >
-  {#if displaySrc && boxPixels !== null && displaySrc !== failedSrc}
+  {#if showsImage && displaySrc}
     {#if cornerLogoPx}
       <GeneratedCover seed={placeholderSeed} radio={contain} class="absolute inset-0" />
     {/if}
@@ -265,5 +278,8 @@
     <LoaderCircle class="w-1/2 h-1/2 animate-spin text-brand-accent-text" />
   {:else}
     <GeneratedCover seed={placeholderSeed} radio={contain} spin={animateSpin} />
+    {#if format}
+      <CoverFormatChip {format} />
+    {/if}
   {/if}
 </div>

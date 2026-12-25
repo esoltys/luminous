@@ -322,6 +322,8 @@
       `,
     };
   }
+  // The format chip the cover button shows, which its accessible name has to include.
+  let coverFormat = $state<string | null>(null);
 </script>
 
 <!-- The "more" button opens the song menu. It is the dock's only route to Lyrics, Song info,
@@ -436,7 +438,9 @@
         disabled={!playerStore.currentSong || !windowLayoutStore.canToggleImmersive}
         class="group relative overflow-hidden focus:outline-hidden flex-shrink-0 disabled:cursor-default disabled:pointer-events-none active:scale-95 transition-transform duration-200"
         title={coverTitle}
-        aria-label={i18n.t("playerBar.immersiveTitle", {}, "Immersive mode")}
+        aria-label={[i18n.t("playerBar.immersiveTitle", {}, "Immersive mode"), coverFormat]
+          .filter(Boolean)
+          .join(", ")}
       >
         <!-- 64px (w-16 h-16) aligns top and bottom with the 3-line metadata stack
              (title cap-top to artist descenders) inside the h-20 playbar. -->
@@ -446,6 +450,8 @@
           artEmbedded={playerStore.currentSong?.art_embedded}
           artAutomatic={playerStore.currentSong?.art_automatic}
           artManual={playerStore.currentSong?.art_manual}
+          format={playerStore.currentSong?.filetype}
+          onFormatShown={(label) => (coverFormat = label)}
           sizeClass="w-16 h-16 transition-all duration-300 group-hover:scale-105"
           contain={isLiveSong(playerStore.currentSong)}
         />
