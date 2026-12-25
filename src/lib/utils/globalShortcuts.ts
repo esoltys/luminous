@@ -1,6 +1,21 @@
 import type { ImmersiveView } from "../stores/windowLayout.svelte";
 
 /**
+ * Drops any keydown that has no `key`, so the app's handlers don't each have to guard `event.key` (#3290). Such events have been logged, though what
+ * sends them is unknown.
+ *
+ * Listens in the window's capture phase, which runs ahead of every listener on an
+ * element inside the window, bubbling or capturing. Returns the uninstaller.
+ */
+export function installKeylessKeydownGuard(): () => void {
+  const guard = (event: KeyboardEvent) => {
+    if (!event.key) event.stopImmediatePropagation();
+  };
+  window.addEventListener("keydown", guard, true);
+  return () => window.removeEventListener("keydown", guard, true);
+}
+
+/**
  * Whether a window-level playback shortcut (Space, arrows) should leave this
  * keydown alone: a repeat, a key typed into an editable field, or a key a
  * focused control already handled — it claims the key with `preventDefault()`

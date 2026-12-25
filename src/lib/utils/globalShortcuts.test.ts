@@ -1,11 +1,65 @@
-import { describe, it, expect, afterEach } from "vitest";
+import { describe, it, expect, afterEach, vi } from "vitest";
 import {
   escapeFallbackAction,
   immersiveViewForShortcut,
+  installKeylessKeydownGuard,
   isFallbackEscape,
   shouldSkipGlobalShortcut,
   visualizerStepForKey,
 } from "./globalShortcuts";
+
+describe("installKeylessKeydownGuard", () => {
+  let uninstall: (() => void) | undefined;
+  const added: Array<[EventTarget, EventListener, boolean]> = [];
+
+  afterEach(() => {
+    uninstall?.();
+    for (const [target, listener, capture] of added.splice(0)) {
+      target.removeEventListener("keydown", listener, capture);
+    }
+    document.body.innerHTML = "";
+  });
+
+  /**
+   * Listen on an inner input and each of its ancestors, in both phases, and only then
+   * install the guard, so it can't pass by having been registered first.
+   */
+  function listenEverywhere() {
+    document.body.innerHTML = "<div><input /></div>";
+    const input = document.querySelector("input")!;
+    const heard = vi.fn();
+    for (const target of [input, input.parentElement!, document.body, document, window]) {
+      for (const capture of [false, true]) {
+        // The guard shares the window's capture phase, where registration order decides.
+        if (target === window && capture) continue;
+        const listener = () => heard();
+        target.addEventListener("keydown", listener, capture);
+        added.push([target, listener, capture]);
+      }
+    }
+    uninstall = installKeylessKeydownGuard();
+    return { input, heard };
+  }
+
+  it("keeps a keydown with no key from every other handler", () => {
+    const { input, heard } = listenEverywhere();
+    input.dispatchEvent(new Event("keydown", { bubbles: true }));
+    expect(heard).not.toHaveBeenCalled();
+  });
+
+  it("lets a keydown with a key through", () => {
+    const { input, heard } = listenEverywhere();
+    input.dispatchEvent(new KeyboardEvent("keydown", { key: "f", bubbles: true }));
+    expect(heard).toHaveBeenCalledTimes(added.length);
+  });
+
+  it("stops guarding once uninstalled", () => {
+    const { input, heard } = listenEverywhere();
+    uninstall!();
+    input.dispatchEvent(new Event("keydown", { bubbles: true }));
+    expect(heard).toHaveBeenCalled();
+  });
+});
 
 describe("shouldSkipGlobalShortcut", () => {
   afterEach(() => {
