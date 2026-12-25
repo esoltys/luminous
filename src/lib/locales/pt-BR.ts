@@ -4121,4 +4121,15 @@ export const ptBR = {
       other: "Não foi possível ler {count} arquivos. Examine de novo mais tarde.",
     },
   },
+  overdueSync: {
+    message: "Sem sincronizar há algum tempo: {names}.",
+    signIn: "Entre no OneDrive para sincronizar: {names}.",
+    permission: "Permita o acesso ao OneDrive para sincronizar: {names}.",
+    syncNow: "Sincronizar agora",
+    openSettings: "Abrir configurações",
+    radioDirectory: "diretório de estações de rádio",
+    onedriveLibrary: "sincronização da biblioteca do OneDrive",
+    onedriveMusic: "músicas do OneDrive",
+    onedriveBackup: "backup do OneDrive",
+  },
 };

@@ -4512,4 +4512,15 @@ export const ar = {
       other: "تعذّرت قراءة {count} ملف. أعد الفحص لاحقًا.",
     },
   },
+  overdueSync: {
+    message: "لم تتم المزامنة منذ فترة: {names}.",
+    signIn: "سجّل الدخول إلى OneDrive لمزامنة: {names}.",
+    permission: "اسمح بالوصول إلى OneDrive لمزامنة: {names}.",
+    syncNow: "مزامنة الآن",
+    openSettings: "فتح الإعدادات",
+    radioDirectory: "دليل محطات الراديو",
+    onedriveLibrary: "مزامنة مكتبة OneDrive",
+    onedriveMusic: "موسيقى OneDrive",
+    onedriveBackup: "النسخة الاحتياطية على OneDrive",
+  },
 };

@@ -3784,4 +3784,15 @@ export const zhHans = {
       other: "有 {count} 个文件无法读取。请稍后再扫描。",
     },
   },
+  overdueSync: {
+    message: "有一段时间未同步：{names}。",
+    signIn: "登录 OneDrive 以同步：{names}。",
+    permission: "允许访问 OneDrive 以同步：{names}。",
+    syncNow: "立即同步",
+    openSettings: "打开设置",
+    radioDirectory: "电台目录",
+    onedriveLibrary: "OneDrive 资料库同步",
+    onedriveMusic: "OneDrive 音乐",
+    onedriveBackup: "OneDrive 备份",
+  },
 };

@@ -4143,4 +4143,15 @@ export const it = {
       other: "Impossibile leggere {count} file. Riprova la scansione più tardi.",
     },
   },
+  overdueSync: {
+    message: "Non sincronizzati da un po’: {names}.",
+    signIn: "Accedi a OneDrive per sincronizzare: {names}.",
+    permission: "Consenti l’accesso a OneDrive per sincronizzare: {names}.",
+    syncNow: "Sincronizza ora",
+    openSettings: "Apri impostazioni",
+    radioDirectory: "elenco delle stazioni radio",
+    onedriveLibrary: "sincronizzazione della libreria OneDrive",
+    onedriveMusic: "musica di OneDrive",
+    onedriveBackup: "backup di OneDrive",
+  },
 };

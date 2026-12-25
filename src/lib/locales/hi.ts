@@ -3990,4 +3990,15 @@ export const hi = {
       other: "{count} फ़ाइलें नहीं पढ़ी जा सकीं। बाद में फिर स्कैन करें।",
     },
   },
+  overdueSync: {
+    message: "कुछ समय से सिंक नहीं हुआ: {names}।",
+    signIn: "{names} को सिंक करने के लिए OneDrive में साइन इन करें।",
+    permission: "{names} को सिंक करने के लिए OneDrive की पहुँच की अनुमति दें।",
+    syncNow: "अभी सिंक करें",
+    openSettings: "सेटिंग्स खोलें",
+    radioDirectory: "रेडियो स्टेशन निर्देशिका",
+    onedriveLibrary: "OneDrive लाइब्रेरी सिंक",
+    onedriveMusic: "OneDrive संगीत",
+    onedriveBackup: "OneDrive बैकअप",
+  },
 };

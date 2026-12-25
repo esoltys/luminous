@@ -4181,4 +4181,15 @@ export const fr: DeepStringRecord<typeof en> = {
       other: "{count} fichiers n’ont pas pu être lus. Réessayez l’analyse plus tard.",
     },
   },
+  overdueSync: {
+    message: "Pas synchronisé depuis un moment : {names}.",
+    signIn: "Connectez-vous à OneDrive pour synchroniser : {names}.",
+    permission: "Autorisez l’accès à OneDrive pour synchroniser : {names}.",
+    syncNow: "Synchroniser maintenant",
+    openSettings: "Ouvrir les paramètres",
+    radioDirectory: "répertoire des stations de radio",
+    onedriveLibrary: "synchronisation de la bibliothèque OneDrive",
+    onedriveMusic: "musique OneDrive",
+    onedriveBackup: "sauvegarde OneDrive",
+  },
 };

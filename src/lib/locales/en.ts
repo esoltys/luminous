@@ -4046,4 +4046,15 @@ export const en = {
       other: "{count} files couldn't be read. Scan again later.",
     },
   },
+  overdueSync: {
+    message: "Not synced in a while: {names}.",
+    signIn: "Sign in to OneDrive to sync {names}.",
+    permission: "Allow OneDrive access to sync {names}.",
+    syncNow: "Sync now",
+    openSettings: "Open settings",
+    radioDirectory: "radio station directory",
+    onedriveLibrary: "OneDrive library sync",
+    onedriveMusic: "OneDrive music",
+    onedriveBackup: "OneDrive backup",
+  },
 };
