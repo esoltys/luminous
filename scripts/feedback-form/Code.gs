@@ -11,11 +11,11 @@
 const TITLE = "Luminous feedback";
 
 const DESCRIPTION =
-  "Tell Eric, who makes Luminous Music Player, what you think: a bug, an " +
-  "idea, a question or something you like. No account needed, and you can " +
-  "write in any language.\n\n" +
-  "Privacy: your answers are stored by Google and read by Eric. Email is " +
-  "optional and only used so Eric can reply to you. Please don't include " +
+  "Hi, I'm Eric and I make the Luminous Music Player. Tell me what you " +
+  "think: a bug, an idea, a question or something you like. No account " +
+  "needed, and you can write in any language.\n\n" +
+  "Privacy: your answers are stored by Google and read by me. Email is " +
+  "optional and only used so I can reply to you. Please don't include " +
   "passwords or other private information. " +
   "Privacy policy: https://github.com/esoltys/luminous/blob/main/PRIVACY.md";
 
@@ -31,13 +31,13 @@ const QUESTIONS = [
   {
     key: "message",
     type: "paragraph",
-    title: "What would you like to tell Eric?",
+    title: "What would you like to tell me?",
     required: true,
   },
   {
     key: "email",
     type: "email",
-    title: "Your email, if you'd like Eric to reply (optional)",
+    title: "Your email, if you'd like me to reply (optional)",
   },
   {
     key: "source",
@@ -55,7 +55,7 @@ function setup() {
   form
     .setTitle(TITLE)
     .setDescription(DESCRIPTION)
-    .setConfirmationMessage("Thank you! Eric will read your feedback.")
+    .setConfirmationMessage("Thank you! I'll read your feedback.")
     .setCollectEmail(false)
     .setLimitOneResponsePerUser(false)
     .setAllowResponseEdits(false)
