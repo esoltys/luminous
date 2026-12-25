@@ -8,6 +8,7 @@
   import { save } from "@tauri-apps/plugin-dialog";
   import { toastStore } from "../stores/toast.svelte";
   import { isWindows } from "../platform";
+  import { webviewGpu } from "../utils/reportProblem";
   import {
     AUDIO_BACKEND_LABEL_KEYS,
     isDirectHardware,
@@ -41,7 +42,7 @@
         filters: [{ name: i18n.t("settings.textFilesFilter"), extensions: ["txt"] }],
       });
       if (exportPath && typeof exportPath === "string") {
-        await invoke("export_diagnostics", { exportPath });
+        await invoke("export_diagnostics", { exportPath, gpu: webviewGpu() });
         toastStore.show(
           i18n.t("settings.exportDiagnosticsSuccess", {}, "Diagnostics exported"),
           "success",

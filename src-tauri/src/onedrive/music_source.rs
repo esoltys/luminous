@@ -1323,6 +1323,10 @@ pub async fn sync_and_notify(
         let _ = emitter.emit(PROGRESS_EVENT, p);
     })
     .await;
+    crate::diagnostics::record_sync_outcome(
+        crate::diagnostics::Integration::OneDriveMusic,
+        &result,
+    );
     match result {
         Ok(progress) => {
             if progress.added + progress.updated + progress.removed > 0 {
