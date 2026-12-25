@@ -93,37 +93,6 @@
   import { populationModeTabProps } from "../populationModes";
   import { PlaylistSizeLimit } from "../utils/sizeFit.svelte";
 
-  // Default column widths (px or fr) — used when no saved width exists for a column.
-  const PLAYLIST_COL_DEFAULTS: Partial<
-    Record<keyof typeof collectionStore.visibleColumns, string>
-  > = {
-    title: "2fr",
-    artist: "1.5fr",
-    album: "1.5fr",
-    composer: "1.5fr",
-    album_artist: "1.5fr",
-    format: "64px",
-    year: "60px",
-    originalyear: "60px",
-    genre: "1.2fr",
-    grouping: "1.2fr",
-    bpm: "60px",
-    initial_key: "60px",
-    bitrate: "70px",
-    samplerate: "75px",
-    bitdepth: "65px",
-    channels: "70px",
-    filesize: "75px",
-    playcount: "70px",
-    skipcount: "70px",
-    lastplayed: "90px",
-    added: "90px",
-    duration: "80px",
-    path: "2fr",
-    library: "130px",
-    actions: "80px",
-  };
-
   /** A multi-song selection open in the batch tag editor. */
   let batchEditSongs = $state<Song[] | null>(null);
 
@@ -617,10 +586,6 @@
     if (playlistsStore.activePlaylistId !== null) {
       playlistsStore.removeItemsFromPlaylist(playlistsStore.activePlaylistId, [uuid]);
     }
-  }
-
-  async function rateSong(song: Song, rating: number) {
-    song.rating = await invoke<number>("set_song_rating", { songId: song.id, rating });
   }
 
   let trackByUuid = $derived(new Map(playlistsStore.activePlaylistTracks.map((t) => [t.uuid, t])));
@@ -1150,7 +1115,6 @@
               onRowContextMenu={(e, row) => {
                 stationContextMenu = { x: e.clientX, y: e.clientY, row };
               }}
-              onRate={rateSong}
               onRemoveFromPlaylist={(row) => handleRemoveItem(row.key)}
               onReorder={isSearching || activePlaylist?.dynamic_enabled ? undefined : handleReorder}
               isRowPlaying={(row) =>
@@ -1167,7 +1131,6 @@
               rangeSelectionOrder={rangeSelectionRows}
               mode="position"
               leadingColumnWidth="48px"
-              colDefaults={PLAYLIST_COL_DEFAULTS}
               {sortField}
               {sortAsc}
               onToggleSort={toggleSort}
@@ -1176,7 +1139,6 @@
               emptyState={playlistEmptyState}
               onRowDoubleClick={(row) => playRow(row.key)}
               onRowContextMenu={handleRowContextMenu}
-              onRate={rateSong}
               onEditTags={(song) => openTagEditor(song)}
               onRemoveFromPlaylist={(row) => handleRemoveItem(row.key)}
               onReorder={isSearching || activePlaylist?.dynamic_enabled ? undefined : handleReorder}

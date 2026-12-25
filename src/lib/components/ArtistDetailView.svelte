@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { libraryRow } from "../utils/songTableRow";
   import { sameAlbum } from "$lib/utils/albumKey";
   import {
     artistEnrichmentTaskId,
@@ -358,10 +359,6 @@
     }
   }
 
-  async function rateSingle(song: Song, rating: number) {
-    song.rating = await invoke<number>("set_song_rating", { songId: song.id, rating });
-  }
-
   async function handlePlaySingle(song: Song) {
     await playInQueue([song.id], 0, { navigate: false });
   }
@@ -556,57 +553,14 @@
     return [...singleSongs].sort((a, b) => compareSongs(a, b, field, singleSortAsc));
   });
 
-  // Mirrors AlbumDetailView/CollectionView/PlaylistView/AutoPlaylistDetailView's
-  // identical formula so this table's columns match what's shown everywhere else.
-  // Default column widths (px or fr) — used when no saved width exists for a column.
-  const ARTIST_COL_DEFAULTS: Partial<Record<keyof typeof collectionStore.visibleColumns, string>> =
-    {
-      track: "48px",
-      title: "2fr",
-      artist: "1.5fr",
-      album: "1.5fr",
-      composer: "1.5fr",
-      album_artist: "1.5fr",
-      format: "64px",
-      year: "60px",
-      originalyear: "60px",
-      genre: "1.2fr",
-      grouping: "1.2fr",
-      bpm: "60px",
-      initial_key: "60px",
-      bitrate: "70px",
-      samplerate: "75px",
-      bitdepth: "65px",
-      channels: "70px",
-      filesize: "75px",
-      playcount: "70px",
-      skipcount: "70px",
-      lastplayed: "90px",
-      added: "90px",
-      duration: "80px",
-      path: "2fr",
-      library: "130px",
-      actions: "80px",
-    };
-
   let singleDiscCount = $derived(singleSongs.reduce((max, s) => Math.max(max, s.disc ?? 1), 1));
-
-  function songToRow(song: Song): SongTableRow {
-    const disconnected = !song.unavailable && collectionStore.isPathOnDisconnectedDrive(song.path);
-    return {
-      key: String(song.id),
-      song,
-      disabled: song.unavailable || disconnected,
-      disabledTooltip: disconnected ? i18n.t("collection.driveDisconnectedTooltip") : undefined,
-    };
-  }
 
   let matchingIds = $derived(new Set(matchingSongs.map((s) => s.id)));
   $effect(() => {
     if (searchQuery) selectedKeys = keepShownSelected(selectedKeys, matchingIds);
   });
   let singleTableRows = $derived(
-    sortedSingleSongs.filter((s) => matchingIds.has(s.id)).map(songToRow),
+    sortedSingleSongs.filter((s) => matchingIds.has(s.id)).map(libraryRow),
   );
   let nothingMatches = $derived(
     !!searchQuery &&
@@ -889,14 +843,12 @@
             mode="track"
             discCount={singleDiscCount}
             leadingColumnWidth="36px"
-            colDefaults={ARTIST_COL_DEFAULTS}
             sortField={singleSortField}
             sortAsc={singleSortAsc}
             onToggleSort={toggleSingleSort}
             bind:selectedKeys
             onRowDoubleClick={(row) => row.song && handlePlaySingle(row.song)}
             onRowContextMenu={handleRowContextMenu}
-            onRate={rateSingle}
             onAddToPlaylist={(song) => handleAddSingleToPlaylist(song.id)}
             onEditTags={(song) => openTagEditor(song)}
           />

@@ -8,7 +8,7 @@
   import { navigationStore } from "../stores/navigation.svelte";
   import { playlistsStore } from "../stores/playlists.svelte";
   import { invoke } from "@tauri-apps/api/core";
-  import { rateAlbum } from "../utils/stats";
+  import { rateAlbum, rateSong } from "../utils/stats";
   import CoverArt from "./CoverArt.svelte";
   import PlaylistCoverThumb from "./PlaylistCoverThumb.svelte";
   import SongRating from "./SongRating.svelte";
@@ -124,10 +124,6 @@
     if (item.type !== "song" && item.type !== "album") return;
     e.preventDefault();
     contextMenuState = { x: e.clientX, y: e.clientY, item };
-  }
-
-  async function rateSong(song: Song, rating: number) {
-    song.rating = await invoke<number>("set_song_rating", { songId: song.id, rating });
   }
 
   async function setLoved(song: Song, loved: number) {
