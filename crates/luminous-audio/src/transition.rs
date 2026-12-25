@@ -185,42 +185,41 @@ pub(super) fn begin_transition(
     session.transition = Some(PendingTransition { ticket, finished });
 }
 
-/// Mix the next stretch of a crossfade's outgoing tail into the incoming
-/// samples `b`, decoding more of the tail as needed. A tail that ends or
-/// fails early is mixed as silence, so the incoming track still ramps up
-/// over the whole window. Returns true once the overlap is complete.
-pub(super) fn mix_outgoing_tail(tail: &mut CrossfadeTail, b: &mut [f32], channels: usize) -> bool {
-    let need = b.len().min(tail.total.saturating_sub(tail.mixed));
-    while tail.fifo.len() < need && !tail.track.eof {
-        match decode_track_packet(&mut tail.track, channels) {
-            PacketStep::Samples(samples) => tail.fifo.extend_from_slice(&samples),
-            PacketStep::Skip => {}
-            PacketStep::DecoderFailed | PacketStep::ReadFailed(_) => {
-                log::warn!("Crossfade tail decode failed; fading in from silence");
-                tail.track.eof = true;
+impl CrossfadeTail {
+    /// Mix the next stretch of a crossfade's outgoing tail into the incoming
+    /// samples `b`, decoding more of the tail as needed. A tail that ends or
+    /// fails early is mixed as silence, so the incoming track still ramps up
+    /// over the whole window. Returns true once the overlap is complete.
+    pub(super) fn mix_into(&mut self, b: &mut [f32], channels: usize) -> bool {
+        let need = b.len().min(self.total.saturating_sub(self.mixed));
+        while self.fifo.len() < need && !self.track.eof {
+            match decode_track_packet(&mut self.track, channels) {
+                PacketStep::Samples(samples) => self.fifo.extend_from_slice(&samples),
+                PacketStep::Skip => {}
+                PacketStep::DecoderFailed | PacketStep::ReadFailed(_) => {
+                    log::warn!("Crossfade tail decode failed; fading in from silence");
+                    self.track.eof = true;
+                }
             }
         }
+        let avail = self.fifo.len().min(need);
+        if let Some(filters) = self.filters.as_mut() {
+            // Only the span being mixed: what follows it isn't part of the overlap.
+            let inside = b.len().min(self.total.saturating_sub(self.mixed));
+            filters.filter_pair(&mut self.fifo[..avail], &mut b[..inside]);
+        }
+        let n = mix_crossfade(
+            b,
+            &self.fifo[..avail],
+            self.gain,
+            self.mixed,
+            self.total,
+            channels,
+        );
+        self.fifo.drain(..avail);
+        self.mixed += n;
+        self.mixed >= self.total
     }
-    let avail = tail.fifo.len().min(need);
-    if let Some(filters) = tail.filters.as_mut() {
-        filters.filter_outgoing(&mut tail.fifo[..avail]);
-        // The part of the overlap without outgoing audio is silence; the incoming side is
-        // filtered for exactly the span it is mixed over, and the outgoing clock keeps level.
-        let inside = b.len().min(tail.total.saturating_sub(tail.mixed));
-        filters.skip_outgoing(inside - avail);
-        filters.filter_incoming(&mut b[..inside]);
-    }
-    let n = mix_crossfade(
-        b,
-        &tail.fifo[..avail],
-        tail.gain,
-        tail.mixed,
-        tail.total,
-        channels,
-    );
-    tail.fifo.drain(..avail);
-    tail.mixed += n;
-    tail.mixed >= tail.total
 }
 
 /// Gain that keeps a crossfade tail at `old_gain` once the mix is scaled by
@@ -242,7 +241,7 @@ pub(super) fn tail_gain_ratio(old_gain: f32, new_gain: f32) -> f32 {
 /// `TrackTransitioned` fire exactly as for a gapless handover — just when the
 /// crossfade becomes audible. If the overlap works out to zero the preload
 /// stays in `next` and `handle_eof` hands over gaplessly.
-pub(super) fn maybe_start_crossfade(
+pub(super) fn maybe_start_transition(
     session: &mut DecodeSession,
     shared: &AudioShared,
     timeline: &mut TimelineWriter,

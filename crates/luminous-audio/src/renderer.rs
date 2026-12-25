@@ -156,7 +156,12 @@ impl OutputRenderer {
             && (taps.scope_enabled.load(Ordering::Relaxed)
                 || taps.pcm_enabled.load(Ordering::Relaxed))
         {
-            self.tap_stereo(&output[..played]);
+            scope::tap_stereo(
+                &taps.scope_buf,
+                &mut self.stereo_scratch,
+                &output[..played],
+                self.channels as usize,
+            );
         }
 
         let taps = &self.shared.visualizer;
@@ -202,7 +207,7 @@ impl OutputRenderer {
             }
         }
 
-        if self.shared.silent_output && played > 0 {
+        if self.shared.silent_output.load(Ordering::Relaxed) && played > 0 {
             output[..played].fill(0.0);
         }
 

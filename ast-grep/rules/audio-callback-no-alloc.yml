@@ -32,3 +32,8 @@ rule:
         has:
           field: type
           regex: ^(OutputRenderer|RenderPeriod)$
+      # Called from the callback, outside those impls.
+      - kind: function_item
+        has:
+          field: name
+          regex: ^tap_stereo$

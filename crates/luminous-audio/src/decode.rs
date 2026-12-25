@@ -313,7 +313,7 @@ pub(super) fn decode_thread(cmd_rx: mpsc::Receiver<AudioCommand>, shared: Arc<Au
             advance_transition_and_preload_signal(out, &mut session, &shared);
             forward_stream_title(&session.current, &shared);
 
-            maybe_start_crossfade(&mut session, &shared, &mut out.timeline);
+            maybe_start_transition(&mut session, &shared, &mut out.timeline);
 
             match handle_eof(out, &mut session, &shared) {
                 EofOutcome::NotEof => {}
@@ -631,7 +631,7 @@ pub(super) fn reposition_session(
             symphonia::core::formats::SeekMode::Accurate,
             symphonia::core::formats::SeekTo::Time {
                 time: target_time,
-                track_id: Some(session.current.track_id),
+                track_id: Some(session.current.stream_track_id),
             },
         );
         match seek_res {

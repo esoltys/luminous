@@ -7,7 +7,7 @@ pub(super) struct ActiveTrack {
     pub(super) spec: Track,
     pub(super) format: Box<dyn FormatReader>,
     pub(super) decoder: Box<dyn AudioDecoder>,
-    pub(super) track_id: u32,
+    pub(super) stream_track_id: u32,
     pub(super) src_rate: u32,
     pub(super) src_channels: usize,
     pub(super) src_bits_per_sample: Option<u32>,
@@ -192,7 +192,7 @@ impl ActiveTrack {
             spec,
             format,
             decoder,
-            track_id,
+            stream_track_id: track_id,
             src_rate,
             src_channels,
             src_bits_per_sample,
@@ -257,7 +257,7 @@ pub(super) fn shape_chunk(
     }
 
     if let Some(tail) = session.outgoing.as_mut() {
-        if mix_outgoing_tail(tail, &mut resampled, channels) {
+        if tail.mix_into(&mut resampled, channels) {
             session.outgoing = None;
         }
     }
@@ -299,7 +299,7 @@ pub(super) enum PacketStep {
 pub(super) fn decode_track_packet(track: &mut ActiveTrack, target_channels: usize) -> PacketStep {
     match track.format.next_packet() {
         Ok(Some(packet)) => {
-            if packet.track_id != track.track_id {
+            if packet.track_id != track.stream_track_id {
                 return PacketStep::Skip;
             }
             match track.decoder.decode(&packet) {
@@ -369,7 +369,7 @@ pub(super) fn decode_track_packet(track: &mut ActiveTrack, target_channels: usiz
                     ..
                 }) => {
                     track.decoder = decoder;
-                    track.track_id = track_id;
+                    track.stream_track_id = track_id;
                     if sample_rate != track.src_rate || channels != track.src_channels {
                         track.src_rate = sample_rate;
                         track.src_channels = channels;
