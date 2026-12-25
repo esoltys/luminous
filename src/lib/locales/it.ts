@@ -1687,6 +1687,8 @@ export const it = {
     walkthroughDesc: "Rivedi la presentazione, direttamente nell'app.",
     reportTitle: "Segnala un problema",
     reportDesc: "Apri il modulo per i bug e ottieni un file di diagnostica da allegare.",
+    feedbackTitle: "Invia un feedback",
+    feedbackDesc: "Non serve un account. Apre un breve modulo.",
     opensInBrowser: "Si apre nel browser",
     offline:
       "Sei offline. I collegamenti al web richiedono una connessione a Internet; la presentazione funziona comunque.",

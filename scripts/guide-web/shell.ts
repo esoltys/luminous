@@ -2,6 +2,7 @@
 // box, sidebar and the root's language picker. What goes inside a page is
 // render.ts's business.
 import { GUIDE_BASE_URL } from "../../src/lib/utils/guideUrl";
+import { feedbackFormUrl } from "../../src/lib/utils/supportLinks";
 import type { AssetVersions } from "./assets";
 import type { LanguageGuide, Section } from "./model";
 import { stringsFor } from "./strings";
@@ -203,6 +204,9 @@ ${nav}  <main class="content" id="main" tabindex="-1">
 ${main}
   </main>
 </div>
+<footer class="guide-footer">
+  <a href="${escapeHtml(feedbackFormUrl("User guide"))}">${strings.contact}</a>
+</footer>
 </body>
 </html>
 `;

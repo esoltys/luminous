@@ -1526,6 +1526,8 @@ export const zhHans = {
     walkthroughDesc: "在应用内重新观看导览。",
     reportTitle: "报告问题",
     reportDesc: "打开错误报告表单，并获取可附加的诊断文件。",
+    feedbackTitle: "发送反馈",
+    feedbackDesc: "无需账户。打开一个简短的表单。",
     opensInBrowser: "在浏览器中打开",
     offline: "当前处于离线状态。网页链接需要连接互联网；功能导览仍可使用。",
     reportSaved: "请先检查 {file}（其中可能包含文件和文件夹名称），然后将其拖入错误报告表单。",

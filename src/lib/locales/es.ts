@@ -1688,6 +1688,8 @@ export const es = {
     walkthroughDesc: "Vuelve a hacer el recorrido, aquí mismo en la aplicación.",
     reportTitle: "Informar de un problema",
     reportDesc: "Abre el formulario de errores y obtén un archivo de diagnóstico para adjuntar.",
+    feedbackTitle: "Enviar comentarios",
+    feedbackDesc: "No hace falta cuenta. Abre un formulario breve.",
     opensInBrowser: "Se abre en tu navegador",
     offline:
       "No tienes conexión. Los enlaces a la web necesitan Internet; el recorrido sigue funcionando.",

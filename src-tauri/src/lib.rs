@@ -1507,6 +1507,7 @@ pub fn run() {
             commands::diagnostics::log_frontend_error,
             commands::diagnostics::export_diagnostics,
             commands::diagnostics::prepare_problem_report,
+            commands::diagnostics::get_environment_line,
             commands::diagnostics::get_data_directory_info,
             install_format::get_install_format,
             commands::updates::fetch_release_highlights,

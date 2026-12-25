@@ -80,7 +80,8 @@ fn choose_dir(data_dir: PathBuf, downloads: Option<PathBuf>, keep_with_data: boo
     }
 }
 
-/// The bug form's "OS & Version" line. The form is in English, so this is too.
+/// The bug form's "OS & Version" line, also used by the feedback form. Both
+/// forms are in English, so this is too.
 pub fn environment_line(app_version: &str, gpu: Option<&str>) -> String {
     let mut line = format!(
         "Luminous {}, {} {}",

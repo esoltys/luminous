@@ -100,12 +100,8 @@ function sendAlert_(answers, editUrl) {
 }
 
 function alertEmail_() {
-  const configured =
-    PropertiesService.getScriptProperties().getProperty("ALERT_EMAIL");
-  return (
-    configured ||
-    Session.getEffectiveUser().getEmail().replace("@", "+luminous@")
-  );
+  const configured = PropertiesService.getScriptProperties().getProperty("ALERT_EMAIL");
+  return configured || Session.getEffectiveUser().getEmail().replace("@", "+luminous@");
 }
 
 /**
@@ -171,10 +167,7 @@ function installTrigger_(form) {
     (t) => t.getHandlerFunction() === "onFeedbackSubmitted",
   );
   if (installed) return;
-  ScriptApp.newTrigger("onFeedbackSubmitted")
-    .forForm(form)
-    .onFormSubmit()
-    .create();
+  ScriptApp.newTrigger("onFeedbackSubmitted").forForm(form).onFormSubmit().create();
 }
 
 /** Only the first time, so a rerun doesn't reopen a form you closed. */

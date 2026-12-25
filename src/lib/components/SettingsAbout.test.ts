@@ -7,12 +7,14 @@ import { i18n } from "../stores/i18n.svelte";
 import { updaterStore } from "../stores/updater.svelte";
 import { openExternalUrl } from "../utils/openExternalUrl";
 import { reportProblem } from "../utils/reportProblem";
+import { sendFeedback } from "../utils/sendFeedback";
 
 vi.mock("../utils/openExternalUrl", () => ({
   openExternalUrl: vi.fn(),
 }));
 
 vi.mock("../utils/reportProblem", () => ({ reportProblem: vi.fn() }));
+vi.mock("../utils/sendFeedback", () => ({ sendFeedback: vi.fn() }));
 
 vi.mock("@tauri-apps/api/core", () => ({
   invoke: vi.fn().mockImplementation((cmd: string) => {
@@ -46,6 +48,12 @@ describe("SettingsAbout.svelte", () => {
     const { getByRole } = render(SettingsAbout);
     await fireEvent.click(getByRole("button", { name: /Report a problem/ }));
     expect(reportProblem).toHaveBeenCalledOnce();
+  });
+
+  it("opens the feedback form through the same flow as Help", async () => {
+    const { getByRole } = render(SettingsAbout);
+    await fireEvent.click(getByRole("button", { name: /Send feedback/ }));
+    expect(sendFeedback).toHaveBeenCalledOnce();
   });
 
   it("renders the updated personal home tagline", () => {

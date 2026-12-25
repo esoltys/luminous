@@ -4,6 +4,7 @@
 interface Strings {
   /** The language's own name, for the language menu. */
   name: string;
+  contact: string;
   preview: string;
   contents: string;
   language: string;
@@ -25,6 +26,7 @@ interface Strings {
 const STRINGS: Record<string, Strings> = {
   en: {
     name: "English",
+    contact: "Contact",
     preview: "Preview",
     contents: "Contents",
     language: "Language",
@@ -45,6 +47,7 @@ const STRINGS: Record<string, Strings> = {
   },
   fr: {
     name: "Français",
+    contact: "Nous joindre",
     preview: "Aperçu",
     contents: "Table des matières",
     language: "Langue",
@@ -65,6 +68,7 @@ const STRINGS: Record<string, Strings> = {
   },
   de: {
     name: "Deutsch",
+    contact: "Kontakt",
     preview: "Vorschau",
     contents: "Inhalt",
     language: "Sprache",
@@ -85,6 +89,7 @@ const STRINGS: Record<string, Strings> = {
   },
   es: {
     name: "Español",
+    contact: "Contacto",
     preview: "Vista previa",
     contents: "Contenido",
     language: "Idioma",
@@ -105,6 +110,7 @@ const STRINGS: Record<string, Strings> = {
   },
   it: {
     name: "Italiano",
+    contact: "Contatti",
     preview: "Anteprima",
     contents: "Indice",
     language: "Lingua",
@@ -125,6 +131,7 @@ const STRINGS: Record<string, Strings> = {
   },
   ru: {
     name: "Русский",
+    contact: "Связаться",
     preview: "Предварительная версия",
     contents: "Содержание",
     language: "Язык",
@@ -147,6 +154,7 @@ const STRINGS: Record<string, Strings> = {
   },
   uk: {
     name: "Українська",
+    contact: "Зв'язатися",
     preview: "Попередня версія",
     contents: "Зміст",
     language: "Мова",
@@ -169,6 +177,7 @@ const STRINGS: Record<string, Strings> = {
   },
   pt: {
     name: "Português",
+    contact: "Contato",
     preview: "Prévia",
     contents: "Sumário",
     language: "Idioma",
@@ -190,6 +199,7 @@ const STRINGS: Record<string, Strings> = {
   },
   hi: {
     name: "हिन्दी",
+    contact: "संपर्क करें",
     preview: "पूर्वावलोकन",
     contents: "विषय-सूची",
     language: "भाषा",
@@ -210,6 +220,7 @@ const STRINGS: Record<string, Strings> = {
   },
   zh: {
     name: "简体中文",
+    contact: "联系我们",
     preview: "预览",
     contents: "目录",
     language: "语言",
@@ -229,6 +240,7 @@ const STRINGS: Record<string, Strings> = {
   },
   ar: {
     name: "العربية",
+    contact: "اتصل بنا",
     preview: "معاينة",
     contents: "المحتويات",
     language: "اللغة",

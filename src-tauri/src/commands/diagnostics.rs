@@ -48,6 +48,12 @@ pub fn get_data_directory_info(app: AppHandle) -> DataDirectoryInfo {
     }
 }
 
+/// The version and system line that prefills the feedback form (#3295).
+#[tauri::command]
+pub fn get_environment_line(app: AppHandle) -> String {
+    problem_report::environment_line(&app.package_info().version.to_string(), None)
+}
+
 /// Gets a bug report ready: saves the diagnostics bundle, shows it in the
 /// file manager, and returns the technical details for the bug form. `gpu` is
 /// the renderer name the webview reports, the one detail the backend can't see.

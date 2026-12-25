@@ -5,6 +5,7 @@
     ArrowUpRightIcon as ArrowUpRight,
     BookOpenIcon as BookOpen,
     BugIcon as Bug,
+    ChatTeardropTextIcon as Feedback,
     CompassIcon as Compass,
     GithubLogoIcon as Github,
     RedditLogoIcon as Reddit,
@@ -14,6 +15,7 @@
   import { openExternalUrl } from "../utils/openExternalUrl";
   import { openGuide } from "../utils/openGuide";
   import { reportProblem } from "../utils/reportProblem";
+  import { sendFeedback } from "../utils/sendFeedback";
 
   let online = $state(true);
 
@@ -25,6 +27,14 @@
       icon: BookOpen,
       leavesApp: true,
       activate: () => openGuide(),
+    },
+    {
+      id: "walkthrough",
+      title: "help.walkthroughTitle",
+      description: "help.walkthroughDesc",
+      icon: Compass,
+      leavesApp: false,
+      activate: () => walkthroughStore.start(),
     },
     {
       id: "reddit",
@@ -43,20 +53,20 @@
       activate: () => openExternalUrl(GITHUB_REPO_URL),
     },
     {
-      id: "walkthrough",
-      title: "help.walkthroughTitle",
-      description: "help.walkthroughDesc",
-      icon: Compass,
-      leavesApp: false,
-      activate: () => walkthroughStore.start(),
-    },
-    {
       id: "report",
       title: "help.reportTitle",
       description: "help.reportDesc",
       icon: Bug,
       leavesApp: true,
       activate: reportProblem,
+    },
+    {
+      id: "feedback",
+      title: "help.feedbackTitle",
+      description: "help.feedbackDesc",
+      icon: Feedback,
+      leavesApp: true,
+      activate: sendFeedback,
     },
   ] as const;
 </script>
@@ -77,8 +87,7 @@
     </div>
     <ul class="mt-6 grid grid-cols-1 gap-4 @xl:grid-cols-2">
       {#each cards as card (card.id)}
-        <!-- The guide takes the first row, leaving two even rows of two. -->
-        <li class="flex min-w-0 @xl:first:col-span-2">
+        <li class="flex min-w-0">
           <button
             type="button"
             onclick={card.activate}

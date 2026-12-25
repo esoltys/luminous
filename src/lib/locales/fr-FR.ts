@@ -1702,6 +1702,8 @@ export const frFR: DeepStringRecord<typeof en> = {
     walkthroughDesc: "Refaites la visite, ici même dans l'application.",
     reportTitle: "Signaler un problème",
     reportDesc: "Ouvrez le formulaire de bogue et obtenez un fichier de diagnostic à joindre.",
+    feedbackTitle: "Envoyer un avis",
+    feedbackDesc: "Aucun compte requis. Ouvre un court formulaire.",
     opensInBrowser: "S'ouvre dans votre navigateur",
     offline:
       "Vous êtes hors ligne. Les liens vers le web nécessitent une connexion Internet ; la visite guidée fonctionne toujours.",
