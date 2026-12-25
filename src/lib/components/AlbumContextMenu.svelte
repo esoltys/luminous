@@ -52,17 +52,11 @@
   }
 
   let showShareModal = $state(false);
-  // The Share item deliberately keeps this component mounted (no onClose())
-  // so ShareModal, rendered as its sibling below, survives past the click
-  // that opens it. But ContextMenu's own outside-click listener would still
-  // treat every click *inside* the portalled ShareModal as "outside this
-  // menu" and tear the whole component down — so hide the menu (unmounting
-  // it and its listener) the instant Share is clicked, rather than leaving
-  // it mounted underneath the modal.
-  let menuVisible = $state(true);
 </script>
 
-{#if menuVisible}
+<!-- The menu gives way to the modal its row opens: left up, a click in the modal would count as
+     outside the menu and close both. -->
+{#if !showShareModal}
   <ContextMenu {x} {y} {onClose}>
     <div
       class="px-3 py-1 text-[11px] font-bold text-brand-text-primary border-b border-brand-border/40 mb-1 truncate"
@@ -94,7 +88,6 @@
       {onEditAlbum}
       {onOpenInPicard}
       onShare={() => {
-        menuVisible = false;
         showShareModal = true;
       }}
       {onClose}

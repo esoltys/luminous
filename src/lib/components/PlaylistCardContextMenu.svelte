@@ -29,16 +29,11 @@
   );
   let capabilities = $derived(getPlaylistCapabilities(playlist));
 
-  let showShareModal = $state(false);
-  let showExportModal = $state(false);
-  let showDeleteConfirm = $state(false);
-  let showStationListEditModal = $state(false);
   let shareSongs = $state<Song[]>([]);
-  // See AlbumContextMenu.svelte for why the menu must be hidden (not left
-  // mounted) the instant a modal opens: ContextMenu's outside-click listener
-  // would otherwise treat any click inside a portalled modal as "outside this
-  // menu" and tear the whole thing down.
-  let menuVisible = $state(true);
+
+  // The menu gives way to the modal a row opens: left up, a click in the modal would count as
+  // outside the menu and close both.
+  let openModal = $state<"share" | "export" | "delete" | "stationList" | null>(null);
 
   async function handleShareCard() {
     try {
@@ -50,19 +45,18 @@
       console.error("Failed to load playlist tracks for share card:", err);
       shareSongs = [];
     }
-    menuVisible = false;
-    showShareModal = true;
+    openModal = "share";
   }
 
   async function handleDeletePlaylist() {
     if (!capabilities.deletable) return;
-    showDeleteConfirm = false;
+    openModal = null;
     await navigationStore.deletePlaylist(playlist);
     onClose();
   }
 </script>
 
-{#if menuVisible}
+{#if openModal === null}
   <ContextMenu {x} {y} {onClose}>
     <div
       class="px-3 py-1 text-[11px] font-bold text-brand-text-primary border-b border-brand-border/40 mb-1 truncate"
@@ -77,17 +71,14 @@
       {onAddToQueue}
       onEditDefinition={capabilities.editableDefinition === "station_list"
         ? () => {
-            menuVisible = false;
-            showStationListEditModal = true;
+            openModal = "stationList";
           }
         : undefined}
       onExport={() => {
-        menuVisible = false;
-        showExportModal = true;
+        openModal = "export";
       }}
       onDelete={() => {
-        menuVisible = false;
-        showDeleteConfirm = true;
+        openModal = "delete";
       }}
       onShare={() => {
         void handleShareCard();
@@ -97,27 +88,27 @@
   </ContextMenu>
 {/if}
 
-{#if showShareModal}
+{#if openModal === "share"}
   <ShareModal
     entity={{ kind: "playlist", title, songs: shareSongs, playlistKind: playlist.kind }}
     onClose={() => {
-      showShareModal = false;
+      openModal = null;
       onClose();
     }}
   />
 {/if}
 
-{#if showExportModal}
+{#if openModal === "export"}
   <ExportPlaylistModal
     {playlist}
     onClose={() => {
-      showExportModal = false;
+      openModal = null;
       onClose();
     }}
   />
 {/if}
 
-{#if showDeleteConfirm}
+{#if openModal === "delete"}
   <ConfirmDialog
     title={i18n.t("playlists.confirmDeletePlaylistTitle")}
     message={playlist.source_path
@@ -130,13 +121,13 @@
     cancelLabel={i18n.t("playlists.cancel")}
     onConfirm={handleDeletePlaylist}
     onCancel={() => {
-      showDeleteConfirm = false;
+      openModal = null;
       onClose();
     }}
   />
 {/if}
 
-{#if showStationListEditModal && playlist.station_list_spec}
+{#if openModal === "stationList" && playlist.station_list_spec}
   <StationListModal
     editing={{
       id: playlist.id,
@@ -144,7 +135,7 @@
       spec: playlist.station_list_spec,
     }}
     onClose={() => {
-      showStationListEditModal = false;
+      openModal = null;
       onClose();
     }}
   />
