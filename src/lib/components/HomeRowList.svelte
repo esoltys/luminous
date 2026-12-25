@@ -170,7 +170,7 @@
           </div>
         {/if}
 
-        <div class="relative shrink-0 overflow-hidden">
+        <div class="relative shrink-0 overflow-hidden w-11 h-11">
           {#if item.type === "song"}
             <CoverArt
               songId={item.song.id}

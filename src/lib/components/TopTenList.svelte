@@ -23,7 +23,7 @@
   import { CaretRightIcon as ChevronRight, ShareNetworkIcon as Share } from "phosphor-svelte";
   import CardShell from "./CardShell.svelte";
   import IconActionButton from "./IconActionButton.svelte";
-  import { rowListGap, useCardAppearance } from "../utils/cardAppearance";
+  import { rowClasses, rowListGap, useCardAppearance } from "../utils/cardAppearance";
 
   const appearance = useCardAppearance();
   const plain = appearance === "plain";
@@ -392,7 +392,7 @@
               label={[item.label, item.secondary || secondaryFallback].filter(Boolean).join(", ")}
               onclick={() => openItem(item)}
               oncontextmenu={(e) => handleContextMenu(e, item)}
-              class="flex items-center gap-3 px-3 py-2.5 rounded-lg bg-brand-sidebar border border-brand-border/60 outline-2 -outline-offset-2 outline-transparent hover:outline-brand-accent transition-[outline-color,border-color] duration-200 select-none w-full overflow-hidden"
+              class="{rowClasses(appearance)} w-full overflow-hidden"
             >
               {#if showAccentBars && itemPercent > 0}
                 <div
@@ -450,7 +450,7 @@
             <CardShell
               label={[item.label, item.secondary || secondaryFallback].filter(Boolean).join(", ")}
               onclick={() => openItem(item)}
-              class="flex items-center min-h-[66px] px-3 py-2.5 rounded-lg bg-brand-sidebar border border-brand-border/60 outline-2 -outline-offset-2 outline-transparent hover:outline-brand-accent transition-[outline-color,border-color] duration-200 select-none w-full overflow-hidden"
+              class="{rowClasses(appearance)} w-full overflow-hidden"
             >
               {#if showAccentBars && itemPercent > 0}
                 <div
