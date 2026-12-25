@@ -400,7 +400,7 @@ pub async fn sync_webdav_server_inner(
     let app_clone = app.clone();
     let guard = SyncGuard::acquire(RemoteKind::WebDav, id)?;
 
-    tokio::task::spawn_blocking(move || {
+    let result = tokio::task::spawn_blocking(move || {
         let _guard = guard;
         let conn = db.pool.get().map_err(|e| e.to_string())?;
 
@@ -885,7 +885,9 @@ pub async fn sync_webdav_server_inner(
         Ok(stats)
     })
     .await
-    .map_err(|e| e.to_string())?
+    .map_err(|e| e.to_string())?;
+    crate::diagnostics::record_sync_outcome(crate::diagnostics::Integration::WebDav(id), &result);
+    result
 }
 
 /// Failed files listed per sync in the diagnostics export; the rest are only counted (#1495).
