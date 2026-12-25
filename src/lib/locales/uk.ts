@@ -4064,6 +4064,7 @@ export const uk = {
     salmonRun: "Хід лосося",
     salmonRunScoreboard: "Лососі {salmon} • Ведмеді {bears}",
     shaderPresets: "Visualizer engine",
+    shaderBundledGroup: "Luminous",
     shaderSkippedShaders: "{name} пропущено: не вдалося зібрати його шейдери",
     shaderSkippedInvalid: "{name} пропущено: цей пресет не можна відтворити",
     shaderSkippedHung: "{name} пропущено: він перестав відповідати",

@@ -1,4 +1,6 @@
 import { isWindows } from "../platform";
+import type { ThemeColors } from "../stores/theme.svelte";
+import { isLightColor } from "./colorUtils";
 import type { SpectrumFrame } from "./spectrumEnable";
 
 /**
@@ -15,16 +17,48 @@ interface OverlayTrack {
   album: string;
 }
 
-interface OverlayPalette {
-  bgMain: string;
-  bgSidebar: string;
-  bgPlayerbar: string;
-  accent: string;
-  accentHover: string;
-  textPrimary: string;
-  textSecondary: string;
-  border: string;
-  isDark: boolean;
+/** Resolved Luminous theme palette shared by overlay and visualizer add-on iframes. */
+export interface AddonPalette {
+  readonly bgMain: string;
+  readonly bgSidebar: string;
+  readonly bgPlayerbar: string;
+  readonly accent: string;
+  readonly accentHover: string;
+  readonly textPrimary: string;
+  readonly textSecondary: string;
+  readonly border: string;
+  readonly isDark: boolean;
+}
+
+/** Converts Luminous's resolved theme colours into the wire palette sent to add-on frames. */
+export function toAddonPalette(colors: ThemeColors): AddonPalette {
+  return {
+    bgMain: colors["bg-main"],
+    bgSidebar: colors["bg-sidebar"],
+    bgPlayerbar: colors["bg-playerbar"],
+    accent: colors["color-accent"],
+    accentHover: colors["color-accent-hover"],
+    textPrimary: colors["color-text-primary"],
+    textSecondary: colors["color-text-secondary"],
+    border: colors["color-border"],
+    isDark: !isLightColor(colors["bg-main"]),
+  };
+}
+
+/** True when two palettes carry identical colours and polarity. */
+export function palettesEqual(a: AddonPalette | null, b: AddonPalette): boolean {
+  if (!a) return false;
+  return (
+    a.bgMain === b.bgMain &&
+    a.bgSidebar === b.bgSidebar &&
+    a.bgPlayerbar === b.bgPlayerbar &&
+    a.accent === b.accent &&
+    a.accentHover === b.accentHover &&
+    a.textPrimary === b.textPrimary &&
+    a.textSecondary === b.textSecondary &&
+    a.border === b.border &&
+    a.isDark === b.isDark
+  );
 }
 
 export type OverlayMessage =
@@ -35,7 +69,7 @@ export type OverlayMessage =
       positionMs: number;
       track: OverlayTrack | null;
       accent: string;
-      palette: OverlayPalette;
+      palette: AddonPalette;
       reducedMotion: boolean;
     }
   | { luminousAddon: 1; kind: "size"; width: number; height: number }

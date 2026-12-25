@@ -3721,6 +3721,7 @@ export const hi = {
     salmonRun: "सैमन रन",
     salmonRunScoreboard: "सैमन {salmon} • भालू {bears}",
     shaderPresets: "Visualizer engine",
+    shaderBundledGroup: "Luminous",
     shaderSkippedShaders: "{name} छोड़ा गया: इसके शेडर नहीं बन सके",
     shaderSkippedInvalid: "{name} छोड़ा गया: यह प्रीसेट चलाया नहीं जा सकता",
     shaderSkippedHung: "{name} छोड़ा गया: इसने जवाब देना बंद कर दिया",

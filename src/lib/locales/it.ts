@@ -3863,6 +3863,7 @@ export const it = {
     salmonRun: "Risalita dei salmoni",
     salmonRunScoreboard: "Salmoni {salmon} • Orsi {bears}",
     shaderPresets: "Visualizer engine",
+    shaderBundledGroup: "Luminous",
     shaderSkippedShaders: "{name} saltato: impossibile compilare i suoi shader",
     shaderSkippedInvalid: "{name} saltato: questo preset non può essere riprodotto",
     shaderSkippedHung: "{name} saltato: ha smesso di rispondere",

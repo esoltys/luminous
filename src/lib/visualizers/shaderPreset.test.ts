@@ -1,12 +1,21 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { invoke } from "@tauri-apps/api/core";
 import { appSettingsStore } from "../stores/appSettings.svelte";
+import { LUMINOUS_DARK_COLORS, LUMINOUS_LIGHT_COLORS } from "../stores/theme.svelte";
+import type { AddonPalette } from "../utils/addonBridge";
+import type { BuiltinShaderPreset, ShaderPresetSource } from "./shaderFrame";
 import { shaderPreset } from "./shaderPreset";
 import type { VisualizerInstance } from "./types";
 
-const loads: string[] = [];
+const loads: ShaderPresetSource[] = [];
+const themeCalls: Array<{ theme: AddonPalette; blend: boolean }> = [];
 let answers: Record<string, "shaders" | "invalid" | null> = {};
+let mockBuiltins: BuiltinShaderPreset[] = [];
 let frames = 0;
+
+function sourceKey(source: ShaderPresetSource): string {
+  return source.kind === "builtin" ? `builtin:${source.id}` : source.name;
+}
 
 vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn() }));
 vi.mock("./shaderFrame", () => ({
@@ -14,9 +23,15 @@ vi.mock("./shaderFrame", () => ({
     constructor() {
       frames++;
     }
-    async load(name: string) {
-      loads.push(name);
-      return answers[name] ?? null;
+    async builtins() {
+      return mockBuiltins;
+    }
+    setTheme(theme: AddonPalette, options?: { blend?: boolean }) {
+      themeCalls.push({ theme, blend: options?.blend ?? true });
+    }
+    async load(source: ShaderPresetSource) {
+      loads.push(source);
+      return answers[sourceKey(source)] ?? null;
     }
     async render() {
       renders++;
@@ -40,9 +55,9 @@ function context() {
   return { ctx, text };
 }
 
-function shown(instance: VisualizerInstance): string[] {
+function shown(instance: VisualizerInstance, reducedMotion = false): string[] {
   const { ctx, text } = context();
-  instance.render(ctx, 640, 360, { reducedMotion: false, preview: false });
+  instance.render(ctx, 640, 360, { reducedMotion, preview: false });
   return text;
 }
 
@@ -50,8 +65,8 @@ function shown(instance: VisualizerInstance): string[] {
 const settle = () => vi.advanceTimersByTimeAsync(0);
 
 /** A stage that has had its first draw, so it has loaded. */
-async function stage() {
-  const instance = shaderPreset("frame.html").create("full");
+async function stage(preset = shaderPreset("frame.html")) {
+  const instance = preset.create("full");
   instance.step(0, false);
   await settle();
   return instance;
@@ -61,13 +76,17 @@ describe("shader preset", () => {
   beforeEach(() => {
     vi.useFakeTimers();
     loads.length = 0;
+    themeCalls.length = 0;
     frames = 0;
+    renders = 0;
     answers = {};
+    mockBuiltins = [];
     files = ["a.milk", "b.milk", "c.milk"];
     vi.mocked(invoke).mockImplementation(async (command: string) =>
       command === "list_shader_presets" ? files : "text",
     );
     appSettingsStore.set("shader_preset_file", "");
+    appSettingsStore.setJson("shader_preset_pinned", []);
   });
 
   afterEach(() => vi.useRealTimers());
@@ -75,13 +94,88 @@ describe("shader preset", () => {
   it("opens the last used file and moves to the next on a click, remembering it", async () => {
     appSettingsStore.set("shader_preset_file", "b.milk");
     const instance = await stage();
-    expect(loads).toEqual(["b.milk"]);
+    expect(loads.map(sourceKey)).toEqual(["b.milk"]);
 
     expect(instance.onClick?.(0, 0)).toBe(true);
     await settle();
-    expect(loads).toEqual(["b.milk", "c.milk"]);
+    expect(loads.map(sourceKey)).toEqual(["b.milk", "c.milk"]);
     expect(appSettingsStore.get("shader_preset_file")).toBe("c.milk");
     expect(shown(instance)).toContain("c");
+  });
+
+  it("lists bundled presets before user files under the Luminous group and loads them without disk reads", async () => {
+    mockBuiltins = [
+      { id: "orbital-crescent", name: "Orbital Crescent" },
+      { id: "vinyl-sheen", name: "Vinyl Sheen" },
+    ];
+    const preset = shaderPreset("frame.html");
+    const instance = await stage(preset);
+
+    expect(loads).toEqual([{ kind: "builtin", id: "orbital-crescent" }]);
+    expect(invoke).not.toHaveBeenCalledWith("read_shader_preset", expect.anything());
+    expect(appSettingsStore.get("shader_preset_file")).toBe("builtin:orbital-crescent");
+    expect(shown(instance)).toContain("Orbital Crescent");
+
+    expect(await preset.variants?.list()).toEqual([
+      "builtin:orbital-crescent",
+      "builtin:vinyl-sheen",
+      "a.milk",
+      "b.milk",
+      "c.milk",
+    ]);
+    expect(preset.variants?.label("builtin:orbital-crescent")).toBe("Luminous/Orbital Crescent");
+    expect(preset.variants?.label("pack/a.milk")).toBe("pack/a");
+
+    // Clicking cycles through bundled presets and then into user files.
+    expect(instance.onClick?.(0, 0)).toBe(true);
+    await settle();
+    expect(instance.onClick?.(0, 0)).toBe(true);
+    await settle();
+    expect(loads.map(sourceKey)).toEqual([
+      "builtin:orbital-crescent",
+      "builtin:vinyl-sheen",
+      "a.milk",
+    ]);
+  });
+
+  it("plays bundled presets even when the user's preset folder is empty", async () => {
+    files = [];
+    mockBuiltins = [{ id: "lantern", name: "Lantern" }];
+    const instance = await stage();
+    expect(loads).toEqual([{ kind: "builtin", id: "lantern" }]);
+    expect(shown(instance)).toContain("Lantern");
+  });
+
+  it("forwards theme changes to the frame and redraws once when paused", async () => {
+    const instance = await stage();
+    instance.setTheme(LUMINOUS_DARK_COLORS);
+    // Repeated identical theme is a no-op.
+    instance.setTheme({ ...LUMINOUS_DARK_COLORS });
+    expect(themeCalls).toHaveLength(1);
+    expect(themeCalls[0]).toMatchObject({ blend: false, theme: { isDark: true } });
+
+    shown(instance);
+    await settle();
+    renders = 0;
+
+    // Switching to a light theme while paused triggers a single redraw with blend: false.
+    instance.setTheme(LUMINOUS_LIGHT_COLORS);
+    expect(themeCalls).toHaveLength(2);
+    expect(themeCalls[1]).toMatchObject({ blend: false, theme: { isDark: false } });
+    expect(instance.step(0, false)).toBe(true);
+    shown(instance);
+    await settle();
+    expect(renders).toBe(1);
+
+    // While actively playing without reduced motion, theme transitions blend smoothly.
+    instance.push({ bands: [], playing: true, onset: 0, scope: null, detail: null, pcm: null });
+    instance.setTheme(LUMINOUS_DARK_COLORS);
+    expect(themeCalls[2]).toMatchObject({ blend: true, theme: { isDark: true } });
+
+    // Under reduced motion, theme transitions snap instead of blending.
+    instance.step(16, true);
+    instance.setTheme(LUMINOUS_LIGHT_COLORS);
+    expect(themeCalls[3]).toMatchObject({ blend: false, theme: { isDark: false } });
   });
 
   it("opens a file picked from the list, once", async () => {
@@ -89,7 +183,7 @@ describe("shader preset", () => {
     instance.setVariant?.("c.milk");
     instance.setVariant?.("c.milk");
     await settle();
-    expect(loads).toEqual(["a.milk", "c.milk"]);
+    expect(loads.map(sourceKey)).toEqual(["a.milk", "c.milk"]);
   });
 
   it("keeps a file picked while another is still loading", async () => {
@@ -98,7 +192,7 @@ describe("shader preset", () => {
     appSettingsStore.set("shader_preset_file", "c.milk");
     instance.setVariant?.("c.milk");
     await settle();
-    expect(loads).toEqual(["a.milk", "c.milk"]);
+    expect(loads.map(sourceKey)).toEqual(["a.milk", "c.milk"]);
     expect(appSettingsStore.get("shader_preset_file")).toBe("c.milk");
   });
 
@@ -111,7 +205,7 @@ describe("shader preset", () => {
 
     expect(instance.step(0, false)).toBe(true);
     await settle();
-    expect(loads).toEqual(["b.milk"]);
+    expect(loads.map(sourceKey)).toEqual(["b.milk"]);
   });
 
   it("does not try an empty folder again on later draws", async () => {
@@ -148,14 +242,15 @@ describe("shader preset", () => {
   it("passes over a file it cannot play and says why", async () => {
     answers = { "a.milk": "shaders" };
     const instance = await stage();
-    expect(loads).toEqual(["a.milk", "b.milk"]);
+    expect(loads.map(sourceKey)).toEqual(["a.milk", "b.milk"]);
     expect(shown(instance).join()).toContain("Skipped a: its shaders");
   });
 
   it("remembers that a file failed until it plays again", async () => {
-    const variants = shaderPreset("frame.html").variants;
+    const preset = shaderPreset("frame.html");
+    const variants = preset.variants;
     answers = { "a.milk": "shaders" };
-    const instance = await stage();
+    const instance = await stage(preset);
     expect(variants?.failed?.("a.milk")).toBe(true);
     expect(variants?.failed?.("b.milk")).toBe(false);
 
@@ -165,17 +260,17 @@ describe("shader preset", () => {
     expect(variants?.failed?.("a.milk")).toBe(false);
   });
 
-  it("saves pinned files, and pinning twice changes nothing", () => {
+  it("saves pinned presets including bundled ids, and pinning twice changes nothing", () => {
     const variants = shaderPreset("frame.html").variants;
-    variants?.setPinned("b.milk", true);
-    variants?.setPinned("b.milk", true);
+    variants?.setPinned("builtin:orbital-crescent", true);
+    variants?.setPinned("builtin:orbital-crescent", true);
     variants?.setPinned("a.milk", true);
-    variants?.setPinned("b.milk", false);
+    variants?.setPinned("builtin:orbital-crescent", false);
     expect([...(variants?.pinned() ?? [])]).toEqual(["a.milk"]);
     expect(appSettingsStore.get("shader_preset_pinned")).toBe(JSON.stringify(["a.milk"]));
   });
 
-  it("says how to add presets when the folder is empty", async () => {
+  it("says how to add presets when both bundled catalog and folder are empty", async () => {
     files = [];
     const instance = await stage();
     expect(shown(instance).join()).toContain("No presets yet");

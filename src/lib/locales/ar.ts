@@ -4205,6 +4205,7 @@ export const ar = {
     salmonRun: "هجرة السلمون",
     salmonRunScoreboard: "السلمون {salmon} • الدببة {bears}",
     shaderPresets: "Visualizer engine",
+    shaderBundledGroup: "Luminous",
     shaderSkippedShaders: "تم تخطي {name}: تعذر إنشاء برامج التظليل الخاصة به",
     shaderSkippedInvalid: "تم تخطي {name}: لا يمكن تشغيل هذا الإعداد المسبق",
     shaderSkippedHung: "تم تخطي {name}: توقف عن الاستجابة",

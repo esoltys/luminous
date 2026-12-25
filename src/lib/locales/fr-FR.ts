@@ -3895,6 +3895,7 @@ export const frFR: DeepStringRecord<typeof en> = {
     salmonRun: "Remontée des saumons",
     salmonRunScoreboard: "Saumons {salmon} • Ours {bears}",
     shaderPresets: "Visualizer engine",
+    shaderBundledGroup: "Luminous",
     shaderSkippedShaders: "{name} ignoré : impossible de compiler ses shaders",
     shaderSkippedInvalid: "{name} ignoré : ce préréglage ne peut pas être lu",
     shaderSkippedHung: "{name} ignoré : il a cessé de répondre",
