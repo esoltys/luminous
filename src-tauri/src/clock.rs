@@ -102,6 +102,11 @@ pub fn local_rfc3339() -> String {
     rfc3339_of(&local_now())
 }
 
+/// [`local_rfc3339`] for a moment other than now.
+pub fn local_rfc3339_at(at: jiff::Timestamp) -> String {
+    rfc3339_of(&at.to_zoned_datetime(local_tz()))
+}
+
 fn rfc3339_of(now: &jiff::ZonedDateTime) -> String {
     // Not `ZonedDateTime`'s own Display, which appends a `[Zone/Name]` annotation.
     now.strftime("%Y-%m-%dT%H:%M:%S%:z").to_string()

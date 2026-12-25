@@ -48,7 +48,7 @@ function tellUser(report: ProblemReport | null) {
 }
 
 /** The graphics card the webview draws with, which only the webview can name. */
-function webviewGpu(): string | null {
+export function webviewGpu(): string | null {
   try {
     const gl = document.createElement("canvas").getContext("webgl");
     if (!gl) return null;

@@ -6,7 +6,7 @@
 // than "it crashed."
 
 mod integrations;
-pub use integrations::{record_sync_outcome, Integration};
+pub use integrations::{record_sync_outcome, Integration, OneDriveAccess};
 
 use parking_lot::Mutex;
 use std::collections::{HashMap, VecDeque};
@@ -317,9 +317,9 @@ impl DiagnosticsEnvironment {
     /// Collects a sanitized summary from `db`. Individual queries degrade to
     /// `None` if the pool or SQLite read fails so diagnostics export still
     /// succeeds during a crash.
-    pub fn from_db(db: &crate::db::Database) -> Self {
+    pub fn from_db(db: &crate::db::Database, onedrive: OneDriveAccess) -> Self {
         // Takes its own connections, so before this function holds one.
-        let integrations = integrations::report(db);
+        let integrations = integrations::report(db, onedrive);
         let Ok(conn) = db.pool.get() else {
             return Self {
                 schema_version: db.schema_version,
@@ -822,7 +822,7 @@ stack line 2
             .unwrap();
         }
 
-        let env = DiagnosticsEnvironment::from_db(&db);
+        let env = DiagnosticsEnvironment::from_db(&db, OneDriveAccess::default());
         assert_eq!(
             env.watched_folders,
             Some(WatchedFolderCounts {

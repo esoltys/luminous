@@ -14,6 +14,7 @@ use rusqlite::Connection;
 
 use crate::db::Database;
 use crate::models::SongSource;
+use crate::onedrive::OneDriveManager;
 
 /// An integration whose sync failures aren't stored in the database, so this
 /// session's last outcome is remembered here. The number is the server's row id.
@@ -22,6 +23,26 @@ pub enum Integration {
     OneDriveMusic,
     WebDav(i64),
     Subsonic(i64),
+}
+
+/// What the OneDrive account allows right now, with nothing that identifies it.
+#[derive(Debug, Clone, Copy, Default)]
+pub struct OneDriveAccess {
+    pub signed_in: bool,
+    /// Granted what the music source needs.
+    pub files: bool,
+    /// Granted what settings sync and backup need.
+    pub app_folder: bool,
+}
+
+impl OneDriveAccess {
+    pub fn of(onedrive: &OneDriveManager) -> Self {
+        Self {
+            signed_in: onedrive.status().signed_in,
+            files: onedrive.has_scope(luminous_remote::onedrive::FILES_READ_SCOPE),
+            app_folder: onedrive.has_scope(luminous_remote::onedrive::APP_FOLDER_SCOPE),
+        }
+    }
 }
 
 /// The failure category of each integration whose latest sync this session failed.
@@ -74,7 +95,7 @@ fn error_category(message: &str) -> &'static str {
 
 /// The "Songs by source" and "Integrations" lines of the export. A query that
 /// fails drops its own line or entry rather than the whole report.
-pub(super) fn report(db: &Database) -> String {
+pub(super) fn report(db: &Database, access: OneDriveAccess) -> String {
     // These two read through their own connection, so they go before ours is
     // taken: the pool is small.
     let backup = crate::onedrive::backup::read_status(db, false);
@@ -88,7 +109,8 @@ pub(super) fn report(db: &Database) -> String {
     }
 
     let mut entries = Vec::new();
-    entries.extend(onedrive_music(&conn));
+    let online = crate::network_policy::is_online_enabled(&conn);
+    entries.extend(onedrive_music(&conn, access, online));
     entries.extend(
         servers(
             &conn,
@@ -109,29 +131,28 @@ pub(super) fn report(db: &Database) -> String {
         )
         .unwrap_or_default(),
     );
-    if crate::sync::is_onedrive_sync_enabled(&conn) {
-        let status = crate::onedrive::sync::read_status_on_conn(&conn, false, false);
-        entries.push(format!(
-            "OneDrive settings sync: {}, {}",
-            last_synced(
-                status
-                    .last_sync_at_epoch
-                    .and_then(|s| i64::try_from(s).ok())
-            ),
-            stored_error(status.last_error.as_deref()),
-        ));
-    }
-    if backup.enabled {
-        entries.push(format!(
-            "OneDrive backup: {}, {}",
-            last_synced(
-                backup
-                    .last_backup_at_epoch
-                    .and_then(|s| i64::try_from(s).ok())
-            ),
-            stored_error(backup.last_error.as_deref()),
-        ));
-    }
+    let enabled = crate::sync::is_onedrive_sync_enabled(&conn);
+    let status = crate::onedrive::sync::read_status_on_conn(&conn, false, false);
+    entries.extend(app_folder_feature(
+        "OneDrive settings sync",
+        AppFolderState {
+            enabled,
+            last_at: status.last_sync_at_epoch,
+            last_error: status.last_error,
+        },
+        access,
+        online,
+    ));
+    entries.extend(app_folder_feature(
+        "OneDrive backup",
+        AppFolderState {
+            enabled: backup.enabled,
+            last_at: backup.last_backup_at_epoch,
+            last_error: backup.last_error,
+        },
+        access,
+        online,
+    ));
     entries.extend(devices(&conn));
 
     if entries.is_empty() {
@@ -182,7 +203,57 @@ fn source_label(source: SongSource) -> &'static str {
     }
 }
 
-fn onedrive_music(conn: &Connection) -> Option<String> {
+/// Why a OneDrive feature is not syncing, ready to sit between two fields, or
+/// nothing when it can. `permitted` is whether the account granted its scope.
+fn blocked(enabled: bool, access: OneDriveAccess, permitted: bool, online: bool) -> String {
+    let mut reasons = Vec::new();
+    if !enabled {
+        reasons.push("turned off");
+    }
+    if !access.signed_in {
+        reasons.push("signed out");
+    } else if !permitted {
+        reasons.push("permission missing");
+    }
+    if !online {
+        reasons.push("offline mode");
+    }
+    not_syncing(&reasons)
+}
+
+fn not_syncing(reasons: &[&str]) -> String {
+    if reasons.is_empty() {
+        String::new()
+    } else {
+        format!("not syncing: {}, ", reasons.join(" and "))
+    }
+}
+
+struct AppFolderState {
+    enabled: bool,
+    last_at: Option<u64>,
+    last_error: Option<String>,
+}
+
+/// Settings sync or backup. Left out only when OneDrive was never involved.
+fn app_folder_feature(
+    name: &str,
+    state: AppFolderState,
+    access: OneDriveAccess,
+    online: bool,
+) -> Option<String> {
+    if !state.enabled && !access.signed_in && state.last_at.is_none() {
+        return None;
+    }
+    Some(format!(
+        "{name}: {}, {}{}",
+        last_synced(state.last_at.and_then(|s| i64::try_from(s).ok())),
+        blocked(state.enabled, access, access.app_folder, online),
+        stored_error(state.last_error.as_deref()),
+    ))
+}
+
+fn onedrive_music(conn: &Connection, access: OneDriveAccess, online: bool) -> Option<String> {
     let folders: i64 = conn
         .query_row("SELECT COUNT(*) FROM onedrive_sources", [], |r| r.get(0))
         .ok()?;
@@ -204,8 +275,9 @@ fn onedrive_music(conn: &Connection) -> Option<String> {
         )
         .ok()?;
     Some(format!(
-        "OneDrive music: {folders} folder(s), {songs} song(s), {}, {}",
+        "OneDrive music: {folders} folder(s), {songs} song(s), {}, {}{}",
         last_synced(synced),
+        blocked(true, access, access.files, online),
         session_error(Integration::OneDriveMusic),
     ))
 }
@@ -219,7 +291,7 @@ fn servers(
     integration: fn(i64) -> Integration,
 ) -> rusqlite::Result<Vec<String>> {
     let mut stmt = conn.prepare(&format!(
-        "SELECT s.id, s.enabled, s.last_synced_at,
+        "SELECT s.id, s.enabled, s.auto_sync_enabled, s.last_synced_at,
                 (SELECT COUNT(DISTINCT song_id) FROM {cache} WHERE server_id = s.id)
          FROM {table} s ORDER BY s.id"
     ))?;
@@ -227,17 +299,22 @@ fn servers(
         Ok((
             r.get::<_, i64>(0)?,
             r.get::<_, bool>(1)?,
-            r.get::<_, Option<i64>>(2)?,
-            r.get::<_, i64>(3)?,
+            r.get::<_, bool>(2)?,
+            r.get::<_, Option<i64>>(3)?,
+            r.get::<_, i64>(4)?,
         ))
     })?;
     rows.enumerate()
         .map(|(index, row)| {
-            let (id, enabled, synced, songs) = row?;
+            let (id, enabled, auto_sync, synced, songs) = row?;
+            let state = match (enabled, auto_sync) {
+                (false, _) => not_syncing(&["turned off"]),
+                (true, false) => "automatic sync off, ".to_string(),
+                (true, true) => String::new(),
+            };
             Ok(format!(
-                "{name} #{}{}: {songs} song(s), {}, {}",
+                "{name} #{}: {songs} song(s), {}, {state}{}",
                 index + 1,
-                if enabled { "" } else { " (disabled)" },
                 last_synced(synced),
                 session_error(integration(id)),
             ))
@@ -263,7 +340,7 @@ fn devices(conn: &Connection) -> Option<String> {
 
 fn last_synced(epoch_secs: Option<i64>) -> String {
     match epoch_secs.and_then(|s| jiff::Timestamp::from_second(s).ok()) {
-        Some(at) => format!("last synced {at}"),
+        Some(at) => format!("last synced {}", crate::clock::local_rfc3339_at(at)),
         None => "never synced".to_string(),
     }
 }
@@ -326,27 +403,71 @@ mod tests {
         }
         record_sync_outcome::<(), _>(Integration::WebDav(901), &Err("401 from https://nas-box"));
 
-        let text = report(&db);
+        let text = report(&db, OneDriveAccess::default());
+        let epoch = crate::clock::local_rfc3339_at(jiff::Timestamp::UNIX_EPOCH);
 
         assert!(text.contains("Songs by source: local files 1, WebDAV 1, opened files 1\n"));
+        assert!(text.contains(&format!(
+            "  WebDAV #1: 1 song(s), last synced {epoch}, last error: other\n"
+        )));
         assert!(text.contains(
-            "  WebDAV #1: 1 song(s), last synced 1970-01-01T00:00:00Z, last error: other\n"
-        ));
-        assert!(text.contains(
-            "  Subsonic #1 (disabled): 0 song(s), never synced, last error: none this session\n"
+            "  Subsonic #1: 0 song(s), never synced, not syncing: turned off, \
+             last error: none this session\n"
         ));
         for forbidden in ["alice", "Alice", "nas-box", "Secret", "https"] {
             assert!(!text.contains(forbidden), "leaked {forbidden}: {text}");
         }
 
         record_sync_outcome::<_, String>(Integration::WebDav(901), &Ok(()));
-        assert!(report(&db).contains("1970-01-01T00:00:00Z, last error: none this session"));
+        assert!(report(&db, OneDriveAccess::default())
+            .contains(&format!("{epoch}, last error: none this session")));
+    }
+
+    #[test]
+    fn says_why_a_onedrive_feature_is_not_syncing() {
+        let access = |signed_in, permitted| OneDriveAccess {
+            signed_in,
+            files: permitted,
+            app_folder: permitted,
+        };
+        for (enabled, access, online, expected) in [
+            (true, access(true, true), true, ""),
+            (
+                true,
+                access(false, false),
+                true,
+                "not syncing: signed out, ",
+            ),
+            (
+                true,
+                access(true, false),
+                true,
+                "not syncing: permission missing, ",
+            ),
+            (
+                true,
+                access(true, true),
+                false,
+                "not syncing: offline mode, ",
+            ),
+            (
+                false,
+                access(false, false),
+                true,
+                "not syncing: turned off and signed out, ",
+            ),
+        ] {
+            assert_eq!(blocked(enabled, access, access.files, online), expected);
+        }
     }
 
     #[test]
     fn says_when_nothing_is_connected() {
         let dir = tempfile::tempdir().unwrap();
         let db = Database::new(dir.path().join("luminous.db")).unwrap();
-        assert_eq!(report(&db), "Integrations: none\n");
+        assert_eq!(
+            report(&db, OneDriveAccess::default()),
+            "Integrations: none\n"
+        );
     }
 }
