@@ -1674,9 +1674,11 @@ export const ptBR = {
     walkthroughTitle: "Apresentação de recursos",
     walkthroughDesc: "Faça o tour de novo, aqui mesmo no aplicativo.",
     reportTitle: "Relatar um problema",
-    reportDesc: "Abra o formulário de erros e receba um arquivo de diagnóstico para anexar.",
+    reportDesc:
+      "Para desenvolvedores: abre o formulário de erros no GitHub, com um arquivo de diagnóstico para anexar.",
     feedbackTitle: "Enviar feedback",
-    feedbackDesc: "Não precisa de conta. Abre um formulário curto.",
+    feedbackDesc:
+      "Erros, ideias ou qualquer outra coisa. Não precisa de conta, e Eric pode responder se você quiser.",
     opensInBrowser: "Abre no seu navegador",
     offline:
       "Você está offline. Os links para a web precisam de conexão com a internet; a apresentação de recursos continua funcionando.",

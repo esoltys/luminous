@@ -1692,9 +1692,11 @@ export const de = {
     walkthroughTitle: "Rundgang",
     walkthroughDesc: "Den Rundgang noch einmal machen, direkt in der App.",
     reportTitle: "Problem melden",
-    reportDesc: "Fehlerformular öffnen und eine Diagnosedatei zum Anhängen erhalten.",
+    reportDesc:
+      "Für Entwickler: öffnet das Fehlerformular auf GitHub, mit einer Diagnosedatei zum Anhängen.",
     feedbackTitle: "Feedback senden",
-    feedbackDesc: "Kein Konto nötig. Öffnet ein kurzes Formular.",
+    feedbackDesc:
+      "Fehler, Ideen oder alles andere. Kein Konto nötig, und Eric kann dir antworten, wenn du möchtest.",
     opensInBrowser: "Wird im Browser geöffnet",
     offline:
       "Keine Internetverbindung. Die Links ins Web brauchen eine Verbindung; der Rundgang funktioniert weiterhin.",
