@@ -6,7 +6,7 @@
 
   // The title, counts, actions and artwork above a playlist's songs.
   const { Story } = defineMeta({
-    title: "Playlists/PlaylistHeader",
+    title: "Views/PlaylistHeader",
     component: PlaylistHeader,
     args: {
       playlist: { id: 1, name: "Late night drives", kind: "custom" } as never,

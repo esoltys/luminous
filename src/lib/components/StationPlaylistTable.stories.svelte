@@ -5,7 +5,7 @@
 
   // A station list's rows, with directory details and the station context menu.
   const { Story } = defineMeta({
-    title: "Radio/StationPlaylistTable",
+    title: "Views/StationPlaylistTable",
     component: StationPlaylistTable,
     args: {
       playlist: { id: 1, name: "Jazz stations", kind: "station_list" } as never,
