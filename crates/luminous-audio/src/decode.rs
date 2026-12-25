@@ -38,6 +38,70 @@ pub(super) enum CmdOutcome {
     Continue,
     BreakDecode,
     RequeuePlay(PlayRequest),
+    /// Fading out before a pause or stop: see [`Halt`].
+    Halt(Halt),
+}
+
+/// A pause or stop whose fade-out is still being rendered. Until it is carried out the decode
+/// loop keeps the ring fed and takes no further commands.
+pub(super) struct Halt {
+    /// Where to resume from; `None` for a stop.
+    resume: Option<PlayRequest>,
+    /// Give up waiting here, in case the output has stopped asking for audio.
+    deadline: std::time::Instant,
+}
+
+impl Halt {
+    /// The fade has been rendered, something else took the gain over, or time is up.
+    pub(super) fn is_due(&self, shared: &AudioShared) -> bool {
+        !shared.fade_gain.is_ramping() || std::time::Instant::now() >= self.deadline
+    }
+
+    pub(super) fn carry_out(
+        self,
+        out: &AudioOutput,
+        shared: &AudioShared,
+        paused_req: &mut Option<PlayRequest>,
+    ) {
+        let _ = out.sink.pause();
+        shared.fade_gain.set(1.0);
+        match self.resume {
+            Some(resume) => {
+                *shared.play_state.lock() = EngineState::Paused;
+                shared.emit(AudioEvent::Paused);
+                *paused_req = Some(resume);
+            }
+            None => {
+                *shared.play_state.lock() = EngineState::Stopped;
+                shared.emit(AudioEvent::Stopped);
+            }
+        }
+    }
+}
+
+/// Extra time a fade is given to be rendered before the halt goes ahead anyway.
+const FADE_GRACE: std::time::Duration = std::time::Duration::from_millis(200);
+
+/// Pauses or stops now, or once a `fade_ms` fade-out has played.
+fn halt_after_fade(
+    resume: Option<PlayRequest>,
+    fade_ms: u32,
+    out: &AudioOutput,
+    shared: &AudioShared,
+    paused_req: &mut Option<PlayRequest>,
+) -> CmdOutcome {
+    let fade = std::time::Duration::from_millis(u64::from(fade_ms));
+    let halt = Halt {
+        resume,
+        deadline: std::time::Instant::now() + fade + FADE_GRACE,
+    };
+    if fade_ms == 0 {
+        // Straight to the sink, so an instant pause stays bit-identical up to that point.
+        halt.carry_out(out, shared, paused_req);
+        return CmdOutcome::BreakDecode;
+    }
+    shared.fade_gain.ramp_to(0.0, u64::from(fade_ms));
+    CmdOutcome::Halt(halt)
 }
 
 pub(super) enum EofOutcome {
@@ -276,7 +340,27 @@ pub(super) fn decode_thread(cmd_rx: mpsc::Receiver<AudioCommand>, shared: Arc<Au
             force_device_rebuild: false,
         };
 
+        let mut halting: Option<Halt> = None;
         'decode: loop {
+            if let Some(halt) = halting.take() {
+                let out = output.as_mut().expect("a halting track has an output");
+                if halt.is_due(&shared) {
+                    halt.carry_out(out, &shared, &mut paused_req);
+                    break 'decode;
+                }
+                halting = Some(halt);
+                // Keep the ring fed, but leave the end of the track for after the halt.
+                let fed = !session.current.eof
+                    && matches!(
+                        decode_one_packet(out, &mut session, &shared),
+                        DecodeStepOutcome::Decoded
+                    );
+                if !fed {
+                    std::thread::sleep(std::time::Duration::from_millis(5));
+                }
+                continue 'decode;
+            }
+
             match check_and_rebuild_output(&mut output, &mut session, &shared) {
                 DeviceCheckOutcome::Ok => {}
                 DeviceCheckOutcome::BreakDecode => break 'decode,
@@ -307,6 +391,10 @@ pub(super) fn decode_thread(cmd_rx: mpsc::Receiver<AudioCommand>, shared: Arc<Au
                 CmdOutcome::RequeuePlay(new_req) => {
                     current_req = Some(new_req);
                     break 'decode;
+                }
+                CmdOutcome::Halt(halt) => {
+                    halting = Some(halt);
+                    continue 'decode;
                 }
             }
 
@@ -479,35 +567,16 @@ pub(super) fn handle_decode_command(
     };
     match cmd {
         Ok(AudioCommand::Pause(dur_ms)) => {
-            shared.fade_gain.fade_out_then(u64::from(dur_ms), || {
-                let _ = out.sink.pause();
-            });
-            {
-                let mut s = shared.play_state.lock();
-                *s = EngineState::Paused;
-            }
-            shared.emit(AudioEvent::Paused);
-            let song_for_resume = match session.transition.as_ref() {
-                Some(t) => t.finished.clone(),
-                None => session.current.spec.clone(),
-            };
-            *paused_req = Some(PlayRequest {
-                track: song_for_resume,
+            let resume = PlayRequest {
+                track: match session.transition.as_ref() {
+                    Some(t) => t.finished.clone(),
+                    None => session.current.spec.clone(),
+                },
                 start_nanosec: position_ns,
-            });
-            CmdOutcome::BreakDecode
+            };
+            halt_after_fade(Some(resume), dur_ms, out, shared, paused_req)
         }
-        Ok(AudioCommand::Stop(dur_ms)) => {
-            shared.fade_gain.fade_out_then(u64::from(dur_ms), || {
-                let _ = out.sink.pause();
-            });
-            {
-                let mut s = shared.play_state.lock();
-                *s = EngineState::Stopped;
-            }
-            shared.emit(AudioEvent::Stopped);
-            CmdOutcome::BreakDecode
-        }
+        Ok(AudioCommand::Stop(dur_ms)) => halt_after_fade(None, dur_ms, out, shared, paused_req),
         Ok(AudioCommand::Play(new_req)) => {
             shared.emit(AudioEvent::Stopped);
             CmdOutcome::RequeuePlay(new_req)

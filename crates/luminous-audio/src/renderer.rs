@@ -66,8 +66,6 @@ impl OutputRenderer {
     /// Runs on the real-time audio thread: never allocates or blocks.
     pub(crate) fn render(&mut self, output: &mut [f32]) {
         let vol = f32::from_bits(self.shared.volume.load(Ordering::Relaxed));
-        let mut loudness = self.shared.loudness_gain.get();
-        let fade = self.shared.fade_gain.get();
         let mut played = 0;
 
         // Non-blocking try_lock ensures CPAL callback never stalls. The lock is
@@ -98,42 +96,44 @@ impl OutputRenderer {
         // scheduled inside this buffer (crossfade start, #1238)
         // splits it: the old gain up to the switch sample, the new
         // one from there on.
-        let loudness_before = loudness;
-        let mut split = 0;
+        let channels = usize::from(self.channels).max(1);
+        let idle_frames = (output.len() - played) / channels;
         // Without the ring there is no stream clock to measure it against.
         let switch_at = match playout {
             Some(_) => self.shared.loudness_switch_at.load(Ordering::Acquire),
             None => NO_LOUDNESS_SWITCH,
         };
-        if let Some(k) = loudness_switch_offset(switch_at, played_before, played, speed) {
-            if self
-                .shared
-                .loudness_switch_at
-                .compare_exchange(
-                    switch_at,
-                    NO_LOUDNESS_SWITCH,
-                    Ordering::AcqRel,
-                    Ordering::Relaxed,
-                )
-                .is_ok()
-            {
-                let new_gain =
-                    f32::from_bits(self.shared.loudness_switch_gain.load(Ordering::Relaxed));
-                self.shared.loudness_gain.set(new_gain);
-                loudness = new_gain;
-                split = k;
+        let normalized = match self.shared.loudness_gain.for_callback() {
+            Some(mut loudness) => {
+                let mut split = 0;
+                let mut changed = false;
+                if let Some(k) = loudness_switch_offset(switch_at, played_before, played, speed) {
+                    if self
+                        .shared
+                        .loudness_switch_at
+                        .compare_exchange(
+                            switch_at,
+                            NO_LOUDNESS_SWITCH,
+                            Ordering::AcqRel,
+                            Ordering::Relaxed,
+                        )
+                        .is_ok()
+                    {
+                        changed = loudness.apply(&mut output[..k], channels, self.sample_rate);
+                        loudness.jump(f32::from_bits(
+                            self.shared.loudness_switch_gain.load(Ordering::Relaxed),
+                        ));
+                        split = k;
+                    }
+                }
+                changed |= loudness.apply(&mut output[split..played], channels, self.sample_rate);
+                loudness.pass(idle_frames, self.sample_rate);
+                changed
             }
-        }
-        if loudness_before != 1.0 {
-            for sample in output[..split].iter_mut() {
-                *sample *= loudness_before;
-            }
-        }
-        if loudness != 1.0 {
-            for sample in output[split..played].iter_mut() {
-                *sample *= loudness;
-            }
-        }
+            // A control thread is writing it: hold the last level for this buffer. A switch
+            // due now lands at the start of the next one.
+            None => scale(&mut output[..played], self.shared.loudness_gain.get()),
+        };
 
         // 2) Equalizer (preamp + band cascade; no-op when disabled)
         let mut eq_applied = false;
@@ -142,9 +142,13 @@ impl OutputRenderer {
         }
 
         // 3) Fade envelope (#79)
-        if fade != 1.0 {
-            for sample in output[..played].iter_mut() {
-                *sample *= fade;
+        match self.shared.fade_gain.for_callback() {
+            Some(mut fade) => {
+                fade.apply(&mut output[..played], channels, self.sample_rate);
+                fade.pass(idle_frames, self.sample_rate);
+            }
+            None => {
+                scale(&mut output[..played], self.shared.fade_gain.get());
             }
         }
 
@@ -201,7 +205,7 @@ impl OutputRenderer {
         // clipping during D/A reconstruction.
         // When both loudness normalization and EQ are neutral/disabled, the signal
         // passes through unaltered for bit-perfect output.
-        if loudness_before != 1.0 || loudness != 1.0 || eq_applied {
+        if normalized || eq_applied {
             for sample in output[..played].iter_mut() {
                 *sample = sample.clamp(-TRUE_PEAK_CEILING, TRUE_PEAK_CEILING);
             }
@@ -219,4 +223,15 @@ impl OutputRenderer {
             / (self.sample_rate as f64 * self.channels as f64)) as u64;
         self.shared.position.store(pos_ns, Ordering::Relaxed);
     }
+}
+
+/// Multiplies `samples` by `gain` unless it is unity, returning whether it did.
+fn scale(samples: &mut [f32], gain: f32) -> bool {
+    if gain == 1.0 {
+        return false;
+    }
+    for sample in samples {
+        *sample *= gain;
+    }
+    true
 }
