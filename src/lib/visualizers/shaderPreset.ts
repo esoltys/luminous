@@ -104,7 +104,9 @@ class BuiltinCatalog {
     const pending = frame.builtins();
     this.inFlight = pending;
     try {
-      const list = await pending;
+      const list = [...(await pending)].sort((a, b) =>
+        a.name.localeCompare(b.name, undefined, { sensitivity: "base" }),
+      );
       if (this.inFlight === pending) {
         this.ids = list.map((b) => b.id);
         this.names.clear();
