@@ -194,6 +194,9 @@ for the release notes and perf runs. Re-run it if the release slips into a new U
       landing-page skill, importing screenshots from a checkout of the release tag (not one
       that predates the recapture), and verify the live Home image shows the same greeting
       and Moment Mix as the guide.
+- [ ] Add the download size of each published build to the landing page, in all eleven languages,
+      using the real sizes of the released files. (The user guide is no longer bundled with the app,
+      so the builds are smaller.)
 - [ ] Verify the in-app updater picks up the new release from an older installed version
       (the app checks for updates on launch — confirm the prompt/flow actually works end
       to end, not just that the build has `createUpdaterArtifacts` set), and confirm

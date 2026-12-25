@@ -7,6 +7,13 @@
 export const REPORT_BUG_URL =
   "https://github.com/esoltys/luminous/issues/new?template=bug_report.yml";
 
+/**
+ * The feedback form for people without a GitHub account, created by
+ * scripts/feedback-form/. The website and user guide link to the same form.
+ */
+export const FEEDBACK_FORM_URL =
+  "https://docs.google.com/forms/d/e/1FAIpQLSfIfcHbyptNi7pZo71_O-gMH9v3RPDjHJO9s9y976Rk-6hhog/viewform";
+
 /** Questions and usage help; matches the contact link in .github/ISSUE_TEMPLATE/config.yml. */
 export const GET_HELP_URL = "https://www.reddit.com/r/LuminousMusicPlayer/";
 
@@ -24,4 +31,13 @@ export const GITHUB_SPONSORS_URL = "https://github.com/sponsors/esoltys";
 export function bugReportUrl(environment?: string): string {
   if (!environment) return REPORT_BUG_URL;
   return `${REPORT_BUG_URL}&environment=${encodeURIComponent(environment)}`;
+}
+
+/**
+ * The feedback form with "App version and system" filled in. The entry id is
+ * the one `setup` in scripts/feedback-form/Code.gs logs.
+ */
+export function feedbackFormUrl(environment?: string): string {
+  if (!environment) return FEEDBACK_FORM_URL;
+  return `${FEEDBACK_FORM_URL}?usp=pp_url&entry.805130122=${encodeURIComponent(environment)}`;
 }

@@ -4,11 +4,13 @@ import { fireEvent, render } from "@testing-library/svelte";
 import HelpView from "./HelpView.svelte";
 import { openExternalUrl } from "../utils/openExternalUrl";
 import { reportProblem } from "../utils/reportProblem";
+import { sendFeedback } from "../utils/sendFeedback";
 import { walkthroughStore } from "../stores/walkthrough.svelte";
 import { i18n } from "../stores/i18n.svelte";
 
 vi.mock("../utils/openExternalUrl", () => ({ openExternalUrl: vi.fn() }));
 vi.mock("../utils/reportProblem", () => ({ reportProblem: vi.fn() }));
+vi.mock("../utils/sendFeedback", () => ({ sendFeedback: vi.fn() }));
 
 describe("HelpView.svelte", () => {
   beforeEach(() => {
@@ -17,9 +19,9 @@ describe("HelpView.svelte", () => {
   });
   afterEach(() => vi.restoreAllMocks());
 
-  it("offers five named directions, each described", () => {
+  it("offers six named directions, each described", () => {
     const { getAllByRole, getByRole } = render(HelpView);
-    expect(getAllByRole("button")).toHaveLength(5);
+    expect(getAllByRole("button")).toHaveLength(6);
     expect(getByRole("button", { name: /^User guide/ })).toHaveAccessibleName(
       /on the web.*Opens in your browser/,
     );
@@ -53,6 +55,9 @@ describe("HelpView.svelte", () => {
 
     await fireEvent.click(getByRole("button", { name: /^Report a problem/ }));
     expect(reportProblem).toHaveBeenCalledOnce();
+
+    await fireEvent.click(getByRole("button", { name: /^Send feedback/ }));
+    expect(sendFeedback).toHaveBeenCalledOnce();
   });
 
   it("says when there is no connection, as it comes and goes", async () => {

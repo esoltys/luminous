@@ -560,3 +560,10 @@ h2,
     backdrop-filter: none;
   }
 }
+
+/* The way to get in touch, at the foot of every page. */
+.guide-footer {
+  padding: 24px;
+  border-top: 1px solid var(--border);
+  text-align: center;
+}

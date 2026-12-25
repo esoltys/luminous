@@ -3,12 +3,14 @@
   import { openExternalUrl } from "../utils/openExternalUrl";
   import { GET_HELP_URL, GITHUB_REPO_URL } from "../utils/supportLinks";
   import { reportProblem } from "../utils/reportProblem";
+  import { sendFeedback } from "../utils/sendFeedback";
   import {
     HouseIcon as Home,
     InfoIcon as Info,
     ShieldIcon as Shield,
     RedditLogoIcon as Reddit,
     BugIcon as Bug,
+    ChatTeardropTextIcon as Feedback,
   } from "phosphor-svelte";
   import LinkButton from "./LinkButton.svelte";
   import SettingsSupportCard from "./SettingsSupportCard.svelte";
@@ -125,6 +127,23 @@
           {i18n.t("help.reportTitle")}
         </p>
         <p class="text-xs text-brand-text-secondary">{i18n.t("help.reportDesc")}</p>
+      </div>
+    </button>
+
+    <button
+      onclick={sendFeedback}
+      class="bg-brand-sidebar/60 border border-brand-border hover:border-brand-accent/50 rounded-xl p-4 flex items-center gap-3 text-start transition-all group"
+    >
+      <div
+        class="w-9 h-9 rounded-lg bg-brand-main border border-brand-border flex items-center justify-center text-brand-accent-text shrink-0 group-hover:scale-105 transition-transform"
+      >
+        <Feedback class="w-5 h-5" />
+      </div>
+      <div class="min-w-0">
+        <p class="text-sm font-bold text-brand-text-primary truncate">
+          {i18n.t("help.feedbackTitle")}
+        </p>
+        <p class="text-xs text-brand-text-secondary">{i18n.t("help.feedbackDesc")}</p>
       </div>
     </button>
 

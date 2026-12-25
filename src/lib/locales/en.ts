@@ -1641,7 +1641,10 @@ export const en = {
     walkthroughTitle: "Walkthrough",
     walkthroughDesc: "Take the tour again, right here in the app.",
     reportTitle: "Report a problem",
-    reportDesc: "Open the bug form and get a diagnostics file to attach.",
+    reportDesc: "For developers: opens the bug form on GitHub, with a diagnostics file to attach.",
+    feedbackTitle: "Send feedback",
+    feedbackDesc:
+      "Bugs, ideas or anything else. No account needed, and Eric can reply if you’d like.",
     opensInBrowser: "Opens in your browser",
     offline:
       "You’re offline. The links to the web need an internet connection; the walkthrough still works.",

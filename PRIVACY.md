@@ -8,7 +8,7 @@
 
 ### Privacy Policy for Luminous Music Player
 
-**Last Updated:** December 23, 2026
+**Last Updated:** December 25, 2026
 
 Luminous ("the Application") is designed as a local-first, privacy-focused audio player. I believe your music collection, listening habits, and personal metadata belong strictly to you.
 
@@ -38,6 +38,7 @@ Any service that receives a request can see your IP address. A request carries w
 7. **Add-on themes (optional, Microsoft Store version only)**: If you buy or use an add-on theme, Luminous asks the Microsoft Store whether you own it. To unlock it, Luminous sends a token issued by Microsoft that proves your purchase to Luminous's key service (luminous-keys.esoltys.dev, hosted on Cloudflare), which returns the key for that add-on, and downloads the encrypted add-on from luminous-addons.esoltys.dev. The key service does not keep a record of these requests and no account is created. As with any web request, the hosting provider can see your IP address. The key is remembered on your device for up to 30 days, protected for your Windows user account, so the service is asked about once a month. Purchases and payment are handled entirely by Microsoft under its own terms and privacy statement. This version asks the Microsoft Store about add-ons each time it starts, even if you own none. While Offline it asks nothing, and an add-on unlocked within the last 30 days keeps working.
 8. **Microsoft OneDrive Integration (optional)**: If you sign in with your personal Microsoft account and enable automatic library backups or library sync, Luminous requests access only to its own OneDrive app folder (`Files.ReadWrite.AppFolder`) and uploads compressed snapshots of your library database (`Apps/Luminous/backups/*.lbak`) or per-device library state logs (`Apps/Luminous Music Player/sync/<device-id>/`) directly to your OneDrive account. Library sync includes music source metadata (WebDAV/Subsonic server names, URLs, usernames, and remote paths; OneDrive source folder IDs and paths; and local watched folder paths as suggestions, which may contain your OS account name), but **never** passwords or authentication tokens. Data in the OneDrive app folder is not end-to-end encrypted by Luminous. Nothing passes through a Luminous server, and your authentication tokens remain in your operating system's credential store. If you add OneDrive folders as music sources, Luminous also requests read access to your files (`Files.Read`) to scan and play those folders.
 9. **Your own servers**: Luminous connects to the WebDAV and Subsonic servers you add, to sync and play your music and, for Subsonic, to report plays and ratings. These connections continue while Offline.
+10. **Feedback form (optional)**: "Send feedback" opens a Google Form in your browser, with the Luminous version and your operating system filled in; you can change or clear them. Nothing is sent until you submit it. Google stores your answers and I read them. An email address is optional and is only used to reply to you.
 
 I run no analytics, and I do not receive your library or listening history.
 
@@ -61,7 +62,7 @@ If you have questions about this privacy policy or Luminous, please open an issu
 
 ### Politique de confidentialité pour Luminous Music Player
 
-**Dernière mise à jour :** 23 décembre 2026
+**Dernière mise à jour :** 25 décembre 2026
 
 Luminous (« l'Application ») est conçu comme un lecteur audio local et axé sur le respect de la vie privée. J'estime que votre collection musicale, vos habitudes d'écoute et vos métadonnées personnelles vous appartiennent exclusivement.
 
@@ -91,6 +92,7 @@ Tout service qui reçoit une requête peut voir votre adresse IP. Une requête c
 7. **Thèmes additionnels (facultatif, version Microsoft Store seulement)** : Si vous achetez ou utilisez un thème additionnel, Luminous demande au Microsoft Store si vous le possédez. Pour le déverrouiller, Luminous transmet un jeton émis par Microsoft qui prouve votre achat au service de clés de Luminous (luminous-keys.esoltys.dev, hébergé chez Cloudflare), qui renvoie la clé de ce thème, puis télécharge le thème chiffré depuis luminous-addons.esoltys.dev. Le service de clés ne conserve aucun enregistrement de ces requêtes et aucun compte n'est créé. Comme pour toute requête Web, le fournisseur d'hébergement peut voir votre adresse IP. La clé est conservée sur votre appareil pendant 30 jours au plus, protégée pour votre compte Windows, de sorte que le service est sollicité environ une fois par mois. Les achats et le paiement sont entièrement gérés par Microsoft selon ses propres conditions et sa déclaration de confidentialité. Cette version interroge le Microsoft Store au sujet des thèmes additionnels à chaque démarrage, même si vous n'en possédez aucun. Hors ligne, elle ne demande rien, et un thème déverrouillé au cours des 30 derniers jours continue de fonctionner.
 8. **Intégration Microsoft OneDrive (facultatif)** : Si vous vous connectez avec votre compte Microsoft personnel et activez les sauvegardes automatiques ou la synchronisation de la bibliothèque, Luminous demande l'accès à son seul dossier d'application OneDrive (`Files.ReadWrite.AppFolder`) et téléverse directement dans votre compte OneDrive des instantanés compressés de la base de données de votre bibliothèque (`Apps/Luminous/backups/*.lbak`) ou des journaux d'état par appareil (`Apps/Luminous Music Player/sync/<device-id>/`). La synchronisation comprend les métadonnées des sources de musique (noms, URL, noms d'utilisateur et chemins distants des serveurs WebDAV/Subsonic; identifiants et chemins des dossiers sources OneDrive; et chemins des dossiers locaux surveillés, à titre de suggestions, qui peuvent contenir le nom de votre compte du système d'exploitation), mais **jamais** de mots de passe ni de jetons d'authentification. Les données du dossier d'application OneDrive ne sont pas chiffrées de bout en bout par Luminous. Rien ne passe par un serveur de Luminous, et vos jetons d'authentification restent dans le gestionnaire d'identifiants de votre système d'exploitation. Si vous ajoutez des dossiers OneDrive comme sources de musique, Luminous demande aussi un accès en lecture à vos fichiers (`Files.Read`) pour analyser et lire ces dossiers.
 9. **Vos propres serveurs** : Luminous se connecte aux serveurs WebDAV et Subsonic que vous ajoutez, pour synchroniser et lire votre musique et, pour Subsonic, signaler les écoutes et les évaluations. Ces connexions se poursuivent hors ligne.
+10. **Formulaire de commentaires (facultatif)** : « Envoyer des commentaires » ouvre un formulaire Google dans votre navigateur, avec la version de Luminous et votre système d'exploitation déjà remplis; vous pouvez les modifier ou les effacer. Rien n'est envoyé avant que vous le soumettiez. Google conserve vos réponses et je les lis. L'adresse courriel est facultative et ne sert qu'à vous répondre.
 
 Je n'utilise aucun outil d'analyse, et je ne reçois ni votre bibliothèque ni votre historique d'écoute.
 
@@ -114,7 +116,7 @@ Si vous avez des questions concernant cette politique de confidentialité ou Lum
 
 ### Datenschutzerklärung für Luminous Music Player
 
-**Zuletzt aktualisiert:** 23. Dezember 2026
+**Zuletzt aktualisiert:** 25. Dezember 2026
 
 Luminous („die Anwendung“) ist als lokal arbeitender, auf den Schutz der Privatsphäre ausgerichteter Audioplayer konzipiert. Ich bin der Überzeugung, dass Ihre Musiksammlung, Ihre Hörgewohnheiten und Ihre persönlichen Metadaten ausschließlich Ihnen gehören.
 
@@ -144,6 +146,7 @@ Jeder Dienst, der eine Anfrage erhält, kann Ihre IP-Adresse sehen. Eine Anfrage
 7. **Add-on-Designs (optional, nur Microsoft-Store-Version)**: Wenn Sie ein Add-on-Design kaufen oder verwenden, fragt Luminous den Microsoft Store, ob Sie es besitzen. Zum Freischalten sendet Luminous ein von Microsoft ausgestelltes Token, das Ihren Kauf belegt, an den Schlüsseldienst von Luminous (luminous-keys.esoltys.dev, gehostet bei Cloudflare), der den Schlüssel für dieses Add-on zurückgibt, und lädt das verschlüsselte Add-on von luminous-addons.esoltys.dev herunter. Der Schlüsseldienst führt keine Aufzeichnungen über diese Anfragen, und es wird kein Konto erstellt. Wie bei jeder Webanfrage kann der Hosting-Anbieter Ihre IP-Adresse sehen. Der Schlüssel wird bis zu 30 Tage lang auf Ihrem Gerät gespeichert und für Ihr Windows-Benutzerkonto geschützt, sodass der Dienst etwa einmal im Monat angefragt wird. Käufe und Zahlungen werden vollständig von Microsoft nach dessen eigenen Bedingungen und Datenschutzbestimmungen abgewickelt. Diese Version fragt den Microsoft Store bei jedem Start nach den Add-ons, auch wenn Sie keines besitzen. Offline wird nichts angefragt, und ein in den letzten 30 Tagen freigeschaltetes Add-on funktioniert weiterhin.
 8. **Microsoft-OneDrive-Integration (optional)**: Wenn Sie sich mit Ihrem persönlichen Microsoft-Konto anmelden und automatische Sicherungen oder die Synchronisierung der Mediathek aktivieren, fordert Luminous nur Zugriff auf seinen eigenen OneDrive-App-Ordner an (`Files.ReadWrite.AppFolder`) und lädt komprimierte Abbilder Ihrer Mediathek-Datenbank (`Apps/Luminous/backups/*.lbak`) oder Statusprotokolle je Gerät (`Apps/Luminous Music Player/sync/<device-id>/`) direkt in Ihr OneDrive-Konto hoch. Die Synchronisierung enthält Metadaten der Musikquellen (Namen, URLs, Benutzernamen und entfernte Pfade von WebDAV-/Subsonic-Servern; IDs und Pfade von OneDrive-Quellordnern; sowie Pfade lokal überwachter Ordner als Vorschläge, die den Namen Ihres Betriebssystemkontos enthalten können), jedoch **niemals** Passwörter oder Anmeldetoken. Daten im OneDrive-App-Ordner werden von Luminous nicht Ende-zu-Ende verschlüsselt. Nichts läuft über einen Luminous-Server, und Ihre Anmeldetoken bleiben im Anmeldeinformationsspeicher Ihres Betriebssystems. Wenn Sie OneDrive-Ordner als Musikquellen hinzufügen, fordert Luminous zusätzlich Lesezugriff auf Ihre Dateien an (`Files.Read`), um diese Ordner zu durchsuchen und abzuspielen.
 9. **Ihre eigenen Server**: Luminous verbindet sich mit den von Ihnen hinzugefügten WebDAV- und Subsonic-Servern, um Ihre Musik zu synchronisieren und abzuspielen und, bei Subsonic, Wiedergaben und Bewertungen zu melden. Diese Verbindungen bestehen auch offline.
+10. **Feedback-Formular (optional)**: „Feedback senden“ öffnet ein Google-Formular in Ihrem Browser, in dem die Luminous-Version und Ihr Betriebssystem bereits eingetragen sind; Sie können beides ändern oder löschen. Gesendet wird erst, wenn Sie das Formular abschicken. Google speichert Ihre Antworten, und ich lese sie. Die E-Mail-Adresse ist freiwillig und wird nur verwendet, um Ihnen zu antworten.
 
 Ich betreibe keine Analyse und erhalte weder Ihre Mediathek noch Ihren Hörverlauf.
 
@@ -167,7 +170,7 @@ Bei Fragen zu dieser Datenschutzerklärung oder zu Luminous eröffnen Sie bitte 
 
 ### Política de privacidad de Luminous Music Player
 
-**Última actualización:** 23 de diciembre de 2026
+**Última actualización:** 25 de diciembre de 2026
 
 Luminous («la Aplicación») está diseñado como un reproductor de audio local y centrado en la privacidad. Creo que su colección de música, sus hábitos de escucha y sus metadatos personales le pertenecen exclusivamente a usted.
 
@@ -197,6 +200,7 @@ Todo servicio que recibe una solicitud puede ver su dirección IP. Una solicitud
 7. **Temas complementarios (opcional, solo en la versión de Microsoft Store)**: Si compra o usa un tema complementario, Luminous pregunta a Microsoft Store si usted lo posee. Para desbloquearlo, Luminous envía un token emitido por Microsoft que acredita su compra al servicio de claves de Luminous (luminous-keys.esoltys.dev, alojado en Cloudflare), que devuelve la clave de ese complemento, y descarga el complemento cifrado desde luminous-addons.esoltys.dev. El servicio de claves no conserva ningún registro de estas solicitudes y no se crea ninguna cuenta. Como en cualquier solicitud web, el proveedor de alojamiento puede ver su dirección IP. La clave se conserva en su dispositivo hasta 30 días, protegida para su cuenta de usuario de Windows, por lo que se consulta al servicio aproximadamente una vez al mes. Las compras y los pagos los gestiona íntegramente Microsoft conforme a sus propias condiciones y su declaración de privacidad. Esta versión consulta a Microsoft Store sobre los complementos cada vez que se inicia, aunque usted no tenga ninguno. Sin conexión no consulta nada, y un complemento desbloqueado en los últimos 30 días sigue funcionando.
 8. **Integración con Microsoft OneDrive (opcional)**: Si inicia sesión con su cuenta personal de Microsoft y activa las copias de seguridad automáticas o la sincronización de la biblioteca, Luminous solicita acceso únicamente a su propia carpeta de aplicación de OneDrive (`Files.ReadWrite.AppFolder`) y sube directamente a su cuenta de OneDrive copias comprimidas de la base de datos de su biblioteca (`Apps/Luminous/backups/*.lbak`) o registros de estado por dispositivo (`Apps/Luminous Music Player/sync/<device-id>/`). La sincronización incluye metadatos de las fuentes de música (nombres, URL, nombres de usuario y rutas remotas de servidores WebDAV/Subsonic; identificadores y rutas de las carpetas de origen de OneDrive; y rutas de carpetas locales vigiladas como sugerencias, que pueden contener el nombre de su cuenta del sistema operativo), pero **nunca** contraseñas ni tokens de autenticación. Luminous no cifra de extremo a extremo los datos de la carpeta de aplicación de OneDrive. Nada pasa por un servidor de Luminous, y sus tokens de autenticación permanecen en el almacén de credenciales de su sistema operativo. Si añade carpetas de OneDrive como fuentes de música, Luminous solicita además acceso de lectura a sus archivos (`Files.Read`) para analizar y reproducir esas carpetas.
 9. **Sus propios servidores**: Luminous se conecta a los servidores WebDAV y Subsonic que usted añade para sincronizar y reproducir su música y, en el caso de Subsonic, comunicar reproducciones y valoraciones. Estas conexiones continúan sin conexión.
+10. **Formulario de comentarios (opcional)**: «Enviar comentarios» abre un formulario de Google en su navegador, con la versión de Luminous y su sistema operativo ya rellenados; puede cambiarlos o borrarlos. No se envía nada hasta que usted lo envíe. Google almacena sus respuestas y yo las leo. La dirección de correo es opcional y solo se usa para responderle.
 
 No utilizo herramientas de análisis y no recibo su biblioteca ni su historial de reproducción.
 
@@ -220,7 +224,7 @@ Si tiene preguntas sobre esta política de privacidad o sobre Luminous, abra una
 
 ### Informativa sulla privacy di Luminous Music Player
 
-**Ultimo aggiornamento:** 23 dicembre 2026
+**Ultimo aggiornamento:** 25 dicembre 2026
 
 Luminous («l'Applicazione») è progettato come un lettore audio locale e attento alla privacy. Ritengo che la collezione musicale, le abitudini di ascolto e i metadati personali appartengano esclusivamente all'utente.
 
@@ -250,6 +254,7 @@ Ogni servizio che riceve una richiesta può vedere l'indirizzo IP. Una richiesta
 7. **Temi aggiuntivi (facoltativi, solo versione Microsoft Store)**: Se l'utente acquista o usa un tema aggiuntivo, Luminous chiede al Microsoft Store se ne è in possesso. Per sbloccarlo, Luminous invia un token emesso da Microsoft che comprova l'acquisto al servizio di chiavi di Luminous (luminous-keys.esoltys.dev, ospitato su Cloudflare), che restituisce la chiave di quel componente, e scarica il componente cifrato da luminous-addons.esoltys.dev. Il servizio di chiavi non conserva alcuna registrazione di queste richieste e non viene creato alcun account. Come per qualsiasi richiesta web, il fornitore di hosting può vedere l'indirizzo IP. La chiave è conservata sul dispositivo per un massimo di 30 giorni, protetta per l'account utente di Windows, per cui il servizio viene interpellato circa una volta al mese. Acquisti e pagamenti sono gestiti interamente da Microsoft secondo i propri termini e la propria informativa sulla privacy. Questa versione interroga il Microsoft Store sui componenti aggiuntivi a ogni avvio, anche se non se ne possiede alcuno. Offline non chiede nulla, e un componente sbloccato negli ultimi 30 giorni continua a funzionare.
 8. **Integrazione con Microsoft OneDrive (facoltativa)**: Se si accede con il proprio account Microsoft personale e si attivano i backup automatici o la sincronizzazione della libreria, Luminous richiede l'accesso solo alla propria cartella applicazione di OneDrive (`Files.ReadWrite.AppFolder`) e carica direttamente nell'account OneDrive istantanee compresse del database della libreria (`Apps/Luminous/backups/*.lbak`) o registri di stato per dispositivo (`Apps/Luminous Music Player/sync/<device-id>/`). La sincronizzazione include i metadati delle sorgenti musicali (nomi, URL, nomi utente e percorsi remoti dei server WebDAV/Subsonic; ID e percorsi delle cartelle sorgente di OneDrive; e percorsi delle cartelle locali monitorate come suggerimenti, che possono contenere il nome dell'account del sistema operativo), ma **mai** password o token di autenticazione. Luminous non cifra end-to-end i dati nella cartella applicazione di OneDrive. Nulla passa da un server di Luminous e i token di autenticazione restano nell'archivio credenziali del sistema operativo. Se si aggiungono cartelle di OneDrive come sorgenti musicali, Luminous richiede anche l'accesso in lettura ai file (`Files.Read`) per analizzare e riprodurre quelle cartelle.
 9. **I propri server**: Luminous si collega ai server WebDAV e Subsonic aggiunti dall'utente per sincronizzare e riprodurre la musica e, per Subsonic, comunicare ascolti e valutazioni. Questi collegamenti continuano anche offline.
+10. **Modulo di feedback (facoltativo)**: «Invia un feedback» apre un modulo Google nel browser, con la versione di Luminous e il sistema operativo già compilati; puoi modificarli o cancellarli. Non viene inviato nulla finché non lo invii tu. Google conserva le tue risposte e io le leggo. L'indirizzo e-mail è facoltativo e serve solo per risponderti.
 
 Non uso strumenti di analisi e non ricevo né la libreria né la cronologia di ascolto.
 
@@ -273,7 +278,7 @@ Per domande su questa informativa sulla privacy o su Luminous è possibile aprir
 
 ### Политика конфиденциальности Luminous Music Player
 
-**Последнее обновление:** 23 декабря 2026 г.
+**Последнее обновление:** 25 декабря 2026 г.
 
 Luminous («Приложение») разработан как локальный аудиопроигрыватель, ориентированный на защиту частной жизни. Я считаю, что ваша музыкальная коллекция, ваши привычки прослушивания и ваши личные метаданные принадлежат исключительно вам.
 
@@ -303,6 +308,7 @@ Luminous **не** собирает и не монетизирует персон
 7. **Темы-дополнения (необязательно, только версия из Microsoft Store)**: если вы покупаете или используете тему-дополнение, Luminous спрашивает у Microsoft Store, есть ли она у вас. Чтобы разблокировать её, Luminous отправляет выданный Microsoft токен, подтверждающий вашу покупку, в сервис ключей Luminous (luminous-keys.esoltys.dev, размещён в Cloudflare), который возвращает ключ для этого дополнения, и загружает зашифрованное дополнение с luminous-addons.esoltys.dev. Сервис ключей не ведёт учёта этих запросов, и учётная запись не создаётся. Как и при любом веб-запросе, хостинг-провайдер может видеть ваш IP-адрес. Ключ хранится на вашем устройстве не более 30 дней и защищён для вашей учётной записи Windows, поэтому обращение к сервису происходит примерно раз в месяц. Покупки и оплату полностью обрабатывает Microsoft в соответствии со своими условиями и заявлением о конфиденциальности. Эта версия спрашивает у Microsoft Store о дополнениях при каждом запуске, даже если у вас их нет. Не в сети она ничего не запрашивает, а дополнение, разблокированное за последние 30 дней, продолжает работать.
 8. **Интеграция с Microsoft OneDrive (по желанию)**: Если вы входите с личной учётной записью Microsoft и включаете автоматическое резервное копирование или синхронизацию библиотеки, Luminous запрашивает доступ только к собственной папке приложения в OneDrive (`Files.ReadWrite.AppFolder`) и загружает сжатые снимки базы данных библиотеки (`Apps/Luminous/backups/*.lbak`) или журналы состояния по устройствам (`Apps/Luminous Music Player/sync/<device-id>/`) прямо в вашу учётную запись OneDrive. Синхронизация включает метаданные источников музыки (названия, URL, имена пользователей и удалённые пути серверов WebDAV/Subsonic; идентификаторы и пути исходных папок OneDrive; пути отслеживаемых локальных папок в качестве подсказок, которые могут содержать имя вашей учётной записи в операционной системе), но **никогда** не включает пароли и токены аутентификации. Luminous не применяет сквозное шифрование к данным в папке приложения OneDrive. Ничего не проходит через серверы Luminous, а токены аутентификации остаются в хранилище учётных данных вашей операционной системы. Если вы добавляете папки OneDrive как источники музыки, Luminous дополнительно запрашивает доступ на чтение ваших файлов (`Files.Read`), чтобы сканировать и воспроизводить эти папки.
 9. **Ваши собственные серверы**: Luminous подключается к добавленным вами серверам WebDAV и Subsonic, чтобы синхронизировать и воспроизводить музыку, а для Subsonic — сообщать о прослушиваниях и оценках. Эти соединения продолжаются и не в сети.
+10. **Форма обратной связи (необязательно)**: «Отправить отзыв» открывает в браузере форму Google, в которой уже указаны версия Luminous и ваша операционная система; их можно изменить или удалить. Ничего не отправляется, пока вы сами не отправите форму. Google хранит ваши ответы, а я их читаю. Адрес электронной почты указывать необязательно, он нужен только для ответа вам.
 
 Я не использую аналитику и не получаю ни вашу библиотеку, ни историю прослушивания.
 
@@ -326,7 +332,7 @@ Luminous **не** собирает и не монетизирует персон
 
 ### Політика конфіденційності Luminous Music Player
 
-**Останнє оновлення:** 23 грудня 2026 р.
+**Останнє оновлення:** 25 грудня 2026 р.
 
 Luminous («Застосунок») розроблено як локальний аудіоплеєр, зорієнтований на захист приватності. Я вважаю, що ваша музична колекція, ваші звички прослуховування та ваші особисті метадані належать виключно вам.
 
@@ -356,6 +362,7 @@ Luminous **не** збирає і не монетизує персональні
 7. **Теми-доповнення (необов’язково, лише версія з Microsoft Store)**: якщо ви купуєте або використовуєте тему-доповнення, Luminous запитує в Microsoft Store, чи є вона у вас. Щоб розблокувати її, Luminous надсилає виданий Microsoft токен, що підтверджує вашу покупку, до сервісу ключів Luminous (luminous-keys.esoltys.dev, розміщений у Cloudflare), який повертає ключ для цього доповнення, і завантажує зашифроване доповнення з luminous-addons.esoltys.dev. Сервіс ключів не веде обліку цих запитів, і обліковий запис не створюється. Як і під час будь-якого вебзапиту, хостинг-провайдер може бачити вашу IP-адресу. Ключ зберігається на вашому пристрої не довше ніж 30 днів і захищений для вашого облікового запису Windows, тож звернення до сервісу відбувається приблизно раз на місяць. Покупки та оплату повністю обробляє Microsoft відповідно до власних умов і заяви про конфіденційність. Ця версія запитує в Microsoft Store про доповнення під час кожного запуску, навіть якщо їх у вас немає. Не в мережі вона нічого не запитує, а доповнення, розблоковане за останні 30 днів, продовжує працювати.
 8. **Інтеграція з Microsoft OneDrive (необов’язково)**: Якщо ви входите з особистим обліковим записом Microsoft і вмикаєте автоматичне резервне копіювання або синхронізацію бібліотеки, Luminous запитує доступ лише до власної папки застосунку в OneDrive (`Files.ReadWrite.AppFolder`) і завантажує стиснуті знімки бази даних бібліотеки (`Apps/Luminous/backups/*.lbak`) або журнали стану за пристроями (`Apps/Luminous Music Player/sync/<device-id>/`) безпосередньо у ваш обліковий запис OneDrive. Синхронізація містить метадані джерел музики (назви, URL, імена користувачів і віддалені шляхи серверів WebDAV/Subsonic; ідентифікатори та шляхи папок-джерел OneDrive; шляхи відстежуваних локальних папок як підказки, які можуть містити назву вашого облікового запису в операційній системі), але **ніколи** не містить паролів і токенів автентифікації. Luminous не застосовує наскрізне шифрування до даних у папці застосунку OneDrive. Нічого не проходить через сервери Luminous, а токени автентифікації залишаються у сховищі облікових даних вашої операційної системи. Якщо ви додаєте папки OneDrive як джерела музики, Luminous додатково запитує доступ на читання ваших файлів (`Files.Read`), щоб сканувати й відтворювати ці папки.
 9. **Ваші власні сервери**: Luminous підключається до доданих вами серверів WebDAV і Subsonic, щоб синхронізувати та відтворювати музику, а для Subsonic — повідомляти про прослуховування та оцінки. Ці з’єднання тривають і не в мережі.
+10. **Форма зворотного зв'язку (необов'язково)**: «Надіслати відгук» відкриває у браузері форму Google, у якій уже вказано версію Luminous і вашу операційну систему; їх можна змінити або видалити. Нічого не надсилається, доки ви самі не надішлете форму. Google зберігає ваші відповіді, а я їх читаю. Адресу електронної пошти вказувати необов'язково, вона потрібна лише для відповіді вам.
 
 Я не використовую аналітику і не отримую ні вашу бібліотеку, ні історію прослуховування.
 
@@ -379,7 +386,7 @@ Luminous **не** збирає і не монетизує персональні
 
 ### Política de Privacidade do Luminous Music Player
 
-**Última atualização:** 23 de dezembro de 2026
+**Última atualização:** 25 de dezembro de 2026
 
 O Luminous ("o Aplicativo") foi projetado como um reprodutor de áudio local-first e focado em privacidade. Acredito que sua coleção de músicas, seus hábitos de escuta e seus metadados pessoais pertencem exclusivamente a você.
 
@@ -409,6 +416,7 @@ Todo serviço que recebe uma solicitação pode ver seu endereço IP. Uma solici
 7. **Temas complementares (opcional, apenas na versão da Microsoft Store)**: Se você comprar ou usar um tema complementar, o Luminous consulta a Microsoft Store para verificar se você o possui. Para desbloqueá-lo, o Luminous envia um token emitido pela Microsoft que comprova sua compra ao serviço de chaves do Luminous (luminous-keys.esoltys.dev, hospedado na Cloudflare), que retorna a chave daquele complemento e baixa o pacote criptografado de luminous-addons.esoltys.dev. O serviço de chaves não mantém registro dessas solicitações e nenhuma conta é criada. Como em qualquer solicitação na web, o provedor de hospedagem pode visualizar seu endereço IP. A chave é armazenada no seu dispositivo por até 30 dias, protegida para sua conta de usuário do Windows, de modo que o serviço é consultado aproximadamente uma vez por mês. Compras e pagamentos são processados integralmente pela Microsoft sob seus próprios termos e declaração de privacidade. Esta versão consulta a Microsoft Store sobre os complementos a cada inicialização, mesmo que você não tenha nenhum. Off-line ela não consulta nada, e um complemento desbloqueado nos últimos 30 dias continua funcionando.
 8. **Integração com o Microsoft OneDrive (opcional)**: Se você entrar com sua conta pessoal da Microsoft e ativar os backups automáticos ou a sincronização da biblioteca, o Luminous solicita acesso apenas à própria pasta de aplicativo no OneDrive (`Files.ReadWrite.AppFolder`) e envia diretamente para sua conta do OneDrive cópias compactadas do banco de dados da biblioteca (`Apps/Luminous/backups/*.lbak`) ou registros de estado por dispositivo (`Apps/Luminous Music Player/sync/<device-id>/`). A sincronização inclui metadados das fontes de música (nomes, URLs, nomes de usuário e caminhos remotos de servidores WebDAV/Subsonic; IDs e caminhos das pastas de origem do OneDrive; e caminhos de pastas locais monitoradas como sugestões, que podem conter o nome da sua conta no sistema operacional), mas **nunca** senhas ou tokens de autenticação. O Luminous não criptografa de ponta a ponta os dados na pasta de aplicativo do OneDrive. Nada passa por um servidor do Luminous, e seus tokens de autenticação permanecem no repositório de credenciais do sistema operacional. Se você adicionar pastas do OneDrive como fontes de música, o Luminous também solicita acesso de leitura aos seus arquivos (`Files.Read`) para examinar e tocar essas pastas.
 9. **Seus próprios servidores**: O Luminous se conecta aos servidores WebDAV e Subsonic que você adiciona para sincronizar e tocar sua música e, no Subsonic, informar reproduções e avaliações. Essas conexões continuam off-line.
+10. **Formulário de feedback (opcional)**: "Enviar feedback" abre um formulário do Google no seu navegador, com a versão do Luminous e o seu sistema operacional já preenchidos; você pode alterá-los ou apagá-los. Nada é enviado até que você o envie. O Google armazena suas respostas e eu as leio. O e-mail é opcional e só é usado para responder a você.
 
 Não uso ferramentas de análise e não recebo sua biblioteca nem seu histórico de reprodução.
 
@@ -432,7 +440,7 @@ Se você tiver dúvidas sobre esta política de privacidade ou sobre o Luminous,
 
 ### Luminous Music Player के लिए गोपनीयता नीति
 
-**अंतिम अद्यतन:** 23 दिसंबर 2026
+**अंतिम अद्यतन:** 25 दिसंबर 2026
 
 Luminous ("एप्लिकेशन") को स्थानीय-प्रथम (local-first), गोपनीयता-केंद्रित ऑडियो प्लेयर के रूप में डिज़ाइन किया गया है। मेरा मानना है कि आपका संगीत संग्रह, सुनने की आदतें और व्यक्तिगत मेटाडेटा पूरी तरह केवल आपके हैं।
 
@@ -462,6 +470,7 @@ Luminous कोई भी व्यक्तिगत डेटा, उपयो
 7. **ऐड-ऑन थीम (वैकल्पिक, केवल Microsoft Store संस्करण)**: यदि आप कोई ऐड-ऑन थीम खरीदते या उपयोग करते हैं, तो Luminous Microsoft Store से पूछता है कि क्या वह आपके पास है। इसे अनलॉक करने के लिए, Luminous Microsoft द्वारा जारी एक टोकन, जो आपकी खरीदारी को प्रमाणित करता है, Luminous की कुंजी सेवा (luminous-keys.esoltys.dev, Cloudflare पर होस्टेड) को भेजता है, जो उस ऐड-ऑन की कुंजी लौटाती है, और एन्क्रिप्टेड ऐड-ऑन को luminous-addons.esoltys.dev से डाउनलोड करता है। कुंजी सेवा इन अनुरोधों का कोई रिकॉर्ड नहीं रखती और कोई खाता नहीं बनाया जाता। किसी भी वेब अनुरोध की तरह, होस्टिंग प्रदाता आपका IP पता देख सकता है। यह कुंजी आपके डिवाइस पर 30 दिनों तक सहेजी जाती है, और आपके Windows उपयोगकर्ता खाते के लिए सुरक्षित रहती है, इसलिए सेवा से लगभग महीने में एक बार पूछा जाता है। खरीदारी और भुगतान पूरी तरह Microsoft द्वारा उसकी अपनी शर्तों और गोपनीयता कथन के अंतर्गत सँभाले जाते हैं। यह संस्करण हर बार शुरू होने पर Microsoft Store से ऐड-ऑन के बारे में पूछता है, भले ही आपके पास कोई न हो। ऑफ़लाइन रहते हुए यह कुछ नहीं पूछता, और पिछले 30 दिनों में अनलॉक किया गया ऐड-ऑन काम करता रहता है।
 8. **Microsoft OneDrive एकीकरण (वैकल्पिक)**: यदि आप अपने निजी Microsoft खाते से साइन इन करके स्वचालित बैकअप या लाइब्रेरी सिंक चालू करते हैं, तो Luminous केवल अपने OneDrive ऐप फ़ोल्डर (`Files.ReadWrite.AppFolder`) की पहुँच माँगता है और आपकी लाइब्रेरी डेटाबेस के संपीड़ित स्नैपशॉट (`Apps/Luminous/backups/*.lbak`) या प्रति-डिवाइस स्थिति लॉग (`Apps/Luminous Music Player/sync/<device-id>/`) सीधे आपके OneDrive खाते में अपलोड करता है। लाइब्रेरी सिंक में संगीत स्रोतों का मेटाडेटा (WebDAV/Subsonic सर्वर के नाम, URL, उपयोगकर्ता नाम और रिमोट पथ; OneDrive स्रोत फ़ोल्डर के ID और पथ; तथा सुझाव के रूप में निगरानी वाले स्थानीय फ़ोल्डरों के पथ, जिनमें आपके ऑपरेटिंग सिस्टम खाते का नाम हो सकता है) शामिल होता है, पर पासवर्ड या प्रमाणीकरण टोकन **कभी नहीं**। OneDrive ऐप फ़ोल्डर के डेटा को Luminous एंड-टू-एंड एन्क्रिप्ट नहीं करता। कुछ भी Luminous सर्वर से होकर नहीं जाता, और आपके प्रमाणीकरण टोकन आपके ऑपरेटिंग सिस्टम के क्रेडेंशियल स्टोर में रहते हैं। यदि आप OneDrive फ़ोल्डरों को संगीत स्रोत के रूप में जोड़ते हैं, तो Luminous उन फ़ोल्डरों को स्कैन करने और चलाने के लिए आपकी फ़ाइलें पढ़ने की पहुँच (`Files.Read`) भी माँगता है।
 9. **आपके अपने सर्वर**: Luminous आपके जोड़े गए WebDAV और Subsonic सर्वरों से आपका संगीत सिंक करने और चलाने के लिए, और Subsonic में प्ले व रेटिंग भेजने के लिए जुड़ता है। ये कनेक्शन ऑफ़लाइन रहते हुए भी जारी रहते हैं।
+10. **फ़ीडबैक फ़ॉर्म (वैकल्पिक)**: "फ़ीडबैक भेजें" आपके ब्राउज़र में एक Google फ़ॉर्म खोलता है, जिसमें Luminous का संस्करण और आपका ऑपरेटिंग सिस्टम पहले से भरा होता है; आप इन्हें बदल या मिटा सकते हैं। जब तक आप फ़ॉर्म जमा नहीं करते, कुछ भी नहीं भेजा जाता। Google आपके उत्तर संग्रहीत करता है और मैं उन्हें पढ़ता हूँ। ईमेल पता वैकल्पिक है और केवल आपको उत्तर देने के लिए उपयोग होता है।
 
 मैं कोई विश्लेषण उपकरण नहीं चलाता, और मुझे आपकी लाइब्रेरी या सुनने का इतिहास नहीं मिलता।
 
@@ -485,7 +494,7 @@ Luminous कोई भी व्यक्तिगत डेटा, उपयो
 
 ### Luminous Music Player 隐私政策
 
-**最后更新日期：** 2026年12月23日
+**最后更新日期：** 2026年12月25日
 
 Luminous（以下简称“本应用”）旨在成为一款本地优先、注重隐私保护的音频播放器。我坚信，您的音乐收藏、聆听习惯以及个人元数据完全属于您自己。
 
@@ -515,6 +524,7 @@ Luminous **不会**收集或变现任何个人数据、使用情况分析、跟�
 7. **附加主题（可选，仅限 Microsoft Store 版本）**：如果您购买或使用附加主题，Luminous 会向 Microsoft Store 查询您是否拥有该主题。为解锁主题，Luminous 会将 Microsoft 签发的购买凭证令牌发送至 Luminous 的密钥服务（luminous-keys.esoltys.dev，托管于 Cloudflare），该服务会返回对应附加组件的密钥，随后从 luminous-addons.esoltys.dev 下载加密的附加组件包。密钥服务不会留存这些请求的记录，也不会创建任何账号。与所有网络请求一样，托管服务提供商可以看到您的 IP 地址。该密钥会在您的设备上保留最多 30 天，并受您的 Windows 用户账号保护，因此大约每月只需向服务验证一次。购买与付款流程完全由 Microsoft 依据其自身条款和隐私声明处理。此版本每次启动时都会向 Microsoft Store 查询附加组件，即使您没有任何附加组件。离线时不会查询，最近 30 天内解锁的附加组件仍可使用。
 8. **Microsoft OneDrive 集成（可选）**：如果您使用个人 Microsoft 账号登录并开启自动备份或媒体库同步，Luminous 仅请求访问其自身的 OneDrive 应用文件夹（`Files.ReadWrite.AppFolder`），并将媒体库数据库的压缩快照（`Apps/Luminous/backups/*.lbak`）或各设备的状态日志（`Apps/Luminous Music Player/sync/<device-id>/`）直接上传到您的 OneDrive 账号。媒体库同步包含音乐来源元数据（WebDAV/Subsonic 服务器名称、URL、用户名和远程路径；OneDrive 来源文件夹 ID 和路径；以及作为建议的本地监视文件夹路径，其中可能包含您的操作系统账号名），但**绝不**包含密码或身份验证令牌。Luminous 不对 OneDrive 应用文件夹中的数据做端到端加密。任何内容都不经过 Luminous 服务器，您的身份验证令牌保存在操作系统的凭据存储中。如果您将 OneDrive 文件夹添加为音乐来源，Luminous 还会请求读取您文件的权限（`Files.Read`），以扫描和播放这些文件夹。
 9. **您自己的服务器**：Luminous 会连接您添加的 WebDAV 和 Subsonic 服务器，以同步和播放音乐，并向 Subsonic 上报播放记录和评分。离线时这些连接仍会继续。
+10. **反馈表单（可选）**：“发送反馈”会在浏览器中打开一个 Google 表单，其中已填好 Luminous 版本和您的操作系统，您可以修改或清除。在您提交之前不会发送任何内容。您的回答由 Google 存储，并由我阅读。电子邮件地址为选填项，仅用于回复您。
 
 我不使用任何分析工具，也不会收到您的媒体库或聆听历史。
 
@@ -538,7 +548,7 @@ Luminous **不会**收集或变现任何个人数据、使用情况分析、跟�
 
 ### سياسة الخصوصية لتطبيق Luminous Music Player
 
-**آخر تحديث:** 23 ديسمبر 2026
+**آخر تحديث:** 25 ديسمبر 2026
 
 صُمّم Luminous («التطبيق») ليكون مشغل صوتيات يعتمد على التخزين المحلي أولًا ويركّز على الخصوصية. وأنا أؤمن بأن مجموعتكم الموسيقية وعادات استماعكم وبياناتكم الوصفية الشخصية تخصّكم وحدكم.
 
@@ -568,6 +578,7 @@ Luminous **不会**收集或变现任何个人数据、使用情况分析、跟�
 7. **سمات الإضافات (اختيارية، إصدار Microsoft Store فقط)**: إذا اشتريتم سمة إضافة أو استخدمتموها، يستعلم Luminous من Microsoft Store عمّا إذا كنتم تملكونها. ولفك قفلها، يرسل Luminous رمزًا صادرًا عن Microsoft يثبت شراءكم إلى خدمة مفاتيح Luminous (luminous-keys.esoltys.dev، المستضافة على Cloudflare)، والتي تُعيد مفتاح تلك الإضافة، ثم يُنزِّل الإضافة المشفرة من luminous-addons.esoltys.dev. لا تحتفظ خدمة المفاتيح بسجل لهذه الطلبات ولا يتم إنشاء أي حساب. وكما هو الحال مع أي طلب ويب، يمكن لمزود الاستضافة رؤية عنوان IP الخاص بكم. ويُحفَظ المفتاح على جهازكم لمدة تصل إلى 30 يومًا، محميًا لحساب مستخدم Windows الخاص بكم، بحيث لا يُستعلم من الخدمة إلا نحو مرة واحدة شهريًا. وتتولى Microsoft بالكامل عمليات الشراء والدفع وفق شروطها وبيان الخصوصية الخاص بها. يستعلم هذا الإصدار من Microsoft Store عن الإضافات في كل مرة يبدأ فيها، حتى لو لم تملكوا أيًّا منها. وفي وضع غير متصل لا يستعلم عن شيء، وتستمر في العمل أي إضافة فُكّ قفلها خلال آخر 30 يومًا.
 8. **تكامل Microsoft OneDrive (اختياري)**: إذا سجّلتم الدخول بحساب Microsoft الشخصي وفعّلتم النسخ الاحتياطي التلقائي أو مزامنة المكتبة، يطلب Luminous الوصول إلى مجلد تطبيقه في OneDrive فقط (`Files.ReadWrite.AppFolder`)، ويرفع مباشرةً إلى حسابكم لقطات مضغوطة من قاعدة بيانات المكتبة (`Apps/Luminous/backups/*.lbak`) أو سجلات حالة لكل جهاز (`Apps/Luminous Music Player/sync/<device-id>/`). وتشمل المزامنة البيانات الوصفية لمصادر الموسيقى (أسماء خوادم WebDAV/Subsonic وعناوينها وأسماء المستخدمين والمسارات البعيدة؛ ومعرّفات مجلدات مصادر OneDrive ومساراتها؛ ومسارات المجلدات المحلية المراقبة على سبيل الاقتراح، وقد تحتوي على اسم حسابكم في نظام التشغيل)، لكنها لا تشمل **أبدًا** كلمات المرور أو رموز المصادقة. ولا يشفّر Luminous البيانات في مجلد تطبيق OneDrive تشفيرًا تامًّا بين الطرفين. ولا يمر أي شيء عبر خادم تابع لـ Luminous، وتبقى رموز المصادقة في مخزن بيانات الاعتماد في نظام التشغيل. وإذا أضفتم مجلدات من OneDrive كمصادر للموسيقى، يطلب Luminous أيضًا إذن قراءة ملفاتكم (`Files.Read`) لفحص تلك المجلدات وتشغيلها.
 9. **خوادمكم الخاصة**: يتصل Luminous بخوادم WebDAV وSubsonic التي تضيفونها لمزامنة موسيقاكم وتشغيلها، وللإبلاغ عن مرات التشغيل والتقييمات في Subsonic. وتستمر هذه الاتصالات في وضع غير متصل.
+10. **نموذج الملاحظات (اختياري)**: يفتح «إرسال ملاحظات» نموذج Google في متصفحك، وقد مُلئ فيه إصدار Luminous ونظام التشغيل لديك، ويمكنك تغييرهما أو مسحهما. لا يُرسل شيء قبل أن ترسل النموذج. تخزّن Google إجاباتك وأنا أقرؤها. البريد الإلكتروني اختياري ولا يُستخدم إلا للرد عليك.
 
 لا أستخدم أي أدوات تحليل، ولا تصلني مكتبتكم ولا سجل استماعكم.
 
