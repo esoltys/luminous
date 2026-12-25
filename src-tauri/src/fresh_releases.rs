@@ -519,6 +519,31 @@ pub async fn dismiss_release(db: &Arc<Database>, release_group_mbid: &str) -> Re
     .map_err(|e| e.to_string())
 }
 
+/// Dismisses a release group, or brings it back, as another PC did.
+pub(crate) fn apply_synced_dismissal(
+    conn: &rusqlite::Connection,
+    mbid: &str,
+    dismissed: bool,
+) -> rusqlite::Result<()> {
+    let mbid = mbid.trim().to_lowercase();
+    if mbid.is_empty() {
+        return Ok(());
+    }
+    if dismissed {
+        conn.execute(
+            "INSERT OR IGNORE INTO fresh_releases_dismissed (release_group_mbid, dismissed_at)
+             VALUES (?1, ?2)",
+            rusqlite::params![mbid, crate::clock::unix_now()],
+        )?;
+    } else {
+        conn.execute(
+            "DELETE FROM fresh_releases_dismissed WHERE release_group_mbid = ?1",
+            rusqlite::params![mbid],
+        )?;
+    }
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

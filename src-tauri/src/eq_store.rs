@@ -431,6 +431,55 @@ pub fn delete(conn: &Connection, id: i64) -> Result<(), String> {
     Ok(())
 }
 
+/// Creates, updates or deletes the user preset another PC names `sync_id`.
+pub(crate) fn apply_synced_preset(
+    conn: &Connection,
+    sync_id: &str,
+    preset: Option<&luminous_sync::EqPresetSnapshot>,
+) -> anyhow::Result<()> {
+    use rusqlite::OptionalExtension;
+    let existing: Option<i64> = conn
+        .query_row(
+            "SELECT id FROM eq_user_presets WHERE sync_id = ?1",
+            [sync_id],
+            |r| r.get(0),
+        )
+        .optional()?;
+    let Some(snap) = preset else {
+        if let Some(id) = existing {
+            delete(conn, id).map_err(|e| anyhow::anyhow!(e))?;
+        }
+        return Ok(());
+    };
+    // A local preset already sharing the case-insensitive name is adopted rather
+    // than failing on UNIQUE(name).
+    let target = match existing {
+        Some(id) => Some(id),
+        None => conn
+            .query_row(
+                "SELECT id FROM eq_user_presets WHERE name = ?1 COLLATE NOCASE",
+                [&snap.name],
+                |r| r.get(0),
+            )
+            .optional()?,
+    };
+    let preamp = f64::from(snap.preamp_db);
+    match target {
+        Some(id) => conn.execute(
+            "UPDATE eq_user_presets
+             SET name = ?1, bands = ?2, preamp = ?3, sync_id = ?4
+             WHERE id = ?5",
+            rusqlite::params![snap.name, snap.bands_json, preamp, sync_id, id],
+        )?,
+        None => conn.execute(
+            "INSERT INTO eq_user_presets (name, bands, preamp, sync_id)
+             VALUES (?1, ?2, ?3, ?4)",
+            rusqlite::params![snap.name, snap.bands_json, preamp, sync_id],
+        )?,
+    };
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

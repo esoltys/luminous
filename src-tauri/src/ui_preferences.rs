@@ -315,3 +315,32 @@ pub(crate) fn fade_pairs(settings: &crate::models::FadeSettings) -> [(&'static s
         ),
     ]
 }
+
+/// Stores a setting another PC sent.
+pub(crate) fn apply_synced_setting(
+    conn: &rusqlite::Connection,
+    key: &str,
+    value: &serde_json::Value,
+) -> rusqlite::Result<()> {
+    let value = match value {
+        serde_json::Value::String(s) => s.clone(),
+        other => other.to_string(),
+    };
+    conn.execute(
+        "INSERT OR REPLACE INTO app_state (key, value) VALUES (?1, ?2)",
+        rusqlite::params![key, value],
+    )?;
+    // An older peer only knows crossfade on or off, so carry that switch into the
+    // stored mode, which otherwise wins over it. Turning on keeps Automix; with
+    // no stored mode the switch itself is still what's read.
+    if key == "crossfade_auto_enabled" {
+        let sql = if value == "true" {
+            "UPDATE app_state SET value = 'crossfade'
+             WHERE key = 'crossfade_auto_mode' AND value = 'off'"
+        } else {
+            "UPDATE app_state SET value = 'off' WHERE key = 'crossfade_auto_mode'"
+        };
+        conn.execute(sql, [])?;
+    }
+    Ok(())
+}

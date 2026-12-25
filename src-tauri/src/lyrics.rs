@@ -731,6 +731,20 @@ pub async fn get_lyrics_for_song(
     }
 }
 
+/// Stores the lyric offset another PC set for `song_id`.
+pub(crate) fn apply_synced_offset(
+    conn: &rusqlite::Connection,
+    song_id: i64,
+    offset_ms: i32,
+) -> rusqlite::Result<()> {
+    conn.execute(
+        "INSERT INTO song_lyrics_offsets (song_id, offset_ms) VALUES (?1, ?2)
+         ON CONFLICT(song_id) DO UPDATE SET offset_ms = excluded.offset_ms",
+        rusqlite::params![song_id, offset_ms],
+    )?;
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

@@ -510,9 +510,17 @@ impl<'a, S: SyncAppFolderStore> SyncCycle<'a, S> {
             run_db(db, move |conn| sync::observe_clock(conn, &seen)).await?;
         }
         if !changes.is_empty() {
-            sync::apply::apply_changes_batched_with_covers(db, self.app, changes, &self.covers_dir)
-                .await
-                .map_err(|e| format!("Failed to apply remote sync changes: {e}"))?;
+            sync::apply::apply_changes_batched(
+                db,
+                self.app,
+                changes,
+                crate::sync::apply::ApplyOptions {
+                    covers_dir: Some(self.covers_dir.clone()),
+                    ..Default::default()
+                },
+            )
+            .await
+            .map_err(|e| format!("Failed to apply remote sync changes: {e}"))?;
         }
         save_local_state(
             &self.state_path,
@@ -828,7 +836,7 @@ impl<'a, S: SyncAppFolderStore> SyncCycle<'a, S> {
                 "Restoring {} preference(s) overwritten by a new PC",
                 changes.len()
             );
-            sync::apply::apply_changes_batched(db, self.app, changes.clone())
+            sync::apply::apply_changes_batched(db, self.app, changes.clone(), Default::default())
                 .await
                 .map_err(|e| format!("Failed to restore synced preferences: {e}"))?;
         }
@@ -1958,7 +1966,7 @@ mod tests {
             sync_key: "aud:same_song".into(),
             rating: Some(9),
         };
-        sync::apply::apply_changes_batched(&db, None, vec![change])
+        sync::apply::apply_changes_batched(&db, None, vec![change], Default::default())
             .await
             .unwrap_err();
     }
@@ -2153,6 +2161,7 @@ mod tests {
                     custom_cover_hash: None,
                 }),
             }],
+            &Default::default(),
         )
         .unwrap();
         assert_eq!((report.applied, report.skipped), (1, 0));
@@ -2191,6 +2200,7 @@ mod tests {
                     stations: Some(Default::default()),
                 },
             }],
+            &Default::default(),
         )
         .unwrap();
         drop(conn);
@@ -2230,6 +2240,7 @@ mod tests {
                     stations: None,
                 },
             }],
+            &Default::default(),
         )
         .unwrap();
         drop(conn);
