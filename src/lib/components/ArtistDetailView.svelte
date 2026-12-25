@@ -6,7 +6,7 @@
     refreshArtistMetadata,
   } from "../utils/artistDetails";
   import { invoke } from "@tauri-apps/api/core";
-  import { playInQueue } from "../utils/playlist";
+  import { playInQueue, queueAlbumAsPlaylist } from "../utils/playlist";
   import { collectionStore } from "../stores/collection.svelte";
   import { navigationStore } from "../stores/navigation.svelte";
   import { windowLayoutStore } from "../stores/windowLayout.svelte";
@@ -292,10 +292,13 @@
     }
   }
 
+  /** The artist `songs` belongs to, which lags `artistName` while loading. */
+  let loadedArtist = $state<string | null>(null);
   let lastAutoFetchedArtist = $state<string | null>(null);
   $effect(() => {
     const currentArtist = artistName;
-    if (!currentArtist || songs.length === 0 || !prefs.onlineEnabled) return;
+    if (!currentArtist || loadedArtist !== currentArtist) return;
+    if (songs.length === 0 || !prefs.onlineEnabled) return;
     if (lastAutoFetchedArtist === currentArtist) return;
 
     const profile = artistProfile;
@@ -412,6 +415,7 @@
       .then(([fetchedSongs, fetchedPlaylists, fetchedCompilations, fetchedProfile]) => {
         if (requested !== artistName) return;
         songs = Array.isArray(fetchedSongs) ? fetchedSongs : [];
+        loadedArtist = requested;
         // Same order as the Playlists view (own playlists first, then auto-playlists), capped at 8.
         playlists = Array.isArray(fetchedPlaylists)
           ? orderPlaylists(fetchedPlaylists.filter((p) => !p.is_queue)).slice(0, 8)
@@ -634,22 +638,11 @@
   }
 
   async function handlePlayAll() {
-    if (playableSongs.length === 0) return;
-    await withFailureToast("play", artistName, async () => {
-      const queuePl = await playlistsStore.requireQueue();
-      await playerStore.setShuffleMode("off");
-      await playerStore.playSongs(
-        playableSongs.map((s) => s.id),
-        0,
-        queuePl?.id,
-        undefined,
-        "Queue",
-      );
-      if (queuePl) {
-        playlistsStore.selectPlaylist(queuePl.id);
-        navigationStore.viewPlaylist(queuePl.id);
-      }
-    });
+    await playInQueue(
+      playableSongs.map((s) => s.id),
+      0,
+      { clearShuffle: true },
+    );
   }
 
   async function handleStartArtistRadio() {
@@ -996,37 +989,7 @@
     albumKey={album.album_key ?? undefined}
     artistName={album.artist || artistName}
     rating={album.album ? album.rating : undefined}
-    onPlay={() =>
-      withFailureToast("play", album.album || i18n.t("collection.unknownAlbum"), async () => {
-        const songs = await invoke<Song[]>("get_songs_by_album", { album: album.album || "" });
-        const playable = songs.filter((s) => !s.not_included);
-        if (playable.length > 0) {
-          const context: PlayContext = {
-            type: "album",
-            album: album.album || "",
-            albumArtist: album.artist || undefined,
-          };
-          await playerStore.playSongs(
-            playable.map((s) => s.id),
-            0,
-            undefined,
-            context,
-          );
-        }
-      })}
-    onAddToPlaylist={() => {
-      const name = album.album || i18n.t("collection.unknownAlbum");
-      return withFailureToast("loadSongs", name, async () => {
-        const songs = await invoke<Song[]>("get_songs_by_album", { album: album.album || "" });
-        const playable = songs.filter((s) => !s.not_included);
-        if (playable.length > 0) {
-          await playlistsStore.addSongsToActiveTarget(
-            playable.map((s) => s.id),
-            name,
-          );
-        }
-      });
-    }}
+    onPlay={() => queueAlbumAsPlaylist(album)}
     onGoToArtist={album.artist && album.artist !== artistName
       ? () => navigationStore.viewArtist(album.artist || "")
       : undefined}

@@ -2,6 +2,7 @@ import "@testing-library/jest-dom";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, fireEvent } from "@testing-library/svelte";
 import PlaylistCardContextMenu from "./PlaylistCardContextMenu.svelte";
+import { invoke } from "@tauri-apps/api/core";
 import { pinnedStore } from "../stores/pinned.svelte";
 import { playlistsStore } from "../stores/playlists.svelte";
 import { devicesStore } from "../stores/devices.svelte";
@@ -192,5 +193,23 @@ describe("PlaylistCardContextMenu.svelte", () => {
     await fireEvent.click(getByText(/Export playlist/i));
     expect(queryByText("Play playlist")).toBeNull();
     expect(getByText("Use relative (portable) file paths")).toBeInTheDocument();
+  });
+
+  it("names a portal file by its host path in the delete dialog", async () => {
+    vi.mocked(invoke).mockImplementation(async (cmd: string) =>
+      cmd === "resolve_display_path" ? "/home/me/Music" : [],
+    );
+    const { getByRole, findByText } = render(PlaylistCardContextMenu, {
+      props: {
+        x: 100,
+        y: 100,
+        playlist: { ...mockPlaylist, source_path: "/run/user/1000/doc/abc/Music/mix.m3u" },
+        onClose: vi.fn(),
+      },
+    });
+
+    await fireEvent.click(getByRole("menuitem", { name: /delete/i }));
+
+    expect(await findByText(/\/home\/me\/Music\/mix\.m3u/)).toBeInTheDocument();
   });
 });

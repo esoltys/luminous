@@ -1,5 +1,6 @@
 <script lang="ts">
   import { invoke } from "@tauri-apps/api/core";
+  import { displayPath } from "../stores/displayPath.svelte";
   import { i18n } from "../stores/i18n.svelte";
   import { navigationStore } from "../stores/navigation.svelte";
   import { playlistsStore } from "../stores/playlists.svelte";
@@ -122,7 +123,7 @@
     message={playlist.source_path
       ? i18n.t("playlists.confirmDeleteFilePlaylist", {
           name: playlist.name,
-          path: playlist.source_path,
+          path: displayPath(playlist.source_path),
         })
       : i18n.t("playlists.confirmDeletePlaylist", { name: playlist.name })}
     confirmLabel={i18n.t("playlists.deletePlaylistBtn")}
