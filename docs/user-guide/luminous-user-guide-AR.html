@@ -310,15 +310,27 @@
         <li>اضغط <kbd>Esc</kbd> للخروج.</li>
       </ol>
       <p>لمعرفة ما يعرضه مخطط الطيف وراسم المتجهات ومقياس VU وهجرة السلمون، راجع <a href="#visualizer-presets">الإعدادات المسبقة للعارض المرئي</a>.</p>
-      <h3 id="visualizer-engine">شغّل إعداداتك المسبقة للعارض المرئي</h3>
-      <p>يتطلب هذا إضافة <b>Visualizer engine</b> (في إصدارات Microsoft Store فقط).</p>
+      <h3 id="visualizer-engine">شغّل الإعدادات المسبقة المتكيفة مع السمة وإعداداتك الخاصة</h3>
+      <div class="with-tech">
+      <div>
+      <p>يتطلب هذا إضافة <b>Visualizer engine</b> (في إصدارات Microsoft Store فقط). تتضمن الإضافة مجموعة من إعدادات <b>Luminous</b> المسبقة التي تتكيف تلقائيًا مع سمتك النشطة — بما في ذلك السمات الفاتحة وسمة <b>Luminous</b> الديناميكية المستمدة من الغلاف — كما تشغّل ملفات <code dir="ltr">.milk</code> الخاصة بك.</p>
       <ol>
         <li>احصل على الإضافة من <b>الإعدادات ← سمات الواجهة</b>.</li>
-        <li>انقر على <b>فتح مجلد الإعدادات المسبقة</b> هناك وأسقط فيه ملفات <code dir="ltr">.milk</code>، مثل الملفات من <a href="https://milkdrop.org/presets/">milkdrop.org</a>.</li>
-        <li>اختر <b>Visualizer engine</b> من قائمة العارض المرئي. انقر على المنصة بملء الشاشة للانتقال إلى الإعداد التالي.</li>
+        <li>اختر <b>Visualizer engine</b> من قائمة العارض المرئي. انقر على المنصة بملء الشاشة للانتقال إلى الإعداد التالي، أو افتح منتقي الإعدادات في الزاوية العلوية للتبديل بين إعدادات <b>Luminous</b> المدمجة وإعداداتك الخاصة.</li>
+        <li>لإضافة المزيد من الإعدادات المسبقة، انقر على <b>فتح مجلد الإعدادات المسبقة</b> في <b>الإعدادات ← سمات الواجهة</b> وأسقط فيه ملفات <code dir="ltr">.milk</code>، مثل الملفات من <a href="https://milkdrop.org/presets/">milkdrop.org</a>.</li>
         <li>لإبقاء المفضلة في أعلى قائمة الإعدادات المسبقة، انقر على زر التثبيت لإعداد ما، أو ظلّله واضغط <b>Ctrl+Enter</b>. تتزامن تثبيتاتك بين أجهزتك مع بقية إعداداتك.</li>
       </ol>
-      <p>يُتخطى الإعداد المسبق الذي يتعذر تشغيله مع ظهور رسالة، وتشطبه قائمة الإعدادات المسبقة إلى أن يعمل من جديد.</p>
+      <p>يُتخطى الإعداد المسبق الذي يتعذر تشغيله مع ظهور رسالة، وتشطبه قائمة الإعدادات المسبقة إلى أن يعمل من جديد. إذا كنت تنشئ ملفات <code dir="ltr">.milk</code> الخاصة بك، يمكنك جعلها تتكيف مع سمات Luminous مع الاحتفاظ بألوان بديلة لمشغّلات MilkDrop الأخرى — راجع ملفي <code dir="ltr">.milk</code> الابتدائيين في مجلد الإعدادات المسبقة كأمثلة عملية.</p>
+      </div>
+      <aside class="tech-info" aria-labelledby="visualizer-engine visualizer-engine-tech-info">
+        <h3 id="visualizer-engine-tech-info">معلومات تقنية</h3>
+        <ul>
+          <li>متغيرات EEL ‏(0–1): <code dir="ltr">lum_themed</code>، <code dir="ltr">lum_is_light</code>، <code dir="ltr">lum_bg_r/g/b</code>، <code dir="ltr">lum_side_r/g/b</code>، <code dir="ltr">lum_acc_r/g/b</code> (و<code dir="ltr">lum_acc_h/s/l</code>)، <code dir="ltr">lum_hov_r/g/b</code>، <code dir="ltr">lum_brd_r/g/b</code>، <code dir="ltr">lum_txt_r/g/b</code>.</li>
+          <li>ثوابت المظللات (<code dir="ltr">warp</code>/<code dir="ltr">comp</code>): <code dir="ltr">LUM_THEMED</code>، <code dir="ltr">LUM_IS_LIGHT</code>، <code dir="ltr">LUM_BG</code>، <code dir="ltr">LUM_SIDEBAR</code>، <code dir="ltr">LUM_ACCENT</code>، <code dir="ltr">LUM_ACCENT_HOVER</code>، <code dir="ltr">LUM_BORDER</code>، <code dir="ltr">LUM_TEXT</code>.</li>
+          <li>احمِ تعبيرات السمة باستخدام <code dir="ltr">if(lum_themed, …, …)</code> حتى تستخدم المشغّلات المستقلة الألوان البديلة. الإعدادات التي لا تستخدم <code dir="ltr">lum_</code> أو <code dir="ltr">LUM_</code> تعمل دون تغيير ودون أي عبء عند تبديل السمة.</li>
+        </ul>
+      </aside>
+      </div>
       <h2 id="info-panel-and-audio-authenticity">افحص تفاصيل الأغنية وأصالتها</h2>
       <ol>
         <li><b>اعرض التفاصيل.</b> حدد أغنية في أي قائمة، أو افتح ألبومًا أو فنانًا، فتظهر تفاصيله في لوحة المعلومات (<kbd>Ctrl</kbd><kbd>I</kbd>). وإذا لم يكن شيء محددًا، تعرض الأغنية التي تعمل. وتظهر هناك أيضًا سيرة الفنان أو الألبوم وروابطه وحفلاته.</li>

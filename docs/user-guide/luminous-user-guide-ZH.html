@@ -336,15 +336,27 @@
         <li>按 <kbd>Esc</kbd> 退出。</li>
       </ol>
       <p>要了解频谱图、矢量示波器、VU 表和鲑鱼洄游分别显示什么，见<a href="#visualizer-presets">可视化效果预设</a>。</p>
-      <h3 id="visualizer-engine">播放自己的可视化预设</h3>
-      <p>此功能需要 <b>Visualizer engine</b> 附加组件（仅限 Microsoft Store 版本）。</p>
+      <h3 id="visualizer-engine">播放随主题自适应的预设与自定义预设</h3>
+      <div class="with-tech">
+      <div>
+      <p>此功能需要 <b>Visualizer engine</b> 附加组件（仅限 Microsoft Store 版本）。它内置了一组 <b>Luminous</b> 预设，会自动随您当前的主题配色调整——包括浅色主题和 <b>Luminous</b> 动态封面主题——同时也支持播放您自己的 <code>.milk</code> 文件。</p>
       <ol>
         <li>在<b>设置 → 界面主题</b>中获取该附加组件。</li>
-        <li>在那里点击<b>打开预设文件夹</b>，放入 <code>.milk</code> 文件，例如来自 <a href="https://milkdrop.org/presets/">milkdrop.org</a> 的预设。</li>
-        <li>在可视化效果菜单中选择 <b>Visualizer engine</b>。点击全屏画面切换到下一个预设。</li>
+        <li>在可视化效果菜单中选择 <b>Visualizer engine</b>。点击全屏画面切换到下一个预设，或点击右上角的预设选择器，在内置的 <b>Luminous</b> 预设与您自己的预设之间切换。</li>
+        <li>要添加更多预设，请在<b>设置 → 界面主题</b>中点击<b>打开预设文件夹</b>，放入 <code>.milk</code> 文件，例如来自 <a href="https://milkdrop.org/presets/">milkdrop.org</a> 的预设。</li>
         <li>要让喜欢的预设排在列表顶部，请点击预设的固定按钮，或高亮它后按 <b>Ctrl+Enter</b>。固定项会随其他设置一起在您的电脑间同步。</li>
       </ol>
-      <p>无法播放的预设会被跳过并显示提示，预设列表中会将其划掉，直到它能再次播放。</p>
+      <p>无法播放的预设会被跳过并显示提示，预设列表中会将其划掉，直到它能再次播放。如果您自己编写 <code>.milk</code> 预设，可以让它们适配 Luminous 主题，同时为其他 MilkDrop 播放器保留备用配色——可参考预设文件夹中的两个入门 <code>.milk</code> 文件作为示例。</p>
+      </div>
+      <aside class="tech-info" aria-labelledby="visualizer-engine visualizer-engine-tech-info">
+        <h3 id="visualizer-engine-tech-info">技术信息</h3>
+        <ul>
+          <li>EEL 变量（0–1）：<code>lum_themed</code>、<code>lum_is_light</code>、<code>lum_bg_r/g/b</code>、<code>lum_side_r/g/b</code>、<code>lum_acc_r/g/b</code>（以及 <code>lum_acc_h/s/l</code>）、<code>lum_hov_r/g/b</code>、<code>lum_brd_r/g/b</code>、<code>lum_txt_r/g/b</code>。</li>
+          <li>着色器常量（<code>warp</code>/<code>comp</code>）：<code>LUM_THEMED</code>、<code>LUM_IS_LIGHT</code>、<code>LUM_BG</code>、<code>LUM_SIDEBAR</code>、<code>LUM_ACCENT</code>、<code>LUM_ACCENT_HOVER</code>、<code>LUM_BORDER</code>、<code>LUM_TEXT</code>。</li>
+          <li>用 <code>if(lum_themed, …, …)</code> 包裹主题表达式，使独立播放器能平滑回退到默认配色。未引用 <code>lum_</code> 或 <code>LUM_</code> 的预设会原样运行，切换主题时没有额外开销。</li>
+        </ul>
+      </aside>
+      </div>
       <h2 id="info-panel-and-audio-authenticity">查看歌曲详情与真实性</h2>
       <ol>
         <li><b>显示详情。</b>在任一列表中选中歌曲，或打开专辑或艺术家，详情即显示在信息面板中（<kbd>Ctrl</kbd><kbd>I</kbd>）。未选中任何内容时，显示正在播放的歌曲。艺术家或专辑的简介、链接和演出也显示在这里。</li>

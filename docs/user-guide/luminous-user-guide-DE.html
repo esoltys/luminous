@@ -310,15 +310,27 @@
         <li>Mit <kbd>Esc</kbd> verlässt du die Ansicht.</li>
       </ol>
       <p>Was Spektrogramm, Vektorskop, VU-Meter und Lachswanderung zeigen, steht unter <a href="#visualizer-presets">Visualizer-Presets</a>.</p>
-      <h3 id="visualizer-engine">Eigene Visualizer-Presets abspielen</h3>
-      <p>Dafür brauchst du das Add-on <b>Visualizer engine</b> (nur in den Microsoft-Store-Versionen).</p>
+      <h3 id="visualizer-engine">Themenadaptive und eigene Visualizer-Presets abspielen</h3>
+      <div class="with-tech">
+      <div>
+      <p>Dafür brauchst du das Add-on <b>Visualizer engine</b> (nur in den Microsoft-Store-Versionen). Es enthält eine Sammlung von <b>Luminous</b>-Presets, die sich automatisch deinem aktiven Design anpassen – einschließlich heller Designs und des dynamischen Cover-Designs <b>Luminous</b> – und spielt auch deine eigenen <code>.milk</code>-Dateien ab.</p>
       <ol>
         <li>Das Add-on bekommst du unter <b>Einstellungen → Designs</b>.</li>
-        <li>Klicke dort auf <b>Preset-Ordner öffnen</b> und lege <code>.milk</code>-Dateien hinein, etwa von <a href="https://milkdrop.org/presets/">milkdrop.org</a>.</li>
-        <li>Wähle im Visualizer-Menü <b>Visualizer engine</b>. Ein Klick auf die Vollbildbühne wechselt zum nächsten Preset.</li>
+        <li>Wähle im Visualizer-Menü <b>Visualizer engine</b>. Ein Klick auf die Vollbildbühne wechselt zum nächsten Preset; über die Preset-Auswahl in der oberen Ecke wechselst du zwischen den integrierten <b>Luminous</b>-Presets und deinen eigenen.</li>
+        <li>Um weitere Presets hinzuzufügen, klicke unter <b>Einstellungen → Designs</b> auf <b>Preset-Ordner öffnen</b> und lege <code>.milk</code>-Dateien hinein, etwa von <a href="https://milkdrop.org/presets/">milkdrop.org</a>.</li>
         <li>Um Favoriten oben in der Preset-Liste zu halten, klicke auf die Anheften-Schaltfläche eines Presets oder markiere es und drücke <b>Strg+Eingabetaste</b>. Deine angehefteten Presets werden mit den übrigen Einstellungen zwischen deinen Computern synchronisiert.</li>
       </ol>
-      <p>Ein Preset, das sich nicht abspielen lässt, wird mit einer Meldung übersprungen und in der Preset-Liste durchgestrichen, bis es wieder läuft.</p>
+      <p>Ein Preset, das sich nicht abspielen lässt, wird mit einer Meldung übersprungen und in der Preset-Liste durchgestrichen, bis es wieder läuft. Wenn du eigene <code>.milk</code>-Presets erstellst, kannst du sie an Luminous-Designs anpassen und gleichzeitig Ersatzfarben für andere MilkDrop-Player behalten – die beiden Starter-Dateien im Preset-Ordner zeigen fertige Beispiele.</p>
+      </div>
+      <aside class="tech-info" aria-labelledby="visualizer-engine visualizer-engine-tech-info">
+        <h3 id="visualizer-engine-tech-info">Technische Details</h3>
+        <ul>
+          <li>EEL-Variablen (0–1): <code>lum_themed</code>, <code>lum_is_light</code>, <code>lum_bg_r/g/b</code>, <code>lum_side_r/g/b</code>, <code>lum_acc_r/g/b</code> (sowie <code>lum_acc_h/s/l</code>), <code>lum_hov_r/g/b</code>, <code>lum_brd_r/g/b</code>, <code>lum_txt_r/g/b</code>.</li>
+          <li>Shader-Konstanten (<code>warp</code>/<code>comp</code>): <code>LUM_THEMED</code>, <code>LUM_IS_LIGHT</code>, <code>LUM_BG</code>, <code>LUM_SIDEBAR</code>, <code>LUM_ACCENT</code>, <code>LUM_ACCENT_HOVER</code>, <code>LUM_BORDER</code>, <code>LUM_TEXT</code>.</li>
+          <li>Schütze Design-Ausdrücke mit <code>if(lum_themed, …, …)</code>, damit andere Player sauber auf Standardfarben zurückfallen. Presets ohne <code>lum_</code> oder <code>LUM_</code> laufen unverändert ohne Mehraufwand beim Designwechsel.</li>
+        </ul>
+      </aside>
+      </div>
       <h2 id="info-panel-and-audio-authenticity">Details und Echtheit eines Titels prüfen</h2>
       <ol>
         <li><b>Details anzeigen.</b> Wähle in einer beliebigen Liste einen Titel aus oder öffne ein Album oder einen Interpreten, und die Details erscheinen im Info-Bereich (<kbd>Strg</kbd><kbd>I</kbd>). Ist nichts ausgewählt, zeigt er den laufenden Titel. Dort erscheinen auch Biografie, Links und Konzerte eines Interpreten oder Albums.</li>

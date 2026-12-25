@@ -106,7 +106,12 @@ export const ADDON_VISUALIZERS: readonly AddonVisualizerEntry[] = [
     id: "shader-visualizer",
     name: "Visualizer engine",
     descriptionKey: "settings.addonDescriptionShaderVisualizer",
-    art: ["addons/shader-visualizer-lantern.png", "addons/shader-visualizer-tidal-ring.png"],
+    art: [
+      "addons/shader-visualizer-prism-cathedral.png",
+      "addons/shader-visualizer-topographic-drift.png",
+      "addons/shader-visualizer-chladni-plate.png",
+      "addons/shader-visualizer-vinyl-sheen.png",
+    ],
   },
 ];
 

@@ -5,8 +5,9 @@
   import { ADDON_VISUALIZERS } from "../addons/catalog";
   import { addonsStore, type AddonState } from "../stores/addons.svelte";
 
-  // A visualizer add-on in Settings: two stills, where to find presets, and the
-  // action for where the user is with it (buy, downloading, open the folder).
+  // A visualizer add-on in Settings: four theme-adaptive stills (dark and light), where
+  // to find presets, and the action for where the user is with it (buy, downloading, open
+  // the folder).
   const entry = ADDON_VISUALIZERS[0];
 
   function addonState(state: AddonState) {
@@ -28,7 +29,7 @@
     // Stories mutate the shared reactive addonsStore.statuses map, so each Docs
     // story needs its own iframe to avoid overwriting sibling stories on the page.
     parameters: {
-      docs: { story: { inline: false, height: "340px" } },
+      docs: { story: { inline: false, height: "430px" } },
     },
   });
 </script>

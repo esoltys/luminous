@@ -336,15 +336,27 @@
         <li>Press <kbd>Esc</kbd> to leave.</li>
       </ol>
       <p>To learn what the Spectrogram, Vectorscope, VU meter and Salmon run show, see <a href="#visualizer-presets">Visualizer presets</a>.</p>
-      <h3 id="visualizer-engine">Play your own visualizer presets</h3>
-      <p>This needs the <b>Visualizer engine</b> add-on (Microsoft Store builds only).</p>
+      <h3 id="visualizer-engine">Play theme-adaptive and custom visualizer presets</h3>
+      <div class="with-tech">
+      <div>
+      <p>This needs the <b>Visualizer engine</b> add-on (Microsoft Store builds only). It includes a collection of <b>Luminous</b> presets that adapt automatically to your active theme — including light themes and the <b>Luminous</b> dynamic artwork theme — and also plays your own <code>.milk</code> files.</p>
       <ol>
         <li>Get the add-on under <b>Settings → UI themes</b>.</li>
-        <li>Click <b>Open preset folder</b> there and drop in <code>.milk</code> files, such as those from <a href="https://milkdrop.org/presets/">milkdrop.org</a>.</li>
-        <li>Choose <b>Visualizer engine</b> from the visualizer menu. Click the full-screen stage for the next preset.</li>
+        <li>Choose <b>Visualizer engine</b> from the visualizer menu. Click the full-screen stage for the next preset, or open the preset picker at the top corner to switch between the built-in <b>Luminous</b> presets and your own.</li>
+        <li>To add more presets, click <b>Open preset folder</b> under <b>Settings → UI themes</b> and drop in <code>.milk</code> files, such as those from <a href="https://milkdrop.org/presets/">milkdrop.org</a>.</li>
         <li>To keep favorites at the top of the preset list, click a preset's pin button, or highlight it and press <b>Ctrl+Enter</b>. Your pins sync across your computers with the rest of your settings.</li>
       </ol>
-      <p>A preset that can't be played is skipped with a message, and the preset list crosses it out until it plays again.</p>
+      <p>A preset that can't be played is skipped with a message, and the preset list crosses it out until it plays again. If you author your own <code>.milk</code> presets, you can make them adapt to Luminous themes while keeping fallback colors for other MilkDrop players — check the two starter <code>.milk</code> files in your preset folder for working examples.</p>
+      </div>
+      <aside class="tech-info" aria-labelledby="visualizer-engine visualizer-engine-tech-info">
+        <h3 id="visualizer-engine-tech-info">Tech Info</h3>
+        <ul>
+          <li>EEL variables (0–1): <code>lum_themed</code>, <code>lum_is_light</code>, <code>lum_bg_r/g/b</code>, <code>lum_side_r/g/b</code>, <code>lum_acc_r/g/b</code> (and <code>lum_acc_h/s/l</code>), <code>lum_hov_r/g/b</code>, <code>lum_brd_r/g/b</code>, <code>lum_txt_r/g/b</code>.</li>
+          <li>Shader constants (<code>warp</code>/<code>comp</code>): <code>LUM_THEMED</code>, <code>LUM_IS_LIGHT</code>, <code>LUM_BG</code>, <code>LUM_SIDEBAR</code>, <code>LUM_ACCENT</code>, <code>LUM_ACCENT_HOVER</code>, <code>LUM_BORDER</code>, <code>LUM_TEXT</code>.</li>
+          <li>Guard theme expressions with <code>if(lum_themed, …, …)</code> so standalone players fall back cleanly. Presets that don't reference <code>lum_</code> or <code>LUM_</code> run unchanged with zero theme-switch overhead.</li>
+        </ul>
+      </aside>
+      </div>
       <h2 id="info-panel-and-audio-authenticity">Check a song's details and authenticity</h2>
       <ol>
         <li><b>Show details.</b> Select a song in any list, or open an album or artist, and its details appear in the info panel (<kbd>Ctrl</kbd><kbd>I</kbd>). With nothing selected, it shows the song that's playing. An artist's or album's bio, links and concerts appear there too.</li>

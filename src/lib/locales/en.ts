@@ -991,7 +991,7 @@ export const en = {
     addonDescriptionMothman:
       "A tiny cryptid dances along the top of the player bar. Updated to adapt to your colour theme.",
     addonDescriptionShaderVisualizer:
-      "Plays MilkDrop-style presets, including your own, that react to your music.",
+      "Includes Luminous presets that adapt to your theme, and plays your own MilkDrop-style presets in time with your music.",
     addonFindPresets: "Find presets at milkdrop.org",
     addonOpenPresetFolder: "Open preset folder",
     addonDescriptionGiftWrap: "Wraps your theme in matching ribbon, bow, and festive paper.",

@@ -336,15 +336,27 @@
         <li>Premi <kbd>Esc</kbd> per uscire.</li>
       </ol>
       <p>Per sapere cosa mostrano Spettrogramma, Vettorscopio, Indicatori VU e Risalita dei salmoni, vedi <a href="#visualizer-presets">Preset del visualizzatore</a>.</p>
-      <h3 id="visualizer-engine">Riproduci i tuoi preset di visualizzazione</h3>
-      <p>Serve il componente aggiuntivo <b>Visualizer engine</b> (solo nelle versioni Microsoft Store).</p>
+      <h3 id="visualizer-engine">Riproduci preset adattivi al tema e personalizzati</h3>
+      <div class="with-tech">
+      <div>
+      <p>Serve il componente aggiuntivo <b>Visualizer engine</b> (solo nelle versioni Microsoft Store). Include una raccolta di preset <b>Luminous</b> che si adattano automaticamente al tema attivo — compresi i temi chiari e il tema dinamico <b>Luminous</b> — e riproduce anche i tuoi file <code>.milk</code>.</p>
       <ol>
         <li>Scarica il componente aggiuntivo da <b>Impostazioni → Temi dell'interfaccia</b>.</li>
-        <li>Lì fai clic su <b>Apri la cartella dei preset</b> e copiaci dei file <code>.milk</code>, come quelli di <a href="https://milkdrop.org/presets/">milkdrop.org</a>.</li>
-        <li>Scegli <b>Visualizer engine</b> dal menu del visualizzatore. Fai clic sulla scena a schermo intero per passare al preset successivo.</li>
+        <li>Scegli <b>Visualizer engine</b> dal menu del visualizzatore. Fai clic sulla scena a schermo intero per passare al preset successivo, oppure apri il selettore nell'angolo in alto per scegliere tra i preset integrati <b>Luminous</b> e i tuoi.</li>
+        <li>Per aggiungere altri preset, fai clic su <b>Apri la cartella dei preset</b> in <b>Impostazioni → Temi dell'interfaccia</b> e copiaci dei file <code>.milk</code>, come quelli di <a href="https://milkdrop.org/presets/">milkdrop.org</a>.</li>
         <li>Per tenere i preferiti in cima all'elenco dei preset, fai clic sul pulsante a puntina di un preset, oppure evidenzialo e premi <b>Ctrl+Invio</b>. Le puntine si sincronizzano tra i tuoi computer insieme al resto delle impostazioni.</li>
       </ol>
-      <p>Un preset che non si può riprodurre viene saltato con un messaggio e resta barrato nell'elenco finché non torna a funzionare.</p>
+      <p>Un preset che non si può riprodurre viene saltato con un messaggio e resta barrato nell'elenco finché non torna a funzionare. Se crei i tuoi file <code>.milk</code>, puoi farli adattare ai temi di Luminous mantenendo colori predefiniti per gli altri lettori MilkDrop — guarda i due file <code>.milk</code> inclusi nella cartella dei preset come esempi funzionanti.</p>
+      </div>
+      <aside class="tech-info" aria-labelledby="visualizer-engine visualizer-engine-tech-info">
+        <h3 id="visualizer-engine-tech-info">Informazioni tecniche</h3>
+        <ul>
+          <li>Variabili EEL (0–1): <code>lum_themed</code>, <code>lum_is_light</code>, <code>lum_bg_r/g/b</code>, <code>lum_side_r/g/b</code>, <code>lum_acc_r/g/b</code> (e <code>lum_acc_h/s/l</code>), <code>lum_hov_r/g/b</code>, <code>lum_brd_r/g/b</code>, <code>lum_txt_r/g/b</code>.</li>
+          <li>Costanti shader (<code>warp</code>/<code>comp</code>): <code>LUM_THEMED</code>, <code>LUM_IS_LIGHT</code>, <code>LUM_BG</code>, <code>LUM_SIDEBAR</code>, <code>LUM_ACCENT</code>, <code>LUM_ACCENT_HOVER</code>, <code>LUM_BORDER</code>, <code>LUM_TEXT</code>.</li>
+          <li>Racchiudi le espressioni del tema in <code>if(lum_themed, …, …)</code> così gli altri lettori usano colori predefiniti senza errori. I preset che non usano <code>lum_</code> o <code>LUM_</code> vengono eseguiti senza modifiche e senza carico al cambio di tema.</li>
+        </ul>
+      </aside>
+      </div>
       <h2 id="info-panel-and-audio-authenticity">Controlla i dettagli e l'autenticità di un brano</h2>
       <ol>
         <li><b>Mostra i dettagli.</b> Seleziona un brano in un elenco qualsiasi, o apri un album o un artista, e i dettagli compaiono nel pannello informativo (<kbd>Ctrl</kbd><kbd>I</kbd>). Se non è selezionato nulla, mostra il brano in riproduzione. Lì compaiono anche biografia, collegamenti e concerti di un artista o di un album.</li>
