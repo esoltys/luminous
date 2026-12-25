@@ -88,12 +88,15 @@
   }
 </script>
 
+<!-- `align-top`: on the baseline, a 24px inline button makes its line taller than 24px, which
+     pushes apart rows that share a height (#3309). -->
 <button
   bind:this={buttonEl}
   type="button"
   onclick={handleClick}
   oncontextmenu={handleContextMenu}
-  class="inline-flex items-center justify-center min-w-6 min-h-6 transition-colors {lovedState === 1
+  class="inline-flex items-center justify-center align-top min-w-6 min-h-6 transition-colors {lovedState ===
+  1
     ? 'text-brand-accent-text'
     : lovedState === -1
       ? 'text-brand-accent-text/80 hover:text-brand-text-primary'

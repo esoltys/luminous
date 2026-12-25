@@ -77,7 +77,7 @@
 {/snippet}
 
 {#if showHeart && showStars}
-  <div class="inline-flex items-center gap-1.5 shrink-0">
+  <div class="inline-flex items-center align-top gap-1.5 shrink-0">
     {@render heart()}
     <StarRating {rating} {onRate} {size} {revealOnInteract} />
   </div>
