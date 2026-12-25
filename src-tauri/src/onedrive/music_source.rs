@@ -1205,10 +1205,19 @@ pub fn add_folder(
 
 /// Removes a picked folder. Its songs that no other picked folder still holds
 /// are marked unavailable and unlinked, so the orphan cleanup prunes them.
-/// Removing an unknown folder is a no-op.
-pub fn remove_folder(conn: &mut Connection, id: i64) -> rusqlite::Result<()> {
-    let tx = conn.transaction()?;
-    let row: Option<(String, String)> = tx
+/// Removing an unknown folder is a no-op. Works inside a caller's transaction.
+pub fn remove_folder(conn: &Connection, id: i64) -> rusqlite::Result<()> {
+    conn.execute_batch("SAVEPOINT remove_onedrive_folder")?;
+    let removed = remove_folder_rows(conn, id);
+    if removed.is_err() {
+        let _ = conn.execute_batch("ROLLBACK TO remove_onedrive_folder");
+    }
+    let released = conn.execute_batch("RELEASE remove_onedrive_folder");
+    removed.and(released)
+}
+
+fn remove_folder_rows(conn: &Connection, id: i64) -> rusqlite::Result<()> {
+    let row: Option<(String, String)> = conn
         .query_row(
             "SELECT drive_id, item_id FROM onedrive_sources WHERE id = ?1",
             [id],
@@ -1218,10 +1227,10 @@ pub fn remove_folder(conn: &mut Connection, id: i64) -> rusqlite::Result<()> {
     let Some((drive_id, item_id)) = row else {
         return Ok(());
     };
-    tx.execute("DELETE FROM onedrive_sources WHERE id = ?1", [id])?;
-    crate::sync::sources::record_onedrive_removed(&tx, &drive_id, &item_id);
-    let tree = load_tree(&tx, &drive_id)?;
-    let remaining = picked_folders(&tx, &drive_id)?;
+    conn.execute("DELETE FROM onedrive_sources WHERE id = ?1", [id])?;
+    crate::sync::sources::record_onedrive_removed(conn, &drive_id, &item_id);
+    let tree = load_tree(conn, &drive_id)?;
+    let remaining = picked_folders(conn, &drive_id)?;
     let kept: HashSet<String> = tree.audio_files_under(&remaining).into_iter().collect();
     let orphaned: Vec<i64> = tree
         .nodes
@@ -1229,8 +1238,7 @@ pub fn remove_folder(conn: &mut Connection, id: i64) -> rusqlite::Result<()> {
         .filter(|(item_id, _)| !kept.contains(*item_id))
         .filter_map(|(_, n)| n.song_id)
         .collect();
-    retire_songs(&tx, &orphaned)?;
-    tx.commit()
+    retire_songs(conn, &orphaned)
 }
 
 /// On sign-out: every OneDrive song becomes unavailable, nothing is deleted.
@@ -1703,13 +1711,13 @@ mod tests {
 
             // Signing out keeps the songs, unavailable; removing the folder unlinks them.
             {
-                let mut conn = db.pool.get().unwrap();
+                let conn = db.pool.get().unwrap();
                 assert_eq!(mark_all_unavailable(&conn).unwrap(), 2);
                 assert!(song_row(&db, "a").unwrap().1);
                 let folder_id: i64 = conn
                     .query_row("SELECT id FROM onedrive_sources", [], |r| r.get(0))
                     .unwrap();
-                remove_folder(&mut conn, folder_id).unwrap();
+                remove_folder(&conn, folder_id).unwrap();
                 assert!(linked_song_ids(&conn).is_empty());
             }
         }

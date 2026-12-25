@@ -1044,6 +1044,23 @@ mod tests {
                     }),
                 }
             }),
+            (
+                prop_oneof![
+                    Just("webdav:https://dav.example|/".to_string()),
+                    Just("onedrive:d/music".to_string()),
+                ],
+                any::<bool>(),
+            )
+                .prop_map(|(source_key, keep)| SyncPayload::SetMusicSource {
+                    source_key,
+                    source: keep.then(|| crate::ops::MusicSourceSnapshot::WebDav {
+                        name: "NAS".to_string(),
+                        url: "https://dav.example".to_string(),
+                        username: None,
+                        remote_path: "/".to_string(),
+                        appearance: Default::default(),
+                    }),
+                }),
             (song_key.clone(), -500i64..500i64).prop_map(|(sync_key, offset_ms)| {
                 SyncPayload::SetLyricOffset {
                     sync_key,
