@@ -2,7 +2,7 @@ use crate::client::{SyncClient, WireOp};
 use crate::clock::{DeviceId, HlcClock};
 use crate::crypto::E2eeVault;
 use crate::error::SyncError;
-use crate::merge::{merge, release_held_ops};
+use crate::merge::{merge, MergeSession};
 use crate::ops::{DbVersion, LocalChange, OpId, SyncOp, SyncPayload};
 use crate::state::SyncedState;
 use parking_lot::Mutex;
@@ -231,10 +231,10 @@ impl SyncEngine {
         let pulled = pulled_ops.len();
         let (changes, deferred_ops, subscribers) = {
             let mut guard = self.inner.lock();
-            let released = release_held_ops(&guard.synced, self.build);
-            let mut outcome = merge(&released.state, &pulled_ops, self.build);
-            outcome.changes.splice(0..0, released.changes);
-            guard.synced = outcome.state;
+            let mut session = MergeSession::new(std::mem::take(&mut guard.synced), self.build);
+            let deferred_count = session.merge_ops(&pulled_ops);
+            let changes = session.take_changes();
+            guard.synced = session.state().clone();
             guard.cursor = cursor.clone();
             guard.status = if guard.pending.is_empty() {
                 SyncStatus::Idle
@@ -245,7 +245,7 @@ impl SyncEngine {
             };
             let subs: Vec<SubscriberCallback> =
                 guard.subscribers.iter().map(|(_, cb)| cb.clone()).collect();
-            (outcome.changes, outcome.deferred_count, subs)
+            (changes, deferred_count, subs)
         };
 
         if !changes.is_empty() {

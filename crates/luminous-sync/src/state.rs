@@ -1,8 +1,8 @@
 use crate::clock::{DeviceId, Hlc};
 use crate::ops::{
-    is_unstamped, AlbumProfileField, ArtistProfileField, DbVersion, EqPresetSnapshot,
+    is_unstamped, AlbumProfileField, ArtistProfileField, DbVersion, EqPresetSnapshot, LocalChange,
     LoudnessSettingsSnapshot, MusicSourceSnapshot, OpId, PlaylistSnapshot, RadioStationSnapshot,
-    SmartPlaylistSnapshot, SyncKey, SyncOp, ThemeSnapshot,
+    SmartPlaylistSnapshot, SyncKey, SyncOp, SyncPayload, ThemeSnapshot,
 };
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
@@ -36,7 +36,7 @@ pub fn is_valid_sync_key_hint(tag_key: &str, aud_key: &str) -> bool {
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct SyncedState {
     pub seen_op_ids: BTreeSet<OpId>,
-    /// Ops this build may not apply yet, waiting for [`crate::release_held_ops`]
+    /// Ops this build may not apply yet, waiting for a [`crate::MergeSession`]
     /// in a build that may.
     pub deferred_ops: BTreeMap<OpId, SyncOp>,
     /// The highest [`SyncOp::min_writer_version`] merged into the values below.
@@ -54,7 +54,7 @@ pub struct SyncedState {
     /// must not add one again. A published snapshot drops `seen_op_ids`, so
     /// this is what stops its totals being counted twice.
     ///
-    /// Only the device itself can say this: [`crate::merge_uploaded`] sets it,
+    /// Only the device itself can say this: [`crate::MergeSession::merge_uploaded`] sets it,
     /// and [`crate::merge_snapshot`] takes it from that device's snapshot.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub counted_through: BTreeMap<DeviceId, Hlc>,
@@ -205,36 +205,247 @@ impl SyncedState {
     /// Returns the maximum [`Hlc`] across all LWW registers and deferred ops,
     /// used to seed [`crate::clock::HlcClock`] across restarts.
     pub fn max_hlc(&self) -> Option<Hlc> {
-        fn max_in<K, V>(map: &BTreeMap<K, LwwRegister<V>>) -> Option<&Hlc> {
-            map.values().map(|r| &r.hlc).max()
+        let mut max = self.deferred_ops.values().map(|op| &op.hlc).max();
+        self.for_each_register(|hlc, _| max = max.max(Some(hlc)));
+        max.cloned()
+    }
+
+    /// Visits every LWW register with its clock and the write that would set it.
+    ///
+    /// This is the one list of register domains: the destructuring names every
+    /// field, so a new one doesn't compile until it is placed here.
+    pub(crate) fn for_each_register<'a>(
+        &'a self,
+        mut visit: impl FnMut(&'a Hlc, &dyn Fn() -> SyncPayload),
+    ) {
+        let Self {
+            // Not registers.
+            seen_op_ids: _,
+            deferred_ops: _,
+            min_writer_version: _,
+            device_plays: _,
+            device_skips: _,
+            counted_through: _,
+            play_history: _,
+            sync_key_hints: _,
+            last_played,
+            song_ratings,
+            album_ratings,
+            playlists,
+            smart_playlists,
+            song_tags,
+            artist_tags,
+            artist_profiles,
+            album_profiles,
+            pinned_items,
+            pinned_order,
+            custom_themes,
+            loudness_settings,
+            eq_presets,
+            radio_stations,
+            music_sources,
+            lyric_offsets,
+            stats_exclusions,
+            dismissals,
+            settings,
+        } = self;
+        macro_rules! each {
+            ($registers:expr, |$key:pat_param, $value:ident| $write:expr) => {
+                for (key, register) in $registers {
+                    visit(&register.hlc, &|| {
+                        let $key = key.clone();
+                        let $value = register.value.clone();
+                        $write
+                    });
+                }
+            };
         }
-        [
-            max_in(&self.last_played),
-            max_in(&self.song_ratings),
-            max_in(&self.album_ratings),
-            max_in(&self.playlists),
-            max_in(&self.smart_playlists),
-            max_in(&self.song_tags),
-            max_in(&self.artist_tags),
-            max_in(&self.artist_profiles),
-            max_in(&self.album_profiles),
-            max_in(&self.pinned_items),
-            self.pinned_order.as_ref().map(|r| &r.hlc),
-            max_in(&self.custom_themes),
-            self.loudness_settings.as_ref().map(|r| &r.hlc),
-            max_in(&self.eq_presets),
-            max_in(&self.radio_stations),
-            max_in(&self.music_sources),
-            max_in(&self.lyric_offsets),
-            max_in(&self.stats_exclusions),
-            max_in(&self.dismissals),
-            max_in(&self.settings),
-            self.deferred_ops.values().map(|op| &op.hlc).max(),
-        ]
-        .into_iter()
-        .flatten()
-        .max()
-        .cloned()
+        macro_rules! one {
+            ($register:expr, |$value:ident| $write:expr) => {
+                if let Some(register) = $register {
+                    visit(&register.hlc, &|| {
+                        let $value = register.value.clone();
+                        $write
+                    });
+                }
+            };
+        }
+        use SyncPayload as P;
+
+        each!(last_played, |sync_key, played_at_ms| P::SetLastPlayed {
+            sync_key,
+            played_at_ms
+        });
+        each!(song_ratings, |sync_key, rating| P::SetSongRating {
+            sync_key,
+            rating
+        });
+        each!(album_ratings, |album_key, rating| P::SetAlbumRating {
+            album_key,
+            rating
+        });
+        each!(playlists, |playlist_id, value| match value {
+            Some(snapshot) => P::PutPlaylist {
+                playlist_id,
+                snapshot
+            },
+            None => P::DeletePlaylist { playlist_id },
+        });
+        each!(smart_playlists, |playlist_id, value| match value {
+            Some(snapshot) => P::PutSmartPlaylist {
+                playlist_id,
+                snapshot
+            },
+            None => P::DeleteSmartPlaylist { playlist_id },
+        });
+        each!(song_tags, |(sync_key, tag), present| P::SetSongTag {
+            sync_key,
+            tag,
+            present
+        });
+        each!(artist_tags, |(artist_key, tag), present| P::SetArtistTag {
+            artist_key,
+            tag,
+            present
+        });
+        each!(artist_profiles, |(artist_key, field), value| {
+            P::SetArtistProfileField {
+                artist_key,
+                field,
+                value,
+            }
+        });
+        each!(album_profiles, |(album_key, field), value| {
+            P::SetAlbumProfileField {
+                album_key,
+                field,
+                value,
+            }
+        });
+        each!(pinned_items, |(kind, item_key), pinned| P::SetPinnedItem {
+            kind,
+            item_key,
+            pinned
+        });
+        one!(pinned_order, |order| P::SetPinnedOrder { order });
+        each!(custom_themes, |theme_id, theme| P::SetCustomTheme {
+            theme_id,
+            theme
+        });
+        one!(loudness_settings, |settings| P::SetLoudnessSettings {
+            settings
+        });
+        each!(eq_presets, |preset_id, preset| P::SetEqPreset {
+            preset_id,
+            preset
+        });
+        each!(radio_stations, |station_uuid, station| P::SetRadioStation {
+            station_uuid,
+            station
+        });
+        each!(music_sources, |source_key, source| P::SetMusicSource {
+            source_key,
+            source
+        });
+        each!(lyric_offsets, |sync_key, offset_ms| P::SetLyricOffset {
+            sync_key,
+            offset_ms
+        });
+        each!(stats_exclusions, |sync_key, excluded| {
+            P::SetStatsExclusion { sync_key, excluded }
+        });
+        each!(dismissals, |dismissal_key, dismissed| P::SetDismissal {
+            dismissal_key,
+            dismissed
+        });
+        each!(settings, |key, value| P::SetSetting { key, value });
+    }
+
+    /// The change that binds each custom cover this state knows of.
+    fn cover_bindings(&self) -> impl Iterator<Item = LocalChange> + '_ {
+        let playlists = self.playlists.iter().filter_map(|(id, register)| {
+            Some(LocalChange::PutPlaylist {
+                playlist_id: id.clone(),
+                snapshot: register.value.clone()?,
+            })
+        });
+        let smart_playlists = self.smart_playlists.iter().filter_map(|(id, register)| {
+            Some(LocalChange::PutSmartPlaylist {
+                playlist_id: id.clone(),
+                snapshot: register.value.clone()?,
+            })
+        });
+        let stations =
+            self.radio_stations
+                .iter()
+                .map(|(uuid, register)| LocalChange::SetRadioStation {
+                    station_uuid: uuid.clone(),
+                    station: register.value.clone(),
+                });
+        let artists = self
+            .artist_profiles
+            .iter()
+            .filter(|((_, field), _)| *field == ArtistProfileField::CustomCoverHash)
+            .map(
+                |((artist_key, field), register)| LocalChange::SetArtistProfileField {
+                    artist_key: artist_key.clone(),
+                    field: field.clone(),
+                    value: register.value.clone(),
+                },
+            );
+        let albums = self
+            .album_profiles
+            .iter()
+            .filter(|((_, field), _)| *field == AlbumProfileField::CustomCoverHash)
+            .map(
+                |((album_key, field), register)| LocalChange::SetAlbumProfileField {
+                    album_key: album_key.clone(),
+                    field: field.clone(),
+                    value: register.value.clone(),
+                },
+            );
+        playlists
+            .chain(smart_playlists)
+            .chain(stations)
+            .chain(artists)
+            .chain(albums)
+    }
+
+    /// The hashes of every custom cover this state refers to.
+    pub fn referenced_cover_hashes(&self) -> BTreeSet<String> {
+        self.cover_bindings()
+            .flat_map(|change| {
+                change
+                    .referenced_cover_hashes()
+                    .into_iter()
+                    .map(str::to_string)
+                    .collect::<Vec<_>>()
+            })
+            .collect()
+    }
+
+    /// The changes to apply again now that the covers in `downloaded` have
+    /// arrived, for whatever `existing` doesn't already bind.
+    pub fn cover_retry_changes(
+        &self,
+        existing: &[LocalChange],
+        downloaded: &BTreeSet<String>,
+    ) -> Vec<LocalChange> {
+        let bound: BTreeSet<_> = existing
+            .iter()
+            .filter_map(LocalChange::cover_target)
+            .collect();
+        self.cover_bindings()
+            .filter(|change| {
+                change
+                    .referenced_cover_hashes()
+                    .iter()
+                    .any(|hash| downloaded.contains(*hash))
+                    && change
+                        .cover_target()
+                        .is_some_and(|target| !bound.contains(&target))
+            })
+            .collect()
     }
 }
 

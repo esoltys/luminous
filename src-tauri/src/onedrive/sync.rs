@@ -8,20 +8,19 @@
 use crate::user_error::UserError;
 #[cfg(test)]
 use std::collections::BTreeMap;
-use std::collections::{HashMap, HashSet};
-use std::path::Path;
+use std::collections::{BTreeSet, HashMap};
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use luminous_remote::onedrive::{BoxFuture, GraphClient, APP_FOLDER_SCOPE};
 use luminous_sync::{
-    cover_file_path, device_folder_path, is_valid_cover_filename, merge, merge_snapshot,
-    merge_uploaded, ops_file_path, parse_sync_file_kind, plan_compaction, release_held_ops,
-    snapshot_file_path, DbVersion, DecodedEnvelope, DeviceId, LocalChange, RemoteSyncFile,
-    SyncEnvelope, SyncEnvelopePayload, SyncError, SyncFileKind, SyncOp, SyncedState,
-    DEFAULT_COMPACT_MAX_OPS_BYTES, DEFAULT_COMPACT_MAX_OPS_FILES, MAX_SYNC_COVER_BYTES,
-    SYNC_COVERS_DIR, SYNC_ROOT_DIR,
+    cover_file_path, device_folder_path, is_valid_cover_filename, merge, ops_file_path,
+    parse_sync_file_kind, plan_compaction, snapshot_file_path, DbVersion, DecodedEnvelope,
+    DeviceId, LocalChange, MergeSession, RemoteSyncFile, SyncEnvelope, SyncEnvelopePayload,
+    SyncError, SyncFileKind, SyncOp, SyncedState, DEFAULT_COMPACT_MAX_OPS_BYTES,
+    DEFAULT_COMPACT_MAX_OPS_FILES, MAX_SYNC_COVER_BYTES, SYNC_COVERS_DIR, SYNC_ROOT_DIR,
 };
 use rusqlite::{params, Connection, OptionalExtension};
 use serde::{Deserialize, Serialize};
@@ -31,7 +30,7 @@ use tokio::sync::Mutex;
 use crate::db::{run_blocking, Database};
 use crate::onedrive::{format_graph_error, OneDriveManager};
 use crate::sync;
-use crate::sync::preferences::{publish_preferences, repair_preferences, DeviceHistory};
+use crate::sync::preferences::{repair_preferences, DeviceHistory};
 
 const KEY_LAST_SYNC_AT: &str = "onedrive_sync_last_at";
 const KEY_LAST_ERROR: &str = "onedrive_sync_last_error";
@@ -98,12 +97,12 @@ pub trait SyncAppFolderStore: Send + Sync {
     fn delete_item<'a>(&'a self, item_id: &'a str) -> BoxFuture<'a, Result<(), String>>;
 }
 
-pub struct GraphAppFolderStore<'a> {
+struct GraphAppFolderStore<'a> {
     client: &'a GraphClient,
 }
 
 impl<'a> GraphAppFolderStore<'a> {
-    pub fn new(client: &'a GraphClient) -> Self {
+    fn new(client: &'a GraphClient) -> Self {
         Self { client }
     }
 }
@@ -206,7 +205,7 @@ impl SyncCoordinator {
     }
 
     #[cfg(test)]
-    pub fn with_compaction_thresholds(max_ops_files: usize, max_ops_bytes: u64) -> Self {
+    fn with_compaction_thresholds(max_ops_files: usize, max_ops_bytes: u64) -> Self {
         Self {
             compact_max_ops_files: max_ops_files,
             compact_max_ops_bytes: max_ops_bytes,
@@ -305,7 +304,8 @@ impl SyncCoordinator {
     }
 
     /// Executes one full push → pull → compact cycle against `store`.
-    pub async fn run_sync_with_store<S: SyncAppFolderStore>(
+    #[cfg(test)]
+    async fn run_sync_with_store<S: SyncAppFolderStore>(
         &self,
         app: Option<&AppHandle>,
         db: &Arc<Database>,
@@ -317,7 +317,7 @@ impl SyncCoordinator {
     }
 
     /// Executes one full push → pull → compact cycle with an explicit trigger.
-    pub async fn run_sync_with_store_and_trigger<S: SyncAppFolderStore>(
+    async fn run_sync_with_store_and_trigger<S: SyncAppFolderStore>(
         &self,
         app: Option<&AppHandle>,
         db: &Arc<Database>,
@@ -399,14 +399,62 @@ impl SyncCoordinator {
             .map_err(|e| format!("Initial sync export failed: {e}"))?;
         }
 
-        let state_path = app_data_dir.join(LOCAL_STATE_FILE);
-        let covers_dir = app_data_dir.join("covers");
-        let mut local_state = load_local_state(&state_path, self.build);
-        let mut total_remote_bytes = 0u64;
+        SyncCycle::open(self, app, db, store, app_data_dir, device_id)
+            .await
+            .run()
+            .await
+    }
 
-        // Fetch `sync/covers/` once per cycle so upload, byte accounting, and
-        // download reuse the same directory listing.
-        let mut remote_covers: HashMap<String, RemoteFolderEntry> = store
+    /// Forgets the last failure, telling the UI.
+    pub fn clear_last_error(&self, app: &AppHandle, db: &Database) {
+        if let Ok(conn) = db.pool.get() {
+            let _ = write_sync_meta(&conn, KEY_LAST_ERROR, None);
+            let status = read_status_on_conn(&conn, false, false);
+            let _ = app.emit("onedrive-sync-updated", &status);
+        }
+    }
+}
+
+/// One push → pull → compact pass over the sync folder.
+struct SyncCycle<'a, S> {
+    coordinator: &'a SyncCoordinator,
+    app: Option<&'a AppHandle>,
+    db: &'a Arc<Database>,
+    store: &'a S,
+    device_id: DeviceId,
+    state_path: PathBuf,
+    covers_dir: PathBuf,
+    /// What this PC knows of the synced state, merged into as the cycle goes.
+    session: MergeSession,
+    /// `sync/covers/`, listed once so upload, byte accounting and download
+    /// reuse it.
+    remote_covers: HashMap<String, RemoteFolderEntry>,
+    total_remote_bytes: u64,
+}
+
+/// What pulling the other devices' folders found.
+#[derive(Default)]
+struct Pulled {
+    files: Vec<PulledFile>,
+    /// Some files wait for a newer build.
+    holding_files: bool,
+    download_failed: bool,
+    saw_snapshot: bool,
+}
+
+impl<'a, S: SyncAppFolderStore> SyncCycle<'a, S> {
+    async fn open(
+        coordinator: &'a SyncCoordinator,
+        app: Option<&'a AppHandle>,
+        db: &'a Arc<Database>,
+        store: &'a S,
+        app_data_dir: &Path,
+        device_id: DeviceId,
+    ) -> Self {
+        let state_path = app_data_dir.join(LOCAL_STATE_FILE);
+        let state = load_local_state(&state_path, coordinator.build);
+        let mut total_remote_bytes = 0u64;
+        let remote_covers = store
             .list_children(SYNC_COVERS_DIR)
             .await
             .unwrap_or_default()
@@ -417,42 +465,110 @@ impl SyncCoordinator {
                 (e.name.clone(), e)
             })
             .collect();
-
-        // 0. Upload any locally referenced playlist/station custom covers not yet on OneDrive.
-        upload_missing_covers(
+        Self {
+            coordinator,
+            app,
             db,
             store,
-            &covers_dir,
-            &mut remote_covers,
-            &mut total_remote_bytes,
-        )
-        .await;
+            device_id,
+            state_path,
+            covers_dir: app_data_dir.join("covers"),
+            session: MergeSession::new(state, coordinator.build),
+            remote_covers,
+            total_remote_bytes,
+        }
+    }
 
-        // 1. Push any queued local ops to our own `sync/<device-id>/` folder.
-        self.push_pending_ops(app, db, store, &device_id, &state_path, &mut local_state)
-            .await?;
+    async fn run(mut self) -> Result<(), String> {
+        let db = self.db;
+        self.upload_missing_covers().await;
+        self.push_pending_ops().await?;
+        let backfills = run_db(db, sync::export::PendingBackfills::capture_before_pull).await?;
+        let pulled = self.pull_remote_devices().await?;
 
-        let held_station_lists = run_db(db, sync::export::unpublished_station_lists).await?;
-        let held_custom_covers = run_db(db, sync::export::unpublished_custom_covers).await?;
-        let held_artist_album_covers =
-            run_db(db, sync::export::unpublished_artist_album_covers).await?;
-
-        // 2. Pull remote device folders under `sync/`.
-        let root_entries = store.list_children(SYNC_ROOT_DIR).await?;
         // Nothing pulled is saved or marked seen until its changes are in the
         // library, so a cycle that fails part-way pulls it all again.
-        let released = release_held_ops(&local_state, self.build);
-        local_state = released.state;
-        let mut all_changes: Vec<LocalChange> = released.changes;
-        let mut pulled_files: Vec<PulledFile> = Vec::new();
-        let mut holding_files = false;
-        let mut download_failed = false;
-        let mut saw_snapshot = false;
-        let own_folder = device_folder_path(&device_id).map_err(|e| e.to_string())?;
+        let mut changes = self.session.take_changes();
+        let downloaded = self.download_missing_covers(&changes).await;
+        let retries = self
+            .session
+            .state()
+            .cover_retry_changes(&changes, &downloaded);
+        changes.extend(retries);
 
-        for entry in root_entries {
+        let state = self.session.state();
+        if pulled.saw_snapshot && !state.sync_key_hints.is_empty() {
+            let hints = state.sync_key_hints.clone();
+            run_db(db, move |conn| {
+                crate::sync_key::store_sync_key_hints(conn, &hints)?;
+                Ok(())
+            })
+            .await?;
+        }
+        // Before the changes land, so an edit made on top of one is stamped later.
+        if let Some(seen) = state.max_hlc() {
+            run_db(db, move |conn| sync::observe_clock(conn, &seen)).await?;
+        }
+        if !changes.is_empty() {
+            sync::apply::apply_changes_batched_with_covers(db, self.app, changes, &self.covers_dir)
+                .await
+                .map_err(|e| format!("Failed to apply remote sync changes: {e}"))?;
+        }
+        save_local_state(
+            &self.state_path,
+            &self.device_id,
+            now_epoch_ms(),
+            self.session.state(),
+        )?;
+        let files = pulled.files;
+        run_db(db, move |conn| mark_files_seen(conn, &files)).await?;
+
+        // Only once every remote change is in, held ones included: publishing
+        // first would bring back a list another PC has deleted, or undo its
+        // newer edits. A damaged file doesn't defer this, as it may never be
+        // readable.
+        if pulled.holding_files || self.session.state().is_holding(self.coordinator.build) {
+            log::debug!("OneDrive sync is holding changes until Luminous is updated");
+        } else if pulled.download_failed {
+            log::debug!("OneDrive sync deferred publishing: a file could not be downloaded");
+        } else {
+            self.repair_overwritten_preferences().await?;
+            let remote = self.session.state().clone();
+            run_db(db, move |conn| backfills.publish_after_pull(conn, &remote)).await?;
+        }
+        self.push_pending_ops().await?;
+        self.compact_own_folder().await?;
+
+        let now_secs = now_epoch_secs();
+        let total_remote_bytes = self.total_remote_bytes;
+        run_db(db, move |conn| {
+            let _ = write_sync_meta(conn, KEY_LAST_SYNC_AT, Some(&now_secs.to_string()));
+            let _ = write_sync_meta(
+                conn,
+                KEY_REMOTE_BYTES,
+                Some(&total_remote_bytes.to_string()),
+            );
+            let _ = write_sync_meta(conn, KEY_LAST_ERROR, None);
+            Ok(())
+        })
+        .await
+    }
+
+    fn promote_notification(&self) {
+        self.coordinator.promote_notification(self.app, self.db);
+    }
+
+    /// Merges what the other devices' folders hold that this PC hasn't merged.
+    async fn pull_remote_devices(&mut self) -> Result<Pulled, String> {
+        let store = self.store;
+        let build = self.coordinator.build;
+        let own_folder = device_folder_path(&self.device_id).map_err(|e| e.to_string())?;
+        let seen = run_db(self.db, |conn| Ok(seen_files(conn)?)).await?;
+        let mut pulled = Pulled::default();
+
+        for entry in store.list_children(SYNC_ROOT_DIR).await? {
             if !entry.is_folder {
-                total_remote_bytes = total_remote_bytes.saturating_add(entry.size);
+                self.total_remote_bytes = self.total_remote_bytes.saturating_add(entry.size);
                 continue;
             }
             let folder_path = format!("{SYNC_ROOT_DIR}/{}", entry.name);
@@ -461,28 +577,20 @@ impl SyncCoordinator {
             }
             let files = store.list_children(&folder_path).await?;
             for f in &files {
-                total_remote_bytes = total_remote_bytes.saturating_add(f.size);
+                self.total_remote_bytes = self.total_remote_bytes.saturating_add(f.size);
             }
-
             if folder_path == own_folder {
                 continue;
             }
 
-            let mut parsed: Vec<(bool, u64, RemoteFolderEntry)> = Vec::new();
-            for f in files {
-                if f.is_folder {
-                    continue;
-                }
-                match parse_sync_file_kind(&f.name) {
-                    Some(SyncFileKind::Snapshot { timestamp_ms }) => {
-                        parsed.push((false, timestamp_ms, f))
-                    }
-                    Some(SyncFileKind::Ops { timestamp_ms }) => {
-                        parsed.push((true, timestamp_ms, f))
-                    }
-                    None => {}
-                }
-            }
+            let mut parsed: Vec<(bool, u64, RemoteFolderEntry)> = files
+                .into_iter()
+                .filter(|f| !f.is_folder)
+                .filter_map(|f| match parse_sync_file_kind(&f.name)? {
+                    SyncFileKind::Snapshot { timestamp_ms } => Some((false, timestamp_ms, f)),
+                    SyncFileKind::Ops { timestamp_ms } => Some((true, timestamp_ms, f)),
+                })
+                .collect();
             // Apply snapshots before ops, oldest-to-newest within each tier.
             parsed.sort_by_key(|(is_ops, ts, _)| (*is_ops, *ts));
 
@@ -495,21 +603,8 @@ impl SyncCoordinator {
             let mut snapshot_unread = false;
             for (is_ops, _, file) in parsed {
                 let etag = file.etag.clone().unwrap_or_else(|| file.size.to_string());
-                let remote_dev = entry.name.clone();
-                let file_name = file.name.clone();
-                let etag_check = etag.clone();
-                let build = self.build;
-                let known = run_db(db, move |conn| {
-                    Ok(file_state(
-                        conn,
-                        &remote_dev,
-                        &file_name,
-                        &etag_check,
-                        build,
-                    )?)
-                })
-                .await?;
-                match known {
+                let marker = seen.get(&(entry.name.clone(), file.name.clone()));
+                match file_state(marker, &etag, build) {
                     FileState::Merged => {
                         // A later snapshot covers an earlier one that failed.
                         if !is_ops {
@@ -524,7 +619,7 @@ impl SyncCoordinator {
                     continue;
                 }
 
-                let fetched = fetch_sync_file(store, &file.id, self.build).await;
+                let fetched = fetch_sync_file(store, &file.id, build).await;
                 if !is_ops {
                     snapshot_unread = !matches!(fetched, FetchedFile::Read(_));
                 }
@@ -536,17 +631,17 @@ impl SyncCoordinator {
                             file.name
                         );
                         holding_device = true;
-                        pulled_files.push(PulledFile {
+                        pulled.files.push(PulledFile {
                             device: entry.name.clone(),
-                            name: file.name.clone(),
+                            name: file.name,
                             etag,
-                            held_by: Some(self.build),
+                            held_by: Some(build),
                         });
                         continue;
                     }
                     FetchedFile::Unavailable(e) => {
                         log::warn!("OneDrive sync skipping unreadable file {}: {e}", file.name);
-                        download_failed = true;
+                        pulled.download_failed = true;
                         continue;
                     }
                     FetchedFile::Damaged(e) => {
@@ -558,87 +653,83 @@ impl SyncCoordinator {
                     }
                 };
 
-                let outcome = match decoded.payload {
-                    SyncEnvelopePayload::Ops { ops } => merge(&local_state, &ops, self.build),
-                    SyncEnvelopePayload::Snapshot { state } => {
-                        saw_snapshot = true;
-                        self.promote_notification(app, db);
-                        merge_snapshot(&local_state, &state, &decoded.header.device_id)
+                match decoded.payload {
+                    SyncEnvelopePayload::Ops { ops } => {
+                        self.session.merge_ops(&ops);
                     }
-                };
-                local_state = outcome.state;
-                all_changes.extend(outcome.changes);
-                if all_changes.len() >= LARGE_SYNC_OP_THRESHOLD {
-                    self.promote_notification(app, db);
+                    SyncEnvelopePayload::Snapshot { state } => {
+                        pulled.saw_snapshot = true;
+                        self.promote_notification();
+                        self.session
+                            .merge_snapshot(&state, &decoded.header.device_id)
+                            .map_err(|e| e.to_string())?;
+                    }
+                }
+                if self.session.changes().len() >= LARGE_SYNC_OP_THRESHOLD {
+                    self.promote_notification();
                 }
 
-                pulled_files.push(PulledFile {
+                pulled.files.push(PulledFile {
                     device: entry.name.clone(),
-                    name: file.name.clone(),
+                    name: file.name,
                     etag,
                     held_by: None,
                 });
             }
-            holding_files |= holding_device;
+            pulled.holding_files |= holding_device;
         }
+        Ok(pulled)
+    }
 
-        let downloaded_covers = download_missing_covers(
-            store,
-            &covers_dir,
-            &remote_covers,
-            &all_changes,
-            &local_state,
-        )
-        .await;
-        if !downloaded_covers.is_empty() {
-            append_cover_retry_changes(&mut all_changes, &local_state, &downloaded_covers);
-        }
+    /// Uploads queued local ops to this PC's own folder, promoting the cycle's
+    /// notification if the total ops pushed reaches `LARGE_SYNC_OP_THRESHOLD`.
+    async fn push_pending_ops(&mut self) -> Result<(), String> {
+        let db = self.db;
+        let mut pushed = 0usize;
+        loop {
+            let batch = run_db(db, |conn| sync::pending_ops(conn, PUSH_BATCH_LIMIT)).await?;
+            if batch.is_empty() {
+                break;
+            }
+            pushed = pushed.saturating_add(batch.len());
+            if pushed >= LARGE_SYNC_OP_THRESHOLD {
+                self.promote_notification();
+            }
+            let max_seq = batch.last().map(|(seq, _)| *seq).unwrap_or(0);
+            let ops: Vec<SyncOp> = batch.into_iter().map(|(_, op)| op).collect();
+            let now_ms = now_epoch_ms();
+            let batch_id = uuid::Uuid::new_v4().simple().to_string();
+            let path =
+                ops_file_path(&self.device_id, now_ms, &batch_id).map_err(|e| e.to_string())?;
+            let bytes = SyncEnvelope::encode_ops(&self.device_id, now_ms, &ops)
+                .map_err(|e| e.to_string())?;
 
-        if saw_snapshot && !local_state.sync_key_hints.is_empty() {
-            let hints = local_state.sync_key_hints.clone();
+            self.store.upload_bytes(&path, &bytes).await?;
+
+            // Uploaded in queue order, which is clock order.
+            self.session.merge_uploaded(&ops);
+            save_local_state(
+                &self.state_path,
+                &self.device_id,
+                now_ms,
+                self.session.state(),
+            )?;
+
             run_db(db, move |conn| {
-                crate::sync_key::store_sync_key_hints(conn, &hints)?;
+                sync::clear_pending_through(conn, max_seq)?;
                 Ok(())
             })
             .await?;
         }
-        // Before the changes land, so an edit made on top of one is stamped later.
-        if let Some(seen) = local_state.max_hlc() {
-            run_db(db, move |conn| sync::observe_clock(conn, &seen)).await?;
-        }
-        if !all_changes.is_empty() {
-            sync::apply::apply_changes_batched_with_covers(db, app, all_changes, &covers_dir)
-                .await
-                .map_err(|e| format!("Failed to apply remote sync changes: {e}"))?;
-        }
-        save_local_state(&state_path, &device_id, now_epoch_ms(), &local_state)?;
-        run_db(db, move |conn| mark_files_seen(conn, &pulled_files)).await?;
+        Ok(())
+    }
 
-        // Only once every remote change is in, held ones included: publishing
-        // first would bring back a list another PC has deleted, or undo its
-        // newer edits. Each step stays due until it has run. A damaged file
-        // doesn't defer them, as it may never be readable.
-        if holding_files || local_state.is_holding(self.build) {
-            log::debug!("OneDrive sync is holding changes until Luminous is updated");
-        } else if download_failed {
-            log::debug!("OneDrive sync deferred publishing: a file could not be downloaded");
-        } else {
-            self.repair_overwritten_preferences(app, db, store).await?;
-
-            let remote = local_state.clone();
-            run_db(db, move |conn| {
-                publish_preferences(conn, &remote)?;
-                sync::export::publish_station_lists_once(conn, &held_station_lists)?;
-                sync::export::publish_custom_covers_once(conn, &held_custom_covers)?;
-                sync::export::publish_artist_album_covers_once(conn, &held_artist_album_covers)
-            })
-            .await?;
-        }
-        self.push_pending_ops(app, db, store, &device_id, &state_path, &mut local_state)
-            .await?;
-
-        // 3. Compact our own device folder if it exceeds budget.
-        let own_files: Vec<RemoteSyncFile> = store
+    /// Replaces this PC's own folder with one snapshot once it outgrows its
+    /// budget.
+    async fn compact_own_folder(&mut self) -> Result<(), String> {
+        let own_folder = device_folder_path(&self.device_id).map_err(|e| e.to_string())?;
+        let own_files: Vec<RemoteSyncFile> = self
+            .store
             .list_children(&own_folder)
             .await?
             .into_iter()
@@ -650,103 +741,45 @@ impl SyncCoordinator {
             })
             .collect();
 
-        if let Some(plan) = plan_compaction(
+        let Some(plan) = plan_compaction(
             &own_files,
-            self.compact_max_ops_files,
-            self.compact_max_ops_bytes,
-        ) {
-            self.promote_notification(app, db);
-            let now_ms = now_epoch_ms();
-            let snap_path = snapshot_file_path(&device_id, now_ms).map_err(|e| e.to_string())?;
-            let mut compacted_state = local_state.to_published_snapshot(&device_id);
-            let referenced_aud = local_state.referenced_audio_keys();
-            let hints = run_db(db, move |conn| {
-                crate::sync_key::collect_sync_key_hints(conn, &referenced_aud)
-                    .map_err(|e| anyhow::anyhow!("Failed to collect sync_key_hints: {e}"))
-            })
-            .await?;
-            compacted_state.sync_key_hints = hints;
-            let snap_bytes = SyncEnvelope::encode_snapshot(&device_id, now_ms, &compacted_state)
-                .map_err(|e| e.to_string())?;
-            let snap_entry = store.upload_bytes(&snap_path, &snap_bytes).await?;
-
-            for old_id in plan.delete_item_ids {
-                if let Err(e) = store.delete_item(&old_id).await {
-                    log::warn!("OneDrive sync compaction delete failed for {old_id}: {e}");
-                }
-            }
-            total_remote_bytes = total_remote_bytes
-                .saturating_sub(plan.superseded_total_bytes)
-                .saturating_add(snap_entry.size);
-        }
-
-        let now_secs = now_epoch_secs();
-        run_db(db, move |conn| {
-            let _ = write_sync_meta(conn, KEY_LAST_SYNC_AT, Some(&now_secs.to_string()));
-            let _ = write_sync_meta(
-                conn,
-                KEY_REMOTE_BYTES,
-                Some(&total_remote_bytes.to_string()),
-            );
-            let _ = write_sync_meta(conn, KEY_LAST_ERROR, None);
-            Ok(())
+            self.coordinator.compact_max_ops_files,
+            self.coordinator.compact_max_ops_bytes,
+        ) else {
+            return Ok(());
+        };
+        self.promote_notification();
+        let now_ms = now_epoch_ms();
+        let snap_path = snapshot_file_path(&self.device_id, now_ms).map_err(|e| e.to_string())?;
+        let state = self.session.state();
+        let mut compacted_state = state.to_published_snapshot(&self.device_id);
+        let referenced_aud = state.referenced_audio_keys();
+        compacted_state.sync_key_hints = run_db(self.db, move |conn| {
+            crate::sync_key::collect_sync_key_hints(conn, &referenced_aud)
+                .map_err(|e| anyhow::anyhow!("Failed to collect sync_key_hints: {e}"))
         })
-        .await
-    }
+        .await?;
+        let snap_bytes = SyncEnvelope::encode_snapshot(&self.device_id, now_ms, &compacted_state)
+            .map_err(|e| e.to_string())?;
+        let snap_entry = self.store.upload_bytes(&snap_path, &snap_bytes).await?;
 
-    /// Uploads queued local ops to this PC's own folder, promoting the cycle's
-    /// notification if the total ops pushed reaches `LARGE_SYNC_OP_THRESHOLD`.
-    async fn push_pending_ops<S: SyncAppFolderStore>(
-        &self,
-        app: Option<&AppHandle>,
-        db: &Arc<Database>,
-        store: &S,
-        device_id: &DeviceId,
-        state_path: &Path,
-        local_state: &mut SyncedState,
-    ) -> Result<(), String> {
-        let mut pushed = 0usize;
-        loop {
-            let batch = run_db(db, |conn| sync::pending_ops(conn, PUSH_BATCH_LIMIT)).await?;
-            if batch.is_empty() {
-                break;
+        for old_id in plan.delete_item_ids {
+            if let Err(e) = self.store.delete_item(&old_id).await {
+                log::warn!("OneDrive sync compaction delete failed for {old_id}: {e}");
             }
-            pushed = pushed.saturating_add(batch.len());
-            if pushed >= LARGE_SYNC_OP_THRESHOLD {
-                self.promote_notification(app, db);
-            }
-            let max_seq = batch.last().map(|(seq, _)| *seq).unwrap_or(0);
-            let ops: Vec<SyncOp> = batch.into_iter().map(|(_, op)| op).collect();
-            let now_ms = now_epoch_ms();
-            let batch_id = uuid::Uuid::new_v4().simple().to_string();
-            let path = ops_file_path(device_id, now_ms, &batch_id).map_err(|e| e.to_string())?;
-            let bytes =
-                SyncEnvelope::encode_ops(device_id, now_ms, &ops).map_err(|e| e.to_string())?;
-
-            store.upload_bytes(&path, &bytes).await?;
-
-            // Uploaded in queue order, which is clock order.
-            *local_state = merge_uploaded(local_state, &ops, self.build).state;
-            save_local_state(state_path, device_id, now_ms, local_state)?;
-
-            run_db(db, move |conn| {
-                sync::clear_pending_through(conn, max_seq)?;
-                Ok(())
-            })
-            .await?;
         }
+        self.total_remote_bytes = self
+            .total_remote_bytes
+            .saturating_sub(plan.superseded_total_bytes)
+            .saturating_add(snap_entry.size);
         Ok(())
     }
 
     /// Once per install, puts back preferences that a new PC's first sync replaced
     /// with its defaults (#2979), and queues them for every other PC. While a file
     /// can't be downloaded the repair stays due, without holding up the sync.
-    async fn repair_overwritten_preferences<S: SyncAppFolderStore>(
-        &self,
-        app: Option<&AppHandle>,
-        db: &Arc<Database>,
-        store: &S,
-    ) -> Result<(), String> {
+    async fn repair_overwritten_preferences(&self) -> Result<(), String> {
+        let (db, store) = (self.db, self.store);
         let done = run_db(db, |conn| {
             Ok(sync::get_meta(conn, KEY_PREFERENCE_REPAIR)?.is_some())
         })
@@ -755,24 +788,25 @@ impl SyncCoordinator {
             return Ok(());
         }
 
+        let build = self.coordinator.build;
         let mut devices = Vec::new();
         let mut download_failed = false;
         for folder in store.list_children(SYNC_ROOT_DIR).await? {
-            if !folder.is_folder {
+            let path = format!("{SYNC_ROOT_DIR}/{}", folder.name);
+            if !folder.is_folder || path == SYNC_COVERS_DIR {
                 continue;
             }
-            let path = format!("{SYNC_ROOT_DIR}/{}", folder.name);
             let mut history = DeviceHistory::default();
             for file in store.list_children(&path).await? {
                 if file.is_folder || parse_sync_file_kind(&file.name).is_none() {
                     continue;
                 }
-                let skipped = match fetch_sync_file(store, &file.id, self.build).await {
+                let skipped = match fetch_sync_file(store, &file.id, build).await {
                     FetchedFile::Read(decoded) => {
                         match decoded.payload {
                             SyncEnvelopePayload::Ops { ops } => history
                                 .ops
-                                .extend(ops.into_iter().map(|op| op.interpreted_for(self.build))),
+                                .extend(ops.into_iter().map(|op| op.interpreted_for(build))),
                             SyncEnvelopePayload::Snapshot { state } => {
                                 history.snapshots.push(*state)
                             }
@@ -786,9 +820,8 @@ impl SyncCoordinator {
                     FetchedFile::NeedsNewerBuild => SyncError::NeedsNewerBuild.to_string(),
                     FetchedFile::Damaged(e) => e.to_string(),
                 };
-                // Without it the history is partial, so this device can't be judged.
                 log::warn!("Preference repair skipping {}: {skipped}", file.name);
-                history.snapshots.push(SyncedState::default());
+                history.incomplete = true;
             }
             devices.push(history);
         }
@@ -799,7 +832,7 @@ impl SyncCoordinator {
                 "Restoring {} preference(s) overwritten by a new PC",
                 changes.len()
             );
-            sync::apply::apply_changes_batched(db, app, changes.clone())
+            sync::apply::apply_changes_batched(db, self.app, changes.clone())
                 .await
                 .map_err(|e| format!("Failed to restore synced preferences: {e}"))?;
         }
@@ -816,6 +849,122 @@ impl SyncCoordinator {
     }
 }
 
+impl<S: SyncAppFolderStore> SyncCycle<'_, S> {
+    /// Uploads any locally referenced album, artist, playlist or radio station
+    /// custom covers that are not yet present in `remote_covers`. Best-effort per
+    /// file so a single oversized or transient cover error never blocks library sync.
+    async fn upload_missing_covers(&mut self) {
+        let (store, covers_dir) = (self.store, self.covers_dir.as_path());
+        let local_names = match run_db(self.db, crate::custom_cover::synced_filenames).await {
+            Ok(names) if !names.is_empty() => names,
+            Ok(_) => return,
+            Err(e) => {
+                log::warn!("OneDrive sync failed to list local custom covers: {e}");
+                return;
+            }
+        };
+
+        let mut names: Vec<String> = local_names.into_iter().collect();
+        names.sort();
+        for name in names {
+            if self.remote_covers.contains_key(&name) {
+                continue;
+            }
+            let Ok(remote_path) = cover_file_path(&name) else {
+                continue;
+            };
+            let local_path = covers_dir.join(&name);
+            let Ok(meta) = std::fs::metadata(&local_path) else {
+                continue;
+            };
+            if !meta.is_file() {
+                continue;
+            }
+            if meta.len() > MAX_SYNC_COVER_BYTES {
+                log::warn!(
+                    "OneDrive sync skipping oversized custom cover {} ({} bytes > {} limit)",
+                    name,
+                    meta.len(),
+                    MAX_SYNC_COVER_BYTES
+                );
+                continue;
+            }
+            let Ok(bytes) = std::fs::read(&local_path) else {
+                continue;
+            };
+            match store.upload_bytes(&remote_path, &bytes).await {
+                Ok(entry) => {
+                    self.total_remote_bytes = self.total_remote_bytes.saturating_add(entry.size);
+                    self.remote_covers.insert(name, entry);
+                }
+                Err(e) => log::warn!("OneDrive sync failed to upload custom cover {name}: {e}"),
+            }
+        }
+    }
+
+    /// Downloads the custom covers that `changes` or the synced state refer to and
+    /// this PC lacks, returning the filenames newly written to disk.
+    async fn download_missing_covers(&self, changes: &[LocalChange]) -> BTreeSet<String> {
+        let (store, covers_dir, remote_covers) =
+            (self.store, self.covers_dir.as_path(), &self.remote_covers);
+        let mut wanted = self.session.state().referenced_cover_hashes();
+        wanted.extend(
+            changes
+                .iter()
+                .flat_map(LocalChange::referenced_cover_hashes)
+                .map(str::to_string),
+        );
+        wanted.retain(|name| is_valid_cover_filename(name) && !covers_dir.join(name).is_file());
+
+        if wanted.is_empty() {
+            return BTreeSet::new();
+        }
+
+        let mut downloaded = BTreeSet::new();
+        for name in wanted {
+            let Some(entry) = remote_covers.get(&name) else {
+                continue;
+            };
+            if entry.size > MAX_SYNC_COVER_BYTES {
+                log::warn!(
+                    "OneDrive sync skipping oversized remote cover {} ({} bytes > {} limit)",
+                    name,
+                    entry.size,
+                    MAX_SYNC_COVER_BYTES
+                );
+                continue;
+            }
+            let bytes = match store.download_bytes(&entry.id).await {
+                Ok(b) => b,
+                Err(e) => {
+                    log::warn!("OneDrive sync failed to download custom cover {name}: {e}");
+                    continue;
+                }
+            };
+            if bytes.len() as u64 > MAX_SYNC_COVER_BYTES {
+                log::warn!(
+                    "OneDrive sync rejecting downloaded cover {} ({} bytes > {} limit)",
+                    name,
+                    bytes.len(),
+                    MAX_SYNC_COVER_BYTES
+                );
+                continue;
+            }
+            if std::fs::create_dir_all(covers_dir).is_err() {
+                continue;
+            }
+            let dest = covers_dir.join(&name);
+            let tmp = covers_dir.join(format!(".{name}.tmp"));
+            if std::fs::write(&tmp, &bytes).is_ok() && std::fs::rename(&tmp, &dest).is_ok() {
+                downloaded.insert(name);
+            } else {
+                let _ = std::fs::remove_file(&tmp);
+            }
+        }
+        downloaded
+    }
+}
+
 /// Sync writes on both sides, so a library this build may only read (#3010)
 /// takes no part in it.
 fn require_writable(db: &Database) -> Result<(), String> {
@@ -823,355 +972,6 @@ fn require_writable(db: &Database) -> Result<(), String> {
         Ok(())
     } else {
         Err(UserError::LibraryNeedsUpdate.into())
-    }
-}
-
-pub fn clear_last_error(app: &AppHandle, db: &Database) {
-    if let Ok(conn) = db.pool.get() {
-        let _ = write_sync_meta(&conn, KEY_LAST_ERROR, None);
-        let status = read_status_on_conn(&conn, false, false);
-        let _ = app.emit("onedrive-sync-updated", &status);
-    }
-}
-
-/// Calls `f` for every custom cover hash referenced by a playlist or its
-/// embedded radio stations.
-fn for_each_playlist_cover_hash(
-    snapshot: &luminous_sync::PlaylistSnapshot,
-    mut f: impl FnMut(&str),
-) {
-    if let Some(hash) = snapshot.custom_cover_hash.as_deref() {
-        f(hash);
-    }
-    for (_, station) in snapshot.stations.iter().flatten() {
-        if let Some(hash) = station.custom_cover_hash.as_deref() {
-            f(hash);
-        }
-    }
-}
-
-/// Uploads any locally referenced album, artist, playlist or radio station
-/// custom covers that are not yet present in `remote_covers`. Best-effort per
-/// file so a single oversized or transient cover error never blocks library sync.
-async fn upload_missing_covers<S: SyncAppFolderStore>(
-    db: &Arc<Database>,
-    store: &S,
-    covers_dir: &Path,
-    remote_covers: &mut HashMap<String, RemoteFolderEntry>,
-    total_remote_bytes: &mut u64,
-) {
-    let local_names = match run_db(db, crate::custom_cover::synced_filenames).await {
-        Ok(names) if !names.is_empty() => names,
-        Ok(_) => return,
-        Err(e) => {
-            log::warn!("OneDrive sync failed to list local custom covers: {e}");
-            return;
-        }
-    };
-
-    let mut names: Vec<String> = local_names.into_iter().collect();
-    names.sort();
-    for name in names {
-        if remote_covers.contains_key(&name) {
-            continue;
-        }
-        let Ok(remote_path) = cover_file_path(&name) else {
-            continue;
-        };
-        let local_path = covers_dir.join(&name);
-        let Ok(meta) = std::fs::metadata(&local_path) else {
-            continue;
-        };
-        if !meta.is_file() {
-            continue;
-        }
-        if meta.len() > MAX_SYNC_COVER_BYTES {
-            log::warn!(
-                "OneDrive sync skipping oversized custom cover {} ({} bytes > {} limit)",
-                name,
-                meta.len(),
-                MAX_SYNC_COVER_BYTES
-            );
-            continue;
-        }
-        let Ok(bytes) = std::fs::read(&local_path) else {
-            continue;
-        };
-        match store.upload_bytes(&remote_path, &bytes).await {
-            Ok(entry) => {
-                *total_remote_bytes = total_remote_bytes.saturating_add(entry.size);
-                remote_covers.insert(name, entry);
-            }
-            Err(e) => log::warn!("OneDrive sync failed to upload custom cover {name}: {e}"),
-        }
-    }
-}
-
-/// Collects valid custom cover filenames referenced by incoming `changes` or
-/// `state`, downloads any missing from `covers_dir`, and returns the filenames
-/// newly written to disk.
-async fn download_missing_covers<S: SyncAppFolderStore>(
-    store: &S,
-    covers_dir: &Path,
-    remote_covers: &HashMap<String, RemoteFolderEntry>,
-    changes: &[LocalChange],
-    state: &SyncedState,
-) -> HashSet<String> {
-    let mut wanted = HashSet::new();
-    let mut collect = |name: &str| {
-        if is_valid_cover_filename(name) && !covers_dir.join(name).is_file() {
-            wanted.insert(name.to_string());
-        }
-    };
-
-    for change in changes {
-        match change {
-            LocalChange::PutPlaylist { snapshot, .. } => {
-                for_each_playlist_cover_hash(snapshot, &mut collect);
-            }
-            LocalChange::PutSmartPlaylist { snapshot, .. } => {
-                if let Some(hash) = snapshot.custom_cover_hash.as_deref() {
-                    collect(hash);
-                }
-            }
-            LocalChange::SetRadioStation {
-                station: Some(snap),
-                ..
-            } => {
-                if let Some(hash) = snap.custom_cover_hash.as_deref() {
-                    collect(hash);
-                }
-            }
-            LocalChange::SetArtistProfileField {
-                field: luminous_sync::ArtistProfileField::CustomCoverHash,
-                value: Some(hash),
-                ..
-            }
-            | LocalChange::SetAlbumProfileField {
-                field: luminous_sync::AlbumProfileField::CustomCoverHash,
-                value: Some(hash),
-                ..
-            } => {
-                collect(hash);
-            }
-            _ => {}
-        }
-    }
-    for reg in state.playlists.values() {
-        if let Some(snapshot) = reg.value.as_ref() {
-            for_each_playlist_cover_hash(snapshot, &mut collect);
-        }
-    }
-    for reg in state.smart_playlists.values() {
-        if let Some(hash) = reg
-            .value
-            .as_ref()
-            .and_then(|s| s.custom_cover_hash.as_deref())
-        {
-            collect(hash);
-        }
-    }
-    for reg in state.radio_stations.values() {
-        if let Some(hash) = reg
-            .value
-            .as_ref()
-            .and_then(|s| s.custom_cover_hash.as_deref())
-        {
-            collect(hash);
-        }
-    }
-    for ((_, field), reg) in &state.artist_profiles {
-        if *field == luminous_sync::ArtistProfileField::CustomCoverHash {
-            if let Some(hash) = reg.value.as_deref() {
-                collect(hash);
-            }
-        }
-    }
-    for ((_, field), reg) in &state.album_profiles {
-        if *field == luminous_sync::AlbumProfileField::CustomCoverHash {
-            if let Some(hash) = reg.value.as_deref() {
-                collect(hash);
-            }
-        }
-    }
-
-    if wanted.is_empty() {
-        return HashSet::new();
-    }
-
-    let mut downloaded = HashSet::new();
-    for name in wanted {
-        let Some(entry) = remote_covers.get(&name) else {
-            continue;
-        };
-        if entry.size > MAX_SYNC_COVER_BYTES {
-            log::warn!(
-                "OneDrive sync skipping oversized remote cover {} ({} bytes > {} limit)",
-                name,
-                entry.size,
-                MAX_SYNC_COVER_BYTES
-            );
-            continue;
-        }
-        let bytes = match store.download_bytes(&entry.id).await {
-            Ok(b) => b,
-            Err(e) => {
-                log::warn!("OneDrive sync failed to download custom cover {name}: {e}");
-                continue;
-            }
-        };
-        if bytes.len() as u64 > MAX_SYNC_COVER_BYTES {
-            log::warn!(
-                "OneDrive sync rejecting downloaded cover {} ({} bytes > {} limit)",
-                name,
-                bytes.len(),
-                MAX_SYNC_COVER_BYTES
-            );
-            continue;
-        }
-        if std::fs::create_dir_all(covers_dir).is_err() {
-            continue;
-        }
-        let dest = covers_dir.join(&name);
-        let tmp = covers_dir.join(format!(".{name}.tmp"));
-        if std::fs::write(&tmp, &bytes).is_ok() && std::fs::rename(&tmp, &dest).is_ok() {
-            downloaded.insert(name);
-        } else {
-            let _ = std::fs::remove_file(&tmp);
-        }
-    }
-    downloaded
-}
-
-/// Ensures playlists and radio stations already in `local_state` whose cover
-/// blob finished downloading on a later sync still get their binding applied.
-fn append_cover_retry_changes(
-    all_changes: &mut Vec<LocalChange>,
-    state: &SyncedState,
-    downloaded: &HashSet<String>,
-) {
-    let playlist_present: HashSet<String> = all_changes
-        .iter()
-        .filter_map(|c| match c {
-            LocalChange::PutPlaylist { playlist_id, .. }
-            | LocalChange::PutSmartPlaylist { playlist_id, .. } => Some(playlist_id.clone()),
-            _ => None,
-        })
-        .collect();
-    let station_present: HashSet<String> = all_changes
-        .iter()
-        .filter_map(|c| match c {
-            LocalChange::SetRadioStation { station_uuid, .. } => Some(station_uuid.clone()),
-            _ => None,
-        })
-        .collect();
-
-    for (sync_id, reg) in &state.playlists {
-        if playlist_present.contains(sync_id) {
-            continue;
-        }
-        if let Some(snapshot) = reg.value.as_ref() {
-            let mut refs_downloaded = false;
-            for_each_playlist_cover_hash(snapshot, |h| {
-                refs_downloaded |= downloaded.contains(h);
-            });
-            if refs_downloaded {
-                all_changes.push(LocalChange::PutPlaylist {
-                    playlist_id: sync_id.clone(),
-                    snapshot: snapshot.clone(),
-                });
-            }
-        }
-    }
-    for (sync_id, reg) in &state.smart_playlists {
-        if playlist_present.contains(sync_id) {
-            continue;
-        }
-        if let Some(snapshot) = reg.value.as_ref() {
-            if snapshot
-                .custom_cover_hash
-                .as_deref()
-                .is_some_and(|h| downloaded.contains(h))
-            {
-                all_changes.push(LocalChange::PutSmartPlaylist {
-                    playlist_id: sync_id.clone(),
-                    snapshot: snapshot.clone(),
-                });
-            }
-        }
-    }
-    for (uuid, reg) in &state.radio_stations {
-        if station_present.contains(uuid) {
-            continue;
-        }
-        if let Some(snap) = reg.value.as_ref() {
-            if snap
-                .custom_cover_hash
-                .as_deref()
-                .is_some_and(|h| downloaded.contains(h))
-            {
-                all_changes.push(LocalChange::SetRadioStation {
-                    station_uuid: uuid.clone(),
-                    station: Some(snap.clone()),
-                });
-            }
-        }
-    }
-
-    let artist_cover_present: HashSet<String> = all_changes
-        .iter()
-        .filter_map(|c| match c {
-            LocalChange::SetArtistProfileField {
-                artist_key,
-                field: luminous_sync::ArtistProfileField::CustomCoverHash,
-                ..
-            } => Some(artist_key.clone()),
-            _ => None,
-        })
-        .collect();
-    for ((artist_key, field), reg) in &state.artist_profiles {
-        if *field != luminous_sync::ArtistProfileField::CustomCoverHash
-            || artist_cover_present.contains(artist_key)
-        {
-            continue;
-        }
-        if let Some(hash) = reg.value.as_deref() {
-            if downloaded.contains(hash) {
-                all_changes.push(LocalChange::SetArtistProfileField {
-                    artist_key: artist_key.clone(),
-                    field: luminous_sync::ArtistProfileField::CustomCoverHash,
-                    value: Some(hash.to_string()),
-                });
-            }
-        }
-    }
-
-    let album_cover_present: HashSet<String> = all_changes
-        .iter()
-        .filter_map(|c| match c {
-            LocalChange::SetAlbumProfileField {
-                album_key,
-                field: luminous_sync::AlbumProfileField::CustomCoverHash,
-                ..
-            } => Some(album_key.clone()),
-            _ => None,
-        })
-        .collect();
-    for ((album_key, field), reg) in &state.album_profiles {
-        if *field != luminous_sync::AlbumProfileField::CustomCoverHash
-            || album_cover_present.contains(album_key)
-        {
-            continue;
-        }
-        if let Some(hash) = reg.value.as_deref() {
-            if downloaded.contains(hash) {
-                all_changes.push(LocalChange::SetAlbumProfileField {
-                    album_key: album_key.clone(),
-                    field: luminous_sync::AlbumProfileField::CustomCoverHash,
-                    value: Some(hash.to_string()),
-                });
-            }
-        }
     }
 }
 
@@ -1322,25 +1122,19 @@ fn held_marker(etag: &str, build: DbVersion) -> String {
     format!("held:{build}:{etag}")
 }
 
-fn file_state(
-    conn: &Connection,
-    device_id: &str,
-    file_name: &str,
-    etag: &str,
-    build: DbVersion,
-) -> rusqlite::Result<FileState> {
-    let existing: Option<String> = conn
-        .query_row(
-            "SELECT etag FROM sync_onedrive_seen_files WHERE device_id = ?1 AND file_name = ?2",
-            params![device_id, file_name],
-            |r| r.get(0),
-        )
-        .optional()?;
-    Ok(match existing {
+fn file_state(marker: Option<&String>, etag: &str, build: DbVersion) -> FileState {
+    match marker {
         Some(marker) if marker == etag => FileState::Merged,
-        Some(marker) if marker == held_marker(etag, build) => FileState::Held,
+        Some(marker) if *marker == held_marker(etag, build) => FileState::Held,
         _ => FileState::New,
-    })
+    }
+}
+
+/// Every remote file already dealt with, keyed by device folder and file name.
+fn seen_files(conn: &Connection) -> rusqlite::Result<HashMap<(String, String), String>> {
+    conn.prepare("SELECT device_id, file_name, etag FROM sync_onedrive_seen_files")?
+        .query_map([], |r| Ok(((r.get(0)?, r.get(1)?), r.get(2)?)))?
+        .collect()
 }
 
 fn mark_files_seen(conn: &Connection, files: &[PulledFile]) -> anyhow::Result<()> {
@@ -1414,6 +1208,7 @@ mod tests {
     use super::*;
     use crate::stats;
     use luminous_sync::LocalChange;
+    use std::collections::HashSet;
 
     #[derive(Default)]
     struct MockAppFolderStore {

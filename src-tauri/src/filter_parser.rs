@@ -272,11 +272,9 @@ impl FieldFilter {
         } else if self.sql_column == "onedrive_folder" {
             // OneDrive songs are located by drive item, not by path, so the folder
             // is its item and everything below it.
-            let membership = if self.op == Op::Neq { "NOT IN" } else { "IN" };
-            format!(
-                "path {membership} (WITH RECURSIVE {} SELECT {} FROM under)",
-                crate::onedrive::music_source::items_under_source(&format!("?{param_idx}")),
-                crate::onedrive::music_source::location_sql("drive_id", "item_id"),
+            crate::onedrive::music_source::song_in_folder_sql(
+                &format!("?{param_idx}"),
+                self.op == Op::Neq,
             )
         } else if self.sql_column == "path" {
             // "This folder or below it". `_` and `%` are ordinary characters in a

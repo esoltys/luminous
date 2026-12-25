@@ -18,6 +18,7 @@ use crate::db::{run_blocking, Database};
 use crate::models::library_song_where;
 use crate::sync_key::{find_sync_key_collisions, SyncKeyCollision};
 use anyhow::Result;
+use luminous_sync::SyncedState;
 use luminous_sync::{
     AlbumProfileField, ArtistProfileField, EqPresetSnapshot, LocalChange, SmartPlaylistSnapshot,
 };
@@ -132,6 +133,34 @@ pub fn reset_initial_export(conn: &Connection) -> Result<()> {
         params![META_EXPORT_CHECKPOINT, META_EXPORT_COMPLETED],
     )?;
     Ok(())
+}
+
+/// The one-off republishing this install still owes other PCs. Capture it
+/// before pulling remote changes, so that what another PC sends is never
+/// republished as this PC's own, and publish it once they are all in.
+pub struct PendingBackfills {
+    station_lists: Vec<i64>,
+    custom_covers: (Vec<i64>, Vec<String>),
+    artist_album_covers: (Vec<String>, Vec<String>),
+}
+
+impl PendingBackfills {
+    pub fn capture_before_pull(conn: &Connection) -> Result<Self> {
+        Ok(Self {
+            station_lists: unpublished_station_lists(conn)?,
+            custom_covers: unpublished_custom_covers(conn)?,
+            artist_album_covers: unpublished_artist_album_covers(conn)?,
+        })
+    }
+
+    /// Publishes the preferences `remote` lacks and then what was captured.
+    /// Each step stays due until it has run.
+    pub fn publish_after_pull(&self, conn: &Connection, remote: &SyncedState) -> Result<()> {
+        crate::sync::preferences::publish_preferences(conn, remote)?;
+        publish_station_lists_once(conn, &self.station_lists)?;
+        publish_custom_covers_once(conn, &self.custom_covers)?;
+        publish_artist_album_covers_once(conn, &self.artist_album_covers)
+    }
 }
 
 /// The station lists, and playlists holding stations, that this install still
