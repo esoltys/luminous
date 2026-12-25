@@ -11,10 +11,6 @@ import { picardStore } from "../stores/picard.svelte";
 import { tasksStore } from "../stores/tasks.svelte";
 import type { AudioIssueItem, CurationOverview, Song } from "../types";
 
-vi.mock("@tauri-apps/api/core", () => ({
-  invoke: vi.fn(),
-}));
-
 vi.mock("@tauri-apps/api/event", () => ({
   listen: vi.fn().mockResolvedValue(() => {}),
 }));

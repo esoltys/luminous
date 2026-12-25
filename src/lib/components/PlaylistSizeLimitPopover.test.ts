@@ -4,8 +4,6 @@ import { tick } from "svelte";
 import { render } from "@testing-library/svelte";
 import PlaylistSizeLimitPopover from "./PlaylistSizeLimitPopover.svelte";
 
-vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn().mockResolvedValue([]) }));
-
 function renderOpen(onClose: () => void) {
   return render(PlaylistSizeLimitPopover, {
     isOpen: true,

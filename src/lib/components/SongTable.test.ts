@@ -11,10 +11,6 @@ import { provenanceStore } from "../stores/provenance.svelte";
 import { navigationStore } from "../stores/navigation.svelte";
 import type { ProvenanceVerdict, Song } from "../types";
 
-vi.mock("@tauri-apps/api/core", () => ({
-  invoke: vi.fn().mockResolvedValue(null),
-}));
-
 const baseSong: Song = {
   id: 1,
   source: "local_file",

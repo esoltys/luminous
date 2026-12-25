@@ -5,6 +5,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { organizeStore } from "../stores/organizer.svelte";
 import { toastStore } from "../stores/toast.svelte";
 import OrganizeView from "./OrganizeView.svelte";
+import { mockIpc } from "../testing/mockIpc";
 
 vi.mock("svelte-virtual-list-ts", async () => {
   const mod = await import("./__mocks__/VirtualList.svelte");
@@ -61,9 +62,7 @@ const { defaultInvokeHandler } = vi.hoisted(() => {
   return { defaultInvokeHandler };
 });
 
-vi.mock("@tauri-apps/api/core", () => ({
-  invoke: vi.fn().mockImplementation((cmd: string) => defaultInvokeHandler(cmd)),
-}));
+mockIpc((cmd: string) => defaultInvokeHandler(cmd));
 
 describe("OrganizeView header status", () => {
   beforeEach(async () => {

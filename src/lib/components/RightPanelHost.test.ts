@@ -7,10 +7,6 @@ import { windowLayoutStore } from "../stores/windowLayout.svelte";
 import { i18n } from "../stores/i18n.svelte";
 import { PANEL_RESIZE_STEP_PX, PLAYER_DOCK_CLEARANCE_PX } from "../constants";
 
-vi.mock("@tauri-apps/api/core", () => ({
-  invoke: vi.fn().mockResolvedValue(null),
-}));
-
 const OPEN_DELAY_MS = 120;
 const CLOSE_DELAY_MS = 250;
 

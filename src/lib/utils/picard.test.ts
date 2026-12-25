@@ -3,10 +3,6 @@ import { invoke } from "@tauri-apps/api/core";
 import { toastStore } from "../stores/toast.svelte";
 import { openInPicard } from "./picard";
 
-vi.mock("@tauri-apps/api/core", () => ({
-  invoke: vi.fn(),
-}));
-
 vi.mock("../stores/toast.svelte", () => ({
   toastStore: { show: vi.fn(), error: vi.fn() },
 }));

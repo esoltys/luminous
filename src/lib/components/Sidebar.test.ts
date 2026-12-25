@@ -15,10 +15,6 @@ import { filesStore } from "../stores/files.svelte";
 import { prefs } from "../stores/prefs.svelte";
 import { updaterStore } from "../stores/updater.svelte";
 
-vi.mock("@tauri-apps/api/core", () => ({
-  invoke: vi.fn().mockResolvedValue([]),
-}));
-
 vi.mock("@tauri-apps/plugin-dialog", () => ({
   open: vi.fn().mockResolvedValue(null),
 }));

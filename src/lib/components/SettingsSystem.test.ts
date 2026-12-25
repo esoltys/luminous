@@ -6,6 +6,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { prefs } from "../stores/prefs.svelte";
 import { i18n } from "../stores/i18n.svelte";
 import { flushSync } from "svelte";
+import { mockIpc } from "../testing/mockIpc";
 
 const platform = vi.hoisted(() => ({ isWindows: false, isLinux: false }));
 vi.mock("../platform", () => ({
@@ -17,61 +18,58 @@ vi.mock("../platform", () => ({
   },
 }));
 
-vi.mock("@tauri-apps/api/core", () => ({
-  invoke: vi.fn().mockImplementation((cmd: string) => {
-    if (cmd === "get_commit_hash") {
-      return Promise.resolve("048f421");
-    }
-    if (cmd === "get_minimize_to_tray_enabled" || cmd === "get_autostart_enabled") {
-      return Promise.resolve(false);
-    }
-    if (cmd === "get_audio_output_devices") {
-      return Promise.resolve([
-        {
-          id: "def-1",
-          name: "Speakers (Realtek Audio)",
-          backend: "cpal",
-          is_default: true,
-          connected: true,
-        },
-        { id: "usb-1", name: "USB DAC", backend: "cpal", is_default: false, connected: true },
-        {
-          id: "def-1",
-          name: "Speakers (Realtek Audio)",
-          backend: "wasapi_exclusive",
-          is_default: true,
-          connected: true,
-        },
-        {
-          id: "usb-1",
-          name: "USB DAC",
-          backend: "wasapi_exclusive",
-          is_default: false,
-          connected: true,
-        },
-        { id: "asio-1", name: "FlexASIO", backend: "asio", is_default: false, connected: true },
-        {
-          id: "hw:CARD=PCH,DEV=0",
-          name: "HDA Intel PCH — ALC289 Analog",
-          backend: "alsa",
-          is_default: false,
-          connected: true,
-        },
-        {
-          id: "hw:CARD=EarPods,DEV=0",
-          name: "EarPods — USB Audio",
-          backend: "alsa",
-          is_default: false,
-          connected: true,
-        },
-      ]);
-    }
-    if (cmd === "get_audio_output_settings") {
-      return Promise.resolve({ backend: "cpal", device_id: null });
-    }
-    return Promise.resolve([]);
-  }),
-}));
+mockIpc((cmd: string) => {
+  if (cmd === "get_commit_hash") {
+    return Promise.resolve("048f421");
+  }
+  if (cmd === "get_minimize_to_tray_enabled" || cmd === "get_autostart_enabled") {
+    return Promise.resolve(false);
+  }
+  if (cmd === "get_audio_output_devices") {
+    return Promise.resolve([
+      {
+        id: "def-1",
+        name: "Speakers (Realtek Audio)",
+        backend: "cpal",
+        is_default: true,
+        connected: true,
+      },
+      { id: "usb-1", name: "USB DAC", backend: "cpal", is_default: false, connected: true },
+      {
+        id: "def-1",
+        name: "Speakers (Realtek Audio)",
+        backend: "wasapi_exclusive",
+        is_default: true,
+        connected: true,
+      },
+      {
+        id: "usb-1",
+        name: "USB DAC",
+        backend: "wasapi_exclusive",
+        is_default: false,
+        connected: true,
+      },
+      { id: "asio-1", name: "FlexASIO", backend: "asio", is_default: false, connected: true },
+      {
+        id: "hw:CARD=PCH,DEV=0",
+        name: "HDA Intel PCH — ALC289 Analog",
+        backend: "alsa",
+        is_default: false,
+        connected: true,
+      },
+      {
+        id: "hw:CARD=EarPods,DEV=0",
+        name: "EarPods — USB Audio",
+        backend: "alsa",
+        is_default: false,
+        connected: true,
+      },
+    ]);
+  }
+  if (cmd === "get_audio_output_settings") {
+    return Promise.resolve({ backend: "cpal", device_id: null });
+  }
+});
 
 vi.mock("@tauri-apps/api/app", () => ({
   getVersion: vi.fn().mockResolvedValue("0.75.0"),

@@ -2,10 +2,6 @@ import { describe, it, expect, beforeEach, vi } from "vitest";
 
 const eventHandlers = vi.hoisted(() => new Map<string, (event: { payload: unknown }) => void>());
 
-vi.mock("@tauri-apps/api/core", () => ({
-  invoke: vi.fn().mockResolvedValue(null),
-}));
-
 vi.mock("@tauri-apps/api/event", () => ({
   listen: vi.fn(async (event: string, cb: (event: { payload: unknown }) => void) => {
     eventHandlers.set(event, cb);

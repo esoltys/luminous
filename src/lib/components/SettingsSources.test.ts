@@ -6,124 +6,122 @@ import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { prefs } from "../stores/prefs.svelte";
 import SettingsSources from "./SettingsSources.svelte";
+import { mockIpc } from "../testing/mockIpc";
 
 /** Whether the mocked Microsoft account is signed in, with one picked OneDrive folder. */
 const onedrive = vi.hoisted(() => ({ signedIn: false }));
 
-vi.mock("@tauri-apps/api/core", () => ({
-  invoke: vi.fn().mockImplementation((cmd: string) => {
-    if (cmd === "onedrive_status") {
-      return Promise.resolve({
-        signedIn: onedrive.signedIn,
-        displayName: null,
-        email: null,
-        grantedScopes: [],
-        clientConfigured: true,
-      });
-    }
-    if (cmd === "onedrive_music_folders") {
-      return Promise.resolve(
-        onedrive.signedIn
-          ? [
-              {
-                id: 1,
-                driveId: "d1",
-                itemId: "i1",
-                name: "Rock",
-                path: "/Music/Rock",
-                songCount: 42,
-              },
-            ]
-          : [],
-      );
-    }
-    if (cmd === "list_webdav_servers") {
-      return Promise.resolve([
-        {
-          id: 1,
-          name: "Nextcloud Music",
-          url: "https://cloud.example.com/remote.php/webdav",
-          username: "user1",
-          remotePath: "/Music",
-          enabled: true,
-          syncStatus: "idle",
-          lastSyncedAt: 1700000000,
-          createdAt: 1700000000,
-        },
-      ]);
-    }
-    if (cmd === "list_subsonic_servers") {
-      return Promise.resolve([
-        {
-          id: 7,
-          name: "Home Navidrome",
-          url: "https://music.example.com",
-          username: "me",
-          enabled: true,
-          syncStatus: "idle",
-          lastSyncedAt: 1700000000,
-          createdAt: 1700000000,
-          autoSyncEnabled: false,
-          syncIntervalMinutes: 60,
-          reportPlays: true,
-          serverType: "navidrome",
-          serverVersion: "0.53.3",
-          extensions: [],
-        },
-      ]);
-    }
-    if (cmd === "check_subsonic_connection") {
-      return Promise.reject("Wrong username or password");
-    }
-    if (cmd === "sync_subsonic_server") {
-      return Promise.resolve({ added: 3, updated: 1, removed: 0, errors: 0 });
-    }
-    if (cmd === "get_directories") {
-      return Promise.resolve([]);
-    }
-    if (cmd === "get_library_stats") {
-      return Promise.resolve({
-        total_songs: 120,
-        total_albums: 10,
-        total_artists: 5,
-        total_filesize_bytes: 1073741824,
-      });
-    }
-    if (cmd === "get_library_snapshot") {
-      return Promise.resolve({
-        songs: [],
-        albums: [],
-        artists: [],
-        total_duration_ns: 0,
-      });
-    }
-    if (cmd === "get_default_library") {
-      return Promise.resolve({ path: null, error: null });
-    }
-    if (cmd === "set_default_library") {
-      return Promise.reject("broken");
-    }
-    if (cmd === "get_all_app_settings") {
-      return Promise.resolve({});
-    }
-    if (cmd === "sweep_artwork_to_folders") {
-      return Promise.resolve({
-        album_covers_exported: 2,
-        artist_portraits_exported: 1,
-        band_logos_exported: 1,
-        banners_exported: 1,
-      });
-    }
-    if (
-      cmd === "get_loudness_analysis_progress" ||
-      cmd === "get_musical_analysis_progress" ||
-      cmd === "get_sync_key_hash_progress"
-    ) {
-      return Promise.resolve({ remaining: 0, total: 0 });
-    }
-    return Promise.resolve(null);
-  }),
-}));
+mockIpc((cmd: string) => {
+  if (cmd === "onedrive_status") {
+    return Promise.resolve({
+      signedIn: onedrive.signedIn,
+      displayName: null,
+      email: null,
+      grantedScopes: [],
+      clientConfigured: true,
+    });
+  }
+  if (cmd === "onedrive_music_folders") {
+    return Promise.resolve(
+      onedrive.signedIn
+        ? [
+            {
+              id: 1,
+              driveId: "d1",
+              itemId: "i1",
+              name: "Rock",
+              path: "/Music/Rock",
+              songCount: 42,
+            },
+          ]
+        : [],
+    );
+  }
+  if (cmd === "list_webdav_servers") {
+    return Promise.resolve([
+      {
+        id: 1,
+        name: "Nextcloud Music",
+        url: "https://cloud.example.com/remote.php/webdav",
+        username: "user1",
+        remotePath: "/Music",
+        enabled: true,
+        syncStatus: "idle",
+        lastSyncedAt: 1700000000,
+        createdAt: 1700000000,
+      },
+    ]);
+  }
+  if (cmd === "list_subsonic_servers") {
+    return Promise.resolve([
+      {
+        id: 7,
+        name: "Home Navidrome",
+        url: "https://music.example.com",
+        username: "me",
+        enabled: true,
+        syncStatus: "idle",
+        lastSyncedAt: 1700000000,
+        createdAt: 1700000000,
+        autoSyncEnabled: false,
+        syncIntervalMinutes: 60,
+        reportPlays: true,
+        serverType: "navidrome",
+        serverVersion: "0.53.3",
+        extensions: [],
+      },
+    ]);
+  }
+  if (cmd === "check_subsonic_connection") {
+    return Promise.reject("Wrong username or password");
+  }
+  if (cmd === "sync_subsonic_server") {
+    return Promise.resolve({ added: 3, updated: 1, removed: 0, errors: 0 });
+  }
+  if (cmd === "get_directories") {
+    return Promise.resolve([]);
+  }
+  if (cmd === "get_library_stats") {
+    return Promise.resolve({
+      total_songs: 120,
+      total_albums: 10,
+      total_artists: 5,
+      total_filesize_bytes: 1073741824,
+    });
+  }
+  if (cmd === "get_library_snapshot") {
+    return Promise.resolve({
+      songs: [],
+      albums: [],
+      artists: [],
+      total_duration_ns: 0,
+    });
+  }
+  if (cmd === "get_default_library") {
+    return Promise.resolve({ path: null, error: null });
+  }
+  if (cmd === "set_default_library") {
+    return Promise.reject("broken");
+  }
+  if (cmd === "get_all_app_settings") {
+    return Promise.resolve({});
+  }
+  if (cmd === "sweep_artwork_to_folders") {
+    return Promise.resolve({
+      album_covers_exported: 2,
+      artist_portraits_exported: 1,
+      band_logos_exported: 1,
+      banners_exported: 1,
+    });
+  }
+  if (
+    cmd === "get_loudness_analysis_progress" ||
+    cmd === "get_musical_analysis_progress" ||
+    cmd === "get_sync_key_hash_progress"
+  ) {
+    return Promise.resolve({ remaining: 0, total: 0 });
+  }
+});
 
 vi.mock("@tauri-apps/plugin-dialog", () => ({
   open: vi.fn().mockResolvedValue(null),

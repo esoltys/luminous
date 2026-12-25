@@ -11,7 +11,6 @@ import { HEIGHT_BREAKPOINT_PINNED_HEADER_PX } from "../constants";
 import { invoke } from "@tauri-apps/api/core";
 import type { ConnectedDevice, Playlist, PlaylistItem, PlaylistSizeFit, Song } from "../types";
 
-vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn() }));
 vi.mock("@tauri-apps/api/event", () => ({ listen: vi.fn().mockResolvedValue(() => {}) }));
 
 function song(id: number, title: string): Song {

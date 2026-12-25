@@ -6,7 +6,6 @@ import { toastStore } from "./toast.svelte";
 import { navigationStore } from "./navigation.svelte";
 import type { TagCleanupPreview } from "../types";
 
-vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn() }));
 vi.mock("@tauri-apps/api/event", () => ({ listen: vi.fn().mockResolvedValue(() => {}) }));
 
 const found: TagCleanupPreview = {

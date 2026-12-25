@@ -50,6 +50,10 @@ Each of these describes a test that passed while the bug it named was live.
    of "15 minutes ago". Mock the clock (`vi.useFakeTimers` / `vi.setSystemTime`), pass fixed timestamps,
    or use fixed constants.
 
+9. **Fake the backend with `mockIpc`, not a mock of your own.** `vitest.setup.ts` already mocks `invoke()` to answer from `src/lib/testing/tauriFixtures.ts`.
+   Call `mockIpc(reply)` from `src/lib/testing/mockIpc.ts` and return `undefined` for every command the test doesn't care about. Mocking `@tauri-apps/api/core`
+   in a test file drops the fixtures, so stores start half-initialized; the setup fails any test file that logs `Failed to initialize`.
+
 ## Storybook (component library)
 
 `bun run storybook` serves the component stories at http://localhost:6006; `bun run build-storybook`

@@ -2,6 +2,8 @@ import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import type { Playlist, PlaylistItem, Song } from "../types";
+import { mockIpc } from "../testing/mockIpc";
+import { ipcFixture } from "../testing/tauriFixtures";
 
 import { revealItemInDir } from "@tauri-apps/plugin-opener";
 import { PlaylistsStore, playlistsStore } from "./playlists.svelte";
@@ -109,8 +111,10 @@ describe("PlaylistsStore", () => {
 
   it("marks every loaded row of a song as it fails and as it recovers (#2978)", async () => {
     const song = (id: number) => ({ id, title: `Station ${id}`, unavailable: false }) as Song;
+    mockIpc(() => undefined);
     const store = new PlaylistsStore();
-    await vi.waitFor(() => expect(eventCallbacks["song-availability"]).toBeDefined());
+    // Startup ends by selecting the Queue, which would replace the rows set below.
+    await vi.waitFor(() => expect(store.activePlaylistId).not.toBeNull());
     store.activePlaylistTracks = [10, 20, 10].map((id, i) => ({
       ...mockTracks[0],
       uuid: `item-${i}`,
@@ -633,7 +637,9 @@ describe("PlaylistsStore", () => {
       toastStore.messages = [];
       const conflicted = [{ ...mockPlaylists[0], source_path: "/m/a.m3u", source_conflict: true }];
       vi.mocked(invoke).mockImplementation(async (cmd: string) => {
-        if (cmd === "get_playlists") return conflicted;
+        if (cmd === "get_playlists") {
+          return [...conflicted, ...(ipcFixture("get_playlists", {}) as Playlist[])];
+        }
         if (cmd === "get_all_app_settings") return {};
         return [];
       });

@@ -14,11 +14,7 @@ vi.mock("svelte-virtual-list-ts", async () => {
 
 const listeners = vi.hoisted(() => ({}) as Record<string, (event: { payload: any }) => void>);
 
-const mockInvoke = vi.hoisted(() => vi.fn());
-vi.mock("@tauri-apps/api/core", () => ({
-  invoke: (...args: any[]) => mockInvoke(...args),
-}));
-
+const mockInvoke = vi.mocked(invoke);
 vi.mock("@tauri-apps/plugin-dialog", () => ({
   open: vi.fn(async () => null),
   save: vi.fn(async () => null),
@@ -39,6 +35,7 @@ import { playerStore } from "../../stores/player.svelte";
 import { playlistsStore } from "../../stores/playlists.svelte";
 import { navigationStore } from "../../stores/navigation.svelte";
 import { tasksStore } from "../../stores/tasks.svelte";
+import { invoke } from "@tauri-apps/api/core";
 
 function makeStation(overrides: Partial<RadioDirectoryStation> = {}): RadioDirectoryStation {
   return {

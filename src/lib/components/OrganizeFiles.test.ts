@@ -4,6 +4,7 @@ import { render, fireEvent, waitFor } from "@testing-library/svelte";
 import { invoke } from "@tauri-apps/api/core";
 import { organizeStore } from "../stores/organizer.svelte";
 import OrganizeFiles from "./OrganizeFiles.svelte";
+import { mockIpc } from "../testing/mockIpc";
 
 vi.mock("svelte-virtual-list-ts", async () => {
   const mod = await import("./__mocks__/VirtualList.svelte");
@@ -78,9 +79,7 @@ const { listenCallbacks } = vi.hoisted(() => ({
   listenCallbacks: {} as Record<string, () => void>,
 }));
 
-vi.mock("@tauri-apps/api/core", () => ({
-  invoke: vi.fn().mockImplementation((cmd: string) => defaultInvokeHandler(cmd)),
-}));
+mockIpc((cmd: string) => defaultInvokeHandler(cmd));
 
 vi.mock("@tauri-apps/api/event", () => ({
   listen: vi.fn().mockImplementation((event: string, cb: () => void) => {

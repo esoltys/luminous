@@ -9,10 +9,6 @@ import { prefs } from "../stores/prefs.svelte";
 import { invoke } from "@tauri-apps/api/core";
 import type { Song } from "../types";
 
-vi.mock("@tauri-apps/api/core", () => ({
-  invoke: vi.fn().mockResolvedValue(null),
-}));
-
 describe("Miniplayer.svelte", () => {
   const mockSong: Song = {
     id: 101,

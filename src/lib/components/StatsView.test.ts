@@ -59,18 +59,14 @@ function makeSummary(range: StatsSummary["range"]): StatsSummary {
   };
 }
 
-const invokeMock = vi.fn();
-vi.mock("@tauri-apps/api/core", () => ({
-  invoke: (...args: unknown[]) => invokeMock(...args),
-}));
-
+const invokeMock = vi.mocked(invoke);
 describe("StatsView.svelte", () => {
   beforeEach(async () => {
     invokeMock.mockReset();
     localStorage.clear();
     const { appSettingsStore } = await import("../stores/appSettings.svelte");
     appSettingsStore.resetForTest();
-    invokeMock.mockImplementation((cmd: string, args: { range?: string }) => {
+    invokeMock.mockImplementation((cmd: string, args?: any) => {
       if (cmd === "get_stats_summary") {
         return Promise.resolve(makeSummary((args?.range as StatsSummary["range"]) ?? "7d"));
       }

@@ -8,10 +8,6 @@ import { prefs } from "../stores/prefs.svelte";
 import { toastStore } from "../stores/toast.svelte";
 import { tick } from "svelte";
 
-vi.mock("@tauri-apps/api/core", () => ({
-  invoke: vi.fn().mockResolvedValue(null),
-}));
-
 describe("SettingsGeneral.svelte", () => {
   beforeEach(() => {
     vi.clearAllMocks();

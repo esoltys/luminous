@@ -7,6 +7,7 @@ import { playerStore } from "../stores/player.svelte";
 import { prefs } from "../stores/prefs.svelte";
 import { i18n } from "../stores/i18n.svelte";
 import type { Song } from "../types";
+import { mockIpc } from "../testing/mockIpc";
 
 const SYNCED_LYRICS = [
   "[00:24.09] I hate living by the hospital",
@@ -19,13 +20,10 @@ const SYNCED_LYRICS = [
 let getLyricsResult: string | { text: string; source: string } = SYNCED_LYRICS;
 let getOffsetResult: number = 0;
 
-vi.mock("@tauri-apps/api/core", () => ({
-  invoke: vi.fn().mockImplementation((cmd: string) => {
-    if (cmd === "get_lyrics") return Promise.resolve(getLyricsResult);
-    if (cmd === "get_lyrics_offset") return Promise.resolve(getOffsetResult);
-    return Promise.resolve(null);
-  }),
-}));
+mockIpc((cmd: string) => {
+  if (cmd === "get_lyrics") return Promise.resolve(getLyricsResult);
+  if (cmd === "get_lyrics_offset") return Promise.resolve(getOffsetResult);
+});
 
 const mockSong: Song = {
   id: 12856,

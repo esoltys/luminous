@@ -4,10 +4,6 @@ import { render, screen, fireEvent } from "@testing-library/svelte";
 import MarkdownEditor from "./MarkdownEditor.svelte";
 import { invoke } from "@tauri-apps/api/core";
 
-vi.mock("@tauri-apps/api/core", () => ({
-  invoke: vi.fn(),
-}));
-
 describe("MarkdownEditor.svelte", () => {
   beforeEach(() => {
     vi.clearAllMocks();

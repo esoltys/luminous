@@ -6,15 +6,14 @@ import { collectionStore } from "../stores/collection.svelte";
 import { invoke } from "@tauri-apps/api/core";
 import { open } from "@tauri-apps/plugin-dialog";
 import { openExternalUrl } from "../utils/openExternalUrl";
+import { mockIpc } from "../testing/mockIpc";
 
-vi.mock("@tauri-apps/api/core", () => ({
-  invoke: vi.fn(async (cmd: string) => {
-    if (cmd === "get_supported_extensions") {
-      return { audio: ["mp3", "flac"], playlists: ["m3u", "pls"] };
-    }
-    return { played: 0, skipped: 0 };
-  }),
-}));
+mockIpc(async (cmd: string) => {
+  if (cmd === "get_supported_extensions") {
+    return { audio: ["mp3", "flac"], playlists: ["m3u", "pls"] };
+  }
+  if (cmd === "open_and_play" || cmd === "add_paths_to_queue") return { played: 0, skipped: 0 };
+});
 
 vi.mock("../utils/openExternalUrl", () => ({ openExternalUrl: vi.fn() }));
 

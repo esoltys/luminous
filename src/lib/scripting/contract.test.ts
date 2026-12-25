@@ -24,7 +24,6 @@ import type {
 import type { VisibleColumns } from "../stores/collection.svelte";
 import type { PlayingStation, ScriptPlaybackSnapshot, Song } from "../types";
 
-vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn() }));
 vi.mock("@tauri-apps/api/event", () => ({ listen: vi.fn().mockResolvedValue(() => {}) }));
 
 // types.ts copies these app types so it can be vendored without imports.

@@ -6,10 +6,6 @@ import { invoke } from "@tauri-apps/api/core";
 import type { SongTagHistory } from "../types";
 import { formatDate } from "../utils/formatters";
 
-vi.mock("@tauri-apps/api/core", () => ({
-  invoke: vi.fn(),
-}));
-
 describe("TagEditor.svelte", () => {
   const mockSongDetails = {
     id: 10,

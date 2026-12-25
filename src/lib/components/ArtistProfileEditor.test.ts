@@ -5,10 +5,6 @@ import ArtistProfileEditor from "./ArtistProfileEditor.svelte";
 import { collectionStore } from "../stores/collection.svelte";
 import { i18n } from "../stores/i18n.svelte";
 
-vi.mock("@tauri-apps/api/core", () => ({
-  invoke: vi.fn(),
-}));
-
 describe("ArtistProfileEditor", () => {
   beforeEach(async () => {
     vi.clearAllMocks();
