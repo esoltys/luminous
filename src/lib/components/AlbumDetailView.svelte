@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { libraryRow } from "../utils/songTableRow";
   import { sameAlbum } from "$lib/utils/albumKey";
   import {
     albumEnrichmentTaskId,
@@ -406,46 +407,6 @@
   // query hides (#104, #3196).
   let playableSongs = $derived(sortedSongs.filter((s) => !s.not_included));
 
-  // Default column widths (px or fr) — used when no saved width exists for a column.
-  const ALBUM_COL_DEFAULTS: Partial<Record<keyof typeof collectionStore.visibleColumns, string>> = {
-    track: "48px",
-    title: "2fr",
-    artist: "1.5fr",
-    album: "1.5fr",
-    composer: "1.5fr",
-    album_artist: "1.5fr",
-    format: "64px",
-    year: "60px",
-    originalyear: "60px",
-    genre: "1.2fr",
-    grouping: "1.2fr",
-    bpm: "60px",
-    initial_key: "60px",
-    bitrate: "70px",
-    samplerate: "75px",
-    bitdepth: "65px",
-    channels: "70px",
-    filesize: "75px",
-    playcount: "70px",
-    skipcount: "70px",
-    lastplayed: "90px",
-    added: "90px",
-    duration: "80px",
-    path: "2fr",
-    library: "130px",
-    actions: "80px",
-  };
-
-  function songToRow(song: Song): SongTableRow {
-    const disconnected = !song.unavailable && collectionStore.isPathOnDisconnectedDrive(song.path);
-    return {
-      key: String(song.id),
-      song,
-      disabled: song.unavailable || disconnected,
-      disabledTooltip: disconnected ? i18n.t("collection.driveDisconnectedTooltip") : undefined,
-    };
-  }
-
   // A heading above each disc ("Disc 2 — BBC Sessions") while the tracks are
   // in their natural disc/track order; any other sort scatters a disc's tracks.
   let discHeadings = $derived(
@@ -454,7 +415,7 @@
   let tableRows = $derived(
     shownSongs.map((song, index) => {
       const start = discHeadings.get(index);
-      const row = songToRow(song);
+      const row = libraryRow(song);
       if (!start) return row;
       row.dividerBefore = start.subtitle
         ? i18n.t("albumDetail.discHeadingWithSubtitle", {
@@ -467,7 +428,7 @@
   );
   // Range (shift-click) selection matches natural track order, not the
   // currently displayed sort — preserving the existing behavior.
-  let rangeSelectionRows = $derived(songs.filter((s) => matchingIds.has(s.id)).map(songToRow));
+  let rangeSelectionRows = $derived(songs.filter((s) => matchingIds.has(s.id)).map(libraryRow));
 
   function goBack() {
     navigationStore.selectedAlbumName = null;
@@ -569,10 +530,6 @@
     } finally {
       loading = false;
     }
-  }
-
-  async function rateSong(song: Song, rating: number) {
-    song.rating = await invoke<number>("set_song_rating", { songId: song.id, rating });
   }
 
   async function handleRateAlbum(rating: number) {
@@ -790,7 +747,6 @@
           mode="track"
           {discCount}
           leadingColumnWidth="36px"
-          colDefaults={ALBUM_COL_DEFAULTS}
           {sortField}
           {sortAsc}
           onToggleSort={toggleSort}
@@ -798,7 +754,6 @@
           {loading}
           onRowDoubleClick={(row) => row.song && handlePlaySong(row.song)}
           onRowContextMenu={handleRowContextMenu}
-          onRate={rateSong}
           onAddToPlaylist={(song) => handleAddSongToPlaylist(song.id)}
           onEditTags={(song) => openTagEditor(song)}
         />

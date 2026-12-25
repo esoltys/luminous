@@ -2161,6 +2161,7 @@ export const en = {
     foxglove: "Foxglove",
   },
   artistDetail: {
+    filterByTagTooltip: 'Filter artists tagged "{tag}"',
     backToArtists: "View artists",
     unknownGenre: "Unknown genre",
     statsLine: "{genre} · {songs} • {duration} total",

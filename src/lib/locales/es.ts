@@ -2222,6 +2222,7 @@ export const es = {
     foxglove: "Dedalera",
   },
   artistDetail: {
+    filterByTagTooltip: "Filtrar artistas con la etiqueta «{tag}»",
     backToArtists: "Ver artistas",
     unknownGenre: "Género desconocido",
     statsLine: "{genre} · {songs} • {duration} en total",

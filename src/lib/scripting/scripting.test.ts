@@ -1,3 +1,4 @@
+import { smartBuilderStore } from "../stores/smartBuilder.svelte";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { createScriptingApi, installScriptingApi, SCRIPT_API_VERSION } from "./index";
 import { registerDialogHostControls } from "./dialogs";
@@ -497,13 +498,11 @@ describe("In-app scripting API", () => {
     it("opens the smart-playlist builder with the given rules", async () => {
       const api = createScriptingApi();
       await api.view.openSmartPlaylistBuilder([{ field: "year", op: ">=", value: "1980" }]);
-      expect(collectionStore.isSmartBuilderOpen).toBe(true);
-      expect(collectionStore.smartBuilderRules).toEqual([
-        { field: "year", op: ">=", value: "1980" },
-      ]);
+      expect(smartBuilderStore.isOpen).toBe(true);
+      expect(smartBuilderStore.rules).toEqual([{ field: "year", op: ">=", value: "1980" }]);
 
       await api.dialogs.closeAll();
-      expect(collectionStore.isSmartBuilderOpen).toBe(false);
+      expect(smartBuilderStore.isOpen).toBe(false);
     });
 
     it("navigates to the Playlists sub-tabs", async () => {

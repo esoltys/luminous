@@ -1,3 +1,4 @@
+import { failTaskWithError } from "./actionError";
 import { collectionStore } from "../stores/collection.svelte";
 import { contextStore, entitySubject } from "../stores/context.svelte";
 import { i18n } from "../stores/i18n.svelte";
@@ -145,5 +146,62 @@ export async function retrieveArtistImageTask(artistName: string): Promise<void>
   } catch (err) {
     console.error("Failed to retrieve artist image:", err);
     tasksStore.failTask(taskId, String(err));
+  }
+}
+
+/** True when an image type enabled in Settings hasn't been attempted for the artist yet (#1276),
+ * including a logo or background for artists fetched before those existed. */
+export function hasMissingArtistImages(profile: ArtistProfile | undefined | null): boolean {
+  return (
+    (prefs.fanartFetchPhoto && !profile?.image_fetched) ||
+    (prefs.fanartFetchLogo && !profile?.logo_fetched) ||
+    (prefs.fanartFetchBackground && !profile?.background_fetched)
+  );
+}
+
+/** Fetches an artist's links, summary and images as one task in the task list. */
+export async function retrieveAllArtistInfo(
+  artistName: string,
+  infoSubject: Parameters<typeof contextStore.refresh>[0],
+): Promise<void> {
+  const taskId = artistEnrichmentTaskId(artistName);
+  const taskName = i18n.t("artistDetail.retrievingArtistTask", {}, "Retrieving artist information");
+  tasksStore.startTask({
+    id: taskId,
+    label: i18n.t("artistDetail.retrievingDetails", {}, "Retrieving artist details..."),
+    taskName,
+    total: 3,
+  });
+
+  try {
+    // Step 1: MusicBrainz relations & links
+    await collectionStore.retrieveArtistDetails(artistName).catch((e) => {
+      console.warn("Failed to retrieve artist details:", e);
+    });
+
+    // Step 2: Wikipedia summary & context
+    tasksStore.updateTask(taskId, {
+      current: 1,
+      label: i18n.t("artistDetail.retrievingBio", {}, "Retrieving artist summary..."),
+    });
+    await contextStore.refresh(infoSubject).catch((e) => {
+      console.warn("Failed to retrieve artist context:", e);
+    });
+
+    // Step 3: Artist portrait image
+    tasksStore.updateTask(taskId, {
+      current: 2,
+      label: i18n.t("artistDetail.retrievingImage", {}, "Retrieving artist image..."),
+    });
+    await collectionStore.retrieveArtistImage(artistName, { onlyMissing: true }).catch((e) => {
+      console.warn("Failed to retrieve artist image:", e);
+    });
+
+    tasksStore.completeTask(
+      taskId,
+      i18n.t("artistDetail.enrichmentComplete", {}, "Artist information retrieved"),
+    );
+  } catch (err) {
+    failTaskWithError(taskId, i18n.t("actionErrors.retrieveArtist"), err);
   }
 }

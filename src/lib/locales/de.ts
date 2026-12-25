@@ -2232,6 +2232,7 @@ export const de = {
     foxglove: "Fingerhut",
   },
   artistDetail: {
+    filterByTagTooltip: "Künstler mit dem Tag „{tag}“ filtern",
     backToArtists: "Interpreten anzeigen",
     unknownGenre: "Unbekanntes Genre",
     statsLine: "{genre} · {songs} • {duration} insgesamt",

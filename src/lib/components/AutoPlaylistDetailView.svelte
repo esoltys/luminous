@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { libraryRow } from "../utils/songTableRow";
   import { isRemoteSource } from "../utils/remoteSource";
   import { invoke } from "@tauri-apps/api/core";
   import { addSongsToQueueWithToast, playInQueue } from "../utils/playlist";
@@ -69,37 +70,6 @@
   let { view }: { view: AutoPlaylistRef } = $props();
 
   let kind = $derived(view.kind);
-
-  // Default column widths (px or fr) — used when no saved width exists for a column.
-  const AUTOPLAYLIST_COL_DEFAULTS: Partial<
-    Record<keyof typeof collectionStore.visibleColumns, string>
-  > = {
-    title: "2fr",
-    artist: "1.5fr",
-    album: "1.5fr",
-    composer: "1.5fr",
-    album_artist: "1.5fr",
-    format: "64px",
-    year: "60px",
-    originalyear: "60px",
-    genre: "1.2fr",
-    grouping: "1.2fr",
-    bpm: "60px",
-    initial_key: "60px",
-    bitrate: "70px",
-    samplerate: "75px",
-    bitdepth: "65px",
-    channels: "70px",
-    filesize: "75px",
-    playcount: "70px",
-    skipcount: "70px",
-    lastplayed: "90px",
-    added: "90px",
-    duration: "80px",
-    path: "2fr",
-    library: "130px",
-    actions: "80px",
-  };
 
   let selector = $derived(view.selector);
   let playlistId = $derived.by(() => {
@@ -573,10 +543,6 @@
       .finally(() => (loading = false));
   }
 
-  async function rateSong(song: Song, rating: number) {
-    song.rating = await invoke<number>("set_song_rating", { songId: song.id, rating });
-  }
-
   // Sync rating/playcount changes from other views and scrobble bumps into
   // this view's locally fetched song list.
   $effect(() => {
@@ -687,12 +653,8 @@
   );
 
   function songToRow(song: Song): SongTableRow {
-    const disconnected = !song.unavailable && collectionStore.isPathOnDisconnectedDrive(song.path);
     return {
-      key: String(song.id),
-      song,
-      disabled: song.unavailable || disconnected,
-      disabledTooltip: disconnected ? i18n.t("collection.driveDisconnectedTooltip") : undefined,
+      ...libraryRow(song),
       ...(breakBefore !== null && uuidBySongId.get(song.id) === breakBefore
         ? { dividerBefore: sizeLimit.breakLabel() ?? undefined, dividerVariant: "break" as const }
         : {}),
@@ -902,7 +864,6 @@
         rows={tableRows}
         mode="position"
         leadingColumnWidth="56px"
-        colDefaults={AUTOPLAYLIST_COL_DEFAULTS}
         {sortField}
         {sortAsc}
         onToggleSort={toggleSort}
@@ -912,7 +873,6 @@
         emptyState={autoPlaylistEmptyState}
         onRowDoubleClick={(row) => row.song && handlePlaySong(row.song)}
         onRowContextMenu={handleRowContextMenu}
-        onRate={rateSong}
         onAddToPlaylist={(song) => handleAddSongToPlaylist(song.id)}
         onEditTags={(song) => openTagEditor(song)}
         onEditAlbum={openAlbumEditor}

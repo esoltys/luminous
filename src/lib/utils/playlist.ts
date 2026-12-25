@@ -1,3 +1,4 @@
+import { smartBuilderStore } from "../stores/smartBuilder.svelte";
 import { songDisplayTitle } from "./songTitle";
 import { invoke } from "@tauri-apps/api/core";
 import {
@@ -16,8 +17,8 @@ import { withFailureToast, showError } from "./actionError";
 import { countryDisplayName } from "./country";
 import { getLanguageDisplayName } from "./language";
 import { formatBpmRange, toTitleCase } from "./formatters";
+import { parseSearchRules } from "./filterParser";
 import type { PlaylistCardThemeKind } from "./playlistCardTheme";
-import { collectionStore } from "../stores/collection.svelte";
 import { playerStore } from "../stores/player.svelte";
 import { playlistsStore } from "../stores/playlists.svelte";
 import { toastStore } from "../stores/toast.svelte";
@@ -497,9 +498,13 @@ export interface PlaylistCapabilities {
   artworkStyle: "queue" | "smart" | "mosaic";
   refreshable: boolean;
   editableDefinition: "smart" | "station_list" | null;
+  /** Rows are radio stations, shown in `StationPlaylistTable`. */
+  usesStationTable: boolean;
+  /** Its songs are the user's to order and remove; a dynamic playlist's follow its definition. */
+  reorderable: boolean;
 }
 
-const PLAYLIST_CAPABILITIES: Record<PlaylistKind, PlaylistCapabilities> = {
+const PLAYLIST_CAPABILITIES: Record<PlaylistKind, Omit<PlaylistCapabilities, "reorderable">> = {
   queue: {
     isQueue: true,
     usesLocalSort: true,
@@ -517,6 +522,7 @@ const PLAYLIST_CAPABILITIES: Record<PlaylistKind, PlaylistCapabilities> = {
     artworkStyle: "queue",
     refreshable: false,
     editableDefinition: null,
+    usesStationTable: false,
   },
   custom: {
     isQueue: false,
@@ -535,6 +541,7 @@ const PLAYLIST_CAPABILITIES: Record<PlaylistKind, PlaylistCapabilities> = {
     artworkStyle: "mosaic",
     refreshable: false,
     editableDefinition: null,
+    usesStationTable: false,
   },
   smart: {
     isQueue: false,
@@ -553,6 +560,7 @@ const PLAYLIST_CAPABILITIES: Record<PlaylistKind, PlaylistCapabilities> = {
     artworkStyle: "smart",
     refreshable: true,
     editableDefinition: "smart",
+    usesStationTable: false,
   },
   system_auto: {
     isQueue: false,
@@ -571,6 +579,7 @@ const PLAYLIST_CAPABILITIES: Record<PlaylistKind, PlaylistCapabilities> = {
     artworkStyle: "mosaic",
     refreshable: false,
     editableDefinition: null,
+    usesStationTable: false,
   },
   station_list: {
     isQueue: false,
@@ -591,6 +600,7 @@ const PLAYLIST_CAPABILITIES: Record<PlaylistKind, PlaylistCapabilities> = {
     artworkStyle: "mosaic",
     refreshable: true,
     editableDefinition: "station_list",
+    usesStationTable: true,
   },
 };
 
@@ -611,6 +621,8 @@ const EMPTY_CAPABILITIES: PlaylistCapabilities = {
   artworkStyle: "mosaic",
   refreshable: false,
   editableDefinition: null,
+  usesStationTable: false,
+  reorderable: false,
 };
 
 export function getPlaylistCapabilities(
@@ -618,7 +630,10 @@ export function getPlaylistCapabilities(
 ): PlaylistCapabilities {
   if (!playlistOrKind) return EMPTY_CAPABILITIES;
   const kind = typeof playlistOrKind === "string" ? playlistOrKind : playlistOrKind.kind;
-  const base = PLAYLIST_CAPABILITIES[kind];
+  const base = {
+    ...PLAYLIST_CAPABILITIES[kind],
+    reorderable: typeof playlistOrKind === "string" || !playlistOrKind.dynamic_enabled,
+  };
   if (
     typeof playlistOrKind !== "string" &&
     kind === "station_list" &&
@@ -640,6 +655,38 @@ export function getPlaylistCapabilities(
  */
 export function isStationList(playlist: Pick<Playlist, "kind">): boolean {
   return playlist.kind === "station_list";
+}
+
+/** True for a song item whose library song is gone (deleted, or never matched on import): the
+ * backend renders it from a metadata snapshot with no song id, and only these can be relinked. */
+export function isPlaylistItemMissing(item: PlaylistItem): boolean {
+  return item.item_type === "song" && !item.song?.id;
+}
+
+/** True when the item can't be played: its file is gone or it has no song at all. Live radio
+ * streams aren't files, so a past stream hiccup doesn't count against one. */
+export function isPlaylistItemUnavailable(item: PlaylistItem): boolean {
+  // Id 0 is a title remembered for an item with no library row to play.
+  if (!item.song?.id) return true;
+  if (isLiveSong(item.song)) return false;
+  return item.song.unavailable === true;
+}
+
+/** Why an unavailable item is greyed out, for its tooltip. */
+export function unavailablePlaylistItemReason(item: PlaylistItem): string {
+  return i18n.t(
+    isPlaylistItemMissing(item) ? "playlists.notInLibraryTooltip" : "playlists.fileNotFoundTooltip",
+  );
+}
+
+/** Opens the Smart Playlist Builder on an existing smart playlist. */
+export function openSmartPlaylistEditor(playlist: Playlist): void {
+  const rules = parseSearchRules((playlist.dynamic_spec ?? "").replace(/;/g, " "));
+  smartBuilderStore.open(rules, {
+    id: playlist.id,
+    name: playlist.name,
+    populationMode: playlist.population_mode ?? "all",
+  });
 }
 
 /**

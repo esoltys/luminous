@@ -1,3 +1,4 @@
+import { smartBuilderStore } from "../stores/smartBuilder.svelte";
 import { prefs } from "../stores/prefs.svelte";
 import { collectionStore } from "../stores/collection.svelte";
 import { organizeStore } from "../stores/organizer.svelte";
@@ -52,7 +53,7 @@ export function createViewController(wait: ScriptWaitApi): ScriptViewApi {
     },
 
     async openSmartPlaylistBuilder(rules) {
-      collectionStore.openSmartBuilder(rules);
+      smartBuilderStore.open(rules);
       await wait.settled();
     },
   };

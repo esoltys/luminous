@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { libraryRow } from "../utils/songTableRow";
   import { invoke } from "@tauri-apps/api/core";
   import { listen } from "@tauri-apps/api/event";
   import { onMount } from "svelte";
@@ -41,14 +42,6 @@
   let { mixKey }: Props = $props();
 
   let showShareModal = $state(false);
-
-  const MIX_COL_DEFAULTS: Partial<Record<keyof typeof collectionStore.visibleColumns, string>> = {
-    title: "2fr",
-    artist: "1.5fr",
-    album: "1.5fr",
-    genre: "1.2fr",
-    year: "60px",
-  };
 
   let summary = $state<MixSummary | null>(null);
   let songs = $state<Song[]>([]);
@@ -133,14 +126,7 @@
   let indexById = $derived(new Map(songs.map((s, i) => [s.id, i])));
 
   function songToRow(song: Song): SongTableRow {
-    const disconnected = !song.unavailable && collectionStore.isPathOnDisconnectedDrive(song.path);
-    return {
-      key: String(song.id),
-      song,
-      disabled: song.unavailable || disconnected,
-      disabledTooltip: disconnected ? i18n.t("collection.driveDisconnectedTooltip") : undefined,
-      underlyingIndex: indexById.get(song.id),
-    };
+    return { ...libraryRow(song), underlyingIndex: indexById.get(song.id) };
   }
 
   let tableRows = $derived<SongTableRow[]>(sortedSongs.map(songToRow));
@@ -196,10 +182,6 @@
     } finally {
       isSaving = false;
     }
-  }
-
-  async function rateSong(song: Song, rating: number) {
-    song.rating = await invoke<number>("set_song_rating", { songId: song.id, rating });
   }
 
   async function addSongsToActivePlaylist(songIds: number[]) {
@@ -382,7 +364,6 @@
         rangeSelectionOrder={rangeSelectionRows}
         mode="position"
         leadingColumnWidth="56px"
-        colDefaults={MIX_COL_DEFAULTS}
         {sortField}
         {sortAsc}
         onToggleSort={toggleSort}
@@ -394,7 +375,6 @@
         onRowContextMenu={(event, row) => {
           if (row.song) contextMenuState = { x: event.clientX, y: event.clientY, song: row.song };
         }}
-        onRate={rateSong}
         onAddToPlaylist={(song) => addSongsToActivePlaylist([song.id])}
         onRemoveFromPlaylist={isDailyMix
           ? (row) => row.song && handleRemoveSongs([row.song.id])

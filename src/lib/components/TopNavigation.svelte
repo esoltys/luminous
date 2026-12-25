@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { smartBuilderStore } from "../stores/smartBuilder.svelte";
   import { songDisplayTitle } from "../utils/songTitle";
   import IconActionButton from "./IconActionButton.svelte";
   import Button from "./Button.svelte";
@@ -601,7 +602,7 @@
                 type="button"
                 onclick={() => {
                   const rules = parseSearchRules(collectionStore.searchQuery);
-                  collectionStore.openSmartBuilder(rules);
+                  smartBuilderStore.open(rules);
                   isSearchFocused = false;
                 }}
                 class="w-full flex items-center justify-between p-2.5 mb-2.5 rounded-xl bg-brand-accent/10 border border-brand-accent/40 hover:bg-brand-accent/20 transition-all text-start group"

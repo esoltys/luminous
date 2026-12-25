@@ -1,7 +1,7 @@
 <script lang="ts">
+  import { smartBuilderStore } from "../stores/smartBuilder.svelte";
   import { displayPath, storedPath } from "../stores/displayPath.svelte";
   import { untrack } from "svelte";
-  import { collectionStore } from "../stores/collection.svelte";
   import { navigationStore } from "../stores/navigation.svelte";
   import { playlistsStore } from "../stores/playlists.svelte";
   import { playerStore } from "../stores/player.svelte";
@@ -480,7 +480,7 @@
           await playlistsStore.renamePlaylist(editing.id, name);
         }
         await playlistsStore.updatePlaylistSpec(editing.id, specString, populationMode);
-        collectionStore.closeSmartBuilder();
+        smartBuilderStore.close();
         navigationStore.viewPlaylist(editing.id);
         return;
       }
@@ -489,7 +489,7 @@
       if (playlist && specString) {
         await playlistsStore.updatePlaylistSpec(playlist.id, specString, populationMode);
       }
-      collectionStore.closeSmartBuilder();
+      smartBuilderStore.close();
       if (playlist) {
         navigationStore.viewPlaylist(playlist.id);
       }

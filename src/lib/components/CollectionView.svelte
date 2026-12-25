@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { libraryRow } from "../utils/songTableRow";
   import { songSortTitle } from "../utils/songTitle";
   import CollectionHeader from "./CollectionHeader.svelte";
   import ViewModeToggle from "./ViewModeToggle.svelte";
@@ -405,38 +406,6 @@
     return artist.sort_artist?.trim() || artist.name || "";
   }
 
-  // Default column widths (px or fr) — used when no saved width exists for a column.
-  const COLLECTION_COL_DEFAULTS: Partial<
-    Record<keyof typeof collectionStore.visibleColumns, string>
-  > = {
-    track: "48px",
-    title: "2fr",
-    artist: "1.5fr",
-    album: "1.5fr",
-    composer: "1.5fr",
-    album_artist: "1.5fr",
-    format: "64px",
-    year: "60px",
-    originalyear: "60px",
-    genre: "1.2fr",
-    grouping: "1.2fr",
-    bpm: "60px",
-    initial_key: "60px",
-    bitrate: "70px",
-    samplerate: "75px",
-    bitdepth: "65px",
-    channels: "70px",
-    filesize: "75px",
-    playcount: "70px",
-    skipcount: "70px",
-    lastplayed: "90px",
-    added: "90px",
-    duration: "80px",
-    path: "2fr",
-    library: "130px",
-    actions: "80px",
-  };
-
   function toggleSort(field: keyof Song) {
     if (sortField === field) {
       setSongSort(field, !sortAsc);
@@ -468,19 +437,8 @@
     await playlistsStore.addSongsToActiveTarget([songId], songObj?.title || "Song");
   }
 
-  async function rateSong(song: Song, rating: number) {
-    song.rating = await invoke<number>("set_song_rating", { songId: song.id, rating });
-  }
-
   function songToRow(song: Song, index: number): SongTableRow {
-    const disconnected = !song.unavailable && collectionStore.isPathOnDisconnectedDrive(song.path);
-    return {
-      key: String(song.id),
-      song,
-      disabled: song.unavailable || disconnected,
-      disabledTooltip: disconnected ? i18n.t("collection.driveDisconnectedTooltip") : undefined,
-      underlyingIndex: index,
-    };
+    return { ...libraryRow(song), underlyingIndex: index };
   }
 
   let tableRows = $derived(
@@ -576,14 +534,12 @@
               rows={tableRows}
               mode="track"
               leadingColumnWidth="36px"
-              colDefaults={COLLECTION_COL_DEFAULTS}
               {sortField}
               {sortAsc}
               onToggleSort={(f) => toggleSort(f as keyof Song)}
               bind:selectedKeys
               onRowDoubleClick={(row) => row.song && handlePlaySong(row.song)}
               onRowContextMenu={handleRowContextMenu}
-              onRate={rateSong}
               onAddToPlaylist={(song) => handleAddSongToPlaylist(song.id)}
               onEditTags={(song) => tagEditorStore.open(song)}
               emptyState={songsEmptyState}

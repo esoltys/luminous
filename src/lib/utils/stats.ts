@@ -55,3 +55,8 @@ export async function rateAlbum(
     return null;
   }
 }
+
+/** Writes a song's rating (-1 = unrated) and shows the value the backend stored on `song`. */
+export async function rateSong(song: Song, rating: number): Promise<void> {
+  song.rating = await invoke<number>("set_song_rating", { songId: song.id, rating });
+}
