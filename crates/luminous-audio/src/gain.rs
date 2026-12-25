@@ -2,119 +2,179 @@
 
 use super::*;
 
-/// Step count and per-step sleep duration for a gain ramp spread over
-/// `duration_ms` in ~10ms increments. Shared by `RampedGain::ramp` and
-/// `RampedGain::fade_out_then`.
-pub(super) fn ramp_steps(duration_ms: u64) -> (u64, std::time::Duration) {
-    let steps = (duration_ms / 10).max(1);
-    let step_dur = std::time::Duration::from_millis(duration_ms / steps);
-    (steps, step_dur)
-}
-
-/// Linear interpolation from `start_gain` to `end_gain` at step `i` of
-/// `steps` total (`i == steps` yields exactly `end_gain`).
-pub(super) fn ramp_gain_at_step(start_gain: f32, end_gain: f32, steps: u64, i: u64) -> f32 {
-    let t = i as f32 / steps as f32;
-    start_gain + (end_gain - start_gain) * t
-}
-
-/// An atomic `f32` multiplier paired with a monotonic generation counter so
-/// any newer write or ramp cancels an older background ramp in flight.
+/// A multiplier that can glide. Control threads say where it should go; the output callback
+/// moves it there one frame at a time as it renders, so a ramp is exactly as long as the audio
+/// it covers and needs no thread of its own. A ramp therefore stands still while no callback runs.
 pub(crate) struct RampedGain {
-    pub(super) value: AtomicU32,
-    pub(super) generation: AtomicU64,
+    /// The multiplier as of the last write or rendered buffer, for readers that must not lock.
+    value: AtomicU32,
+    ramp: Mutex<Ramp>,
+}
+
+struct Ramp {
+    gain: f32,
+    target: f32,
+    /// Length of a ramp the callback hasn't started: only it knows the sample rate.
+    pending_ms: u64,
+    /// Frames still to go.
+    frames_left: u64,
+}
+
+impl Ramp {
+    fn jump(&mut self, gain: f32) {
+        *self = Ramp {
+            gain,
+            target: gain,
+            pending_ms: 0,
+            frames_left: 0,
+        };
+    }
+
+    fn start(&mut self, sample_rate: u32) {
+        if self.pending_ms > 0 {
+            self.frames_left = (self.pending_ms * u64::from(sample_rate) / 1000).max(1);
+            self.pending_ms = 0;
+        }
+    }
+
+    /// Moves `frames` further along the straight line to the target.
+    fn advance(&mut self, frames: u64) {
+        if self.frames_left == 0 {
+            return;
+        }
+        if frames >= self.frames_left {
+            self.jump(self.target);
+        } else {
+            self.gain += (self.target - self.gain) * (frames as f32 / self.frames_left as f32);
+            self.frames_left -= frames;
+        }
+    }
 }
 
 impl RampedGain {
     /// Creates a gain initialized to `initial`.
     pub(crate) fn new(initial: f32) -> Self {
+        let mut ramp = Ramp {
+            gain: 0.0,
+            target: 0.0,
+            pending_ms: 0,
+            frames_left: 0,
+        };
+        ramp.jump(initial);
         Self {
             value: AtomicU32::new(initial.to_bits()),
-            generation: AtomicU64::new(0),
+            ramp: Mutex::new(ramp),
         }
     }
 
-    /// Reads the current multiplier. Allocation-free for the audio callback.
+    /// Reads the current multiplier.
     pub(crate) fn get(&self) -> f32 {
         f32::from_bits(self.value.load(Ordering::Relaxed))
     }
 
-    /// Immediately stores `value` and cancels any in-flight ramp so an older
-    /// background ramp cannot overwrite it.
+    fn publish(&self, gain: f32) {
+        self.value.store(gain.to_bits(), Ordering::Relaxed);
+    }
+
+    /// Immediately stores `value`, ending any ramp.
     pub(crate) fn set(&self, value: f32) {
-        self.generation.fetch_add(1, Ordering::AcqRel);
-        self.value.store(value.to_bits(), Ordering::Relaxed);
+        let mut ramp = self.ramp.lock();
+        ramp.jump(value);
+        self.publish(value);
     }
 
-    /// Bumps the generation without changing `value`, stopping any ramp in flight.
+    /// Ends any ramp where it has got to.
     pub(super) fn cancel_ramp(&self) {
-        self.generation.fetch_add(1, Ordering::AcqRel);
+        let mut ramp = self.ramp.lock();
+        let gain = ramp.gain;
+        ramp.jump(gain);
     }
 
-    /// Glides from `start` to `target` over `duration_ms` on a background
-    /// thread named `thread_name`. Immediately sets `start` and bumps the
-    /// generation; lands on `target` immediately when `duration_ms == 0`, the
-    /// change is below `f32::EPSILON`, or the worker thread cannot be spawned.
-    pub(crate) fn ramp(
-        self: &Arc<Self>,
-        start: f32,
-        target: f32,
-        duration_ms: u64,
-        thread_name: &'static str,
-    ) {
-        let generation = self.generation.fetch_add(1, Ordering::AcqRel) + 1;
-        self.value.store(start.to_bits(), Ordering::Relaxed);
-
+    /// Glides from `start` to `target` over `duration_ms` of rendered audio, replacing any ramp
+    /// in progress. A zero duration or an imperceptible change lands on `target` at once.
+    pub(crate) fn ramp(&self, start: f32, target: f32, duration_ms: u64) {
         if duration_ms == 0 || (target - start).abs() < f32::EPSILON {
-            self.value.store(target.to_bits(), Ordering::Relaxed);
+            self.set(target);
             return;
         }
-
-        let gain = Arc::clone(self);
-        let spawned = std::thread::Builder::new()
-            .name(thread_name.into())
-            .spawn(move || {
-                let (steps, step_dur) = ramp_steps(duration_ms);
-                for i in 0..=steps {
-                    if gain.generation.load(Ordering::Acquire) != generation {
-                        return;
-                    }
-                    let g = ramp_gain_at_step(start, target, steps, i);
-                    gain.value.store(g.to_bits(), Ordering::Relaxed);
-                    std::thread::sleep(step_dur);
-                }
-            });
-        if spawned.is_err() {
-            // No thread to ramp on: land on target immediately.
-            self.value.store(target.to_bits(), Ordering::Relaxed);
-        }
+        let mut ramp = self.ramp.lock();
+        *ramp = Ramp {
+            gain: start,
+            target,
+            pending_ms: duration_ms,
+            frames_left: 0,
+        };
+        self.publish(start);
     }
 
-    /// Ramps the multiplier down from its current level to `0.0` over
-    /// `duration_ms`, runs `then` (pause or stop the stream), and restores it
-    /// to `1.0` via `set(1.0)`. Bumps generation so any in-flight fade-in ramp
-    /// is cleanly cancelled. With no duration the multiplier is reset to `1.0`
-    /// at once, so an instant pause stays bit-identical to playing up to that
-    /// point.
-    pub(crate) fn fade_out_then(&self, duration_ms: u64, then: impl FnOnce()) {
-        if duration_ms == 0 {
-            self.set(1.0);
-            then();
-            return;
-        }
-        let generation = self.generation.fetch_add(1, Ordering::AcqRel) + 1;
-        let start = self.get();
-        let (steps, step_dur) = ramp_steps(duration_ms);
-        for i in 0..=steps {
-            if self.generation.load(Ordering::Acquire) != generation {
-                break;
+    /// Glides from the current level to `target`.
+    pub(crate) fn ramp_to(&self, target: f32, duration_ms: u64) {
+        self.ramp(self.get(), target, duration_ms);
+    }
+
+    /// Whether a ramp still has audio to cover.
+    pub(super) fn is_ramping(&self) -> bool {
+        let ramp = self.ramp.lock();
+        ramp.pending_ms > 0 || ramp.frames_left > 0
+    }
+
+    /// The callback's hold on the gain for one buffer, or `None` while a control thread is
+    /// writing it. Never blocks or allocates.
+    pub(super) fn for_callback(&self) -> Option<CallbackGain<'_>> {
+        Some(CallbackGain {
+            ramp: self.ramp.try_lock()?,
+            owner: self,
+        })
+    }
+}
+
+/// See [`RampedGain::for_callback`]. Dropping it publishes where the ramp got to.
+pub(super) struct CallbackGain<'a> {
+    ramp: parking_lot::MutexGuard<'a, Ramp>,
+    owner: &'a RampedGain,
+}
+
+impl CallbackGain<'_> {
+    /// Multiplies interleaved `samples` by the gain, moving it one frame at a time. Leaves them
+    /// untouched at unity, and returns whether it changed any level.
+    pub(super) fn apply(&mut self, samples: &mut [f32], channels: usize, sample_rate: u32) -> bool {
+        self.ramp.start(sample_rate);
+        let channels = channels.max(1);
+        let mut changed = false;
+        let mut done = 0;
+        while self.ramp.frames_left > 0 && done < samples.len() {
+            self.ramp.advance(1);
+            let gain = self.ramp.gain;
+            let end = (done + channels).min(samples.len());
+            for sample in &mut samples[done..end] {
+                *sample *= gain;
             }
-            let g = ramp_gain_at_step(start, 0.0, steps, i);
-            self.value.store(g.to_bits(), Ordering::Relaxed);
-            std::thread::sleep(step_dur);
+            done = end;
+            changed = true;
         }
-        then();
-        self.set(1.0);
+        if self.ramp.gain != 1.0 {
+            for sample in &mut samples[done..] {
+                *sample *= self.ramp.gain;
+            }
+            changed = true;
+        }
+        changed
+    }
+
+    /// Time that passed with nothing to play (an underrun): the ramp keeps to it.
+    pub(super) fn pass(&mut self, frames: usize, sample_rate: u32) {
+        self.ramp.start(sample_rate);
+        self.ramp.advance(frames as u64);
+    }
+
+    pub(super) fn jump(&mut self, gain: f32) {
+        self.ramp.jump(gain);
+    }
+}
+
+impl Drop for CallbackGain<'_> {
+    fn drop(&mut self) {
+        self.owner.publish(self.ramp.gain);
     }
 }
 

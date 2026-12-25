@@ -25,8 +25,8 @@ export interface FeedToggle {
 // genuinely going away for a while is disabled.
 const DISABLE_DEBOUNCE_MS = 250;
 
-/** A toggle for the feed the backend switches with `command({ enabled })`. */
-export function createFeedToggle(command: string): FeedToggle {
+/** A toggle for one of the backend's visualizer feeds. */
+export function createFeedToggle(feed: "spectrum" | "scope" | "detail" | "pcm"): FeedToggle {
   let refCount = 0;
   let disableTimer: ReturnType<typeof setTimeout> | null = null;
 
@@ -38,8 +38,8 @@ export function createFeedToggle(command: string): FeedToggle {
         disableTimer = null;
       }
       if (refCount === 1) {
-        void invoke(command, { enabled: true }).catch((e) =>
-          console.error(`Failed to enable feed (${command}):`, e),
+        void invoke("set_visualizer_feed", { feed, enabled: true }).catch((e) =>
+          console.error(`Failed to enable feed (${feed}):`, e),
         );
       }
     },
@@ -48,8 +48,8 @@ export function createFeedToggle(command: string): FeedToggle {
       if (refCount === 0) {
         disableTimer = setTimeout(() => {
           disableTimer = null;
-          void invoke(command, { enabled: false }).catch((e) =>
-            console.error(`Failed to disable feed (${command}):`, e),
+          void invoke("set_visualizer_feed", { feed, enabled: false }).catch((e) =>
+            console.error(`Failed to disable feed (${feed}):`, e),
           );
         }, DISABLE_DEBOUNCE_MS);
       }

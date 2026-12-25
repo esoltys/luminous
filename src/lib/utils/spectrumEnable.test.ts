@@ -23,7 +23,7 @@ describe("spectrumEnable", () => {
     acquireSpectrum();
 
     expect(invoke).toHaveBeenCalledTimes(1);
-    expect(invoke).toHaveBeenCalledWith("set_spectrum_enabled", { enabled: true });
+    expect(invoke).toHaveBeenCalledWith("set_visualizer_feed", { feed: "spectrum", enabled: true });
   });
 
   it("debounces the disable so a release doesn't disable immediately", async () => {
@@ -32,7 +32,10 @@ describe("spectrumEnable", () => {
     releaseSpectrum();
 
     expect(invoke).toHaveBeenCalledTimes(1); // just the initial enable
-    expect(invoke).not.toHaveBeenCalledWith("set_spectrum_enabled", { enabled: false });
+    expect(invoke).not.toHaveBeenCalledWith("set_visualizer_feed", {
+      feed: "spectrum",
+      enabled: false,
+    });
   });
 
   it("cancels the pending disable when re-acquired within the debounce window (destroy-then-recreate)", async () => {
@@ -43,7 +46,10 @@ describe("spectrumEnable", () => {
     acquireSpectrum(); // a fresh consumer mounts before the disable fires
     vi.advanceTimersByTime(1000); // run out the debounce window entirely
 
-    expect(invoke).not.toHaveBeenCalledWith("set_spectrum_enabled", { enabled: false });
+    expect(invoke).not.toHaveBeenCalledWith("set_visualizer_feed", {
+      feed: "spectrum",
+      enabled: false,
+    });
   });
 
   it("disables once the debounce window elapses with no re-acquire", async () => {
@@ -52,7 +58,10 @@ describe("spectrumEnable", () => {
     releaseSpectrum();
     vi.advanceTimersByTime(1000);
 
-    expect(invoke).toHaveBeenCalledWith("set_spectrum_enabled", { enabled: false });
+    expect(invoke).toHaveBeenCalledWith("set_visualizer_feed", {
+      feed: "spectrum",
+      enabled: false,
+    });
   });
 
   it("only disables after the last of several consumers releases", async () => {
@@ -61,10 +70,16 @@ describe("spectrumEnable", () => {
     acquireSpectrum(); // consumer B
     releaseSpectrum(); // A goes away
     vi.advanceTimersByTime(1000);
-    expect(invoke).not.toHaveBeenCalledWith("set_spectrum_enabled", { enabled: false });
+    expect(invoke).not.toHaveBeenCalledWith("set_visualizer_feed", {
+      feed: "spectrum",
+      enabled: false,
+    });
 
     releaseSpectrum(); // B goes away too
     vi.advanceTimersByTime(1000);
-    expect(invoke).toHaveBeenCalledWith("set_spectrum_enabled", { enabled: false });
+    expect(invoke).toHaveBeenCalledWith("set_visualizer_feed", {
+      feed: "spectrum",
+      enabled: false,
+    });
   });
 });

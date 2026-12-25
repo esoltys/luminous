@@ -9,19 +9,9 @@ use super::*;
 /// force simultaneous partial-borrows of one struct across the extracted
 /// helpers below.
 pub(super) struct DecodeSession {
+    /// The handover to the next track, from preload to the end of its overlap.
+    pub(super) transit: TransitionState,
     pub(super) current: ActiveTrack,
-    pub(super) next: Option<ActiveTrack>,
-    pub(super) transition: Option<PendingTransition>,
-    /// The transition requested for the handover into `next`; `None` for a plain gapless
-    /// handover.
-    pub(super) plan: Option<TransitionPlan>,
-    /// Tempo match of the incoming track while a transition is playing out and gliding back.
-    pub(super) glide: Option<speed::RateGlide>,
-    /// Loudness gain of the preloaded crossfade track, applied from the
-    /// overlap's first sample.
-    pub(super) crossfade_incoming_gain: f32,
-    /// The outgoing track while an auto-crossfade overlap is being mixed.
-    pub(super) outgoing: Option<CrossfadeTail>,
     /// Samples pushed to the ring buffer since it was last restarted: the
     /// stream clock (see [`timeline`]) of the next sample pushed.
     pub(super) pushed_samples: u64,
@@ -38,6 +28,70 @@ pub(super) enum CmdOutcome {
     Continue,
     BreakDecode,
     RequeuePlay(PlayRequest),
+    /// Fading out before a pause or stop: see [`Halt`].
+    Halt(Halt),
+}
+
+/// A pause or stop whose fade-out is still being rendered. Until it is carried out the decode
+/// loop keeps the ring fed and takes no further commands.
+pub(super) struct Halt {
+    /// Where to resume from; `None` for a stop.
+    resume: Option<PlayRequest>,
+    /// Give up waiting here, in case the output has stopped asking for audio.
+    deadline: std::time::Instant,
+}
+
+impl Halt {
+    /// The fade has been rendered, something else took the gain over, or time is up.
+    pub(super) fn is_due(&self, shared: &AudioShared) -> bool {
+        !shared.fade_gain.is_ramping() || std::time::Instant::now() >= self.deadline
+    }
+
+    pub(super) fn carry_out(
+        self,
+        out: &AudioOutput,
+        shared: &AudioShared,
+        paused_req: &mut Option<PlayRequest>,
+    ) {
+        let _ = out.sink.pause();
+        shared.fade_gain.set(1.0);
+        match self.resume {
+            Some(resume) => {
+                *shared.play_state.lock() = EngineState::Paused;
+                shared.emit(AudioEvent::Paused);
+                *paused_req = Some(resume);
+            }
+            None => {
+                *shared.play_state.lock() = EngineState::Stopped;
+                shared.emit(AudioEvent::Stopped);
+            }
+        }
+    }
+}
+
+/// Extra time a fade is given to be rendered before the halt goes ahead anyway.
+const FADE_GRACE: std::time::Duration = std::time::Duration::from_millis(200);
+
+/// Pauses or stops now, or once a `fade_ms` fade-out has played.
+fn halt_after_fade(
+    resume: Option<PlayRequest>,
+    fade_ms: u32,
+    out: &AudioOutput,
+    shared: &AudioShared,
+    paused_req: &mut Option<PlayRequest>,
+) -> CmdOutcome {
+    let fade = std::time::Duration::from_millis(u64::from(fade_ms));
+    let halt = Halt {
+        resume,
+        deadline: std::time::Instant::now() + fade + FADE_GRACE,
+    };
+    if fade_ms == 0 {
+        // Straight to the sink, so an instant pause stays bit-identical up to that point.
+        halt.carry_out(out, shared, paused_req);
+        return CmdOutcome::BreakDecode;
+    }
+    shared.fade_gain.ramp_to(0.0, u64::from(fade_ms));
+    CmdOutcome::Halt(halt)
 }
 
 pub(super) enum EofOutcome {
@@ -262,12 +316,7 @@ pub(super) fn decode_thread(cmd_rx: mpsc::Receiver<AudioCommand>, shared: Arc<Au
 
         let mut session = DecodeSession {
             current,
-            next: None,
-            transition: None,
-            plan: None,
-            glide: None,
-            crossfade_incoming_gain: 1.0,
-            outgoing: None,
+            transit: TransitionState::default(),
             pushed_samples: 0,
             speed: speed::SpeedStage::new(f32::from_bits(shared.speed.load(Ordering::Relaxed))),
             target_sample_rate,
@@ -276,7 +325,27 @@ pub(super) fn decode_thread(cmd_rx: mpsc::Receiver<AudioCommand>, shared: Arc<Au
             force_device_rebuild: false,
         };
 
+        let mut halting: Option<Halt> = None;
         'decode: loop {
+            if let Some(halt) = halting.take() {
+                let out = output.as_mut().expect("a halting track has an output");
+                if halt.is_due(&shared) {
+                    halt.carry_out(out, &shared, &mut paused_req);
+                    break 'decode;
+                }
+                halting = Some(halt);
+                // Keep the ring fed, but leave the end of the track for after the halt.
+                let fed = !session.current.eof
+                    && matches!(
+                        decode_one_packet(out, &mut session, &shared),
+                        DecodeStepOutcome::Decoded
+                    );
+                if !fed {
+                    std::thread::sleep(std::time::Duration::from_millis(5));
+                }
+                continue 'decode;
+            }
+
             match check_and_rebuild_output(&mut output, &mut session, &shared) {
                 DeviceCheckOutcome::Ok => {}
                 DeviceCheckOutcome::BreakDecode => break 'decode,
@@ -307,6 +376,10 @@ pub(super) fn decode_thread(cmd_rx: mpsc::Receiver<AudioCommand>, shared: Arc<Au
                 CmdOutcome::RequeuePlay(new_req) => {
                     current_req = Some(new_req);
                     break 'decode;
+                }
+                CmdOutcome::Halt(halt) => {
+                    halting = Some(halt);
+                    continue 'decode;
                 }
             }
 
@@ -479,41 +552,22 @@ pub(super) fn handle_decode_command(
     };
     match cmd {
         Ok(AudioCommand::Pause(dur_ms)) => {
-            shared.fade_gain.fade_out_then(u64::from(dur_ms), || {
-                let _ = out.sink.pause();
-            });
-            {
-                let mut s = shared.play_state.lock();
-                *s = EngineState::Paused;
-            }
-            shared.emit(AudioEvent::Paused);
-            let song_for_resume = match session.transition.as_ref() {
-                Some(t) => t.finished.clone(),
-                None => session.current.spec.clone(),
-            };
-            *paused_req = Some(PlayRequest {
-                track: song_for_resume,
+            let resume = PlayRequest {
+                track: match session.transit.transition.as_ref() {
+                    Some(t) => t.finished.clone(),
+                    None => session.current.spec.clone(),
+                },
                 start_nanosec: position_ns,
-            });
-            CmdOutcome::BreakDecode
+            };
+            halt_after_fade(Some(resume), dur_ms, out, shared, paused_req)
         }
-        Ok(AudioCommand::Stop(dur_ms)) => {
-            shared.fade_gain.fade_out_then(u64::from(dur_ms), || {
-                let _ = out.sink.pause();
-            });
-            {
-                let mut s = shared.play_state.lock();
-                *s = EngineState::Stopped;
-            }
-            shared.emit(AudioEvent::Stopped);
-            CmdOutcome::BreakDecode
-        }
+        Ok(AudioCommand::Stop(dur_ms)) => halt_after_fade(None, dur_ms, out, shared, paused_req),
         Ok(AudioCommand::Play(new_req)) => {
             shared.emit(AudioEvent::Stopped);
             CmdOutcome::RequeuePlay(new_req)
         }
         Ok(AudioCommand::SeekTo(target_ns)) => {
-            if session.current.spec.live && session.transition.is_none() {
+            if session.current.spec.live && session.transit.transition.is_none() {
                 return CmdOutcome::Continue;
             }
             log::debug!("SeekTo command received. target_ns: {target_ns}");
@@ -535,7 +589,7 @@ pub(super) fn handle_decode_command(
             // restart it at the audible position, then publish the new
             // speed for the output callback (#2142). For a live stream
             // we cannot seek back, so only update the speed stage.
-            let keeps_place = session.current.spec.live && session.transition.is_none();
+            let keeps_place = session.current.spec.live && session.transit.transition.is_none();
             let outcome = if keeps_place || reposition_session(position_ns, out, session, shared) {
                 CmdOutcome::Continue
             } else {
@@ -549,8 +603,8 @@ pub(super) fn handle_decode_command(
             if session.current.spec.live {
                 return CmdOutcome::Continue;
             }
-            session.next = open_preload(out, session, shared, preq);
-            session.plan = None;
+            session.transit.next = open_preload(out, session, shared, preq);
+            session.transit.plan = None;
             shared.publish_armed_transition(false);
             CmdOutcome::Continue
         }
@@ -562,16 +616,16 @@ pub(super) fn handle_decode_command(
             preq.start_nanosec = preq
                 .start_nanosec
                 .saturating_add(plan.incoming_cue_ms as u64 * 1_000_000);
-            session.next = open_preload(out, session, shared, preq);
-            session.plan = session.next.is_some().then_some(plan);
-            session.crossfade_incoming_gain = gain;
-            shared.publish_armed_transition(session.plan.is_some());
+            session.transit.next = open_preload(out, session, shared, preq);
+            session.transit.plan = session.transit.next.is_some().then_some(plan);
+            session.transit.crossfade_incoming_gain = gain;
+            shared.publish_armed_transition(session.transit.plan.is_some());
             CmdOutcome::Continue
         }
         Ok(AudioCommand::ClearPreload) => {
-            if session.transition.is_none() {
-                session.next = None;
-                session.plan = None;
+            if session.transit.transition.is_none() {
+                session.transit.next = None;
+                session.transit.plan = None;
                 session.current.about_to_finish_sent = false;
                 shared.publish_armed_transition(false);
             }
@@ -603,14 +657,14 @@ pub(super) fn reposition_session(
     shared: &AudioShared,
 ) -> bool {
     // This cuts any crossfade tail still being mixed in, and any tempo match with it.
-    session.outgoing = None;
-    session.glide = None;
+    session.transit.outgoing = None;
+    session.transit.glide = None;
     shared.visualizer.restart_scope();
-    if let Some(t) = session.transition.take() {
+    if let Some(t) = session.transit.transition.take() {
         // Mid-handover: the audible position is still in the finished track
         // but its decoder is gone — reopen it fresh at the target. The
         // preload is dropped so AboutToFinish re-arms naturally.
-        session.next = None;
+        session.transit.next = None;
         shared.publish_armed_transition(false);
         match ActiveTrack::open(
             &shared.open_source,
@@ -646,7 +700,7 @@ pub(super) fn reposition_session(
     }
     session.current.decoded_pos_ns = target_ns;
     session.current.eof = false;
-    for track in std::iter::once(&mut session.current).chain(session.next.as_mut()) {
+    for track in std::iter::once(&mut session.current).chain(session.transit.next.as_mut()) {
         track.resampler = Resampler::new(
             track.src_rate,
             session.target_sample_rate,
@@ -674,10 +728,10 @@ pub(super) fn handle_eof(
     }
     // The incoming track ended inside its own crossfade window (its tagged
     // length overstated it) — nothing left to mix the tail into.
-    session.outgoing = None;
+    session.transit.outgoing = None;
 
     // A tempo match still gliding when the track ends: let out what it holds.
-    if let Some(mut glide) = session.glide.take() {
+    if let Some(mut glide) = session.transit.glide.take() {
         let held = glide.flush();
         let n = held.len() as u64;
         let held = session.speed.process(
@@ -698,17 +752,17 @@ pub(super) fn handle_eof(
         push_to_ring(out, &tail);
     }
 
-    if session.transition.is_some() {
+    if session.transit.transition.is_some() {
         // Waiting for the boundary to be consumed before the next (already
         // fully decoded) track can take over.
         std::thread::sleep(std::time::Duration::from_millis(10));
         return EofOutcome::ContinueDecode;
     }
-    if let Some(n) = session.next.take() {
+    if let Some(n) = session.transit.next.take() {
         // Gapless handover: continue decoding the preloaded track into the
         // same ring buffer — no drain, no pause. Also the fallback when a
         // crossfade never started (the track ended before its tagged length).
-        session.plan = None;
+        session.transit.plan = None;
         let finished = std::mem::replace(&mut session.current, n).spec;
         begin_transition(session, &mut out.timeline, finished);
         return EofOutcome::ContinueDecode;
@@ -752,7 +806,7 @@ pub(super) fn decode_one_packet(
 
     let channels = session.target_channels as usize;
     let step = decode_track_packet(&mut session.current, channels);
-    if session.current.input_changed && session.transition.is_none() {
+    if session.current.input_changed && session.transit.transition.is_none() {
         session.current.input_changed = false;
         *shared.input_info.write() = Some(session.current.input_info.clone());
         shared.emit(AudioEvent::PipelineChanged);

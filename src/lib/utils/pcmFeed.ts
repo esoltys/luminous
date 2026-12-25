@@ -19,7 +19,7 @@ export function listenPcm(handler: (frame: PcmFrame) => void): Promise<UnlistenF
   return listen<PcmFrame>("pcm-data", (event) => handler(event.payload));
 }
 
-const pcm = createFeedToggle("set_pcm_enabled");
+const pcm = createFeedToggle("pcm");
 
 export const acquirePcm = pcm.acquire;
 export const releasePcm = pcm.release;

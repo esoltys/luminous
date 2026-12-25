@@ -1,4 +1,5 @@
 use crate::AppState;
+use luminous_audio::VisualizerFeed;
 use std::path::PathBuf;
 use std::sync::Arc;
 use tauri::State;
@@ -123,35 +124,11 @@ pub async fn get_band_waveform_data(
     Ok(Some(band_waveform_data))
 }
 
+/// Start or stop one visualizer feed. Takes no engine lock, so a busy engine can't hold up
+/// (or reorder) the switch.
 #[tauri::command]
-pub async fn set_spectrum_enabled(state: State<'_, AppState>, enabled: bool) -> Result<(), String> {
-    let engine = state.audio.lock().await;
-    engine.set_spectrum_enabled(enabled);
-    Ok(())
-}
-
-/// Start or stop the vectorscope feed (`scope-data` events).
-#[tauri::command]
-pub async fn set_scope_enabled(state: State<'_, AppState>, enabled: bool) -> Result<(), String> {
-    let engine = state.audio.lock().await;
-    engine.set_scope_enabled(enabled);
-    Ok(())
-}
-
-/// Start or stop the detail feed (`detail-data` events).
-#[tauri::command]
-pub async fn set_detail_enabled(state: State<'_, AppState>, enabled: bool) -> Result<(), String> {
-    let engine = state.audio.lock().await;
-    engine.set_detail_enabled(enabled);
-    Ok(())
-}
-
-/// Start or stop the PCM feed (`pcm-data` events).
-#[tauri::command]
-pub async fn set_pcm_enabled(state: State<'_, AppState>, enabled: bool) -> Result<(), String> {
-    let engine = state.audio.lock().await;
-    engine.set_pcm_enabled(enabled);
-    Ok(())
+pub fn set_visualizer_feed(state: State<'_, AppState>, feed: VisualizerFeed, enabled: bool) {
+    state.visualizer_feeds.set(feed, enabled);
 }
 
 #[cfg(test)]

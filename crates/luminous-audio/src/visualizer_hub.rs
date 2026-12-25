@@ -52,14 +52,51 @@ impl Default for VisualizerTaps {
     }
 }
 
+/// One of the feeds the output callback can fill. Each is skipped while off.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum VisualizerFeed {
+    /// [`AudioEngine::visualizer_frame`].
+    Spectrum,
+    /// [`AudioEngine::scope_frame`].
+    Scope,
+    /// [`AudioEngine::detail_frame`].
+    Detail,
+    /// [`AudioEngine::pcm_frame`].
+    Pcm,
+}
+
+/// See [`AudioEngine::visualizer_feeds`].
+#[derive(Clone)]
+pub struct VisualizerFeeds(Arc<VisualizerTaps>);
+
+impl VisualizerFeeds {
+    pub fn set(&self, feed: VisualizerFeed, enabled: bool) {
+        let flag = match feed {
+            VisualizerFeed::Spectrum => &self.0.spectrum_enabled,
+            VisualizerFeed::Scope => &self.0.scope_enabled,
+            VisualizerFeed::Detail => &self.0.detail_enabled,
+            VisualizerFeed::Pcm => &self.0.pcm_enabled,
+        };
+        flag.store(enabled, Ordering::Relaxed);
+    }
+}
+
+/// The engine's readers of the taps, each with what it remembers between frames.
+pub(crate) struct VisualizerHub {
+    /// Reads `visualizer_buf`: read position and onset state.
+    pub(crate) spectrum: Mutex<spectrum::VisualizerAnalyzer>,
+    /// Reads `visualizer_buf` at fine resolution.
+    pub(crate) detail: Mutex<detail::DetailAnalyzer>,
+    /// Reads `scope_buf`: read position and meter state.
+    pub(crate) scope: Mutex<scope::ScopeAnalyzer>,
+}
+
 impl AudioEngine {
-    /// Start or stop feeding the visualizer. While it is off the output
-    /// callback skips the work and `visualizer_frame` returns `None`.
-    pub fn set_spectrum_enabled(&self, enabled: bool) {
-        self.shared
-            .visualizer
-            .spectrum_enabled
-            .store(enabled, Ordering::Relaxed);
+    /// The on/off switches for the visualizer feeds. They share nothing with the engine's
+    /// other controls, so callers can hold one and flip it without waiting for the engine.
+    pub fn visualizer_feeds(&self) -> VisualizerFeeds {
+        VisualizerFeeds(Arc::clone(&self.shared.visualizer))
     }
 
     /// The spectrum of what is playing now, and the strongest bass onset
@@ -69,7 +106,7 @@ impl AudioEngine {
     /// (the onset detector then starts afresh, so resuming isn't a beat), and
     /// after about two seconds of silence, until a signal returns.
     pub fn visualizer_frame(&self) -> Option<VisualizerFrame> {
-        let mut analyzer = self.visualizer.lock();
+        let mut analyzer = self.visualizers.spectrum.lock();
         if !self.spectrum_enabled() || self.current_state() != EngineState::Playing {
             analyzer.reset();
             return None;
@@ -77,16 +114,6 @@ impl AudioEngine {
         let sample_rate = self.shared.output.read().sample_rate;
         let muted = self.shared.current_volume() <= 0.0;
         analyzer.frame(&self.shared.visualizer.visualizer_buf, sample_rate, muted)
-    }
-
-    /// Start or stop the detail feed. While it is off `detail_frame` returns
-    /// `None`, and the output callback skips the downmix unless the spectrum
-    /// needs it.
-    pub fn set_detail_enabled(&self, enabled: bool) {
-        self.shared
-            .visualizer
-            .detail_enabled
-            .store(enabled, Ordering::Relaxed);
     }
 
     /// The fine-grained spectrum of what is playing now, for a loop calling
@@ -106,19 +133,11 @@ impl AudioEngine {
         }
         let sample_rate = self.shared.output.read().sample_rate;
         Some(
-            self.detail
+            self.visualizers
+                .detail
                 .lock()
                 .frame(&self.shared.visualizer.visualizer_buf, sample_rate),
         )
-    }
-
-    /// Start or stop feeding the vectorscope. While it is off the output
-    /// callback skips the stereo copy and `scope_frame` returns `None`.
-    pub fn set_scope_enabled(&self, enabled: bool) {
-        self.shared
-            .visualizer
-            .scope_enabled
-            .store(enabled, Ordering::Relaxed);
     }
 
     /// The stereo trace and meters of what played since the previous call,
@@ -127,7 +146,7 @@ impl AudioEngine {
     /// playback isn't running (they carry on after a pause, which is still the
     /// same programme), or no new audio has been rendered since the last tick.
     pub fn scope_frame(&self) -> Option<ScopeFrame> {
-        let mut analyzer = self.scope.lock();
+        let mut analyzer = self.visualizers.scope.lock();
         if !self.shared.visualizer.scope_enabled.load(Ordering::Relaxed) {
             analyzer.reset();
             return None;
@@ -138,14 +157,6 @@ impl AudioEngine {
         let sample_rate = self.shared.output.read().sample_rate;
         let epoch = self.shared.visualizer.scope_epoch.load(Ordering::Relaxed);
         analyzer.frame(&self.shared.visualizer.scope_buf, sample_rate, epoch)
-    }
-
-    /// Start or stop the PCM feed. While it is off `pcm_frame` returns `None`.
-    pub fn set_pcm_enabled(&self, enabled: bool) {
-        self.shared
-            .visualizer
-            .pcm_enabled
-            .store(enabled, Ordering::Relaxed);
     }
 
     /// The newest samples that played, for a loop calling this ~30 times a

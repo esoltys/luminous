@@ -138,7 +138,7 @@ describe("ImmersiveVisualizer.svelte (#2236)", () => {
 
   it("turns the spectrum feed on while active and draws the selected preset", () => {
     const { getByTestId } = render(ImmersiveVisualizer, { active: true });
-    expect(invoke).toHaveBeenCalledWith("set_spectrum_enabled", { enabled: true });
+    expect(invoke).toHaveBeenCalledWith("set_visualizer_feed", { feed: "spectrum", enabled: true });
     expect(getByTestId("immersive-visualizer-canvas")).toHaveAttribute("data-preset", "voxel");
   });
 
@@ -146,7 +146,7 @@ describe("ImmersiveVisualizer.svelte (#2236)", () => {
     visualizerStore.select("spectrogram");
     try {
       render(ImmersiveVisualizer, { active: true });
-      expect(invoke).toHaveBeenCalledWith("set_detail_enabled", { enabled: true });
+      expect(invoke).toHaveBeenCalledWith("set_visualizer_feed", { feed: "detail", enabled: true });
       expect(listen).toHaveBeenCalledWith("detail-data", expect.any(Function));
     } finally {
       visualizerStore.select("voxel");

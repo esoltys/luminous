@@ -215,18 +215,16 @@ impl ActiveTrack {
 /// the last iteration as [`AudioEvent::StreamTitle`] (#2008). Runs on the
 /// decode thread, so it is checked even while the ring buffer is full.
 pub(super) fn forward_stream_title(track: &ActiveTrack, shared: &AudioShared) {
-    if let Some(title) = track.metadata_rx.as_ref().and_then(latest_queued) {
+    if let Some(title) = track
+        .metadata_rx
+        .as_ref()
+        .and_then(|rx| rx.try_iter().last())
+    {
         shared.emit(AudioEvent::StreamTitle {
             track_id: track.spec.id,
             title,
         });
     }
-}
-
-/// Drains `rx` without blocking and returns the last value, if any: only the
-/// newest title matters once several have queued up.
-pub(super) fn latest_queued(rx: &mpsc::Receiver<String>) -> Option<String> {
-    rx.try_iter().last()
 }
 
 /// Everything between a decoded chunk of the current track and the ring buffer: the transition's
@@ -242,23 +240,23 @@ pub(super) fn shape_chunk(
     // up with the outgoing tail. `input_samples` is what the track's own timeline advanced by.
     let input_samples = resampled.len() as u64;
     let mut matched = false;
-    if let Some(glide) = session.glide.as_mut() {
+    if let Some(glide) = session.transit.glide.as_mut() {
         let (stretched, done) = glide.process(
             resampled,
-            session.outgoing.is_some(),
+            session.transit.outgoing.is_some(),
             session.target_sample_rate,
             channels,
         );
         resampled = stretched;
         matched = true;
         if done {
-            session.glide = None;
+            session.transit.glide = None;
         }
     }
 
-    if let Some(tail) = session.outgoing.as_mut() {
+    if let Some(tail) = session.transit.outgoing.as_mut() {
         if tail.mix_into(&mut resampled, channels) {
-            session.outgoing = None;
+            session.transit.outgoing = None;
         }
     }
 

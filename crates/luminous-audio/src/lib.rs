@@ -66,6 +66,7 @@ mod transition;
 mod transition_filter;
 mod transition_plan;
 mod visualizer_hub;
+pub use visualizer_hub::{VisualizerFeed, VisualizerFeeds};
 // Each sink's platform-neutral helpers (failure mapping, device naming) are
 // only called on its own platform, but are built and tested everywhere.
 #[cfg_attr(not(target_os = "linux"), allow(dead_code))]
@@ -415,7 +416,7 @@ pub(crate) struct AudioShared {
     /// The volume safety ceiling (#1890); 1.0 while there is none.
     pub(crate) volume_ceiling: AtomicU32,
     pub(crate) play_state: Mutex<EngineState>,
-    pub(crate) visualizer: VisualizerTaps,
+    pub(crate) visualizer: Arc<VisualizerTaps>,
     /// Zeroes the output buffer after feeding the visualizer taps, so they react without
     /// sound leaving the speakers (see [`AudioEngine::set_silent_output`]).
     pub(crate) silent_output: AtomicBool,
@@ -547,12 +548,11 @@ impl AudioShared {
 
     /// Glide `fade_gain` from `start` to `target` over `duration_ms`.
     /// Immediately sets `fade_gain` to `start` and cancels any older ramp.
-    pub(crate) fn ramp_fade_gain(self: &Arc<Self>, start: f32, target: f32, duration_ms: u32) {
+    pub(crate) fn ramp_fade_gain(&self, start: f32, target: f32, duration_ms: u32) {
         self.fade_gain.ramp(
             start.clamp(0.0, 1.0),
             target.clamp(0.0, 1.0),
             u64::from(duration_ms),
-            "luminous-fade-ramp",
         );
     }
 }
@@ -569,11 +569,7 @@ pub struct AudioEngine {
     cmd_tx: mpsc::SyncSender<AudioCommand>,
     event_rx: Mutex<Option<mpsc::Receiver<AudioEvent>>>,
     shared: Arc<AudioShared>,
-    /// Reader side of `shared.visualizer.visualizer_buf`: read position and onset state.
-    visualizer: Mutex<spectrum::VisualizerAnalyzer>,
-    detail: Mutex<detail::DetailAnalyzer>,
-    /// Reader side of `shared.visualizer.scope_buf`: read position and meter state.
-    scope: Mutex<scope::ScopeAnalyzer>,
+    visualizers: visualizer_hub::VisualizerHub,
 }
 
 impl AudioEngine {
@@ -604,7 +600,7 @@ impl AudioEngine {
             volume: AtomicU32::new(1.0f32.to_bits()),
             volume_ceiling: AtomicU32::new(1.0f32.to_bits()),
             play_state: Mutex::new(EngineState::Stopped),
-            visualizer: VisualizerTaps::new(),
+            visualizer: Arc::new(VisualizerTaps::new()),
             silent_output: AtomicBool::new(false),
             output: parking_lot::RwLock::new(OutputDescriptor {
                 device_name: get_default_device_name(),
@@ -635,9 +631,11 @@ impl AudioEngine {
         Self {
             cmd_tx,
             event_rx: Mutex::new(Some(event_rx)),
-            visualizer: Mutex::new(spectrum::VisualizerAnalyzer::new()),
-            detail: Mutex::new(detail::DetailAnalyzer::new()),
-            scope: Mutex::new(scope::ScopeAnalyzer::new()),
+            visualizers: visualizer_hub::VisualizerHub {
+                spectrum: Mutex::new(spectrum::VisualizerAnalyzer::new()),
+                detail: Mutex::new(detail::DetailAnalyzer::new()),
+                scope: Mutex::new(scope::ScopeAnalyzer::new()),
+            },
             shared,
         }
     }
@@ -650,7 +648,7 @@ impl AudioEngine {
 
     pub fn play(&self, track: Track, start_nanosec: u64) -> Result<()> {
         // A jump to other audio, not a beat.
-        self.visualizer.lock().reset();
+        self.visualizers.spectrum.lock().reset();
         self.send_cmd(AudioCommand::Play(PlayRequest {
             track,
             start_nanosec,
@@ -736,7 +734,7 @@ impl AudioEngine {
 
     pub fn seek_to(&self, position_nanosec: u64) -> Result<()> {
         // A jump to other audio, not a beat.
-        self.visualizer.lock().reset();
+        self.visualizers.spectrum.lock().reset();
         self.send_cmd(AudioCommand::SeekTo(position_nanosec))
     }
 
@@ -782,17 +780,13 @@ impl AudioEngine {
 
     /// Glide the loudness multiplier to `target` over `duration_ms`, for a
     /// change in the middle of continuous audio where a hard step would be
-    /// an audible click. Returns at once; the ramp runs on its own thread
-    /// and stops early if any newer loudness write (a set, another ramp, a
-    /// crossfade's switch) lands first.
+    /// an audible click. Returns at once; the output callback carries the
+    /// ramp out, so it waits while nothing is playing, and any newer
+    /// loudness write (a set, another ramp, a crossfade's switch) ends it.
     pub fn ramp_loudness_gain(&self, target: f32, duration_ms: u32) {
-        let start = self.shared.loudness_gain.get();
-        self.shared.loudness_gain.ramp(
-            start,
-            target.max(0.0),
-            u64::from(duration_ms),
-            "luminous-loudness-ramp",
-        );
+        self.shared
+            .loudness_gain
+            .ramp_to(target.max(0.0), u64::from(duration_ms));
     }
 
     /// Audible position in the current track.
@@ -1056,7 +1050,7 @@ mod tests {
             volume_ceiling: AtomicU32::new(1.0f32.to_bits()),
             open_source: Box::new(open_file),
             play_state: Mutex::new(EngineState::Playing),
-            visualizer: VisualizerTaps::new(),
+            visualizer: Arc::new(VisualizerTaps::new()),
             silent_output: AtomicBool::new(false),
             output: parking_lot::RwLock::new(OutputDescriptor {
                 backend_name: "Test".to_string(),
@@ -1108,18 +1102,6 @@ mod tests {
             let (a, b) = equal_power_gains(step as f32 / 100.0);
             assert!((a * a + b * b - 1.0).abs() < 1e-6, "p = {step}/100");
         }
-    }
-
-    #[test]
-    fn latest_queued_keeps_only_the_newest_stream_title() {
-        let (tx, rx) = mpsc::channel::<String>();
-        assert_eq!(latest_queued(&rx), None, "nothing queued");
-        tx.send("A - One".into()).unwrap();
-        tx.send("B - Two".into()).unwrap();
-        assert_eq!(latest_queued(&rx).as_deref(), Some("B - Two"));
-        assert_eq!(latest_queued(&rx), None, "drained");
-        drop(tx);
-        assert_eq!(latest_queued(&rx), None, "a closed reader is not an error");
     }
 
     #[test]
@@ -1657,74 +1639,71 @@ mod tests {
         assert_eq!(engine.set_playback_speed(f32::NAN).unwrap(), 1.0);
     }
 
-    /// Waits for `cond` to become `true`, panicking with `msg` if the deadline expires.
-    fn poll_until(msg: &str, mut cond: impl FnMut() -> bool) {
-        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(2);
-        while !cond() {
-            assert!(std::time::Instant::now() < deadline, "{msg}");
-            std::thread::sleep(std::time::Duration::from_millis(5));
-        }
-    }
-
     mod ramped_gain {
         use super::*;
 
-        #[test]
-        fn ramp_lands_on_target() {
-            let gain = Arc::new(RampedGain::new(0.0));
-            gain.ramp(0.0, 1.0, 30, "test-ramp-target");
-            poll_until("ramp never reached target", || gain.get() == 1.0);
+        const RATE: u32 = 1_000;
+
+        /// Renders `frames` of stereo full scale through the gain.
+        fn render(gain: &RampedGain, frames: usize) -> Vec<f32> {
+            let mut samples = vec![1.0; frames * 2];
+            gain.for_callback()
+                .expect("uncontended")
+                .apply(&mut samples, 2, RATE);
+            samples
         }
 
         #[test]
-        fn set_cancels_ramp_in_flight() {
-            let gain = Arc::new(RampedGain::new(0.0));
-            gain.ramp(0.0, 1.0, 2_000, "test-ramp-cancel");
+        fn a_ramp_moves_one_step_per_frame_and_lands_on_target() {
+            let gain = RampedGain::new(1.0);
+            gain.ramp(0.0, 1.0, 4);
+            assert_eq!(
+                render(&gain, 6),
+                [0.25, 0.25, 0.5, 0.5, 0.75, 0.75, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0]
+            );
+            assert!(!gain.is_ramping());
+        }
+
+        #[test]
+        fn a_ramp_carries_across_buffers_and_underruns() {
+            let gain = RampedGain::new(0.0);
+            gain.ramp_to(1.0, 8);
+            render(&gain, 2);
+            assert_eq!(gain.get(), 0.25);
+            gain.for_callback().expect("uncontended").pass(2, RATE);
+            assert_eq!(gain.get(), 0.5);
+            assert!(gain.is_ramping());
+        }
+
+        #[test]
+        fn a_ramp_stands_still_until_audio_is_rendered() {
+            let gain = RampedGain::new(1.0);
+            gain.ramp_to(0.0, 10);
+            assert_eq!(gain.get(), 1.0);
+            assert!(gain.is_ramping());
+        }
+
+        #[test]
+        fn set_ends_a_ramp() {
+            let gain = RampedGain::new(0.0);
+            gain.ramp_to(1.0, 2_000);
             gain.set(0.4);
-            // Give the ramp thread several of its ~10 ms steps to (not) run.
-            std::thread::sleep(std::time::Duration::from_millis(60));
+            assert!(!gain.is_ramping());
+            render(&gain, 100);
             assert_eq!(gain.get(), 0.4);
         }
 
         #[test]
-        fn fade_out_then_ramps_from_current_and_preempts() {
-            let gain = Arc::new(RampedGain::new(0.0));
-            gain.ramp(0.0, 1.0, 2_000, "test-ramp-preempt");
-            // Wait for the background ramp thread to advance past 0.0 rather than
-            // sleeping a fixed duration that can flake under heavy CPU contention.
-            poll_until("fade ramp never started advancing", || gain.get() > 0.0);
-            let mid_gain = gain.get();
-            assert!(mid_gain > 0.0 && mid_gain < 1.0);
-
-            let mut then_called = false;
-            gain.fade_out_then(30, || {
-                then_called = true;
-                assert_eq!(gain.get(), 0.0);
-            });
-            assert!(then_called);
-            assert_eq!(gain.get(), 1.0);
+        fn unity_leaves_samples_untouched() {
+            let gain = RampedGain::new(1.0);
+            let mut samples = [0.3, -0.7];
+            let changed = gain
+                .for_callback()
+                .expect("uncontended")
+                .apply(&mut samples, 2, RATE);
+            assert!(!changed);
+            assert_eq!(samples, [0.3, -0.7]);
         }
-    }
-
-    #[test]
-    fn set_loudness_gain_cancels_a_ramp_in_flight() {
-        let engine = AudioEngine::new();
-        engine.set_loudness_gain(1.0);
-        engine.ramp_loudness_gain(0.0, 2_000);
-        engine.set_loudness_gain(0.5);
-        // Give the ramp thread several of its ~10 ms steps to (not) run.
-        std::thread::sleep(std::time::Duration::from_millis(60));
-        assert_eq!(engine.current_loudness_gain(), 0.5);
-    }
-
-    #[test]
-    fn ramp_loudness_gain_lands_on_its_target() {
-        let engine = AudioEngine::new();
-        engine.set_loudness_gain(1.0);
-        engine.ramp_loudness_gain(0.25, 30);
-        poll_until("ramp never reached its target", || {
-            engine.current_loudness_gain() == 0.25
-        });
     }
 
     #[test]
@@ -1758,10 +1737,8 @@ mod tests {
         shared.loudness_gain.set(1.0);
         shared.schedule_loudness_switch(2, 0.5);
         // Start a ramp after scheduling so `OutputRenderer::render` is what
-        // cancels it via `RampedGain::set(new_gain)`.
-        shared
-            .loudness_gain
-            .ramp(1.0, 0.2, 2_000, "test-switch-cancel");
+        // ends it.
+        shared.loudness_gain.ramp(1.0, 0.2, 2_000);
 
         let rb = HeapRb::<f32>::new(8);
         let (mut prod, cons) = rb.split();
@@ -1770,9 +1747,8 @@ mod tests {
             OutputRenderer::new(Arc::clone(&shared), timeline::playout(cons).0, 48_000, 2, 4);
         let mut out = [0.0f32; 4];
         renderer.render(&mut out);
-        assert!((out[0] - 0.8).abs() < 1e-6);
+        assert!((out[0] - 0.8).abs() < 1e-4);
         assert!((out[2] - 0.4).abs() < 1e-6);
-        std::thread::sleep(std::time::Duration::from_millis(60));
         assert_eq!(shared.loudness_gain.get(), 0.5);
     }
 
@@ -2227,12 +2203,7 @@ mod transition_tests {
         let cue_ns = plan.incoming_cue_ms as u64 * 1_000_000;
         let mut session = DecodeSession {
             current: open(outgoing, 1, 0, out_secs),
-            next: None,
-            transition: None,
-            plan: None,
-            glide: None,
-            crossfade_incoming_gain: 1.0,
-            outgoing: None,
+            transit: TransitionState::default(),
             pushed_samples: 0,
             speed: speed::SpeedStage::new(1.0),
             target_sample_rate: RATE,
@@ -2247,13 +2218,13 @@ mod transition_tests {
         let mut preloaded = false;
         loop {
             if !preloaded && session.current.decoded_pos_ns as f32 >= preload_at_s * 1e9 {
-                session.next = Some(open(incoming, 2, cue_ns, in_secs));
-                session.plan = Some(plan);
+                session.transit.next = Some(open(incoming, 2, cue_ns, in_secs));
+                session.transit.plan = Some(plan);
                 preloaded = true;
             }
-            let before = session.outgoing.is_some();
+            let before = session.transit.outgoing.is_some();
             maybe_start_transition(&mut session, &shared, &mut writer);
-            if !before && session.outgoing.is_some() {
+            if !before && session.transit.outgoing.is_some() {
                 overlap_start = out.len();
                 boundary = session.pushed_samples;
             }
@@ -2267,7 +2238,7 @@ mod transition_tests {
             }
         }
         // End of the track, as `handle_eof` does for a tempo match still gliding.
-        if let Some(mut g) = session.glide.take() {
+        if let Some(mut g) = session.transit.glide.take() {
             let held = g.flush();
             session.pushed_samples += held.len() as u64;
             writer.adjust(session.pushed_samples, -(held.len() as i64));
@@ -2322,12 +2293,11 @@ mod transition_tests {
         let shared = test_shared();
         let mut session = DecodeSession {
             current: open(&a, 1, 6_000_000_000, 20),
-            next: Some(open(&b, 2, 0, 20)),
-            transition: None,
-            plan: Some(plan(12.0, 4.0, 1.0, TransitionStyle::Fade)),
-            glide: None,
-            crossfade_incoming_gain: 1.0,
-            outgoing: None,
+            transit: TransitionState {
+                plan: Some(plan(12.0, 4.0, 1.0, TransitionStyle::Fade)),
+                next: Some(open(&b, 2, 0, 20)),
+                ..Default::default()
+            },
             pushed_samples: 0,
             speed: speed::SpeedStage::new(1.0),
             target_sample_rate: RATE,
@@ -2337,9 +2307,9 @@ mod transition_tests {
         };
         let (_playout, mut writer) = timeline_only();
         let mut played = 0usize;
-        while session.outgoing.is_none() {
+        while session.transit.outgoing.is_none() {
             maybe_start_transition(&mut session, &shared, &mut writer);
-            if session.outgoing.is_some() {
+            if session.transit.outgoing.is_some() {
                 break;
             }
             match decode_track_packet(&mut session.current, CHANNELS) {
@@ -2563,12 +2533,7 @@ mod transition_tests {
         let shared = test_shared();
         let mut session = DecodeSession {
             current: open(&a, 1, 0, 20),
-            next: None,
-            transition: None,
-            plan: None,
-            glide: None,
-            crossfade_incoming_gain: 1.0,
-            outgoing: None,
+            transit: TransitionState::default(),
             pushed_samples: 4_000,
             speed: speed::SpeedStage::new(1.25),
             target_sample_rate: RATE,
@@ -2610,12 +2575,7 @@ mod transition_tests {
         let mut paused_req = None;
         let mut session = DecodeSession {
             current: open(&a, 2, 0, 5),
-            next: None,
-            transition: None,
-            plan: None,
-            glide: None,
-            crossfade_incoming_gain: 1.0,
-            outgoing: None,
+            transit: TransitionState::default(),
             pushed_samples: 2,
             speed: speed::SpeedStage::new(1.0),
             target_sample_rate: RATE,
@@ -2652,6 +2612,50 @@ mod transition_tests {
     }
 
     #[test]
+    fn a_fading_pause_waits_for_its_audio_to_be_rendered() {
+        let a = wav("f_a.wav", 5, &[(0, 16384)]);
+        let mut out = super::tests::fake_output(AudioBackendKind::Cpal, RATE, false);
+        let (tx, rx) = mpsc::channel();
+        let shared = Arc::new(super::tests::shared_sending_to(tx));
+        *shared.play_state.lock() = EngineState::Playing;
+        let mut paused_req = None;
+        let mut session = DecodeSession {
+            current: open(&a, 1, 0, 5),
+            transit: TransitionState::default(),
+            pushed_samples: 0,
+            speed: speed::SpeedStage::new(1.0),
+            target_sample_rate: RATE,
+            target_channels: CHANNELS as u16,
+            last_device_check: std::time::Instant::now(),
+            force_device_rebuild: false,
+        };
+
+        let outcome = handle_decode_command(
+            Ok(AudioCommand::Pause(1_000)),
+            &mut out,
+            &mut session,
+            &shared,
+            &mut paused_req,
+        );
+        let CmdOutcome::Halt(halt) = outcome else {
+            panic!("a fading pause is carried out later");
+        };
+        assert!(!halt.is_due(&shared));
+        assert!(rx.try_recv().is_err());
+
+        let mut gain = shared.fade_gain.for_callback().expect("uncontended");
+        gain.pass(RATE as usize, RATE);
+        drop(gain);
+        assert!(halt.is_due(&shared));
+        halt.carry_out(&out, &shared, &mut paused_req);
+
+        assert!(matches!(rx.try_recv(), Ok(AudioEvent::Paused)));
+        assert_eq!(*shared.play_state.lock(), EngineState::Paused);
+        assert_eq!(shared.fade_gain.get(), 1.0);
+        assert!(paused_req.is_some());
+    }
+
+    #[test]
     fn cue_while_playing_changes_nothing() {
         let a = wav("q_a.wav", 5, &[(0, 16384)]);
         let mut out = super::tests::fake_output(AudioBackendKind::Cpal, RATE, false);
@@ -2661,12 +2665,7 @@ mod transition_tests {
         let mut paused_req = None;
         let mut session = DecodeSession {
             current: open(&a, 1, 0, 5),
-            next: None,
-            transition: None,
-            plan: None,
-            glide: None,
-            crossfade_incoming_gain: 1.0,
-            outgoing: None,
+            transit: TransitionState::default(),
             pushed_samples: 0,
             speed: speed::SpeedStage::new(1.0),
             target_sample_rate: RATE,

@@ -8,7 +8,7 @@
     title: "Visualizers/Spectrogram",
     component: VisualizerCanvas,
     args: { preset: SPECTROGRAM_PRESET, size: "full" },
-    parameters: { ipc: { set_detail_enabled: null } },
+    parameters: { ipc: { set_visualizer_feed: null } },
   });
 
   /** A synthetic detail feed: a wandering tone over a steady bass, ~30 frames a second. */
