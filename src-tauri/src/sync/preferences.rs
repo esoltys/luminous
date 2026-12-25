@@ -162,6 +162,9 @@ fn publish_pins(conn: &Connection, remote: &SyncedState) -> Result<()> {
 pub struct DeviceHistory {
     pub ops: Vec<SyncOp>,
     pub snapshots: Vec<SyncedState>,
+    /// Some of the folder couldn't be read, so what it holds can't show
+    /// whether the device was untouched.
+    pub incomplete: bool,
 }
 
 #[derive(Clone, PartialEq, Eq, PartialOrd, Ord)]
@@ -208,7 +211,7 @@ pub fn repair_preferences(devices: &[DeviceHistory]) -> Vec<LocalChange> {
         for snapshot in &device.snapshots {
             collect_snapshot(snapshot, &mut registers);
         }
-        if device.snapshots.is_empty() {
+        if !device.incomplete && device.snapshots.is_empty() {
             suspects.extend(untouched_export(&ops, &default_loudness));
         }
     }
@@ -412,6 +415,7 @@ mod tests {
             })
             .collect();
         DeviceHistory {
+            incomplete: false,
             ops,
             snapshots: Vec::new(),
         }

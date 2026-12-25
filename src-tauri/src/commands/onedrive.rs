@@ -2,7 +2,7 @@ use crate::onedrive::backup::{
     self, BackupSnapshotInfo, FolderMapping, OneDriveBackupStatus, RestoreSuggestions,
 };
 use crate::onedrive::music_source;
-use crate::onedrive::sync::{self, OneDriveSyncStatus, SyncTrigger};
+use crate::onedrive::sync::{OneDriveSyncStatus, SyncTrigger};
 use crate::onedrive::OneDriveAccountStatus;
 use crate::AppState;
 use luminous_remote::onedrive::{DriveFolder, APP_FOLDER_SCOPE, FILES_READ_SCOPE};
@@ -35,7 +35,7 @@ pub async fn onedrive_sign_in(
 
     let status = state.onedrive.sign_in(&app, &extra_scopes).await?;
     backup::clear_last_error(&app, &state.db);
-    sync::clear_last_error(&app, &state.db);
+    state.onedrive_sync.clear_last_error(&app, &state.db);
     // Songs marked unavailable at sign-out come back with the next scan.
     spawn_music_scan(&app, &state);
     if sync_enabled {
@@ -56,7 +56,7 @@ pub async fn onedrive_ensure_scope(
 #[tauri::command]
 pub fn onedrive_sign_out(state: State<'_, AppState>, app: AppHandle) -> OneDriveAccountStatus {
     backup::clear_last_error(&app, &state.db);
-    sync::clear_last_error(&app, &state.db);
+    state.onedrive_sync.clear_last_error(&app, &state.db);
     // The music source stops: its songs stay in the library, unavailable.
     crate::onedrive::stream::forget_links();
     match state.db.pool.get() {
