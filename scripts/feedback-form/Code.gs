@@ -41,8 +41,10 @@ const QUESTIONS = [
   {
     key: "source",
     type: "text",
-    title: "App version and system (optional)",
-    help: "Luminous fills this in for you. You can change or clear it.",
+    title: "Where you're writing from (optional)",
+    help:
+      "If you opened this form from Luminous, its version and your system are " +
+      "filled in. You can change or clear it.",
   },
 ];
 
