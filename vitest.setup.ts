@@ -74,6 +74,7 @@ vi.mock("@tauri-apps/api/core", async () => {
 
 // A store that fails to start logs and carries on half-initialized, so the test
 // file would pass while testing nothing real behind it. Fail the file instead.
+// Best effort: a store that fails after the file's last test goes unnoticed.
 const initFailures = new Set<string>();
 const consoleError = console.error;
 console.error = (...args: unknown[]) => {
