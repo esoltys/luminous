@@ -6,9 +6,9 @@
 //! speed it time-stretches with WSOLA, which changes duration and leaves pitch
 //! alone. It runs on the decode thread only, never in the output callback.
 //!
-//! The engine's position bookkeeping (`played_samples`, `pushed_samples`) is in
-//! *source-timeline* samples. The decode thread counts what it feeds in, and
-//! the output callback scales what it plays out by the speed, so seek bar,
+//! The engine's position bookkeeping (the stream clock, see `timeline`, and
+//! `pushed_samples`) is in *source-timeline* samples. The decode thread counts
+//! what it feeds in, and the output callback scales what it plays out by the speed, so seek bar,
 //! lyrics, scrobbling and gapless handover all stay on the track's own clock.
 
 use std::num::{NonZeroU16, NonZeroU32};

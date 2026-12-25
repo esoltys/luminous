@@ -206,7 +206,7 @@ pub(crate) fn raw_volume_to_linear(raw: i64, min_raw: i64, max_raw: i64, muted: 
 
 #[cfg(target_os = "linux")]
 mod imp {
-    use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+    use std::sync::atomic::{AtomicBool, Ordering};
     use std::sync::{mpsc, Arc};
     use std::thread::{JoinHandle, Thread};
     use std::time::Duration;
@@ -226,7 +226,7 @@ mod imp {
     use crate::sink::{
         negotiate_format, AudioBackendKind, AudioSink, OpenError, OutputFallbackReason,
     };
-    use crate::{AudioShared, OutputRenderer};
+    use crate::{AudioShared, OutputRenderer, SharedPlayout};
     use ::alsa::mixer::{Mixer, Selem, SelemChannelId, SelemId};
     use std::sync::atomic::AtomicU32;
 
@@ -672,8 +672,7 @@ mod imp {
         device_id: Option<&str>,
         requested_rate: u32,
         shared: &Arc<AudioShared>,
-        consumer: Arc<Mutex<ringbuf::HeapCons<f32>>>,
-        played_samples: Arc<AtomicU64>,
+        playout: SharedPlayout,
     ) -> Result<AlsaSink, OpenError> {
         let unavailable = |message: String| OpenError {
             reason: OutputFallbackReason::Unavailable,
@@ -728,8 +727,7 @@ mod imp {
                             let period = RenderPeriod {
                                 renderer: OutputRenderer::new(
                                     shared,
-                                    consumer,
-                                    played_samples,
+                                    playout,
                                     stream.rate,
                                     CHANNELS,
                                     samples,
