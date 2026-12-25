@@ -765,6 +765,62 @@ impl<'de> Deserialize<'de> for SyncOp {
     }
 }
 
+impl LocalChange {
+    /// The hashes of the custom covers this change binds.
+    pub fn referenced_cover_hashes(&self) -> Vec<&str> {
+        let hashes: Vec<Option<&String>> = match self {
+            Self::PutPlaylist { snapshot, .. } => std::iter::once(&snapshot.custom_cover_hash)
+                .chain(
+                    snapshot
+                        .stations
+                        .iter()
+                        .flatten()
+                        .map(|(_, station)| &station.custom_cover_hash),
+                )
+                .map(Option::as_ref)
+                .collect(),
+            Self::PutSmartPlaylist { snapshot, .. } => vec![snapshot.custom_cover_hash.as_ref()],
+            Self::SetRadioStation {
+                station: Some(station),
+                ..
+            } => vec![station.custom_cover_hash.as_ref()],
+            Self::SetArtistProfileField {
+                field: ArtistProfileField::CustomCoverHash,
+                value,
+                ..
+            }
+            | Self::SetAlbumProfileField {
+                field: AlbumProfileField::CustomCoverHash,
+                value,
+                ..
+            } => vec![value.as_ref()],
+            _ => Vec::new(),
+        };
+        hashes.into_iter().flatten().map(String::as_str).collect()
+    }
+
+    /// What this change binds a cover to, for changes that can bind one.
+    pub(crate) fn cover_target(&self) -> Option<(u8, &str)> {
+        match self {
+            Self::PutPlaylist { playlist_id, .. } | Self::PutSmartPlaylist { playlist_id, .. } => {
+                Some((0, playlist_id))
+            }
+            Self::SetRadioStation { station_uuid, .. } => Some((1, station_uuid)),
+            Self::SetArtistProfileField {
+                artist_key,
+                field: ArtistProfileField::CustomCoverHash,
+                ..
+            } => Some((2, artist_key)),
+            Self::SetAlbumProfileField {
+                album_key,
+                field: AlbumProfileField::CustomCoverHash,
+                ..
+            } => Some((3, album_key)),
+            _ => None,
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

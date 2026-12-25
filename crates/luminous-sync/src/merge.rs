@@ -1,4 +1,5 @@
 use crate::clock::{DeviceId, Hlc};
+use crate::error::SyncError;
 use crate::ops::{DbVersion, LocalChange, OpId, SyncKey, SyncOp, SyncPayload};
 use crate::state::{LwwRegister, PlayHistoryEntry, SyncedState};
 use serde::Serialize;
@@ -52,7 +53,7 @@ pub fn merge(state: &SyncedState, incoming: &[SyncOp], build: DbVersion) -> Merg
         next.min_writer_version = next.min_writer_version.max(op.min_writer_version);
         applied_op_ids.push(op.op_id.clone());
 
-        if let Some(change) = apply_payload(&mut next, op, &payload) {
+        if let Some(change) = apply_payload(&mut next, &op.device_id, &op.hlc, &payload) {
             changes.push(change);
         }
     }
@@ -65,39 +66,111 @@ pub fn merge(state: &SyncedState, incoming: &[SyncOp], build: DbVersion) -> Merg
     }
 }
 
-/// [`merge`] for a batch this device has just uploaded, noting in
-/// `counted_through` that its counters now include it.
+/// The merging one sync does, in the order it has to happen.
 ///
-/// The device's own earlier mark doesn't apply to what it is only now counting:
-/// ops queued by builds from before #3142 can repeat a clock. Upload order must
-/// otherwise be clock order, or a device that reads a snapshot would skip an op
-/// the snapshot lacks.
-pub fn merge_uploaded(state: &SyncedState, uploaded: &[SyncOp], build: DbVersion) -> MergeOutcome {
-    let mut unmarked = state.clone();
-    let mut marks = std::mem::take(&mut unmarked.counted_through);
-    let mut outcome = merge(&unmarked, uploaded, build);
-    for op in uploaded {
-        if outcome.state.seen_op_ids.contains(&op.op_id) {
-            crate::state::raise_mark(&mut marks, &op.device_id, &op.hlc);
-        }
-    }
-    outcome.state.counted_through = marks;
-    outcome
+/// Ops held from earlier runs go in before anything new: a snapshot this build
+/// may read can already count the plays of an op still held, and those are only
+/// counted once if the op goes first. The session sees to that itself, the first
+/// time it pulls something or hands back its changes.
+pub struct MergeSession {
+    state: SyncedState,
+    changes: Vec<LocalChange>,
+    build: DbVersion,
+    released: bool,
 }
 
-/// Merges the ops in `state.deferred_ops` that `build` may apply, oldest first,
-/// and keeps the rest held.
-///
-/// Call it once per session, before merging anything new: a snapshot this build
-/// may read can already count the plays of an op still held here, and those are
-/// only counted once if the op goes first.
-pub fn release_held_ops(state: &SyncedState, build: DbVersion) -> MergeOutcome {
-    let mut next = state.clone();
-    let mut held: Vec<SyncOp> = std::mem::take(&mut next.deferred_ops)
-        .into_values()
-        .collect();
-    held.sort_by(|a, b| a.hlc.cmp(&b.hlc));
-    merge(&next, &held, build)
+impl MergeSession {
+    /// A session over `state`, for a build whose database version is `build`.
+    pub fn new(state: SyncedState, build: DbVersion) -> Self {
+        Self {
+            state,
+            changes: Vec::new(),
+            build,
+            released: false,
+        }
+    }
+
+    /// The state as merged so far.
+    pub fn state(&self) -> &SyncedState {
+        &self.state
+    }
+
+    /// The changes waiting for the library.
+    pub fn changes(&self) -> &[LocalChange] {
+        &self.changes
+    }
+
+    /// Merges ops pulled from another device, returning how many have to wait
+    /// for a newer build.
+    pub fn merge_ops(&mut self, ops: &[SyncOp]) -> usize {
+        self.release_held();
+        let outcome = merge(&self.state, ops, self.build);
+        self.state = outcome.state;
+        self.changes.extend(outcome.changes);
+        outcome.deferred_count
+    }
+
+    /// Merges the compacted snapshot `publisher` uploaded, as [`merge_snapshot`]
+    /// describes, unless it needs a newer build than this one.
+    pub fn merge_snapshot(
+        &mut self,
+        snapshot: &SyncedState,
+        publisher: &DeviceId,
+    ) -> Result<(), SyncError> {
+        if snapshot.min_writer_version > self.build {
+            return Err(SyncError::NeedsNewerBuild);
+        }
+        self.release_held();
+        let outcome = merge_snapshot(&self.state, snapshot, publisher);
+        self.state = outcome.state;
+        self.changes.extend(outcome.changes);
+        Ok(())
+    }
+
+    /// Notes ops this device has just uploaded, recording in `counted_through`
+    /// that its counters now include them. The library already has them, so
+    /// they add no changes.
+    ///
+    /// The device's own earlier mark doesn't apply to what it is only now
+    /// counting: ops queued by builds from before #3142 can repeat a clock.
+    /// Upload order must otherwise be clock order, or a device that reads a
+    /// snapshot would skip an op the snapshot lacks.
+    pub fn merge_uploaded(&mut self, uploaded: &[SyncOp]) {
+        let mut unmarked = self.state.clone();
+        let mut marks: BTreeMap<_, _> = uploaded
+            .iter()
+            .filter_map(|op| unmarked.counted_through.remove_entry(&op.device_id))
+            .collect();
+        let mut state = merge(&unmarked, uploaded, self.build).state;
+        for op in uploaded {
+            if state.seen_op_ids.contains(&op.op_id) {
+                crate::state::raise_mark(&mut marks, &op.device_id, &op.hlc);
+            }
+        }
+        state.counted_through.extend(marks);
+        self.state = state;
+    }
+
+    /// Hands over the changes waiting for the library.
+    pub fn take_changes(&mut self) -> Vec<LocalChange> {
+        self.release_held();
+        std::mem::take(&mut self.changes)
+    }
+
+    /// Merges the ops in `state.deferred_ops` that this build may now apply,
+    /// oldest first, and keeps the rest held. Runs once.
+    fn release_held(&mut self) {
+        if std::mem::replace(&mut self.released, true) {
+            return;
+        }
+        let mut held: Vec<SyncOp> = std::mem::take(&mut self.state.deferred_ops)
+            .into_values()
+            .collect();
+        held.sort_by(|a, b| a.hlc.cmp(&b.hlc));
+        let outcome = merge(&self.state, &held, self.build);
+        self.state = outcome.state;
+        self.changes.extend(outcome.changes);
+    }
 }
 
 /// Writes `value` into the register under `key` if it wins, and returns whether
@@ -160,38 +233,34 @@ fn overwrite<V: PartialEq + Serialize>(register: &mut LwwRegister<V>, value: V, 
 
 fn apply_payload(
     state: &mut SyncedState,
-    op: &SyncOp,
+    device_id: &DeviceId,
+    hlc: &Hlc,
     payload: &SyncPayload,
 ) -> Option<LocalChange> {
-    let hlc = &op.hlc;
     match payload {
         SyncPayload::SetSongRating { sync_key, rating } => {
-            if apply_lww(&mut state.song_ratings, sync_key.clone(), *rating, hlc) {
-                Some(LocalChange::SetSongRating {
+            apply_lww(&mut state.song_ratings, sync_key.clone(), *rating, hlc).then(|| {
+                LocalChange::SetSongRating {
                     sync_key: sync_key.clone(),
                     rating: *rating,
-                })
-            } else {
-                None
-            }
+                }
+            })
         }
         SyncPayload::SetAlbumRating { album_key, rating } => {
-            if apply_lww(&mut state.album_ratings, album_key.clone(), *rating, hlc) {
-                Some(LocalChange::SetAlbumRating {
+            apply_lww(&mut state.album_ratings, album_key.clone(), *rating, hlc).then(|| {
+                LocalChange::SetAlbumRating {
                     album_key: album_key.clone(),
                     rating: *rating,
-                })
-            } else {
-                None
-            }
+                }
+            })
         }
         SyncPayload::AddPlays { sync_key, delta } => {
-            if state.is_counted(&op.device_id, hlc) {
+            if state.is_counted(device_id, hlc) {
                 return None;
             }
             let entry = state
                 .device_plays
-                .entry((sync_key.clone(), op.device_id.clone()))
+                .entry((sync_key.clone(), device_id.clone()))
                 .or_insert(0);
             *entry = entry.saturating_add(*delta);
             if *delta > 0 {
@@ -204,12 +273,12 @@ fn apply_payload(
             }
         }
         SyncPayload::AddSkips { sync_key, delta } => {
-            if state.is_counted(&op.device_id, hlc) {
+            if state.is_counted(device_id, hlc) {
                 return None;
             }
             let entry = state
                 .device_skips
-                .entry((sync_key.clone(), op.device_id.clone()))
+                .entry((sync_key.clone(), device_id.clone()))
                 .or_insert(0);
             *entry = entry.saturating_add(*delta);
             if *delta > 0 {
@@ -224,16 +293,12 @@ fn apply_payload(
         SyncPayload::SetLastPlayed {
             sync_key,
             played_at_ms,
-        } => {
-            if apply_lww(&mut state.last_played, sync_key.clone(), *played_at_ms, hlc) {
-                Some(LocalChange::SetLastPlayed {
-                    sync_key: sync_key.clone(),
-                    played_at_ms: *played_at_ms,
-                })
-            } else {
-                None
+        } => apply_lww(&mut state.last_played, sync_key.clone(), *played_at_ms, hlc).then(|| {
+            LocalChange::SetLastPlayed {
+                sync_key: sync_key.clone(),
+                played_at_ms: *played_at_ms,
             }
-        }
+        }),
         SyncPayload::AddPlayHistory {
             sync_key,
             played_at_ms,
@@ -241,7 +306,7 @@ fn apply_payload(
         } => {
             let inserted = state.play_history.insert(PlayHistoryEntry {
                 sync_key: sync_key.clone(),
-                device_id: op.device_id.clone(),
+                device_id: device_id.clone(),
                 played_at_ms: *played_at_ms,
                 duration_played_ms: *duration_played_ms,
             });
@@ -258,308 +323,216 @@ fn apply_payload(
         SyncPayload::PutPlaylist {
             playlist_id,
             snapshot,
-        } => {
-            if apply_lww(
-                &mut state.playlists,
-                playlist_id.clone(),
-                Some(snapshot.clone()),
-                hlc,
-            ) {
-                Some(LocalChange::PutPlaylist {
-                    playlist_id: playlist_id.clone(),
-                    snapshot: snapshot.clone(),
-                })
-            } else {
-                None
-            }
-        }
+        } => apply_lww(
+            &mut state.playlists,
+            playlist_id.clone(),
+            Some(snapshot.clone()),
+            hlc,
+        )
+        .then(|| LocalChange::PutPlaylist {
+            playlist_id: playlist_id.clone(),
+            snapshot: snapshot.clone(),
+        }),
         SyncPayload::DeletePlaylist { playlist_id } => {
-            if apply_lww(&mut state.playlists, playlist_id.clone(), None, hlc) {
-                Some(LocalChange::DeletePlaylist {
+            apply_lww(&mut state.playlists, playlist_id.clone(), None, hlc).then(|| {
+                LocalChange::DeletePlaylist {
                     playlist_id: playlist_id.clone(),
-                })
-            } else {
-                None
-            }
+                }
+            })
         }
         SyncPayload::PutSmartPlaylist {
             playlist_id,
             snapshot,
-        } => {
-            if apply_lww(
-                &mut state.smart_playlists,
-                playlist_id.clone(),
-                Some(snapshot.clone()),
-                hlc,
-            ) {
-                Some(LocalChange::PutSmartPlaylist {
-                    playlist_id: playlist_id.clone(),
-                    snapshot: snapshot.clone(),
-                })
-            } else {
-                None
-            }
-        }
+        } => apply_lww(
+            &mut state.smart_playlists,
+            playlist_id.clone(),
+            Some(snapshot.clone()),
+            hlc,
+        )
+        .then(|| LocalChange::PutSmartPlaylist {
+            playlist_id: playlist_id.clone(),
+            snapshot: snapshot.clone(),
+        }),
         SyncPayload::DeleteSmartPlaylist { playlist_id } => {
-            if apply_lww(&mut state.smart_playlists, playlist_id.clone(), None, hlc) {
-                Some(LocalChange::DeleteSmartPlaylist {
+            apply_lww(&mut state.smart_playlists, playlist_id.clone(), None, hlc).then(|| {
+                LocalChange::DeleteSmartPlaylist {
                     playlist_id: playlist_id.clone(),
-                })
-            } else {
-                None
-            }
+                }
+            })
         }
         SyncPayload::SetSongTag {
             sync_key,
             tag,
             present,
-        } => {
-            if apply_lww(
-                &mut state.song_tags,
-                (sync_key.clone(), tag.clone()),
-                *present,
-                hlc,
-            ) {
-                Some(LocalChange::SetSongTag {
-                    sync_key: sync_key.clone(),
-                    tag: tag.clone(),
-                    present: *present,
-                })
-            } else {
-                None
-            }
-        }
+        } => apply_lww(
+            &mut state.song_tags,
+            (sync_key.clone(), tag.clone()),
+            *present,
+            hlc,
+        )
+        .then(|| LocalChange::SetSongTag {
+            sync_key: sync_key.clone(),
+            tag: tag.clone(),
+            present: *present,
+        }),
         SyncPayload::SetArtistTag {
             artist_key,
             tag,
             present,
-        } => {
-            if apply_lww(
-                &mut state.artist_tags,
-                (artist_key.clone(), tag.clone()),
-                *present,
-                hlc,
-            ) {
-                Some(LocalChange::SetArtistTag {
-                    artist_key: artist_key.clone(),
-                    tag: tag.clone(),
-                    present: *present,
-                })
-            } else {
-                None
-            }
-        }
+        } => apply_lww(
+            &mut state.artist_tags,
+            (artist_key.clone(), tag.clone()),
+            *present,
+            hlc,
+        )
+        .then(|| LocalChange::SetArtistTag {
+            artist_key: artist_key.clone(),
+            tag: tag.clone(),
+            present: *present,
+        }),
         SyncPayload::SetArtistProfileField {
             artist_key,
             field,
             value,
-        } => {
-            if apply_lww(
-                &mut state.artist_profiles,
-                (artist_key.clone(), field.clone()),
-                value.clone(),
-                hlc,
-            ) {
-                Some(LocalChange::SetArtistProfileField {
-                    artist_key: artist_key.clone(),
-                    field: field.clone(),
-                    value: value.clone(),
-                })
-            } else {
-                None
-            }
-        }
+        } => apply_lww(
+            &mut state.artist_profiles,
+            (artist_key.clone(), field.clone()),
+            value.clone(),
+            hlc,
+        )
+        .then(|| LocalChange::SetArtistProfileField {
+            artist_key: artist_key.clone(),
+            field: field.clone(),
+            value: value.clone(),
+        }),
         SyncPayload::SetAlbumProfileField {
             album_key,
             field,
             value,
-        } => {
-            if apply_lww(
-                &mut state.album_profiles,
-                (album_key.clone(), field.clone()),
-                value.clone(),
-                hlc,
-            ) {
-                Some(LocalChange::SetAlbumProfileField {
-                    album_key: album_key.clone(),
-                    field: field.clone(),
-                    value: value.clone(),
-                })
-            } else {
-                None
-            }
-        }
+        } => apply_lww(
+            &mut state.album_profiles,
+            (album_key.clone(), field.clone()),
+            value.clone(),
+            hlc,
+        )
+        .then(|| LocalChange::SetAlbumProfileField {
+            album_key: album_key.clone(),
+            field: field.clone(),
+            value: value.clone(),
+        }),
         SyncPayload::SetPinnedItem {
             kind,
             item_key,
             pinned,
-        } => {
-            if apply_lww(
-                &mut state.pinned_items,
-                (kind.clone(), item_key.clone()),
-                *pinned,
-                hlc,
-            ) {
-                Some(LocalChange::SetPinnedItem {
-                    kind: kind.clone(),
-                    item_key: item_key.clone(),
-                    pinned: *pinned,
-                })
-            } else {
-                None
-            }
-        }
+        } => apply_lww(
+            &mut state.pinned_items,
+            (kind.clone(), item_key.clone()),
+            *pinned,
+            hlc,
+        )
+        .then(|| LocalChange::SetPinnedItem {
+            kind: kind.clone(),
+            item_key: item_key.clone(),
+            pinned: *pinned,
+        }),
         SyncPayload::SetPinnedOrder { order } => {
-            if apply_lww_opt(&mut state.pinned_order, order.clone(), hlc) {
-                Some(LocalChange::SetPinnedOrder {
+            apply_lww_opt(&mut state.pinned_order, order.clone(), hlc).then(|| {
+                LocalChange::SetPinnedOrder {
                     order: order.clone(),
-                })
-            } else {
-                None
-            }
+                }
+            })
         }
-        SyncPayload::SetCustomTheme { theme_id, theme } => {
-            if apply_lww(
-                &mut state.custom_themes,
-                theme_id.clone(),
-                theme.clone(),
-                hlc,
-            ) {
-                Some(LocalChange::SetCustomTheme {
-                    theme_id: theme_id.clone(),
-                    theme: theme.clone(),
-                })
-            } else {
-                None
-            }
-        }
+        SyncPayload::SetCustomTheme { theme_id, theme } => apply_lww(
+            &mut state.custom_themes,
+            theme_id.clone(),
+            theme.clone(),
+            hlc,
+        )
+        .then(|| LocalChange::SetCustomTheme {
+            theme_id: theme_id.clone(),
+            theme: theme.clone(),
+        }),
         SyncPayload::SetLoudnessSettings { settings } => {
-            if apply_lww_opt(&mut state.loudness_settings, settings.clone(), hlc) {
-                Some(LocalChange::SetLoudnessSettings {
+            apply_lww_opt(&mut state.loudness_settings, settings.clone(), hlc).then(|| {
+                LocalChange::SetLoudnessSettings {
                     settings: settings.clone(),
-                })
-            } else {
-                None
-            }
+                }
+            })
         }
-        SyncPayload::SetEqPreset { preset_id, preset } => {
-            if apply_lww(
-                &mut state.eq_presets,
-                preset_id.clone(),
-                preset.clone(),
-                hlc,
-            ) {
-                Some(LocalChange::SetEqPreset {
-                    preset_id: preset_id.clone(),
-                    preset: preset.clone(),
-                })
-            } else {
-                None
-            }
-        }
+        SyncPayload::SetEqPreset { preset_id, preset } => apply_lww(
+            &mut state.eq_presets,
+            preset_id.clone(),
+            preset.clone(),
+            hlc,
+        )
+        .then(|| LocalChange::SetEqPreset {
+            preset_id: preset_id.clone(),
+            preset: preset.clone(),
+        }),
         SyncPayload::SetRadioStation {
             station_uuid,
             station,
-        } => {
-            if apply_lww(
-                &mut state.radio_stations,
-                station_uuid.clone(),
-                station.clone(),
-                hlc,
-            ) {
-                Some(LocalChange::SetRadioStation {
-                    station_uuid: station_uuid.clone(),
-                    station: station.clone(),
-                })
-            } else {
-                None
-            }
-        }
-        SyncPayload::SetMusicSource { source_key, source } => {
-            if apply_lww(
-                &mut state.music_sources,
-                source_key.clone(),
-                source.clone(),
-                hlc,
-            ) {
-                Some(LocalChange::SetMusicSource {
-                    source_key: source_key.clone(),
-                    source: source.clone(),
-                })
-            } else {
-                None
-            }
-        }
+        } => apply_lww(
+            &mut state.radio_stations,
+            station_uuid.clone(),
+            station.clone(),
+            hlc,
+        )
+        .then(|| LocalChange::SetRadioStation {
+            station_uuid: station_uuid.clone(),
+            station: station.clone(),
+        }),
+        SyncPayload::SetMusicSource { source_key, source } => apply_lww(
+            &mut state.music_sources,
+            source_key.clone(),
+            source.clone(),
+            hlc,
+        )
+        .then(|| LocalChange::SetMusicSource {
+            source_key: source_key.clone(),
+            source: source.clone(),
+        }),
         SyncPayload::SetLyricOffset {
             sync_key,
             offset_ms,
-        } => {
-            if apply_lww(&mut state.lyric_offsets, sync_key.clone(), *offset_ms, hlc) {
-                Some(LocalChange::SetLyricOffset {
-                    sync_key: sync_key.clone(),
-                    offset_ms: *offset_ms,
-                })
-            } else {
-                None
+        } => apply_lww(&mut state.lyric_offsets, sync_key.clone(), *offset_ms, hlc).then(|| {
+            LocalChange::SetLyricOffset {
+                sync_key: sync_key.clone(),
+                offset_ms: *offset_ms,
             }
-        }
-        SyncPayload::SetStatsExclusion { sync_key, excluded } => {
-            if apply_lww(
-                &mut state.stats_exclusions,
-                sync_key.clone(),
-                *excluded,
-                hlc,
-            ) {
-                Some(LocalChange::SetStatsExclusion {
-                    sync_key: sync_key.clone(),
-                    excluded: *excluded,
-                })
-            } else {
-                None
-            }
-        }
+        }),
+        SyncPayload::SetStatsExclusion { sync_key, excluded } => apply_lww(
+            &mut state.stats_exclusions,
+            sync_key.clone(),
+            *excluded,
+            hlc,
+        )
+        .then(|| LocalChange::SetStatsExclusion {
+            sync_key: sync_key.clone(),
+            excluded: *excluded,
+        }),
         SyncPayload::SetDismissal {
             dismissal_key,
             dismissed,
-        } => {
-            if apply_lww(
-                &mut state.dismissals,
-                dismissal_key.clone(),
-                *dismissed,
-                hlc,
-            ) {
-                Some(LocalChange::SetDismissal {
-                    dismissal_key: dismissal_key.clone(),
-                    dismissed: *dismissed,
-                })
-            } else {
-                None
-            }
-        }
+        } => apply_lww(
+            &mut state.dismissals,
+            dismissal_key.clone(),
+            *dismissed,
+            hlc,
+        )
+        .then(|| LocalChange::SetDismissal {
+            dismissal_key: dismissal_key.clone(),
+            dismissed: *dismissed,
+        }),
         SyncPayload::SetSetting { key, value } => {
-            if apply_lww(&mut state.settings, key.clone(), value.clone(), hlc) {
-                Some(LocalChange::SetSetting {
+            apply_lww(&mut state.settings, key.clone(), value.clone(), hlc).then(|| {
+                LocalChange::SetSetting {
                     key: key.clone(),
                     value: value.clone(),
-                })
-            } else {
-                None
-            }
+                }
+            })
         }
         SyncPayload::Uninterpreted { .. } => None,
-    }
-}
-
-fn merge_lww_map<K: Ord + Clone, V: Clone + PartialEq + Serialize>(
-    target: &mut BTreeMap<K, LwwRegister<V>>,
-    incoming: &BTreeMap<K, LwwRegister<V>>,
-    changes: &mut Vec<LocalChange>,
-    mut to_change: impl FnMut(&K, &V) -> LocalChange,
-) {
-    for (key, reg) in incoming {
-        if apply_lww(target, key.clone(), reg.value.clone(), &reg.hlc) {
-            changes.push(to_change(key, &reg.value));
-        }
     }
 }
 
@@ -644,197 +617,9 @@ pub fn merge_snapshot(
         }
     }
 
-    merge_lww_map(
-        &mut next.last_played,
-        &snapshot.last_played,
-        &mut changes,
-        |sync_key, &played_at_ms| LocalChange::SetLastPlayed {
-            sync_key: sync_key.clone(),
-            played_at_ms,
-        },
-    );
-    merge_lww_map(
-        &mut next.song_ratings,
-        &snapshot.song_ratings,
-        &mut changes,
-        |sync_key, &rating| LocalChange::SetSongRating {
-            sync_key: sync_key.clone(),
-            rating,
-        },
-    );
-    merge_lww_map(
-        &mut next.album_ratings,
-        &snapshot.album_ratings,
-        &mut changes,
-        |album_key, &rating| LocalChange::SetAlbumRating {
-            album_key: album_key.clone(),
-            rating,
-        },
-    );
-    merge_lww_map(
-        &mut next.playlists,
-        &snapshot.playlists,
-        &mut changes,
-        |playlist_id, snap| match snap {
-            Some(snapshot) => LocalChange::PutPlaylist {
-                playlist_id: playlist_id.clone(),
-                snapshot: snapshot.clone(),
-            },
-            None => LocalChange::DeletePlaylist {
-                playlist_id: playlist_id.clone(),
-            },
-        },
-    );
-    merge_lww_map(
-        &mut next.smart_playlists,
-        &snapshot.smart_playlists,
-        &mut changes,
-        |playlist_id, snap| match snap {
-            Some(snapshot) => LocalChange::PutSmartPlaylist {
-                playlist_id: playlist_id.clone(),
-                snapshot: snapshot.clone(),
-            },
-            None => LocalChange::DeleteSmartPlaylist {
-                playlist_id: playlist_id.clone(),
-            },
-        },
-    );
-    merge_lww_map(
-        &mut next.song_tags,
-        &snapshot.song_tags,
-        &mut changes,
-        |(sync_key, tag), &present| LocalChange::SetSongTag {
-            sync_key: sync_key.clone(),
-            tag: tag.clone(),
-            present,
-        },
-    );
-    merge_lww_map(
-        &mut next.artist_tags,
-        &snapshot.artist_tags,
-        &mut changes,
-        |(artist_key, tag), &present| LocalChange::SetArtistTag {
-            artist_key: artist_key.clone(),
-            tag: tag.clone(),
-            present,
-        },
-    );
-    merge_lww_map(
-        &mut next.artist_profiles,
-        &snapshot.artist_profiles,
-        &mut changes,
-        |(artist_key, field), value| LocalChange::SetArtistProfileField {
-            artist_key: artist_key.clone(),
-            field: field.clone(),
-            value: value.clone(),
-        },
-    );
-    merge_lww_map(
-        &mut next.album_profiles,
-        &snapshot.album_profiles,
-        &mut changes,
-        |(album_key, field), value| LocalChange::SetAlbumProfileField {
-            album_key: album_key.clone(),
-            field: field.clone(),
-            value: value.clone(),
-        },
-    );
-    merge_lww_map(
-        &mut next.pinned_items,
-        &snapshot.pinned_items,
-        &mut changes,
-        |(kind, item_key), &pinned| LocalChange::SetPinnedItem {
-            kind: kind.clone(),
-            item_key: item_key.clone(),
-            pinned,
-        },
-    );
-    if let Some(reg) = &snapshot.pinned_order {
-        if apply_lww_opt(&mut next.pinned_order, reg.value.clone(), &reg.hlc) {
-            changes.push(LocalChange::SetPinnedOrder {
-                order: reg.value.clone(),
-            });
-        }
-    }
-    merge_lww_map(
-        &mut next.custom_themes,
-        &snapshot.custom_themes,
-        &mut changes,
-        |theme_id, snap| LocalChange::SetCustomTheme {
-            theme_id: theme_id.clone(),
-            theme: snap.clone(),
-        },
-    );
-    if let Some(reg) = &snapshot.loudness_settings {
-        if apply_lww_opt(&mut next.loudness_settings, reg.value.clone(), &reg.hlc) {
-            changes.push(LocalChange::SetLoudnessSettings {
-                settings: reg.value.clone(),
-            });
-        }
-    }
-    merge_lww_map(
-        &mut next.eq_presets,
-        &snapshot.eq_presets,
-        &mut changes,
-        |preset_id, snap| LocalChange::SetEqPreset {
-            preset_id: preset_id.clone(),
-            preset: snap.clone(),
-        },
-    );
-    merge_lww_map(
-        &mut next.radio_stations,
-        &snapshot.radio_stations,
-        &mut changes,
-        |station_uuid, snap| LocalChange::SetRadioStation {
-            station_uuid: station_uuid.clone(),
-            station: snap.clone(),
-        },
-    );
-    merge_lww_map(
-        &mut next.music_sources,
-        &snapshot.music_sources,
-        &mut changes,
-        |source_key, snap| LocalChange::SetMusicSource {
-            source_key: source_key.clone(),
-            source: snap.clone(),
-        },
-    );
-    merge_lww_map(
-        &mut next.lyric_offsets,
-        &snapshot.lyric_offsets,
-        &mut changes,
-        |sync_key, &offset_ms| LocalChange::SetLyricOffset {
-            sync_key: sync_key.clone(),
-            offset_ms,
-        },
-    );
-    merge_lww_map(
-        &mut next.stats_exclusions,
-        &snapshot.stats_exclusions,
-        &mut changes,
-        |sync_key, &excluded| LocalChange::SetStatsExclusion {
-            sync_key: sync_key.clone(),
-            excluded,
-        },
-    );
-    merge_lww_map(
-        &mut next.dismissals,
-        &snapshot.dismissals,
-        &mut changes,
-        |dismissal_key, &dismissed| LocalChange::SetDismissal {
-            dismissal_key: dismissal_key.clone(),
-            dismissed,
-        },
-    );
-    merge_lww_map(
-        &mut next.settings,
-        &snapshot.settings,
-        &mut changes,
-        |key, value| LocalChange::SetSetting {
-            key: key.clone(),
-            value: value.clone(),
-        },
-    );
+    snapshot.for_each_register(|hlc, write| {
+        changes.extend(apply_payload(&mut next, publisher, hlc, &write()));
+    });
     for (tag_key, aud_key) in &snapshot.sync_key_hints {
         if crate::state::is_valid_sync_key_hint(tag_key, aud_key) {
             next.sync_key_hints
@@ -854,6 +639,29 @@ pub fn merge_snapshot(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// What a session does before it merges anything new.
+    fn release_held_ops(state: &SyncedState, build: DbVersion) -> MergeOutcome {
+        let mut session = MergeSession::new(state.clone(), build);
+        let changes = session.take_changes();
+        MergeOutcome {
+            state: session.state().clone(),
+            changes,
+            applied_op_ids: Vec::new(),
+            deferred_count: 0,
+        }
+    }
+
+    fn merge_uploaded(state: &SyncedState, uploaded: &[SyncOp], build: DbVersion) -> MergeOutcome {
+        let mut session = MergeSession::new(state.clone(), build);
+        session.merge_uploaded(uploaded);
+        MergeOutcome {
+            state: session.state().clone(),
+            changes: Vec::new(),
+            applied_op_ids: Vec::new(),
+            deferred_count: 0,
+        }
+    }
     use crate::clock::DeviceId;
     use crate::ops::{
         AlbumProfileField, ArtistProfileField, EqPresetSnapshot, PlaylistSnapshot,
