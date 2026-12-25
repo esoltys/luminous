@@ -206,7 +206,7 @@ pub(crate) fn raw_volume_to_linear(raw: i64, min_raw: i64, max_raw: i64, muted: 
 
 #[cfg(target_os = "linux")]
 mod imp {
-    use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+    use std::sync::atomic::{AtomicBool, Ordering};
     use std::sync::{mpsc, Arc};
     use std::thread::{JoinHandle, Thread};
     use std::time::Duration;

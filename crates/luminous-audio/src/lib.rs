@@ -2982,7 +2982,10 @@ fn check_and_rebuild_output(
             "Audio output rebuild triggered (forced: {force_rebuild}, errored: {stream_errored}, default_changed: {default_changed}, chosen device returned: {chosen_returned}). Rebuilding audio stream..."
         );
 
-        let cur_pos = shared.position.load(Ordering::Relaxed);
+        let cur_pos = match output.as_ref() {
+            Some(out) => settled_position(out, session, shared, event_tx),
+            None => shared.position.load(Ordering::Relaxed),
+        };
         // Position still belongs to the finished track while a transition
         // is draining, so that's the song to park on a failed rebuild.
         let track_if_lost = match session.transition.as_ref() {
@@ -3076,7 +3079,11 @@ fn handle_decode_command(
     paused_req: &mut Option<PlayRequest>,
 ) -> CmdOutcome {
     let play_state = &shared.play_state;
-    let position = &shared.position;
+    // Read before the command looks at `session`, which this may move on.
+    let position_ns = match cmd {
+        Ok(_) => settled_position(out, session, shared, event_tx),
+        Err(_) => 0,
+    };
     match cmd {
         Ok(AudioCommand::Pause(dur_ms)) => {
             shared.fade_gain.fade_out_then(u64::from(dur_ms), || {
@@ -3093,7 +3100,7 @@ fn handle_decode_command(
             };
             *paused_req = Some(PlayRequest {
                 track: song_for_resume,
-                start_nanosec: position.load(Ordering::Relaxed),
+                start_nanosec: position_ns,
             });
             CmdOutcome::BreakDecode
         }
@@ -3135,18 +3142,13 @@ fn handle_decode_command(
             // restart it at the audible position, then publish the new
             // speed for the output callback (#2142). For a live stream
             // we cannot seek back, so only update the speed stage.
-            let outcome = if session.current.spec.live && session.transition.is_none()
-                || reposition_session(
-                    position.load(Ordering::Relaxed),
-                    out,
-                    session,
-                    shared,
-                    event_tx,
-                ) {
-                CmdOutcome::Continue
-            } else {
-                CmdOutcome::BreakDecode
-            };
+            let keeps_place = session.current.spec.live && session.transition.is_none();
+            let outcome =
+                if keeps_place || reposition_session(position_ns, out, session, shared, event_tx) {
+                    CmdOutcome::Continue
+                } else {
+                    CmdOutcome::BreakDecode
+                };
             session.speed.set_speed(speed);
             shared.speed.store(speed.to_bits(), Ordering::Relaxed);
             outcome
@@ -3297,23 +3299,7 @@ fn advance_transition_and_preload_signal(
     shared: &AudioShared,
     event_tx: &mpsc::Sender<AudioEvent>,
 ) {
-    // Complete a pending gapless handover once playback has reached the new
-    // track's first sample; the position is already on its timeline by then.
-    if let Some(t) = session.transition.as_ref() {
-        if out.timeline.has_started(t.ticket) {
-            *shared.input_info.write() = Some(session.current.input_info.clone());
-            session.current.input_changed = false;
-            // A new track is a new programme for the vectorscope's peak
-            // hold and loudness history, gapless or not.
-            shared.visualizer.restart_scope();
-            let finished_track_id = t.finished.id;
-            let _ = event_tx.send(AudioEvent::TrackTransitioned {
-                finished_track_id,
-                track_id: session.current.spec.id,
-            });
-            session.transition = None;
-        }
-    }
+    complete_heard_transition(out, session, shared, event_tx);
 
     // "About to finish" signal: fires once per track when the audible
     // position enters the preload window before the end boundary.
@@ -3330,6 +3316,49 @@ fn advance_transition_and_preload_signal(
             }
         }
     }
+}
+
+/// Complete a pending gapless handover once playback has reached the new
+/// track's first sample; the position is already on its timeline by then.
+fn complete_heard_transition(
+    out: &AudioOutput,
+    session: &mut DecodeSession,
+    shared: &AudioShared,
+    event_tx: &mpsc::Sender<AudioEvent>,
+) {
+    let Some(t) = session.transition.as_ref() else {
+        return;
+    };
+    if !out.timeline.has_started(t.ticket) {
+        return;
+    }
+    let finished_track_id = t.finished.id;
+    session.transition = None;
+    *shared.input_info.write() = Some(session.current.input_info.clone());
+    session.current.input_changed = false;
+    // A new track is a new programme for the vectorscope's peak hold and
+    // loudness history, gapless or not.
+    shared.visualizer.restart_scope();
+    let _ = event_tx.send(AudioEvent::TrackTransitioned {
+        finished_track_id,
+        track_id: session.current.spec.id,
+    });
+}
+
+/// The playback position, after completing any handover it has already
+/// crossed. Without that, a command could pair the new track's position with
+/// the finished track. The callback is held off so the two can't drift apart
+/// in between.
+fn settled_position(
+    out: &AudioOutput,
+    session: &mut DecodeSession,
+    shared: &AudioShared,
+    event_tx: &mpsc::Sender<AudioEvent>,
+) -> u64 {
+    // Only during a handover: the callback plays silence while it can't lock.
+    let _callback_held_off = session.transition.is_some().then(|| out.playout.lock());
+    complete_heard_transition(out, session, shared, event_tx);
+    shared.position.load(Ordering::Relaxed)
 }
 
 /// Record that `finished` gives way to `session.current` at the next sample
@@ -5545,12 +5574,64 @@ mod transition_tests {
         assert_eq!(session.pushed_samples, 0);
         assert!(session.speed.flush().is_empty());
         assert_eq!(out.producer.occupied_len(), 0);
-        assert_eq!(out.timeline.played(), 0);
+        assert_eq!(out.playout.lock().timeline.played(), 0);
         let three_seconds = 3 * RATE as u64 * CHANNELS as u64;
         assert_eq!(
             out.playout.lock().timeline.advance(4, 1.0),
             three_seconds + 4
         );
+    }
+
+    /// The callback can cross a handover before the decode thread next looks.
+    #[test]
+    fn pausing_just_after_a_handover_parks_the_new_track() {
+        let a = wav("h_a.wav", 5, &[(0, 16384)]);
+        let mut out = super::tests::fake_output(AudioBackendKind::Cpal, RATE, false);
+        let shared = Arc::new(test_shared());
+        let (tx, rx) = mpsc::channel();
+        let mut paused_req = None;
+        let mut session = DecodeSession {
+            current: open(&a, 2, 0, 5),
+            next: None,
+            transition: None,
+            plan: None,
+            glide: None,
+            crossfade_incoming_gain: 1.0,
+            outgoing: None,
+            pushed_samples: 2,
+            speed: speed::SpeedStage::new(1.0),
+            target_sample_rate: RATE,
+            target_channels: CHANNELS as u16,
+            last_device_check: std::time::Instant::now(),
+            force_device_rebuild: false,
+        };
+        let finished = Track {
+            id: 1,
+            ..Track::default()
+        };
+        begin_transition(&mut session, &mut out.timeline, finished);
+        out.playout.lock().timeline.advance(4, 1.0);
+        shared.position.store(1_000, Ordering::Relaxed);
+
+        handle_decode_command(
+            Ok(AudioCommand::Pause(0)),
+            &mut out,
+            &mut session,
+            &shared,
+            &tx,
+            &mut paused_req,
+        );
+
+        assert!(matches!(
+            rx.try_recv(),
+            Ok(AudioEvent::TrackTransitioned {
+                finished_track_id: 1,
+                track_id: 2
+            })
+        ));
+        assert!(matches!(rx.try_recv(), Ok(AudioEvent::Paused)));
+        let parked = paused_req.expect("paused");
+        assert_eq!((parked.track.id, parked.start_nanosec), (2, 1_000));
     }
 
     #[test]

@@ -42,13 +42,6 @@ struct Event {
     change: Change,
 }
 
-/// What the callback has done, readable by the decode thread without the lock.
-#[derive(Default)]
-struct Progress {
-    played: AtomicU64,
-    tracks_started: AtomicU64,
-}
-
 /// The output callback's side of the output: the ring it plays from and the
 /// timeline that playing it advances.
 pub(crate) struct Playout {
@@ -61,7 +54,8 @@ pub(crate) type SharedPlayout = Arc<Mutex<Playout>>;
 /// The callback's half of the timeline. Nothing here allocates or blocks.
 pub(crate) struct Timeline {
     events: HeapCons<Event>,
-    progress: Arc<Progress>,
+    /// Track starts reached, readable by the decode thread without the lock.
+    started: Arc<AtomicU64>,
     played: u64,
     /// Position minus stream clock. Signed, and only clamped when read, so a
     /// correction that dips below zero is not lost.
@@ -106,17 +100,14 @@ impl Timeline {
     /// `Release` so that a decode thread seeing a track as started also sees
     /// the position stored before it.
     fn publish(&self) {
-        self.progress.played.store(self.played, Ordering::Relaxed);
-        self.progress
-            .tracks_started
-            .store(self.tracks_started, Ordering::Release);
+        self.started.store(self.tracks_started, Ordering::Release);
     }
 }
 
 /// The decode thread's half of the timeline.
 pub(crate) struct TimelineWriter {
     events: HeapProd<Event>,
-    progress: Arc<Progress>,
+    started: Arc<AtomicU64>,
     tracks_scheduled: u64,
     /// Corrections that didn't fit in the queue, sent with the next one.
     deferred: i64,
@@ -157,13 +148,7 @@ impl TimelineWriter {
     /// Whether playback has reached the track start `ticket` stands for, the
     /// position included.
     pub(crate) fn has_started(&self, ticket: u64) -> bool {
-        self.progress.tracks_started.load(Ordering::Acquire) >= ticket
-    }
-
-    /// Samples played since the last restart, as last published by the callback.
-    #[cfg(test)]
-    pub(crate) fn played(&self) -> u64 {
-        self.progress.played.load(Ordering::Relaxed)
+        self.started.load(Ordering::Acquire) >= ticket
     }
 
     /// Empty the ring and the event queue and count from zero again, with the
@@ -185,12 +170,12 @@ impl TimelineWriter {
 /// The playout around `ring`, and the writer that schedules its events.
 pub(crate) fn playout(ring: HeapCons<f32>) -> (SharedPlayout, TimelineWriter) {
     let (producer, consumer) = HeapRb::<Event>::new(EVENT_CAPACITY).split();
-    let progress = Arc::new(Progress::default());
+    let started = Arc::new(AtomicU64::new(0));
     let playout = Playout {
         ring,
         timeline: Timeline {
             events: consumer,
-            progress: Arc::clone(&progress),
+            started: Arc::clone(&started),
             played: 0,
             offset: 0,
             carry: 0.0,
@@ -199,7 +184,7 @@ pub(crate) fn playout(ring: HeapCons<f32>) -> (SharedPlayout, TimelineWriter) {
     };
     let writer = TimelineWriter {
         events: producer,
-        progress,
+        started,
         tracks_scheduled: 0,
         deferred: 0,
     };
@@ -262,7 +247,7 @@ mod tests {
         writer.start_track(20, 0);
         writer.restart(&mut playout.lock(), 1_000);
 
-        assert_eq!(writer.played(), 0);
+        assert_eq!(playout.lock().timeline.played(), 0);
         assert_eq!(playout.lock().timeline.advance(3, 1.5), 1_004);
         assert_eq!(advance(&playout, 100), 1_104);
         let ticket = writer.start_track(200, 0);
