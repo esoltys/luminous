@@ -770,7 +770,8 @@
     if (!capabilities.isQueue || !songTable) return;
     const uuid = playerStore.playlistItemUuid;
     const tracks = playlistsStore.activePlaylistTracks;
-    if (tracks.length === 0) return;
+    // Until the queue's own rows arrive, these are the previous playlist's.
+    if (tracks[0]?.playlist_id !== activePlaylist?.id) return;
     const current = uuid
       ? tracks.find((t) => t.uuid === uuid)
       : tracks.find(

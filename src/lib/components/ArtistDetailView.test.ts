@@ -498,6 +498,8 @@ describe("ArtistDetailView", () => {
               image_fetched: true,
               logo_fetched: true,
               background_fetched: true,
+              tags: [],
+              social_links: [],
             },
           });
         }
@@ -598,6 +600,8 @@ describe("ArtistDetailView", () => {
               ...collectionStore.artistProfiles["shania twain"],
               logo_fetched: true,
               background_fetched: true,
+              tags: [],
+              social_links: [],
               fetched_logo_filename: "shania_logo.png",
             },
           });
@@ -983,5 +987,40 @@ describe("ArtistDetailView - top bar search (#3196)", () => {
 
     await fireEvent.click(reset);
     expect(collectionStore.searchQuery).toBe("");
+  });
+
+  it("does not judge the next artist by the previous artist's tracks", async () => {
+    const enrichment = vi.spyOn(collectionStore, "isContextEnrichmentEnabled");
+    enrichment.mockResolvedValue(false);
+    prefs.onlineEnabled = true;
+    collectionStore.artistProfiles["shania twain"] = {
+      artist_key: "Shania Twain",
+      details_fetched: true,
+      image_fetched: true,
+      logo_fetched: true,
+      background_fetched: true,
+      tags: [],
+      social_links: [],
+    };
+    const answer = vi.mocked(invoke).getMockImplementation()!;
+    vi.mocked(invoke).mockImplementation((cmd: string, args?: any) => {
+      if (cmd !== "get_songs_by_artist") return answer(cmd, args);
+      // The second artist's tracks never arrive.
+      return args.artist === "Shania Twain"
+        ? Promise.resolve([{ ...SONG, musicbrainz_artist_id: "mbid-1" }])
+        : new Promise(() => {});
+    });
+
+    const view = render(ArtistDetailView, { props: { artistName: "Shania Twain" } });
+    await waitFor(() =>
+      expect(invoke).toHaveBeenCalledWith("get_songs_by_artist", expect.anything()),
+    );
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    await view.rerender({ artistName: "Someone Else" });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect(enrichment).not.toHaveBeenCalled();
+    vi.mocked(invoke).mockImplementation(answer);
+    enrichment.mockRestore();
   });
 });

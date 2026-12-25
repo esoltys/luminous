@@ -196,6 +196,14 @@ export function getScanPhaseLabel(phase: ScanPhase): string {
  */
 export const ALBUM_TAG_SAVE_TASK_ID = "album-tag-save";
 
+/** Whether `path` is `directory` or inside it, ignoring case and separator style. */
+function isWithinDirectory(path: string, directory: string): boolean {
+  const normalize = (p: string) => p.replace(/\\/g, "/").toLowerCase();
+  const file = normalize(path);
+  const root = normalize(directory);
+  return file === root || file.startsWith(root.endsWith("/") ? root : root + "/");
+}
+
 class CollectionStore {
   directories = $state<MusicDirectory[]>([]);
   webdavServers = $state<WebDavServer[]>([]);
@@ -786,13 +794,10 @@ class CollectionStore {
    */
   getDirectoryForPath(path: string | null | undefined): MusicDirectory | undefined {
     if (!path) return undefined;
-    const normalized = path.replace(/\\/g, "/").toLowerCase();
     let bestMatch: MusicDirectory | undefined = undefined;
     let longestPrefix = 0;
     for (const dir of this.directories) {
-      const dirNorm = dir.path.replace(/\\/g, "/").toLowerCase();
-      const prefix = dirNorm.endsWith("/") ? dirNorm : dirNorm + "/";
-      if (normalized.startsWith(prefix) || normalized === dirNorm) {
+      if (isWithinDirectory(path, dir.path)) {
         if (dir.path.length > longestPrefix) {
           longestPrefix = dir.path.length;
           bestMatch = dir;
@@ -928,7 +933,9 @@ class CollectionStore {
 
   isPathOnDisconnectedDrive(path: string | null | undefined): boolean {
     if (!path || !this.hasDisconnectedDrives) return false;
-    return this.directories.some((d) => d.is_available === false && path.startsWith(d.path));
+    return this.directories.some(
+      (d) => d.is_available === false && isWithinDirectory(path, d.path),
+    );
   }
 
   async refreshStats() {

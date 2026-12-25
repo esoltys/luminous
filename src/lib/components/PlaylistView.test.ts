@@ -985,6 +985,34 @@ describe("PlaylistView.svelte", () => {
       }
     });
   });
+
+  it("keeps the scroll request until the queue's own tracks have loaded", async () => {
+    const queue: Playlist = {
+      ...mockPlaylist,
+      id: 2,
+      name: "Queue",
+      is_queue: true,
+      kind: "queue",
+    };
+    playlistsStore.playlists = [mockPlaylist, queue];
+    playlistsStore.activePlaylistId = 2;
+    navigationStore.selectedPlaylistId = 2;
+    // Still the previous playlist's rows.
+    playlistsStore.activePlaylistTracks = mockTracks;
+    vi.mocked(invoke).mockImplementation(async (cmd: string) =>
+      cmd === "get_playlist_tracks" ? new Promise(() => {}) : answerCommands(cmd),
+    );
+    navigationStore.pendingScrollToCurrentSong = true;
+
+    render(PlaylistView);
+    await tick();
+    expect(navigationStore.pendingScrollToCurrentSong).toBe(true);
+
+    playlistsStore.activePlaylistTracks = mockTracks.map((t) => ({ ...t, playlist_id: 2 }));
+    await tick();
+    expect(navigationStore.pendingScrollToCurrentSong).toBe(false);
+    vi.mocked(invoke).mockImplementation(answerCommands);
+  });
 });
 
 describe("PlaylistView.svelte - deleting a playlist (#2983)", () => {

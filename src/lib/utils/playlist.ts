@@ -272,8 +272,8 @@ export async function queueAlbumAsPlaylist(album: AlbumItem): Promise<void> {
       album: album.album || "",
       albumKey: album.album_key ?? undefined,
     });
-    if (songs.length > 0) {
-      const songIds = songs.map((s) => s.id);
+    const songIds = songs.filter((s) => !s.not_included).map((s) => s.id);
+    if (songIds.length > 0) {
       const queuePl = await playlistsStore.requireQueue();
       await playerStore.playSongs(songIds, 0, queuePl.id, undefined, albumName);
     }

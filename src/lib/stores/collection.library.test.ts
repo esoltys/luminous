@@ -868,4 +868,11 @@ describe("CollectionStore - directories, scanning, and library stats", () => {
     });
     expect(invoke).toHaveBeenCalledWith("get_artist_profile", { artist: "Kings of Leon" });
   });
+
+  it("finds a path on a disconnected drive whatever its case and separators", () => {
+    collectionStore.directories = [{ id: 1, path: "D:\\Music", is_available: false }];
+
+    expect(collectionStore.isPathOnDisconnectedDrive("d:/music/a.flac")).toBe(true);
+    expect(collectionStore.isPathOnDisconnectedDrive("D:\\Music2\\a.flac")).toBe(false);
+  });
 });
