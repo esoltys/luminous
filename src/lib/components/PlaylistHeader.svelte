@@ -26,7 +26,7 @@
     getPlaylistKindAndSubtitle,
   } from "../utils/playlist";
   import { formatUpdatedAgo, radioStore } from "../stores/radio.svelte";
-  import { HEADER_MOSAIC_COVERS, songsToCoverStack, songCoverSeed } from "../utils/covers";
+  import { songsToCoverStack, songCoverSeed } from "../utils/covers";
   import CoverArt from "./CoverArt.svelte";
   import CoverMosaic from "./CoverMosaic.svelte";
   import PlaylistTemplateCover from "./PlaylistTemplateCover.svelte";

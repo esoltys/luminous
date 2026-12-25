@@ -2345,6 +2345,7 @@ export const uk = {
     foxglove: "Наперстянка",
   },
   artistDetail: {
+    filterByTagTooltip: "Показати виконавців із тегом «{tag}»",
     backToArtists: "Переглянути виконавців",
     unknownGenre: "Невідомий жанр",
     statsLine: "{genre} · {songs} • усього {duration}",

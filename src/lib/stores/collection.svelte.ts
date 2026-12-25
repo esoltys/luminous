@@ -1091,6 +1091,11 @@ class CollectionStore {
     }
   }
 
+  /** Keeps a profile fetched elsewhere, so every view reading this artist sees it. */
+  cacheArtistProfile(profile: ArtistProfile) {
+    this.artistProfiles[profile.artist_key.toLowerCase()] = profile;
+  }
+
   getArtistProfile(artistName: string | null | undefined): ArtistProfile | undefined {
     if (!artistName) return undefined;
     return this.artistProfiles[artistName.toLowerCase()];

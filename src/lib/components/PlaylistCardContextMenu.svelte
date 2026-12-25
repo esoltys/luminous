@@ -2,7 +2,6 @@
   import { invoke } from "@tauri-apps/api/core";
   import { i18n } from "../stores/i18n.svelte";
   import { navigationStore } from "../stores/navigation.svelte";
-  import { playlistsStore } from "../stores/playlists.svelte";
   import type { Playlist, PlaylistItem, Song } from "../types";
   import { getPlaylistCapabilities, getPlaylistDisplayName } from "../utils/playlist";
   import DeletePlaylistDialog from "./DeletePlaylistDialog.svelte";

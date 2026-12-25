@@ -2129,6 +2129,7 @@ export const hi = {
     foxglove: "फ़ॉक्सग्लव",
   },
   artistDetail: {
+    filterByTagTooltip: "“{tag}” टैग वाले कलाकार फ़िल्टर करें",
     backToArtists: "कलाकार देखें",
     unknownGenre: "अज्ञात शैली",
     statsLine: "{genre} · {songs} • कुल {duration}",

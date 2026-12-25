@@ -2012,6 +2012,7 @@ export const zhHans = {
     foxglove: "洋地黄紫",
   },
   artistDetail: {
+    filterByTagTooltip: "筛选带有“{tag}”标签的艺人",
     backToArtists: "查看艺术家",
     unknownGenre: "未知流派",
     statsLine: "{genre} · {songs} • 总时长 {duration}",

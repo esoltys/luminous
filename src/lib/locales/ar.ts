@@ -2429,6 +2429,7 @@ export const ar = {
     foxglove: "قفاز الثعلب",
   },
   artistDetail: {
+    filterByTagTooltip: "تصفية الفنانين بالوسم «{tag}»",
     backToArtists: "عرض الفنانين",
     unknownGenre: "نوع غير معروف",
     statsLine: "{genre} · {songs} • الإجمالي {duration}",

@@ -1,10 +1,13 @@
 <script lang="ts">
+  import { songDisplayTitle } from "../utils/songTitle";
   import { libraryRow } from "../utils/songTableRow";
   import { sameAlbum } from "$lib/utils/albumKey";
   import {
     artistEnrichmentTaskId,
     hasArtistMusicBrainzId,
     refreshArtistMetadata,
+    hasMissingArtistImages,
+    retrieveAllArtistInfo,
   } from "../utils/artistDetails";
   import { invoke } from "@tauri-apps/api/core";
   import { playInQueue, queueAlbumAsPlaylist } from "../utils/playlist";
@@ -14,8 +17,7 @@
   import { playerStore } from "../stores/player.svelte";
   import { playlistsStore } from "../stores/playlists.svelte";
   import { pinnedStore } from "../stores/pinned.svelte";
-  import { formatDuration, formatHoursMinutes } from "../utils/formatters";
-  import CoverArt from "./CoverArt.svelte";
+  import { formatHoursMinutes } from "../utils/formatters";
   import CoverMosaic from "./CoverMosaic.svelte";
   import { coverDropTarget } from "../utils/coverDropTarget";
   import { artistCoverTarget } from "../utils/coverTargets";
@@ -59,7 +61,6 @@
     Song,
     Playlist,
     AlbumItem,
-    PlayContext,
     ArtistProfile,
     ExtendedArtworkResponse,
     FreshReleaseItem,
@@ -73,10 +74,8 @@
     resolveArtistLogoUrl,
     resolveArtistBackgroundUrl,
   } from "../utils/covers";
-  import { parseMultiValue, joinMultiValue } from "../utils/multiValue";
   import { autoPlaylistRefFromPlaylist } from "../utils/playlist";
   import { i18n } from "../stores/i18n.svelte";
-  import { withFailureToast, failTaskWithError } from "../utils/actionError";
   import { orderPlaylists } from "../utils/playlistOrder";
   import { rememberScroll } from "../utils/scrollMemory";
   import { openInPicard } from "../utils/picard";
@@ -103,7 +102,6 @@
   let batchEditSongs = $state<Song[] | null>(null);
   let isEditorOpen = $state(false);
   let showShareModal = $state(false);
-  let isBioExpanded = $state(false);
   let selectedKeys = $state<Set<string>>(new Set());
   let freshReleases = $state<FreshReleaseItem[]>([]);
 
@@ -128,7 +126,6 @@
   }
 
   let artistProfile = $derived(collectionStore.getArtistProfile(artistName));
-  let hasTags = $derived((artistProfile?.tags?.length ?? 0) > 0);
 
   // "Retrieve Artist Details" needs a MusicBrainz artist MBID: either
   // already captured on the profile (via "Retrieve Album Details" or a
@@ -245,49 +242,8 @@
   async function handleRetrieveArtistAll() {
     if (retrievingAll || !hasMusicbrainzArtistId) return;
     retrievingAll = true;
-    const taskId = artistEnrichmentTaskId(artistName);
-    const taskName = i18n.t(
-      "artistDetail.retrievingArtistTask",
-      {},
-      "Retrieving artist information",
-    );
-    tasksStore.startTask({
-      id: taskId,
-      label: i18n.t("artistDetail.retrievingDetails", {}, "Retrieving artist details..."),
-      taskName,
-      total: 3,
-    });
-
     try {
-      // Step 1: MusicBrainz relations & links
-      await collectionStore.retrieveArtistDetails(artistName).catch((e) => {
-        console.warn("Failed to retrieve artist details:", e);
-      });
-
-      // Step 2: Wikipedia summary & context
-      tasksStore.updateTask(taskId, {
-        current: 1,
-        label: i18n.t("artistDetail.retrievingBio", {}, "Retrieving artist summary..."),
-      });
-      await contextStore.refresh(infoSubject).catch((e) => {
-        console.warn("Failed to retrieve artist context:", e);
-      });
-
-      // Step 3: Artist portrait image
-      tasksStore.updateTask(taskId, {
-        current: 2,
-        label: i18n.t("artistDetail.retrievingImage", {}, "Retrieving artist image..."),
-      });
-      await collectionStore.retrieveArtistImage(artistName, { onlyMissing: true }).catch((e) => {
-        console.warn("Failed to retrieve artist image:", e);
-      });
-
-      tasksStore.completeTask(
-        taskId,
-        i18n.t("artistDetail.enrichmentComplete", {}, "Artist information retrieved"),
-      );
-    } catch (err) {
-      failTaskWithError(taskId, i18n.t("actionErrors.retrieveArtist"), err);
+      await retrieveAllArtistInfo(artistName, infoSubject);
     } finally {
       retrievingAll = false;
     }
@@ -303,13 +259,7 @@
     if (lastAutoFetchedArtist === currentArtist) return;
 
     const profile = artistProfile;
-    // Image types enabled in Settings that haven't been attempted yet (#1276)
-    // — also backfills a logo/background for artists fetched before those
-    // existed, or after a type is switched back on.
-    const imagesMissing =
-      (prefs.fanartFetchPhoto && !profile?.image_fetched) ||
-      (prefs.fanartFetchLogo && !profile?.logo_fetched) ||
-      (prefs.fanartFetchBackground && !profile?.background_fetched);
+    const imagesMissing = hasMissingArtistImages(profile);
     if (profile?.details_fetched && !imagesMissing) {
       lastAutoFetchedArtist = currentArtist;
       return;
@@ -379,7 +329,7 @@
 
   async function handleAddSingleToPlaylist(songId: number) {
     const songObj = songs.find((s) => s.id === songId);
-    await playlistsStore.addSongsToActiveTarget([songId], songObj?.title || "Song");
+    await playlistsStore.addSongsToActiveTarget([songId], songDisplayTitle(songObj));
   }
 
   let albums = $derived(getArtistAlbums(collectionStore.albums, artistName));
@@ -389,10 +339,9 @@
 
   $effect(() => {
     const requested = artistName;
-    isBioExpanded = false;
     freshReleases = [];
     // Track collectionStore.songs so artist details update when the library changes (e.g. new albums added)
-    const _libraryVersion = collectionStore.songs;
+    void collectionStore.songs;
     loading = true;
     invoke<FreshReleaseResponse>("get_artist_fresh_releases", { artistName: requested })
       .then((res) => {
@@ -419,7 +368,7 @@
           : [];
         compilations = Array.isArray(fetchedCompilations) ? fetchedCompilations : [];
         if (fetchedProfile?.artist_key) {
-          collectionStore.artistProfiles[fetchedProfile.artist_key.toLowerCase()] = fetchedProfile;
+          collectionStore.cacheArtistProfile(fetchedProfile);
         }
       })
       .catch((err) => {
@@ -430,30 +379,6 @@
       });
   });
 
-  function goBackToArtists() {
-    navigationStore.selectedArtistName = null;
-    navigationStore.activeSubTab = "artists";
-  }
-
-  function deriveArtistGenres(list: Song[]): string {
-    const counts = new Map<string, number>();
-    for (const s of list) {
-      if (!s.genre) continue;
-      for (const g of parseMultiValue(s.genre)) {
-        const trimmed = g.trim();
-        if (trimmed) {
-          counts.set(trimmed, (counts.get(trimmed) ?? 0) + 1);
-        }
-      }
-    }
-    if (counts.size === 0) return "";
-    const sorted = [...counts.entries()]
-      .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
-      .map(([g]) => g);
-    return joinMultiValue(sorted);
-  }
-
-  let rawGenre = $derived(deriveArtistGenres(songs));
   // Header shows curated artist tags only, not the file-embedded genre --
   // that's already covered by the Genres page and every album/song beneath
   // this artist, so repeating it here is just noise. A tag is excluded if
@@ -609,6 +534,37 @@
   }
 </script>
 
+{#snippet releaseSection(
+  title: string,
+  releases: AlbumItem[],
+  kind: "albums" | "eps" | "compilations",
+)}
+  <CardSection
+    {title}
+    viewMode={prefs.artistReleasesViewMode}
+    onViewModeChange={viewModeChangeFor(kind)}
+  >
+    {#snippet children(mode)}
+      {#each releases as album (album.album)}
+        {#if mode === "rows"}
+          <AlbumRowCard
+            {album}
+            onclick={() => openAlbum(album)}
+            oncontextmenu={(e) => handleAlbumContextMenu(e, album)}
+          />
+        {:else}
+          <AlbumCard
+            {album}
+            compact={mode === "compact"}
+            onclick={() => openAlbum(album)}
+            oncontextmenu={(e) => handleAlbumContextMenu(e, album)}
+          />
+        {/if}
+      {/each}
+    {/snippet}
+  </CardSection>
+{/snippet}
+
 <div
   class="flex-1 flex flex-col overflow-y-auto scroll-layer bg-brand-main text-brand-text-secondary h-full"
   {@attach rememberScroll(`artist-detail:${artistName}`)}
@@ -737,7 +693,7 @@
           <GenreChips
             curatedTags={artistOnlyTags}
             onCuratedTagClick={handleTagClick}
-            curatedTagTitle={(tag) => `Filter artists tagged "${tag}"`}
+            curatedTagTitle={(tag) => i18n.t("artistDetail.filterByTagTooltip", { tag })}
             variant="full"
           />
         {:else}
@@ -777,57 +733,19 @@
     {/if}
 
     {#if shownAlbums.length > 0}
-      <CardSection
-        title={i18n.t("artistDetail.albumsFilter", { count: shownAlbums.length })}
-        viewMode={prefs.artistReleasesViewMode}
-        onViewModeChange={viewModeChangeFor("albums")}
-      >
-        {#snippet children(mode)}
-          {#each shownAlbums as album (album.album)}
-            {#if mode === "rows"}
-              <AlbumRowCard
-                {album}
-                onclick={() => openAlbum(album)}
-                oncontextmenu={(e) => handleAlbumContextMenu(e, album)}
-              />
-            {:else}
-              <AlbumCard
-                {album}
-                compact={mode === "compact"}
-                onclick={() => openAlbum(album)}
-                oncontextmenu={(e) => handleAlbumContextMenu(e, album)}
-              />
-            {/if}
-          {/each}
-        {/snippet}
-      </CardSection>
+      {@render releaseSection(
+        i18n.t("artistDetail.albumsFilter", { count: shownAlbums.length }),
+        shownAlbums,
+        "albums",
+      )}
     {/if}
 
     {#if shownEps.length > 0}
-      <CardSection
-        title={i18n.t("artistDetail.epsFilter", { count: shownEps.length })}
-        viewMode={prefs.artistReleasesViewMode}
-        onViewModeChange={viewModeChangeFor("eps")}
-      >
-        {#snippet children(mode)}
-          {#each shownEps as album (album.album)}
-            {#if mode === "rows"}
-              <AlbumRowCard
-                {album}
-                onclick={() => openAlbum(album)}
-                oncontextmenu={(e) => handleAlbumContextMenu(e, album)}
-              />
-            {:else}
-              <AlbumCard
-                {album}
-                compact={mode === "compact"}
-                onclick={() => openAlbum(album)}
-                oncontextmenu={(e) => handleAlbumContextMenu(e, album)}
-              />
-            {/if}
-          {/each}
-        {/snippet}
-      </CardSection>
+      {@render releaseSection(
+        i18n.t("artistDetail.epsFilter", { count: shownEps.length }),
+        shownEps,
+        "eps",
+      )}
     {/if}
 
     {#if singleTableRows.length > 0}
@@ -873,30 +791,11 @@
 
   {#if shownCompilations.length > 0}
     <div class="px-6 pt-10">
-      <CardSection
-        title={i18n.t("artistDetail.compilationsFeaturing", { artist: artistName })}
-        viewMode={prefs.artistReleasesViewMode}
-        onViewModeChange={viewModeChangeFor("compilations")}
-      >
-        {#snippet children(mode)}
-          {#each shownCompilations as album (album.album)}
-            {#if mode === "rows"}
-              <AlbumRowCard
-                {album}
-                onclick={() => openAlbum(album)}
-                oncontextmenu={(e) => handleAlbumContextMenu(e, album)}
-              />
-            {:else}
-              <AlbumCard
-                {album}
-                compact={mode === "compact"}
-                onclick={() => openAlbum(album)}
-                oncontextmenu={(e) => handleAlbumContextMenu(e, album)}
-              />
-            {/if}
-          {/each}
-        {/snippet}
-      </CardSection>
+      {@render releaseSection(
+        i18n.t("artistDetail.compilationsFeaturing", { artist: artistName }),
+        shownCompilations,
+        "compilations",
+      )}
     </div>
   {/if}
 

@@ -2223,6 +2223,7 @@ export const it = {
     foxglove: "Digitale purpurea",
   },
   artistDetail: {
+    filterByTagTooltip: "Filtra gli artisti con il tag «{tag}»",
     backToArtists: "Vedi artisti",
     unknownGenre: "Genere sconosciuto",
     statsLine: "{genre} · {songs} • {duration} in totale",
