@@ -1189,7 +1189,7 @@ impl CollectionScanner {
             .db
             .pool
             .get()
-            .map(|conn| crate::commands::context::is_online_enabled(&conn))
+            .map(|conn| crate::network_policy::is_online_enabled(&conn))
             .unwrap_or(true);
         let app_for_incidents = app.clone();
         let is_folder_added = matches!(trigger, ScanTrigger::FolderAdded);

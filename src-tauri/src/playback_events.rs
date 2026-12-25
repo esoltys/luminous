@@ -174,9 +174,7 @@ impl PlaybackEventSink for TauriPlaybackSink {
         };
         let db = app_state.db.clone();
         tauri::async_runtime::spawn(async move {
-            if let Err(e) =
-                crate::commands::radio_directory::report_station_click_if_online(&db, uuid).await
-            {
+            if let Err(e) = crate::radio_directory::report_station_click(&db, &uuid).await {
                 log::debug!("Radio Browser click report failed: {e}");
             }
         });

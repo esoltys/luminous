@@ -981,7 +981,7 @@ fn require_writable(db: &Database) -> Result<(), String> {
 
 /// Whether the background loop may sync, going by the stored settings.
 fn should_poll(conn: &Connection) -> bool {
-    crate::commands::context::is_online_enabled(conn)
+    crate::network_policy::is_online_enabled(conn)
         && sync::is_onedrive_sync_enabled(conn)
         && !sync::is_paid_sync_enabled(conn)
 }

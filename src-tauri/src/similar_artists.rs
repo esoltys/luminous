@@ -277,7 +277,7 @@ pub async fn resolve_for_seeds(
     }
 
     let mbids = match crate::db::run_blocking(db, move |conn| {
-        if !crate::commands::context::is_online_enabled(conn) {
+        if !crate::network_policy::is_online_enabled(conn) {
             return Ok(Vec::new());
         }
         let mut seen_artists = HashSet::new();

@@ -231,7 +231,7 @@ pub async fn fetch_release_highlights(
         });
     };
 
-    if !crate::commands::context::is_online(&state.db) {
+    if !crate::network_policy::is_online(&state.db) {
         return Ok(ReleaseHighlights {
             version: clean_version,
             sections: Vec::new(),

@@ -980,7 +980,7 @@ pub async fn get_or_refresh(
 ) -> Result<DiscoverResponse, String> {
     let now = crate::clock::unix_now();
     let (online_enabled, mut cached_items, cached_updated) = crate::db::run_blocking(db, |conn| {
-        let online = crate::commands::context::is_online_enabled(conn);
+        let online = crate::network_policy::is_online_enabled(conn);
         let (items, updated) = load_cached_recommendations(conn)?;
         Ok((online, items, updated))
     })
@@ -1210,7 +1210,7 @@ pub async fn get_artist_discover(
     ) = crate::db::run_blocking(db, {
         let trimmed = trimmed.clone();
         move |conn| {
-            let online = crate::commands::context::is_online_enabled(conn);
+            let online = crate::network_policy::is_online_enabled(conn);
             let mbid: Option<String> = conn
                 .query_row(
                     "SELECT musicbrainz_artist_id FROM artist_profiles WHERE artist_key = ?1 COLLATE NOCASE",
@@ -1368,7 +1368,7 @@ pub async fn record_feedback(
             }
         }
 
-        let online = crate::commands::context::is_online_enabled(conn);
+        let online = crate::network_policy::is_online_enabled(conn);
         let (items, updated) = load_cached_recommendations(conn)?;
         Ok((online, items, updated))
     })

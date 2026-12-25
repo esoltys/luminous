@@ -56,6 +56,7 @@ pub mod models;
 pub mod musical;
 pub mod musicbrainz;
 pub mod native_labels;
+pub mod network_policy;
 pub mod now_playing;
 pub mod onedrive;
 pub mod organizer;
