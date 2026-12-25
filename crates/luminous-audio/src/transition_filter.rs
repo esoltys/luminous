@@ -170,8 +170,17 @@ impl TransitionFilters {
         }
     }
 
+    /// Filter the next stretch of an overlap in place. `incoming` spans the whole stretch;
+    /// `outgoing` may be shorter (a tail that ended early), and its filter's clock still moves on
+    /// over the silent remainder so the two stay level.
+    pub(crate) fn filter_pair(&mut self, outgoing: &mut [f32], incoming: &mut [f32]) {
+        self.filter_outgoing(outgoing);
+        self.skip_outgoing(incoming.len().saturating_sub(outgoing.len()));
+        self.filter_incoming(incoming);
+    }
+
     /// Filter the next stretch of the outgoing track's overlap audio in place.
-    pub(crate) fn filter_outgoing(&mut self, samples: &mut [f32]) {
+    fn filter_outgoing(&mut self, samples: &mut [f32]) {
         let (style, rate, total) = (self.style, self.rate, self.total_frames);
         self.outgoing.process(samples, |frame| match style {
             TransitionStyle::Fade => Coeffs::IDENTITY,
@@ -193,12 +202,12 @@ impl TransitionFilters {
 
     /// Move the outgoing filter's clock on over `samples` interleaved samples of the overlap that
     /// had no outgoing audio (a tail that ended early), so it stays level with the incoming one.
-    pub(crate) fn skip_outgoing(&mut self, samples: usize) {
+    fn skip_outgoing(&mut self, samples: usize) {
         self.outgoing.frame += samples / self.outgoing.channels;
     }
 
     /// Filter the next stretch of the incoming track's overlap audio in place.
-    pub(crate) fn filter_incoming(&mut self, samples: &mut [f32]) {
+    fn filter_incoming(&mut self, samples: &mut [f32]) {
         let (style, rate, total) = (self.style, self.rate, self.total_frames);
         self.incoming.process(samples, |frame| match style {
             TransitionStyle::Blend { bass_swap } => Coeffs::low_shelf(
