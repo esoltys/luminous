@@ -79,6 +79,23 @@ const PREVIEW_TRACE = (() => {
   return trace;
 })();
 
+/**
+ * A wider, bolder Lissajous preview for the compact mini slot / menu thumbnail so the
+ * goniometer shape reads clearly at 64×20 px. Built once; previews never change.
+ */
+const MINI_PREVIEW_TRACE = (() => {
+  const trace = new ScopeTrace();
+  const pairs: number[] = [];
+  for (let i = 0; i < 256; i++) {
+    const t = (i / 256) * Math.PI * 6;
+    const mid = 0.68 * Math.sin(t) + 0.16 * Math.sin(2.0 * t);
+    const side = 0.42 * Math.sin(1.5 * t + 0.7) + 0.1 * Math.sin(3.0 * t);
+    pairs.push(mid - side, mid + side);
+  }
+  trace.set(pairs);
+  return trace;
+})();
+
 /** `value` followed by `unit`, e.g. "−14.2 LUFS"; the bare dash when there's no level yet. */
 function withUnit(value: string, unit: string): string {
   return value === NO_VALUE ? value : `${value} ${unit}`;
@@ -517,24 +534,66 @@ class VectorscopeMiniInstance implements VisualizerInstance {
     ctx.clearRect(0, 0, width, height);
     const p = this.palette;
     const tickH = 2;
-    const size = Math.max(4, height - tickH - 2);
+    const scopeH = Math.max(4, height - tickH - 1);
+    const radius = Math.max(2, scopeH / 2 - 0.5);
     const cx = width / 2;
-    const cy = size / 2;
-    const radius = size / 2;
+    const cy = scopeH / 2;
 
-    ctx.strokeStyle = p.grid;
-    ctx.lineWidth = 1;
-    ctx.globalAlpha = GUIDE_ALPHA;
-    ctx.beginPath();
-    ctx.moveTo(cx, 0);
-    ctx.lineTo(cx, size);
-    ctx.stroke();
+    if (options.preview) {
+      // Zoom in slightly for the 64×20 thumbnail and clip above the correlation bar so the
+      // goniometer trace reads larger without overlapping the meter.
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(0, 0, width, scopeH);
+      ctx.clip();
 
-    ctx.strokeStyle = p.trace;
-    ctx.lineWidth = 1;
-    ctx.globalAlpha = 0.9;
-    strokeTrace(ctx, options.preview ? PREVIEW_TRACE : this.trace, cx, cy, radius);
-    ctx.globalAlpha = 1;
+      const previewRadius = scopeH * 0.78;
+      // Compact goniometer graticule: circle + mid/side axes + faint L/R diagonals.
+      ctx.strokeStyle = p.grid;
+      ctx.lineWidth = 0.75;
+      ctx.globalAlpha = GUIDE_ALPHA * 1.1;
+      ctx.beginPath();
+      ctx.arc(cx, cy, previewRadius, 0, Math.PI * 2);
+      ctx.moveTo(cx, cy - previewRadius);
+      ctx.lineTo(cx, cy + previewRadius);
+      ctx.moveTo(cx - previewRadius, cy);
+      ctx.lineTo(cx + previewRadius, cy);
+      ctx.stroke();
+
+      const d = previewRadius * Math.SQRT1_2;
+      ctx.globalAlpha = GUIDE_ALPHA * 0.55;
+      ctx.beginPath();
+      ctx.moveTo(cx - d, cy - d);
+      ctx.lineTo(cx + d, cy + d);
+      ctx.moveTo(cx + d, cy - d);
+      ctx.lineTo(cx - d, cy + d);
+      ctx.stroke();
+
+      // Soft phosphor halo behind the crisp preview trace so it reads clearly at thumbnail size.
+      ctx.strokeStyle = p.trace;
+      ctx.lineWidth = 2.4;
+      ctx.globalAlpha = 0.25;
+      strokeTrace(ctx, MINI_PREVIEW_TRACE, cx, cy, previewRadius * 0.94);
+
+      ctx.lineWidth = 1.15;
+      ctx.globalAlpha = 0.95;
+      strokeTrace(ctx, MINI_PREVIEW_TRACE, cx, cy, previewRadius * 0.94);
+      ctx.restore();
+    } else {
+      ctx.strokeStyle = p.grid;
+      ctx.lineWidth = 1;
+      ctx.globalAlpha = GUIDE_ALPHA;
+      ctx.beginPath();
+      ctx.moveTo(cx, 0);
+      ctx.lineTo(cx, scopeH);
+      ctx.stroke();
+
+      ctx.strokeStyle = p.trace;
+      ctx.lineWidth = 1;
+      ctx.globalAlpha = 0.9;
+      strokeTrace(ctx, this.trace, cx, cy, radius);
+      ctx.globalAlpha = 1;
+    }
 
     const value = options.preview ? 0.7 : this.correlation;
     const y = height - tickH;
@@ -542,9 +601,11 @@ class VectorscopeMiniInstance implements VisualizerInstance {
     ctx.globalAlpha = GUIDE_ALPHA;
     ctx.fillRect(0, y, width, tickH);
     ctx.globalAlpha = 1;
+    const end = cx + (width / 2 - 2) * Math.max(-1, Math.min(1, value));
     ctx.fillStyle = value < 0 ? p.warn : p.trace;
-    const tickX = cx + (width / 2 - 2) * Math.max(-1, Math.min(1, value));
-    ctx.fillRect(tickX - 1.5, y - 1, 3, tickH + 1);
+    ctx.fillRect(Math.min(cx, end), y, Math.abs(end - cx), tickH);
+    ctx.fillStyle = p.text;
+    ctx.fillRect(cx - 0.5, y - 1, 1, tickH + 1);
   }
 }
 
