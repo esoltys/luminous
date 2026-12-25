@@ -1382,6 +1382,38 @@ pub async fn record_feedback(
     })
 }
 
+/// Marks an artist "not interested", or clears that, as another PC did.
+pub(crate) fn apply_synced_dismissal(
+    conn: &Connection,
+    artist: &str,
+    dismissed: bool,
+) -> rusqlite::Result<()> {
+    let name = artist.trim();
+    let key = name.to_lowercase();
+    if key.is_empty() {
+        return Ok(());
+    }
+    if dismissed {
+        let now = crate::clock::unix_now();
+        let ttl: i64 = 180 * 86_400;
+        conn.execute(
+            "INSERT INTO discover_feedback (artist_key, artist_name, musicbrainz_artist_id, kind, created_at, expires_at)
+             VALUES (?1, ?2, NULL, 'not_interested', ?3, ?4)
+             ON CONFLICT(artist_key) DO UPDATE SET
+                kind = 'not_interested',
+                created_at = excluded.created_at,
+                expires_at = excluded.expires_at",
+            rusqlite::params![key, name, now, now + ttl],
+        )?;
+    } else {
+        conn.execute(
+            "DELETE FROM discover_feedback WHERE artist_key = ?1 COLLATE NOCASE",
+            rusqlite::params![key],
+        )?;
+    }
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

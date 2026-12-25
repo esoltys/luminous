@@ -22,7 +22,7 @@ use luminous_sync::{
     SyncError, SyncFileKind, SyncOp, SyncedState, DEFAULT_COMPACT_MAX_OPS_BYTES,
     DEFAULT_COMPACT_MAX_OPS_FILES, MAX_SYNC_COVER_BYTES, SYNC_COVERS_DIR, SYNC_ROOT_DIR,
 };
-use rusqlite::{params, Connection, OptionalExtension};
+use rusqlite::{params, Connection};
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Emitter};
 use tokio::sync::Mutex;
@@ -267,7 +267,7 @@ impl SyncCoordinator {
                     [],
                 );
             }
-            let _ = write_sync_meta(conn, KEY_LAST_ERROR, None);
+            let _ = sync::delete_meta(conn, KEY_LAST_ERROR);
             Ok(read_status_on_conn(conn, false, false))
         })
         .await?;
@@ -353,7 +353,7 @@ impl SyncCoordinator {
             Err(err) => {
                 let msg = err.clone();
                 let _ = run_blocking(db, move |conn| {
-                    let _ = write_sync_meta(conn, KEY_LAST_ERROR, Some(&msg));
+                    let _ = sync::set_meta(conn, KEY_LAST_ERROR, &msg);
                     Ok(())
                 })
                 .await;
@@ -408,7 +408,7 @@ impl SyncCoordinator {
     /// Forgets the last failure, telling the UI.
     pub fn clear_last_error(&self, app: &AppHandle, db: &Database) {
         if let Ok(conn) = db.pool.get() {
-            let _ = write_sync_meta(&conn, KEY_LAST_ERROR, None);
+            let _ = sync::delete_meta(&conn, KEY_LAST_ERROR);
             let status = read_status_on_conn(&conn, false, false);
             let _ = app.emit("onedrive-sync-updated", &status);
         }
@@ -510,9 +510,17 @@ impl<'a, S: SyncAppFolderStore> SyncCycle<'a, S> {
             run_db(db, move |conn| sync::observe_clock(conn, &seen)).await?;
         }
         if !changes.is_empty() {
-            sync::apply::apply_changes_batched_with_covers(db, self.app, changes, &self.covers_dir)
-                .await
-                .map_err(|e| format!("Failed to apply remote sync changes: {e}"))?;
+            sync::apply::apply_changes_batched(
+                db,
+                self.app,
+                changes,
+                crate::sync::apply::ApplyOptions {
+                    covers_dir: Some(self.covers_dir.clone()),
+                    ..Default::default()
+                },
+            )
+            .await
+            .map_err(|e| format!("Failed to apply remote sync changes: {e}"))?;
         }
         save_local_state(
             &self.state_path,
@@ -542,13 +550,9 @@ impl<'a, S: SyncAppFolderStore> SyncCycle<'a, S> {
         let now_secs = now_epoch_secs();
         let total_remote_bytes = self.total_remote_bytes;
         run_db(db, move |conn| {
-            let _ = write_sync_meta(conn, KEY_LAST_SYNC_AT, Some(&now_secs.to_string()));
-            let _ = write_sync_meta(
-                conn,
-                KEY_REMOTE_BYTES,
-                Some(&total_remote_bytes.to_string()),
-            );
-            let _ = write_sync_meta(conn, KEY_LAST_ERROR, None);
+            let _ = sync::set_meta(conn, KEY_LAST_SYNC_AT, &now_secs.to_string());
+            let _ = sync::set_meta(conn, KEY_REMOTE_BYTES, &total_remote_bytes.to_string());
+            let _ = sync::delete_meta(conn, KEY_LAST_ERROR);
             Ok(())
         })
         .await
@@ -832,7 +836,7 @@ impl<'a, S: SyncAppFolderStore> SyncCycle<'a, S> {
                 "Restoring {} preference(s) overwritten by a new PC",
                 changes.len()
             );
-            sync::apply::apply_changes_batched(db, self.app, changes.clone())
+            sync::apply::apply_changes_batched(db, self.app, changes.clone(), Default::default())
                 .await
                 .map_err(|e| format!("Failed to restore synced preferences: {e}"))?;
         }
@@ -1026,10 +1030,18 @@ fn read_status_on_conn(
 ) -> OneDriveSyncStatus {
     let enabled = sync::is_onedrive_sync_enabled(conn);
     let paid_sync_active = sync::is_paid_sync_enabled(conn);
-    let last_sync_at_epoch = read_sync_meta(conn, KEY_LAST_SYNC_AT).and_then(|s| s.parse().ok());
-    let last_error = read_sync_meta(conn, KEY_LAST_ERROR).filter(|s| !s.is_empty());
+    let last_sync_at_epoch = sync::get_meta(conn, KEY_LAST_SYNC_AT)
+        .ok()
+        .flatten()
+        .and_then(|s| s.parse().ok());
+    let last_error = sync::get_meta(conn, KEY_LAST_ERROR)
+        .ok()
+        .flatten()
+        .filter(|s| !s.is_empty());
     let pending_ops_count = sync::pending_count(conn).unwrap_or(0);
-    let remote_bytes_used = read_sync_meta(conn, KEY_REMOTE_BYTES)
+    let remote_bytes_used = sync::get_meta(conn, KEY_REMOTE_BYTES)
+        .ok()
+        .flatten()
         .and_then(|s| s.parse().ok())
         .unwrap_or(0);
 
@@ -1043,33 +1055,6 @@ fn read_status_on_conn(
         pending_ops_count,
         remote_bytes_used,
     }
-}
-
-fn read_sync_meta(conn: &Connection, key: &str) -> Option<String> {
-    conn.query_row(
-        "SELECT value FROM sync_meta WHERE key = ?1",
-        params![key],
-        |r| r.get::<_, String>(0),
-    )
-    .optional()
-    .ok()
-    .flatten()
-}
-
-fn write_sync_meta(conn: &Connection, key: &str, value: Option<&str>) -> rusqlite::Result<()> {
-    match value {
-        Some(v) => {
-            conn.execute(
-                "INSERT INTO sync_meta (key, value) VALUES (?1, ?2)
-                 ON CONFLICT(key) DO UPDATE SET value = excluded.value",
-                params![key, v],
-            )?;
-        }
-        None => {
-            conn.execute("DELETE FROM sync_meta WHERE key = ?1", params![key])?;
-        }
-    }
-    Ok(())
 }
 
 /// What became of one remote sync file.
@@ -1981,7 +1966,7 @@ mod tests {
             sync_key: "aud:same_song".into(),
             rating: Some(9),
         };
-        sync::apply::apply_changes_batched(&db, None, vec![change])
+        sync::apply::apply_changes_batched(&db, None, vec![change], Default::default())
             .await
             .unwrap_err();
     }
@@ -2176,6 +2161,7 @@ mod tests {
                     custom_cover_hash: None,
                 }),
             }],
+            &Default::default(),
         )
         .unwrap();
         assert_eq!((report.applied, report.skipped), (1, 0));
@@ -2214,6 +2200,7 @@ mod tests {
                     stations: Some(Default::default()),
                 },
             }],
+            &Default::default(),
         )
         .unwrap();
         drop(conn);
@@ -2253,6 +2240,7 @@ mod tests {
                     stations: None,
                 },
             }],
+            &Default::default(),
         )
         .unwrap();
         drop(conn);

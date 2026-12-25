@@ -291,7 +291,7 @@ pub fn backfill_remote_and_announce(app: &tauri::AppHandle, db: &Arc<Database>) 
         Ok(report) if report.applied > 0 => {
             let (app, db) = (app.clone(), Arc::clone(db));
             tauri::async_runtime::spawn(async move {
-                crate::sync::apply::emit_apply_events(&app, &db, &report).await;
+                crate::sync::apply::emit_events_and_refresh_gain(&app, &db, &report).await;
             });
         }
         Ok(_) => {}
@@ -743,7 +743,7 @@ impl BackgroundRead for AudioHashReader {
             if report.applied > 0 {
                 let db = Arc::clone(&self.db);
                 tauri::async_runtime::spawn(async move {
-                    crate::sync::apply::emit_apply_events(&app, &db, &report).await;
+                    crate::sync::apply::emit_events_and_refresh_gain(&app, &db, &report).await;
                 });
             }
         }
@@ -1323,6 +1323,7 @@ mod tests {
                 sync_key: key,
                 rating: Some(8),
             }],
+            &Default::default(),
         )
         .unwrap();
         let rating = |c: &Connection| -> Option<f64> {

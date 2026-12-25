@@ -16,6 +16,7 @@ mod mutation_undo;
 mod size_limit;
 mod snapshot;
 mod sort;
+pub(crate) mod synced;
 pub mod tempo_buckets;
 
 pub use auto_sync::daypart_bucket_for_hour;

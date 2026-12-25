@@ -14,13 +14,16 @@
 //!   (which it queued last), and it includes `language_tags`, which no later
 //!   edit writes and fixed versions don't publish beside default loudness.
 
-use super::{get_meta, is_enabled, record, set_meta, settings_allowlist::is_syncable_setting_key};
-use crate::commands::settings::is_default_setting;
+use super::{
+    delete_meta, get_meta, is_enabled, record, set_meta,
+    settings_allowlist::is_syncable_setting_key,
+};
+use crate::ui_preferences::is_default_setting;
 use anyhow::Result;
 use luminous_sync::{
     Hlc, LocalChange, LoudnessSettingsSnapshot, LwwRegister, SyncOp, SyncPayload, SyncedState,
 };
-use rusqlite::{params, Connection};
+use rusqlite::Connection;
 use std::collections::{BTreeMap, BTreeSet};
 
 const META_PUBLICATION_DUE: &str = "preferences_pending";
@@ -47,10 +50,7 @@ pub fn publish_preferences(conn: &Connection, remote: &SyncedState) -> Result<()
     publish_settings(&tx, remote)?;
     publish_loudness(&tx, remote)?;
     publish_pins(&tx, remote)?;
-    tx.execute(
-        "DELETE FROM sync_meta WHERE key = ?1",
-        params![META_PUBLICATION_DUE],
-    )?;
+    delete_meta(&tx, META_PUBLICATION_DUE)?;
     tx.commit()?;
     Ok(())
 }
