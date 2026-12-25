@@ -9,7 +9,6 @@
 //! holds a fraction of a second at high sample rates.
 
 use crate::spectrum::AudioVisualizerBuffer;
-use crate::OutputRenderer;
 use serde::Serialize;
 
 /// Samples (interleaved L/R) the stereo ring holds: about 340 ms at 384 kHz,
@@ -76,41 +75,40 @@ pub(crate) fn new_stereo_buffer() -> AudioVisualizerBuffer {
     AudioVisualizerBuffer::with_capacity(STEREO_CAPACITY)
 }
 
-impl OutputRenderer {
-    /// Append one rendered block, interleaved at the device's channel count,
-    /// to the stereo ring as L/R pairs. Stereo goes straight in; every other
-    /// layout folds through [`fold_to_stereo`] into `stereo_scratch`, which
-    /// is reserved for twice the largest block.
-    ///
-    /// Runs on the audio thread: never allocates.
-    pub(crate) fn tap_stereo(&mut self, block: &[f32]) {
-        let channels = self.channels as usize;
-        if channels == 2 {
-            // Whole frames only, so the ring always holds complete pairs.
-            // Fixed-size ring buffer: overwrites the oldest samples, never allocates.
-            // ast-grep-ignore: audio-callback-no-alloc
-            self.shared
-                .visualizer
-                .scope_buf
-                .push(&block[..block.len() & !1]);
-            return;
-        }
-        if channels == 0 {
-            return;
-        }
-        self.stereo_scratch.clear();
-        for frame in block.chunks_exact(channels) {
-            let (l, r) = fold_to_stereo(frame);
-            // Reserved to twice the largest block up front, cleared per callback.
-            // ast-grep-ignore: audio-callback-no-alloc
-            self.stereo_scratch.push(l);
-            // ast-grep-ignore: audio-callback-no-alloc
-            self.stereo_scratch.push(r);
-        }
+/// Append one rendered block, interleaved at the device's channel count,
+/// to the stereo ring as L/R pairs. Stereo goes straight in; every other
+/// layout folds through [`fold_to_stereo`] into `stereo_scratch`, which
+/// is reserved for twice the largest block.
+///
+/// Runs on the audio thread: never allocates.
+pub(crate) fn tap_stereo(
+    ring: &AudioVisualizerBuffer,
+    stereo_scratch: &mut Vec<f32>,
+    block: &[f32],
+    channels: usize,
+) {
+    if channels == 2 {
+        // Whole frames only, so the ring always holds complete pairs.
         // Fixed-size ring buffer: overwrites the oldest samples, never allocates.
         // ast-grep-ignore: audio-callback-no-alloc
-        self.shared.visualizer.scope_buf.push(&self.stereo_scratch);
+        ring.push(&block[..block.len() & !1]);
+        return;
     }
+    if channels == 0 {
+        return;
+    }
+    stereo_scratch.clear();
+    for frame in block.chunks_exact(channels) {
+        let (l, r) = fold_to_stereo(frame);
+        // Reserved to twice the largest block up front, cleared per callback.
+        // ast-grep-ignore: audio-callback-no-alloc
+        stereo_scratch.push(l);
+        // ast-grep-ignore: audio-callback-no-alloc
+        stereo_scratch.push(r);
+    }
+    // Fixed-size ring buffer: overwrites the oldest samples, never allocates.
+    // ast-grep-ignore: audio-callback-no-alloc
+    ring.push(stereo_scratch);
 }
 
 /// One frame of any layout as L/R: mono is duplicated to both sides; wider

@@ -2203,6 +2203,7 @@ export const ptBR = {
     foxglove: "Dedaleira",
   },
   artistDetail: {
+    filterByTagTooltip: "Filtrar artistas com a tag “{tag}”",
     backToArtists: "Ver artistas",
     unknownGenre: "Gênero desconhecido",
     statsLine: "{genre} · {songs} • {duration} no total",

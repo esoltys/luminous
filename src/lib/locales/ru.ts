@@ -2354,6 +2354,7 @@ export const ru = {
     foxglove: "Наперстянка",
   },
   artistDetail: {
+    filterByTagTooltip: "Показать исполнителей с тегом «{tag}»",
     backToArtists: "К исполнителям",
     unknownGenre: "Неизвестный жанр",
     statsLine: "{genre} · {songs} • всего {duration}",

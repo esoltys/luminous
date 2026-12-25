@@ -50,25 +50,12 @@ const FAILURE_KEYS: Record<PresetFailure, string> = {
 
 /** Variants that failed when last tried. Kept on this machine only: it depends on its GPU. */
 const FAILED_KEY = "shader_preset_failures";
-const failedFiles = new SvelteSet<string>(readFailed());
-
 function readFailed(): string[] {
   try {
     const saved: unknown = JSON.parse(localStorage.getItem(FAILED_KEY) ?? "[]");
     return Array.isArray(saved) ? saved : [];
   } catch {
     return [];
-  }
-}
-
-function setFailed(variant: string, failed: boolean): void {
-  if (failedFiles.has(variant) === failed) return;
-  if (failed) failedFiles.add(variant);
-  else failedFiles.delete(variant);
-  try {
-    localStorage.setItem(FAILED_KEY, JSON.stringify([...failedFiles]));
-  } catch (e) {
-    console.warn("Could not save the failed shader presets:", e);
   }
 }
 
@@ -90,11 +77,12 @@ function withoutExtension(file: string): string {
 }
 
 /**
- * Shared catalog of bundled presets advertised by one add-on URL. Populated when the
- * stage's frame finishes `ready` and kept across `releaseWhenInactive` recreations so
- * the variant picker stays responsive and shows exact bundled names.
+ * One preset's variants: the presets bundled in its add-on, then the files in the user's folder,
+ * and which of them failed last time. The bundled ones are learnt when the stage's frame is ready
+ * and kept across `releaseWhenInactive` recreations so the picker stays responsive.
  */
-class BuiltinCatalog {
+class ShaderVariantCatalog {
+  private readonly failures = new SvelteSet<string>(readFailed());
   private ids: string[] = [];
   private readonly names = new SvelteMap<string, string>();
   private inFlight: Promise<readonly BuiltinShaderPreset[]> | null = null;
@@ -118,12 +106,29 @@ class BuiltinCatalog {
     }
   }
 
-  /** Ordered bundled variant identifiers (`builtin:<id>`), awaiting an in-flight discovery if any. */
-  async variants(): Promise<string[]> {
-    if (this.inFlight) {
-      await this.inFlight.catch(() => {});
+  /** Every variant in playing order, awaiting a discovery already under way. The folder is listed
+   * each time so new files appear; pass `listed` when the caller has just listed it. */
+  async variants(listed?: string[]): Promise<string[]> {
+    const [files] = await Promise.all([
+      listed ?? invoke<string[]>("list_shader_presets"),
+      this.inFlight?.catch(() => {}),
+    ]);
+    return [...this.ids.map(toBuiltinVariant), ...files];
+  }
+
+  failed(variant: string): boolean {
+    return this.failures.has(variant);
+  }
+
+  setFailed(variant: string, failed: boolean): void {
+    if (this.failures.has(variant) === failed) return;
+    if (failed) this.failures.add(variant);
+    else this.failures.delete(variant);
+    try {
+      localStorage.setItem(FAILED_KEY, JSON.stringify([...this.failures]));
+    } catch (e) {
+      console.warn("Could not save the failed shader presets:", e);
     }
-    return this.ids.map(toBuiltinVariant);
   }
 
   /** Display label for a variant, with its folder/group ahead of `/` for the picker. */
@@ -145,6 +150,9 @@ class BuiltinCatalog {
     return this.names.get(id) ?? fallbackBuiltinName(id);
   }
 }
+
+type LoadOutcome =
+  { kind: "loaded" } | { kind: "failed"; failure: PresetFailure } | { kind: "disposed" };
 
 class StillSlot implements VisualizerInstance {
   private image = new Image();
@@ -177,9 +185,8 @@ class ShaderStage implements VisualizerInstance {
   private picture: ImageBitmap | null = null;
   /** A preset or theme change has arrived that `picture` doesn't show yet. */
   private stale = false;
-  /** Set by the first load. Until then the stage holds no frame. */
-  private started = false;
-  private loading = false;
+  /** `new` until the first load, during which the stage holds no frame. */
+  private phase: "new" | "loading" | "ready" | "disposed" = "new";
   private rendering = false;
   private playing = false;
   private reducedMotion = false;
@@ -190,18 +197,26 @@ class ShaderStage implements VisualizerInstance {
   private noticeMs = 0;
   private colors: ThemeColors | null = null;
   private palette: AddonPalette | null = null;
-  private disposed = false;
 
   constructor(
     private readonly url: string,
-    private readonly catalog: BuiltinCatalog,
+    private readonly catalog: ShaderVariantCatalog,
   ) {}
+
+  /** A getter, so a check after an `await` isn't narrowed away by one before it. */
+  private get disposed(): boolean {
+    return this.phase === "disposed";
+  }
+
+  private get loading(): boolean {
+    return this.phase === "loading";
+  }
 
   setVariant(name: string): void {
     if (name === this.requested) return;
     this.requested = name;
     // The first draw, or a load in progress when it finishes, picks this up.
-    if (this.started && !this.loading) void this.open(0);
+    if (this.phase === "ready") void this.open(0);
   }
 
   setTheme(colors: ThemeColors): void {
@@ -237,7 +252,7 @@ class ShaderStage implements VisualizerInstance {
     this.reducedMotion = reducedMotion;
     // Loading starts here rather than in `render`, so this answer keeps the host drawing
     // until the preset arrives, even while paused. Once only: a failure isn't retried.
-    if (!this.started) void this.open(0);
+    if (this.phase === "new") void this.open(0);
     this.noticeMs = Math.max(0, this.noticeMs - dtMs);
     return (
       (this.playing && !reducedMotion) ||
@@ -266,7 +281,7 @@ class ShaderStage implements VisualizerInstance {
   }
 
   dispose(): void {
-    this.disposed = true;
+    this.phase = "disposed";
     this.frame?.dispose();
     this.picture?.close();
   }
@@ -309,7 +324,7 @@ class ShaderStage implements VisualizerInstance {
       this.picture?.close();
       this.picture = picture;
     } else {
-      if (this.current !== null) setFailed(this.current, true);
+      if (this.current !== null) this.catalog.setFailed(this.current, true);
       this.say(i18n.t(FAILURE_KEYS.hung, { name: this.catalog.displayName(this.current ?? "") }));
       this.discardFrame();
       this.current = null;
@@ -327,16 +342,17 @@ class ShaderStage implements VisualizerInstance {
    * (listed again each time so new files appear).
    */
   private async open(step: 0 | 1): Promise<void> {
-    this.started = true;
-    this.loading = true;
+    if (this.disposed) return;
+    this.phase = "loading";
     const asked = this.requested;
     try {
       const files = await invoke<string[]>("list_shader_presets");
       if (this.disposed) return;
       const frame = this.ensureFrame();
-      const builtins = await this.catalog.discover(frame);
+      await this.catalog.discover(frame);
       if (this.disposed) return;
-      const variants = [...builtins.map((b) => toBuiltinVariant(b.id)), ...files];
+      const variants = await this.catalog.variants(files);
+      if (this.disposed) return;
       if (!variants.length) {
         this.discardFrame();
         this.current = null;
@@ -349,11 +365,12 @@ class ShaderStage implements VisualizerInstance {
       let failure = "";
       for (let tried = 0; tried < variants.length && !this.disposed; tried++) {
         const variant = variants[(start + tried) % variants.length];
-        const problem = await this.tryLoad(variant);
-        if (this.disposed) return;
+        const outcome = await this.tryLoad(variant);
+        if (outcome.kind === "disposed" || this.disposed) return;
+        const problem = outcome.kind === "failed" ? outcome.failure : null;
         // A frame that hangs while loading may be the engine's fault, not the preset's.
-        if (problem !== "hung") setFailed(variant, problem !== null);
-        if (!problem) {
+        if (problem !== "hung") this.catalog.setFailed(variant, problem !== null);
+        if (problem === null) {
           this.current = variant;
           this.stale = true;
           // Saving over a preset picked during this load would undo the pick.
@@ -374,15 +391,15 @@ class ShaderStage implements VisualizerInstance {
       console.error("Failed to open a shader preset:", e);
       this.say(i18n.t("visualizers.shaderUnavailable"));
     } finally {
-      this.loading = false;
-      // Another preset was picked while this one was loading.
-      if (!this.disposed && this.requested !== asked && this.requested !== this.current) {
-        void this.open(0);
+      if (!this.disposed) {
+        this.phase = "ready";
+        // Another preset was picked while this one was loading.
+        if (this.requested !== asked && this.requested !== this.current) void this.open(0);
       }
     }
   }
 
-  private async tryLoad(variant: string): Promise<PresetFailure | null> {
+  private async tryLoad(variant: string): Promise<LoadOutcome> {
     const builtinId = builtinIdOf(variant);
     let source: ShaderPresetSource;
     if (builtinId !== null) {
@@ -393,50 +410,44 @@ class ShaderStage implements VisualizerInstance {
         text = await invoke<string>("read_shader_preset", { name: variant });
       } catch (e) {
         console.warn(`Could not read shader preset ${variant}:`, e);
-        return "invalid";
+        return { kind: "failed", failure: "invalid" };
       }
-      if (this.disposed) return null;
+      if (this.disposed) return { kind: "disposed" };
       source = { kind: "file", name: variant, text };
     }
     const frame = this.ensureFrame();
     const problem = await frame.load(source, this.size);
     if (problem === "hung") this.discardFrame();
-    return problem;
+    return problem === null ? { kind: "loaded" } : { kind: "failed", failure: problem };
   }
 }
 
-function pinnedFiles(): Set<string> {
+function pinnedVariants(): Set<string> {
   const saved = appSettingsStore.getJson<unknown>(PINNED_SETTING, []);
   return new Set(Array.isArray(saved) ? saved : []);
 }
 
-function createVariants(catalog: BuiltinCatalog): VisualizerVariants {
+function createVariants(catalog: ShaderVariantCatalog): VisualizerVariants {
   return {
-    list: async () => {
-      const [builtins, files] = await Promise.all([
-        catalog.variants(),
-        invoke<string[]>("list_shader_presets"),
-      ]);
-      return [...builtins, ...files];
-    },
+    list: () => catalog.variants(),
     selected: () => appSettingsStore.get(FILE_SETTING) || null,
     select: (name) => appSettingsStore.set(FILE_SETTING, name),
-    pinned: pinnedFiles,
+    pinned: pinnedVariants,
     setPinned: (name, pinned) => {
-      const files = pinnedFiles();
-      if (pinned) files.add(name);
-      else files.delete(name);
-      appSettingsStore.setJson(PINNED_SETTING, [...files]);
+      const names = pinnedVariants();
+      if (pinned) names.add(name);
+      else names.delete(name);
+      appSettingsStore.setJson(PINNED_SETTING, [...names]);
     },
     label: (name) => catalog.label(name),
-    failed: (name) => failedFiles.has(name),
+    failed: (name) => catalog.failed(name),
     themed: (name) => builtinIdOf(name) !== null,
   };
 }
 
 /** The preset for a pack whose page is at `url`. */
 export function shaderPreset(url: string): VisualizerPreset {
-  const catalog = new BuiltinCatalog();
+  const catalog = new ShaderVariantCatalog();
   return {
     id: SHADER_PRESET_ID,
     labelKey: "visualizers.shaderPresets",

@@ -909,6 +909,7 @@ pub fn run() {
             // WebDAV credentials (#1492) at open time.
             let audio_engine =
                 AudioEngine::with_source_opener(media_source::opener(Arc::clone(&db)));
+            audio_engine.set_silent_output(std::env::var_os("LUMINOUS_SILENT_AUDIO").is_some());
             restore_audio_output_from_db(&db, &audio_engine);
             let initial_eq_device = restore_equalizer_from_db(&db, &audio_engine);
 

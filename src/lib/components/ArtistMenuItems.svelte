@@ -10,6 +10,7 @@
   clicks.
 -->
 <script lang="ts">
+  import { menuSongs } from "../utils/menuSongs.svelte";
   import {
     PlayIcon as Play,
     StackIcon as Layers,
@@ -88,48 +89,17 @@
     onClose,
   }: ArtistMenuItemsProps = $props();
 
-  let fetchedSongs = $state<Song[] | null>(null);
-  let pendingFetch: Promise<Song[]> | null = null;
-
-  function fetchSongsFromBackend(artist: string): Promise<Song[]> {
-    return invoke<Song[]>("get_songs_by_artist", { artist }).then((res) =>
-      Array.isArray(res) ? res : [],
-    );
-  }
-
-  // When the host doesn't pass preloaded `songs`, fetch once on open so every
-  // guard matches ArtistDetailView before the user clicks.
-  $effect(() => {
-    if (songs !== undefined) return;
-    if (!artistName) {
-      fetchedSongs = [];
-      return;
-    }
-    const requestedArtist = artistName;
-    let cancelled = false;
-    const promise = fetchSongsFromBackend(requestedArtist);
-    pendingFetch = promise;
-    promise
-      .then((list) => {
-        if (!cancelled) fetchedSongs = list;
-      })
-      .catch((err) => {
-        console.error("Failed to fetch artist songs for menu:", err);
-        if (!cancelled) fetchedSongs = [];
-      })
-      .finally(() => {
-        if (pendingFetch === promise) pendingFetch = null;
-      });
-    return () => {
-      cancelled = true;
-    };
-  });
+  const menuSongList = menuSongs(
+    () => songs,
+    () => artistName || null,
+    (artist) => invoke<Song[]>("get_songs_by_artist", { artist }),
+  );
 
   const artistProfile = $derived(
     artistName ? collectionStore.getArtistProfile(artistName) : undefined,
   );
-  const songsLoaded = $derived(songs !== undefined || fetchedSongs !== null);
-  const effectiveSongs = $derived(songs ?? fetchedSongs ?? []);
+  const songsLoaded = $derived(menuSongList.loaded);
+  const effectiveSongs = $derived(menuSongList.current);
   const hasMusicbrainzArtistId = $derived(hasArtistMusicBrainzId(artistProfile, effectiveSongs));
   const allRemote = $derived(effectiveSongs.length > 0 && effectiveSongs.every(isRemoteSource));
   const detailsActive = $derived(
@@ -140,18 +110,10 @@
   );
   const songsUnavailable = $derived(loading || (songsLoaded && effectiveSongs.length === 0));
 
-  async function resolveSongs(artist: string): Promise<Song[]> {
-    if (songs !== undefined) return songs;
-    if (fetchedSongs !== null) return fetchedSongs;
-    if (pendingFetch) return await pendingFetch;
-    if (!artist) return [];
-    return await fetchSongsFromBackend(artist);
-  }
-
   async function handleAddToCustomPlaylist(targetPlaylist: Playlist) {
     const artist = artistName;
     await withFailureToast("addToPlaylist", targetPlaylist.name, async () => {
-      const list = await resolveSongs(artist);
+      const list = await menuSongList.resolve(artist || null);
       const songIds = list.filter((s) => !s.not_included).map((s) => s.id);
       if (songIds.length > 0) {
         await playlistsStore.addSongsToPlaylist(targetPlaylist.id, songIds);
@@ -162,7 +124,7 @@
   async function handleCreateAndAddToPlaylist(name: string) {
     const artist = artistName;
     await withFailureToast("createPlaylist", name, async () => {
-      const list = await resolveSongs(artist);
+      const list = await menuSongList.resolve(artist || null);
       const songIds = list.filter((s) => !s.not_included).map((s) => s.id);
       await playlistsStore.createPlaylistWithSongs(name, songIds);
     });
@@ -172,7 +134,7 @@
     if (refreshing || collectionStore.isScanning) return;
     const artist = artistName;
     try {
-      const list = await resolveSongs(artist);
+      const list = await menuSongList.resolve(artist || null);
       await refreshArtistMetadata(artist, list);
     } catch (err) {
       console.error("Failed to refresh artist:", err);
@@ -192,7 +154,7 @@
   async function handleDefaultOpenInPicard() {
     const artist = artistName;
     try {
-      const list = await resolveSongs(artist);
+      const list = await menuSongList.resolve(artist || null);
       if (list.length > 0) {
         await openInPicard(list.map((s) => s.id));
       }

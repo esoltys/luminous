@@ -2340,6 +2340,7 @@ export const fr: DeepStringRecord<typeof en> = {
     foxglove: "Digitale",
   },
   artistDetail: {
+    filterByTagTooltip: "Filtrer les artistes avec l’étiquette « {tag} »",
     backToArtists: "Voir les artistes",
     unknownGenre: "Genre inconnu",
     statsLine: "{genre} · {songs} • {duration} au total",

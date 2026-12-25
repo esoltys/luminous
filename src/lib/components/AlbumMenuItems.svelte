@@ -10,6 +10,7 @@
   the user clicks.
 -->
 <script lang="ts">
+  import { menuSongs } from "../utils/menuSongs.svelte";
   import {
     PlayIcon as Play,
     MicrophoneStageIcon as Mic2,
@@ -108,46 +109,14 @@
     onClose,
   }: AlbumMenuItemsProps = $props();
 
-  let fetchedSongs = $state<Song[] | null>(null);
-  let pendingFetch: Promise<Song[]> | null = null;
+  const menuSongList = menuSongs(
+    () => songs,
+    () => (albumName ? { album: albumName, albumKey } : null),
+    (of) => invoke<Song[]>("get_songs_by_album", of),
+  );
 
-  function fetchSongsFromBackend(album: string, key?: string): Promise<Song[]> {
-    return invoke<Song[]>("get_songs_by_album", { album, albumKey: key }).then((res) =>
-      Array.isArray(res) ? res : [],
-    );
-  }
-
-  // When the host doesn't pass preloaded `songs`, fetch once on open so every
-  // guard matches AlbumDetailView before the user clicks.
-  $effect(() => {
-    if (songs !== undefined) return;
-    if (!albumName) {
-      fetchedSongs = [];
-      return;
-    }
-    const requestedAlbum = albumName;
-    const requestedKey = albumKey;
-    let cancelled = false;
-    const promise = fetchSongsFromBackend(requestedAlbum, requestedKey);
-    pendingFetch = promise;
-    promise
-      .then((list) => {
-        if (!cancelled) fetchedSongs = list;
-      })
-      .catch((err) => {
-        console.error("Failed to fetch album songs for menu:", err);
-        if (!cancelled) fetchedSongs = [];
-      })
-      .finally(() => {
-        if (pendingFetch === promise) pendingFetch = null;
-      });
-    return () => {
-      cancelled = true;
-    };
-  });
-
-  const songsLoaded = $derived(songs !== undefined || fetchedSongs !== null);
-  const effectiveSongs = $derived(songs ?? fetchedSongs ?? []);
+  const songsLoaded = $derived(menuSongList.loaded);
+  const effectiveSongs = $derived(menuSongList.current);
   const releaseGroupMbid = $derived(findReleaseGroupMbid(effectiveSongs));
   const hasReleaseGroupMbid = $derived(releaseGroupMbid.length > 0);
   const localLosslessSongs = $derived(effectiveSongs.filter(isLocalLosslessSong));
@@ -158,20 +127,12 @@
   );
   const songsUnavailable = $derived(loading || (songsLoaded && effectiveSongs.length === 0));
 
-  async function resolveSongs(album: string, key?: string): Promise<Song[]> {
-    if (songs !== undefined) return songs;
-    if (fetchedSongs !== null) return fetchedSongs;
-    if (pendingFetch) return await pendingFetch;
-    if (!album) return [];
-    return await fetchSongsFromBackend(album, key);
-  }
-
   async function handleDefaultAddToQueue() {
     const album = albumName;
     const key = albumKey;
     const name = album || i18n.t("collection.unknownAlbum");
     await withFailureToast("queue", name, async () => {
-      const list = await resolveSongs(album, key);
+      const list = await menuSongList.resolve(album ? { album: album, albumKey: key } : null);
       const playable = list.filter((s) => !s.not_included);
       await addSongIdsToQueueWithToast(
         playable.map((s) => s.id),
@@ -192,7 +153,7 @@
     const album = albumName;
     const key = albumKey;
     await withFailureToast("addToPlaylist", targetPlaylist.name, async () => {
-      const list = await resolveSongs(album, key);
+      const list = await menuSongList.resolve(album ? { album: album, albumKey: key } : null);
       const songIds = list.filter((s) => !s.not_included).map((s) => s.id);
       if (songIds.length > 0) {
         await playlistsStore.addSongsToPlaylist(targetPlaylist.id, songIds);
@@ -204,7 +165,7 @@
     const album = albumName;
     const key = albumKey;
     await withFailureToast("createPlaylist", name, async () => {
-      const list = await resolveSongs(album, key);
+      const list = await menuSongList.resolve(album ? { album: album, albumKey: key } : null);
       const songIds = list.filter((s) => !s.not_included).map((s) => s.id);
       await playlistsStore.createPlaylistWithSongs(name, songIds);
     });
@@ -215,7 +176,7 @@
     const album = albumName;
     const key = albumKey;
     try {
-      const list = await resolveSongs(album, key);
+      const list = await menuSongList.resolve(album ? { album: album, albumKey: key } : null);
       if (list.length > 0) {
         await refreshAlbumMetadata(list.map((s) => s.id));
       }
@@ -240,7 +201,7 @@
     const album = albumName;
     const key = albumKey;
     try {
-      const list = await resolveSongs(album, key);
+      const list = await menuSongList.resolve(album ? { album: album, albumKey: key } : null);
       if (list.length > 0) {
         await openInPicard(list.map((s) => s.id));
       }

@@ -5,20 +5,20 @@ import { getVersion } from "@tauri-apps/api/app";
 vi.mock("@tauri-apps/api/app", () => ({ getVersion: vi.fn() }));
 
 import { ipcFixture } from "../testing/tauriFixtures";
-import { collectionStore } from "./collection.svelte";
-import { updateModalStore } from "./updateModal.svelte";
+import { announceUpgrade } from "../utils/announceUpgrade";
+import { updateModalStore } from "../stores/updateModal.svelte";
 
-/** Runs the store's start-up sequence against the given saved settings. */
+/** Runs the start-up announcement against the given saved settings. */
 async function start(settings: Record<string, string>) {
   vi.mocked(invoke).mockImplementation(async (cmd: string, args?: unknown) =>
     cmd === "get_all_app_settings" ? settings : (ipcFixture(cmd, args) ?? null),
   );
-  await (collectionStore as unknown as { init(): Promise<void> }).init();
+  await announceUpgrade();
 }
 
 const savedVersion = ["set_app_setting", { key: "launched_version", value: "2.0.0" }] as const;
 
-describe("CollectionStore - new-version detection", () => {
+describe("announceUpgrade", () => {
   const showForVersion = vi.spyOn(updateModalStore, "showForVersion").mockResolvedValue();
 
   beforeEach(() => {

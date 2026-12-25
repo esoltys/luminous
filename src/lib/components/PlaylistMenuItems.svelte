@@ -11,6 +11,7 @@
   the host can hide `<ContextMenu>` while keeping the modal or popover mounted.
 -->
 <script lang="ts">
+  import { openSmartPlaylistEditor } from "../utils/playlist";
   import {
     PlayIcon as Play,
     StackIcon as Layers,
@@ -31,12 +32,10 @@
     EraserIcon as Eraser,
     TrashIcon as Trash2,
   } from "phosphor-svelte";
-  import { collectionStore } from "../stores/collection.svelte";
   import { i18n } from "../stores/i18n.svelte";
   import { pinnedStore } from "../stores/pinned.svelte";
   import { playlistsStore } from "../stores/playlists.svelte";
   import type { Playlist } from "../types";
-  import { parseSearchRules } from "../utils/filterParser";
   import { formatStorageSize } from "../utils/formatters";
   import {
     addPlaylistToQueue,
@@ -119,12 +118,7 @@
   );
 
   function handleDefaultEditSmartPlaylist() {
-    const rules = parseSearchRules((playlist.dynamic_spec ?? "").replace(/;/g, " "));
-    collectionStore.openSmartBuilder(rules, {
-      id: playlist.id,
-      name: playlist.name,
-      populationMode: playlist.population_mode ?? "all",
-    });
+    openSmartPlaylistEditor(playlist);
   }
 </script>
 

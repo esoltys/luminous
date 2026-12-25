@@ -26,6 +26,7 @@
 </script>
 
 <script lang="ts">
+  import { rateSong } from "../utils/stats";
   import { invoke } from "@tauri-apps/api/core";
   import { collectionStore } from "../stores/collection.svelte";
   import { navigationStore } from "../stores/navigation.svelte";
@@ -89,13 +90,43 @@
 
   import { startPointerDrag, type PointerDragHandle } from "../utils/pointerDrag";
 
+  const DEFAULT_COL_WIDTHS: Partial<Record<keyof VisibleColumns, string>> = {
+    track: "48px",
+    title: "2fr",
+    artist: "1.5fr",
+    album: "1.5fr",
+    composer: "1.5fr",
+    album_artist: "1.5fr",
+    format: "64px",
+    year: "60px",
+    originalyear: "60px",
+    genre: "1.2fr",
+    grouping: "1.2fr",
+    bpm: "60px",
+    initial_key: "60px",
+    bitrate: "70px",
+    samplerate: "75px",
+    bitdepth: "65px",
+    channels: "70px",
+    filesize: "75px",
+    playcount: "70px",
+    skipcount: "70px",
+    lastplayed: "90px",
+    added: "90px",
+    duration: "80px",
+    path: "2fr",
+    library: "130px",
+    actions: "80px",
+  };
+
   interface Props {
     rows: SongTableRow[];
     /** "track" shows a disc-aware track number (album/artist/collection/auto-playlist views); "position" shows 1-based position + a play button, optionally with a drag handle when `onReorder` is set (playlist views). */
     mode: "track" | "position";
     discCount?: number;
     leadingColumnWidth: string;
-    colDefaults: Partial<Record<keyof VisibleColumns, string>>;
+    /** Column widths that differ from the usual ones. */
+    colDefaults?: Partial<Record<keyof VisibleColumns, string>>;
     /** `keyof Song`, or "track"/"position" for the leading column's natural order. */
     sortField: string;
     sortAsc: boolean;
@@ -112,7 +143,8 @@
     emptyState?: Snippet;
     onRowDoubleClick: (row: SongTableRow) => void;
     onRowContextMenu: (event: MouseEvent, row: SongTableRow) => void;
-    onRate: (song: Song, rating: number) => void;
+    /** Defaults to saving the rating and showing it on the row. */
+    onRate?: (song: Song, rating: number) => void;
     onSetLoved?: (song: Song, loved: number) => void;
     onAddToPlaylist?: (song: Song) => void;
     onRemoveFromPlaylist?: (row: SongTableRow) => void;
@@ -148,7 +180,7 @@
     mode,
     discCount = 1,
     leadingColumnWidth,
-    colDefaults,
+    colDefaults = {},
     sortField,
     sortAsc,
     onToggleSort,
@@ -158,7 +190,7 @@
     emptyState,
     onRowDoubleClick,
     onRowContextMenu,
-    onRate,
+    onRate = rateSong,
     onSetLoved,
     onAddToPlaylist,
     onRemoveFromPlaylist,
@@ -559,7 +591,7 @@
       if (mode === "position" && key === "track") continue;
       if (!vc[key]) continue;
       const saved = cw[key];
-      let defWidth = colDefaults[key] ?? "80px";
+      let defWidth = colDefaults[key] ?? DEFAULT_COL_WIDTHS[key] ?? "80px";
       if (key === "rating") {
         defWidth = RATING_COLUMN_WIDTH[prefs.ratingStyle];
       }
