@@ -127,6 +127,8 @@ pub const APP_USER_AGENT: &str = concat!("LuminousMusicPlayer/", env!("CARGO_PKG
 pub struct AppState {
     pub db: Arc<Database>,
     pub audio: Arc<Mutex<AudioEngine>>,
+    /// Kept beside the engine so switching a feed never waits for its lock.
+    pub visualizer_feeds: luminous_audio::VisualizerFeeds,
     pub player: Arc<Mutex<Player>>,
     pub volume_before_mute: Arc<Mutex<f32>>,
     pub playlists: Arc<Mutex<PlaylistManager>>,
@@ -913,6 +915,7 @@ pub fn run() {
             restore_audio_output_from_db(&db, &audio_engine);
             let initial_eq_device = restore_equalizer_from_db(&db, &audio_engine);
 
+            let visualizer_feeds = audio_engine.visualizer_feeds();
             let audio = Arc::new(Mutex::new(audio_engine));
 
             let minimize_to_tray = Arc::new(std::sync::atomic::AtomicBool::new(false));
@@ -1014,6 +1017,7 @@ pub fn run() {
             let state = AppState {
                 db,
                 audio,
+                visualizer_feeds,
                 player,
                 volume_before_mute,
                 playlists,
@@ -1370,10 +1374,7 @@ pub fn run() {
             // Visualizer commands
             commands::visualizer::get_waveform_data,
             commands::visualizer::get_band_waveform_data,
-            commands::visualizer::set_spectrum_enabled,
-            commands::visualizer::set_scope_enabled,
-            commands::visualizer::set_detail_enabled,
-            commands::visualizer::set_pcm_enabled,
+            commands::visualizer::set_visualizer_feed,
             commands::shader_presets::list_shader_presets,
             commands::shader_presets::read_shader_preset,
             commands::shader_presets::open_shader_preset_folder,

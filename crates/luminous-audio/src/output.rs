@@ -96,6 +96,7 @@ impl AudioOutput {
     /// Make this the output `AudioEngine::output_info` describes, and report
     /// a backend fallback if it is one.
     pub(super) fn publish(&self, shared: &AudioShared) {
+        let hardware_volume = self.sink.has_hardware_volume();
         *shared.output.write() = OutputDescriptor {
             sample_rate: self.sample_rate,
             channels: self.channels,
@@ -104,8 +105,12 @@ impl AudioOutput {
             bypasses_mixer: self.sink.backend().bypasses_mixer(),
             fell_back: self.fallback.is_some(),
             format: self.sink.output_format(),
-            hardware_volume: self.sink.has_hardware_volume(),
+            hardware_volume,
         };
+        // With the device doing the volume the callback must not scale the samples too.
+        shared
+            .skip_software_volume
+            .store(hardware_volume, Ordering::Release);
         if let Some((requested, reason)) = self.fallback {
             shared.emit(AudioEvent::OutputFallback { requested, reason });
         }
@@ -428,7 +433,7 @@ pub(super) fn bypasses_system_volume(old: AudioBackendKind, new: AudioBackendKin
 
 /// Drives step 1 of one `'decode` iteration: the periodic (~500ms throttled)
 /// default-output-device change / stream-error check, rebuilding `output`
-/// and reseeking `session.current`/`session.next` onto it when needed.
+/// and reseeking `session.current`/`session.transit.next` onto it when needed.
 pub(super) fn check_and_rebuild_output(
     output: &mut Option<AudioOutput>,
     session: &mut DecodeSession,
@@ -499,7 +504,7 @@ pub(super) fn check_and_rebuild_output(
         };
         // Position still belongs to the finished track while a transition
         // is draining, so that's the song to park on a failed rebuild.
-        let track_if_lost = match session.transition.as_ref() {
+        let track_if_lost = match session.transit.transition.as_ref() {
             Some(t) => t.finished.clone(),
             None => session.current.spec.clone(),
         };

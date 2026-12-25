@@ -142,7 +142,7 @@ const FIXTURES: Record<string, Fixture> = {
   // Nothing playing, so no output pipeline to describe yet.
   get_audio_pipeline_info: () => null,
   // The mini spectrum turns the backend's spectrum feed on and off as it mounts.
-  set_spectrum_enabled: () => null,
+  set_visualizer_feed: () => null,
   get_startup_file: () => null,
   get_song_context: () => null,
   get_song_integrity: () => null,

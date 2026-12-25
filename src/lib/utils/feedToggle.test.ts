@@ -17,16 +17,19 @@ describe("createFeedToggle", () => {
   });
 
   it("counts each feed separately", () => {
-    const spectrum = createFeedToggle("set_spectrum_enabled");
-    const scope = createFeedToggle("set_scope_enabled");
+    const spectrum = createFeedToggle("spectrum");
+    const scope = createFeedToggle("scope");
     spectrum.acquire();
     scope.acquire();
     scope.release();
     vi.advanceTimersByTime(1000);
 
-    expect(invoke).toHaveBeenCalledWith("set_spectrum_enabled", { enabled: true });
-    expect(invoke).toHaveBeenCalledWith("set_scope_enabled", { enabled: true });
-    expect(invoke).toHaveBeenCalledWith("set_scope_enabled", { enabled: false });
-    expect(invoke).not.toHaveBeenCalledWith("set_spectrum_enabled", { enabled: false });
+    expect(invoke).toHaveBeenCalledWith("set_visualizer_feed", { feed: "spectrum", enabled: true });
+    expect(invoke).toHaveBeenCalledWith("set_visualizer_feed", { feed: "scope", enabled: true });
+    expect(invoke).toHaveBeenCalledWith("set_visualizer_feed", { feed: "scope", enabled: false });
+    expect(invoke).not.toHaveBeenCalledWith("set_visualizer_feed", {
+      feed: "spectrum",
+      enabled: false,
+    });
   });
 });

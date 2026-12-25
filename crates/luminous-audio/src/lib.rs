@@ -66,6 +66,7 @@ mod transition;
 mod transition_filter;
 mod transition_plan;
 mod visualizer_hub;
+pub use visualizer_hub::{VisualizerFeed, VisualizerFeeds};
 // Each sink's platform-neutral helpers (failure mapping, device naming) are
 // only called on its own platform, but are built and tested everywhere.
 #[cfg_attr(not(target_os = "linux"), allow(dead_code))]
@@ -415,7 +416,7 @@ pub(crate) struct AudioShared {
     /// The volume safety ceiling (#1890); 1.0 while there is none.
     pub(crate) volume_ceiling: AtomicU32,
     pub(crate) play_state: Mutex<EngineState>,
-    pub(crate) visualizer: VisualizerTaps,
+    pub(crate) visualizer: Arc<VisualizerTaps>,
     /// Zeroes the output buffer after feeding the visualizer taps, so they react without
     /// sound leaving the speakers (see [`AudioEngine::set_silent_output`]).
     pub(crate) silent_output: AtomicBool,
@@ -568,11 +569,7 @@ pub struct AudioEngine {
     cmd_tx: mpsc::SyncSender<AudioCommand>,
     event_rx: Mutex<Option<mpsc::Receiver<AudioEvent>>>,
     shared: Arc<AudioShared>,
-    /// Reader side of `shared.visualizer.visualizer_buf`: read position and onset state.
-    visualizer: Mutex<spectrum::VisualizerAnalyzer>,
-    detail: Mutex<detail::DetailAnalyzer>,
-    /// Reader side of `shared.visualizer.scope_buf`: read position and meter state.
-    scope: Mutex<scope::ScopeAnalyzer>,
+    visualizers: visualizer_hub::VisualizerHub,
 }
 
 impl AudioEngine {
@@ -603,7 +600,7 @@ impl AudioEngine {
             volume: AtomicU32::new(1.0f32.to_bits()),
             volume_ceiling: AtomicU32::new(1.0f32.to_bits()),
             play_state: Mutex::new(EngineState::Stopped),
-            visualizer: VisualizerTaps::new(),
+            visualizer: Arc::new(VisualizerTaps::new()),
             silent_output: AtomicBool::new(false),
             output: parking_lot::RwLock::new(OutputDescriptor {
                 device_name: get_default_device_name(),
@@ -634,9 +631,11 @@ impl AudioEngine {
         Self {
             cmd_tx,
             event_rx: Mutex::new(Some(event_rx)),
-            visualizer: Mutex::new(spectrum::VisualizerAnalyzer::new()),
-            detail: Mutex::new(detail::DetailAnalyzer::new()),
-            scope: Mutex::new(scope::ScopeAnalyzer::new()),
+            visualizers: visualizer_hub::VisualizerHub {
+                spectrum: Mutex::new(spectrum::VisualizerAnalyzer::new()),
+                detail: Mutex::new(detail::DetailAnalyzer::new()),
+                scope: Mutex::new(scope::ScopeAnalyzer::new()),
+            },
             shared,
         }
     }
@@ -649,7 +648,7 @@ impl AudioEngine {
 
     pub fn play(&self, track: Track, start_nanosec: u64) -> Result<()> {
         // A jump to other audio, not a beat.
-        self.visualizer.lock().reset();
+        self.visualizers.spectrum.lock().reset();
         self.send_cmd(AudioCommand::Play(PlayRequest {
             track,
             start_nanosec,
@@ -735,7 +734,7 @@ impl AudioEngine {
 
     pub fn seek_to(&self, position_nanosec: u64) -> Result<()> {
         // A jump to other audio, not a beat.
-        self.visualizer.lock().reset();
+        self.visualizers.spectrum.lock().reset();
         self.send_cmd(AudioCommand::SeekTo(position_nanosec))
     }
 
@@ -1051,7 +1050,7 @@ mod tests {
             volume_ceiling: AtomicU32::new(1.0f32.to_bits()),
             open_source: Box::new(open_file),
             play_state: Mutex::new(EngineState::Playing),
-            visualizer: VisualizerTaps::new(),
+            visualizer: Arc::new(VisualizerTaps::new()),
             silent_output: AtomicBool::new(false),
             output: parking_lot::RwLock::new(OutputDescriptor {
                 backend_name: "Test".to_string(),
@@ -1103,18 +1102,6 @@ mod tests {
             let (a, b) = equal_power_gains(step as f32 / 100.0);
             assert!((a * a + b * b - 1.0).abs() < 1e-6, "p = {step}/100");
         }
-    }
-
-    #[test]
-    fn latest_queued_keeps_only_the_newest_stream_title() {
-        let (tx, rx) = mpsc::channel::<String>();
-        assert_eq!(latest_queued(&rx), None, "nothing queued");
-        tx.send("A - One".into()).unwrap();
-        tx.send("B - Two".into()).unwrap();
-        assert_eq!(latest_queued(&rx).as_deref(), Some("B - Two"));
-        assert_eq!(latest_queued(&rx), None, "drained");
-        drop(tx);
-        assert_eq!(latest_queued(&rx), None, "a closed reader is not an error");
     }
 
     #[test]
@@ -2216,12 +2203,7 @@ mod transition_tests {
         let cue_ns = plan.incoming_cue_ms as u64 * 1_000_000;
         let mut session = DecodeSession {
             current: open(outgoing, 1, 0, out_secs),
-            next: None,
-            transition: None,
-            plan: None,
-            glide: None,
-            crossfade_incoming_gain: 1.0,
-            outgoing: None,
+            transit: TransitionState::default(),
             pushed_samples: 0,
             speed: speed::SpeedStage::new(1.0),
             target_sample_rate: RATE,
@@ -2236,13 +2218,13 @@ mod transition_tests {
         let mut preloaded = false;
         loop {
             if !preloaded && session.current.decoded_pos_ns as f32 >= preload_at_s * 1e9 {
-                session.next = Some(open(incoming, 2, cue_ns, in_secs));
-                session.plan = Some(plan);
+                session.transit.next = Some(open(incoming, 2, cue_ns, in_secs));
+                session.transit.plan = Some(plan);
                 preloaded = true;
             }
-            let before = session.outgoing.is_some();
+            let before = session.transit.outgoing.is_some();
             maybe_start_transition(&mut session, &shared, &mut writer);
-            if !before && session.outgoing.is_some() {
+            if !before && session.transit.outgoing.is_some() {
                 overlap_start = out.len();
                 boundary = session.pushed_samples;
             }
@@ -2256,7 +2238,7 @@ mod transition_tests {
             }
         }
         // End of the track, as `handle_eof` does for a tempo match still gliding.
-        if let Some(mut g) = session.glide.take() {
+        if let Some(mut g) = session.transit.glide.take() {
             let held = g.flush();
             session.pushed_samples += held.len() as u64;
             writer.adjust(session.pushed_samples, -(held.len() as i64));
@@ -2311,12 +2293,11 @@ mod transition_tests {
         let shared = test_shared();
         let mut session = DecodeSession {
             current: open(&a, 1, 6_000_000_000, 20),
-            next: Some(open(&b, 2, 0, 20)),
-            transition: None,
-            plan: Some(plan(12.0, 4.0, 1.0, TransitionStyle::Fade)),
-            glide: None,
-            crossfade_incoming_gain: 1.0,
-            outgoing: None,
+            transit: TransitionState {
+                plan: Some(plan(12.0, 4.0, 1.0, TransitionStyle::Fade)),
+                next: Some(open(&b, 2, 0, 20)),
+                ..Default::default()
+            },
             pushed_samples: 0,
             speed: speed::SpeedStage::new(1.0),
             target_sample_rate: RATE,
@@ -2326,9 +2307,9 @@ mod transition_tests {
         };
         let (_playout, mut writer) = timeline_only();
         let mut played = 0usize;
-        while session.outgoing.is_none() {
+        while session.transit.outgoing.is_none() {
             maybe_start_transition(&mut session, &shared, &mut writer);
-            if session.outgoing.is_some() {
+            if session.transit.outgoing.is_some() {
                 break;
             }
             match decode_track_packet(&mut session.current, CHANNELS) {
@@ -2552,12 +2533,7 @@ mod transition_tests {
         let shared = test_shared();
         let mut session = DecodeSession {
             current: open(&a, 1, 0, 20),
-            next: None,
-            transition: None,
-            plan: None,
-            glide: None,
-            crossfade_incoming_gain: 1.0,
-            outgoing: None,
+            transit: TransitionState::default(),
             pushed_samples: 4_000,
             speed: speed::SpeedStage::new(1.25),
             target_sample_rate: RATE,
@@ -2599,12 +2575,7 @@ mod transition_tests {
         let mut paused_req = None;
         let mut session = DecodeSession {
             current: open(&a, 2, 0, 5),
-            next: None,
-            transition: None,
-            plan: None,
-            glide: None,
-            crossfade_incoming_gain: 1.0,
-            outgoing: None,
+            transit: TransitionState::default(),
             pushed_samples: 2,
             speed: speed::SpeedStage::new(1.0),
             target_sample_rate: RATE,
@@ -2650,12 +2621,7 @@ mod transition_tests {
         let mut paused_req = None;
         let mut session = DecodeSession {
             current: open(&a, 1, 0, 5),
-            next: None,
-            transition: None,
-            plan: None,
-            glide: None,
-            crossfade_incoming_gain: 1.0,
-            outgoing: None,
+            transit: TransitionState::default(),
             pushed_samples: 0,
             speed: speed::SpeedStage::new(1.0),
             target_sample_rate: RATE,
@@ -2699,12 +2665,7 @@ mod transition_tests {
         let mut paused_req = None;
         let mut session = DecodeSession {
             current: open(&a, 1, 0, 5),
-            next: None,
-            transition: None,
-            plan: None,
-            glide: None,
-            crossfade_incoming_gain: 1.0,
-            outgoing: None,
+            transit: TransitionState::default(),
             pushed_samples: 0,
             speed: speed::SpeedStage::new(1.0),
             target_sample_rate: RATE,

@@ -31,7 +31,7 @@ export function listenScope(handler: (frame: ScopeFrame) => void): Promise<Unlis
   return listen<ScopeFrame>("scope-data", (event) => handler(event.payload));
 }
 
-const scope = createFeedToggle("set_scope_enabled");
+const scope = createFeedToggle("scope");
 
 export const acquireScope = scope.acquire;
 export const releaseScope = scope.release;

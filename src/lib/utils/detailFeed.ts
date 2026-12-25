@@ -22,7 +22,7 @@ export function listenDetail(handler: (frame: DetailFrame) => void): Promise<Unl
   return listen<DetailFrame>("detail-data", (event) => handler(event.payload));
 }
 
-const detail = createFeedToggle("set_detail_enabled");
+const detail = createFeedToggle("detail");
 
 export const acquireDetail = detail.acquire;
 export const releaseDetail = detail.release;

@@ -23,7 +23,7 @@ export function listenSpectrum(handler: (frame: SpectrumFrame) => void): Promise
 
 // Shared by every consumer of "spectrum-data": AddonOverlay and VisualizerCanvas.
 // See `createFeedToggle` for why it's reference-counted and debounced.
-const spectrum = createFeedToggle("set_spectrum_enabled");
+const spectrum = createFeedToggle("spectrum");
 
 export const acquireSpectrum = spectrum.acquire;
 export const releaseSpectrum = spectrum.release;

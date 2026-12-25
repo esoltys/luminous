@@ -115,7 +115,7 @@ pub(super) fn advance_transition_and_preload_signal(
     // position enters the preload window before the end boundary.
     // Suppressed while a handover is draining (the position still belongs
     // to the previous track then).
-    if !session.current.about_to_finish_sent && session.transition.is_none() {
+    if !session.current.about_to_finish_sent && session.transit.transition.is_none() {
         if let Some(about_end) = session.current.about_end_ns {
             let pos = shared.position.load(Ordering::Relaxed);
             if pos + PRELOAD_LEAD_NS >= about_end {
@@ -135,14 +135,14 @@ pub(super) fn complete_heard_transition(
     session: &mut DecodeSession,
     shared: &AudioShared,
 ) {
-    let Some(t) = session.transition.as_ref() else {
+    let Some(t) = session.transit.transition.as_ref() else {
         return;
     };
     if !out.timeline.has_started(t.ticket) {
         return;
     }
     let finished_track_id = t.finished.id;
-    session.transition = None;
+    session.transit.transition = None;
     *shared.input_info.write() = Some(session.current.input_info.clone());
     session.current.input_changed = false;
     // A new track is a new programme for the vectorscope's peak hold and
@@ -164,7 +164,11 @@ pub(super) fn settled_position(
     shared: &AudioShared,
 ) -> u64 {
     // Only during a handover: the callback plays silence while it can't lock.
-    let _callback_held_off = session.transition.is_some().then(|| out.playout.lock());
+    let _callback_held_off = session
+        .transit
+        .transition
+        .is_some()
+        .then(|| out.playout.lock());
     complete_heard_transition(out, session, shared);
     shared.position.load(Ordering::Relaxed)
 }
@@ -182,7 +186,37 @@ pub(super) fn begin_transition(
         session.target_channels,
     );
     let ticket = timeline.start_track(session.pushed_samples, position);
-    session.transition = Some(PendingTransition { ticket, finished });
+    session.transit.transition = Some(PendingTransition { ticket, finished });
+}
+
+/// Everything about the next track: what is preloaded, how it will be joined on, and the
+/// handover while it runs.
+pub(super) struct TransitionState {
+    /// The transition requested for the handover into `next`; `None` for a plain gapless
+    /// handover.
+    pub(super) plan: Option<TransitionPlan>,
+    pub(super) next: Option<ActiveTrack>,
+    pub(super) transition: Option<PendingTransition>,
+    /// The outgoing track while an auto-crossfade overlap is being mixed.
+    pub(super) outgoing: Option<CrossfadeTail>,
+    /// Tempo match of the incoming track while a transition is playing out and gliding back.
+    pub(super) glide: Option<speed::RateGlide>,
+    /// Loudness gain of the preloaded crossfade track, applied from the
+    /// overlap's first sample.
+    pub(super) crossfade_incoming_gain: f32,
+}
+
+impl Default for TransitionState {
+    fn default() -> Self {
+        Self {
+            plan: None,
+            next: None,
+            transition: None,
+            outgoing: None,
+            glide: None,
+            crossfade_incoming_gain: 1.0,
+        }
+    }
 }
 
 impl CrossfadeTail {
@@ -246,13 +280,16 @@ pub(super) fn maybe_start_transition(
     shared: &AudioShared,
     timeline: &mut TimelineWriter,
 ) {
-    let Some(plan) = session.plan else {
+    let Some(plan) = session.transit.plan else {
         return;
     };
-    if session.outgoing.is_some() || session.transition.is_some() || session.current.eof {
+    if session.transit.outgoing.is_some()
+        || session.transit.transition.is_some()
+        || session.current.eof
+    {
         return;
     }
-    let Some(next) = session.next.as_ref() else {
+    let Some(next) = session.transit.next.as_ref() else {
         return;
     };
     let Some(about_end) = session.current.about_end_ns else {
@@ -273,11 +310,11 @@ pub(super) fn maybe_start_transition(
         session.target_sample_rate,
         session.target_channels,
     );
-    session.plan = None;
+    session.transit.plan = None;
     if total == 0 {
         return;
     }
-    let Some(incoming) = session.next.take() else {
+    let Some(incoming) = session.transit.next.take() else {
         return;
     };
     let old = std::mem::replace(&mut session.current, incoming);
@@ -293,11 +330,11 @@ pub(super) fn maybe_start_transition(
     // the incoming track's at the overlap's first sample, and pre-scale the
     // tail so it still plays at its own normalized level.
     let old_gain = shared.loudness_gain.get();
-    let new_gain = session.crossfade_incoming_gain;
+    let new_gain = session.transit.crossfade_incoming_gain;
     shared.schedule_loudness_switch(session.pushed_samples, new_gain);
     let channels = session.target_channels as usize;
-    session.glide = rate_glide_for(&plan, session.target_sample_rate, channels);
-    session.outgoing = Some(CrossfadeTail {
+    session.transit.glide = rate_glide_for(&plan, session.target_sample_rate, channels);
+    session.transit.outgoing = Some(CrossfadeTail {
         track: old,
         total,
         mixed: 0,
