@@ -47,6 +47,7 @@
       artEmbedded={song.art_embedded}
       artAutomatic={song.art_automatic}
       artManual={song.art_manual}
+      format={song.filetype}
       sizeClass="w-full h-full"
       fullResolution
       contain={isLiveSong(song)}

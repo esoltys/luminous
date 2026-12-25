@@ -76,6 +76,7 @@
           artEmbedded={playerStore.currentSong.art_embedded}
           artAutomatic={playerStore.currentSong.art_automatic}
           artManual={playerStore.currentSong.art_manual}
+          format={playerStore.currentSong.filetype}
           sizeClass="w-full h-full"
           contain={isLiveSong(playerStore.currentSong)}
         />

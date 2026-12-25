@@ -450,3 +450,29 @@ describe("CoverArt.svelte - radio logo in the immersive frame (#3241)", () => {
     expect(container.querySelector('[data-testid="cover-broadcast-fallback"]')).toBeInTheDocument();
   });
 });
+
+describe("CoverArt.svelte - format on generated covers (#3298)", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(invoke).mockResolvedValue(null);
+  });
+
+  it("names the song's format when there is no cover", () => {
+    const { getByText } = render(CoverArt, { props: { songId: undefined, format: "WAV" } });
+    expect(getByText("WAV")).toHaveTextContent("Format: WAV");
+  });
+
+  it("shows no format over real cover art", async () => {
+    const { container, queryByText } = render(CoverArt, {
+      props: { songId: 7, artManual: "https://example.com/c.jpg", format: "WAV" },
+    });
+    await tick();
+    expect(container.querySelector("img")).not.toBeNull();
+    expect(queryByText("WAV")).toBeNull();
+  });
+
+  it.each(["UNKNOWN", "STREAM"] as const)("shows nothing for %s", (format) => {
+    const { queryByText } = render(CoverArt, { props: { songId: undefined, format } });
+    expect(queryByText(/Format/)).toBeNull();
+  });
+});

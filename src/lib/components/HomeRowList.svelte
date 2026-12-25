@@ -178,6 +178,7 @@
               artEmbedded={item.song.art_embedded}
               artAutomatic={item.song.art_automatic}
               artManual={item.song.art_manual}
+              format={item.song.filetype}
               sizeClass="w-11 h-11"
               contain={isLiveSong(item.song)}
             />

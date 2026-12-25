@@ -446,6 +446,7 @@
           artEmbedded={playerStore.currentSong?.art_embedded}
           artAutomatic={playerStore.currentSong?.art_automatic}
           artManual={playerStore.currentSong?.art_manual}
+          format={playerStore.currentSong?.filetype}
           sizeClass="w-16 h-16 transition-all duration-300 group-hover:scale-105"
           contain={isLiveSong(playerStore.currentSong)}
         />
