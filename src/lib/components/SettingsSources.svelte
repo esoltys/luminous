@@ -69,6 +69,7 @@
       signedIn: onedriveStore.signedIn,
       total: onedriveMusicStore.folders.length,
       syncing: onedriveMusicStore.syncing,
+      openSignIn: () => onedriveStore.openPanel(),
     }),
   );
 

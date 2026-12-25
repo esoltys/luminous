@@ -147,6 +147,8 @@ interface ToastMessage {
   type: NotificationType;
   url?: string;
   action?: ToastAction;
+  /** Runs when the user closes the toast, not when it times out or is filtered out. */
+  onClose?: () => void;
   task?: ToastTaskData;
   milestoneIcon?: MilestoneIcon;
   /** Whether the toast is currently counting down to dismiss itself (after preferences). */
@@ -170,6 +172,7 @@ interface ToastChannel {
     durationMs?: number,
     url?: string,
     action?: ToastAction,
+    onClose?: () => void,
   ): number;
   /**
    * Start a long-lived toast for an in-progress batch operation (e.g. processing many
@@ -263,7 +266,7 @@ class ToastStore {
    */
   private showPlain(
     type: NotificationType,
-    fields: Pick<ToastMessage, "text" | "variant" | "url" | "action">,
+    fields: Pick<ToastMessage, "text" | "variant" | "url" | "action" | "onClose">,
     durationMs?: number,
   ): number {
     const waitMs = this.batchWaitFor(type) * 1000;
@@ -295,8 +298,8 @@ class ToastStore {
   /** A handle that raises notifications of `type`; see `NotificationType`. */
   channel(type: NotificationType): ToastChannel {
     return {
-      show: (text, variant = "info", durationMs, url, action) =>
-        this.showPlain(type, { text, variant, url, action }, durationMs),
+      show: (text, variant = "info", durationMs, url, action, onClose) =>
+        this.showPlain(type, { text, variant, url, action, onClose }, durationMs),
       report: (kind, count = 1) => this.report(type, kind, count),
       error: (text, detail, action) => this.add(type, { text, detail, action, variant: "error" }),
       startBatch: (text, variant = "info") => this.add(type, { text, variant }),
@@ -570,6 +573,12 @@ class ToastStore {
     if (paused) {
       for (const msg of [...this.messages]) this.dismiss(msg.id);
     }
+  }
+
+  /** The user closing a toast, as opposed to `dismiss` doing it for them. */
+  close(id: number) {
+    this.messages.find((m) => m.id === id)?.onClose?.();
+    this.dismiss(id);
   }
 
   dismiss(id: number) {

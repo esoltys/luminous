@@ -190,6 +190,19 @@ describe("SettingsSources.svelte - overview cards", () => {
       expect(card.querySelector('[data-status-kind="off"]')).not.toBeNull();
     });
 
+    it("links the sign-in line to Integrations without opening the card", async () => {
+      onedrive.signedIn = false;
+      const { onedriveStore } = await import("../stores/onedrive.svelte");
+      const openPanel = vi.spyOn(onedriveStore, "openPanel").mockImplementation(() => {});
+      const { findByRole, queryByRole } = render(SettingsSources);
+
+      await fireEvent.click(await findByRole("button", { name: "Sign in with Microsoft first" }));
+
+      expect(openPanel).toHaveBeenCalledOnce();
+      expect(queryByRole("dialog")).toBeNull();
+      openPanel.mockRestore();
+    });
+
     it("says how many files the last scan couldn't read", async () => {
       onedrive.signedIn = true;
       const { onedriveMusicStore } = await import("../stores/onedriveMusic.svelte");

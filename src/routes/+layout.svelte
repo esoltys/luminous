@@ -14,6 +14,7 @@
   import { i18n } from "../lib/stores/i18n.svelte";
   import { appSettingsStore } from "../lib/stores/appSettings.svelte";
   import { toastStore } from "../lib/stores/toast.svelte";
+  import { scheduleOverdueSyncCheck } from "../lib/utils/overdueSyncs";
   import { prefs } from "../lib/stores/prefs.svelte";
   import { tagsStore } from "../lib/stores/tags.svelte";
   import { hierarchySidecarStore } from "../lib/stores/hierarchySidecar.svelte";
@@ -114,6 +115,7 @@
       }
     });
     updaterStore.init();
+    const cancelOverdueSyncCheck = scheduleOverdueSyncCheck();
     picardStore.init();
     ffmpegStore.init();
     scrobblerStore.init();
@@ -275,6 +277,7 @@
     window.addEventListener("unhandledrejection", errorReporter.handleUnhandledRejection);
 
     return () => {
+      cancelOverdueSyncCheck();
       window.removeEventListener("keydown", handleGlobalHotkeys);
       removeKeylessKeydownGuard();
       window.removeEventListener("focus", handleWindowFocus);

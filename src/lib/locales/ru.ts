@@ -4381,4 +4381,15 @@ export const ru = {
       other: "Не удалось прочитать {count} файла. Повторите сканирование позже.",
     },
   },
+  overdueSync: {
+    message: "Давно не синхронизировалось: {names}.",
+    signIn: "Войдите в OneDrive, чтобы синхронизировать: {names}.",
+    permission: "Разрешите доступ к OneDrive, чтобы синхронизировать: {names}.",
+    syncNow: "Синхронизировать",
+    openSettings: "Открыть настройки",
+    radioDirectory: "каталог радиостанций",
+    onedriveLibrary: "синхронизация библиотеки OneDrive",
+    onedriveMusic: "музыка OneDrive",
+    onedriveBackup: "резервная копия OneDrive",
+  },
 };

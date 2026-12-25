@@ -4171,4 +4171,15 @@ export const de = {
       other: "{count} Dateien konnten nicht gelesen werden. Scanne später erneut.",
     },
   },
+  overdueSync: {
+    message: "Länger nicht synchronisiert: {names}.",
+    signIn: "Melde dich bei OneDrive an, um Folgendes zu synchronisieren: {names}.",
+    permission: "Erlaube den Zugriff auf OneDrive, um Folgendes zu synchronisieren: {names}.",
+    syncNow: "Jetzt synchronisieren",
+    openSettings: "Einstellungen öffnen",
+    radioDirectory: "Radiosenderverzeichnis",
+    onedriveLibrary: "OneDrive-Bibliothekssynchronisierung",
+    onedriveMusic: "OneDrive-Musik",
+    onedriveBackup: "OneDrive-Sicherung",
+  },
 };

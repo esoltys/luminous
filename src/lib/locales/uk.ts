@@ -4365,4 +4365,15 @@ export const uk = {
       other: "Не вдалося прочитати {count} файлу. Повторіть сканування пізніше.",
     },
   },
+  overdueSync: {
+    message: "Давно не синхронізувалося: {names}.",
+    signIn: "Увійдіть у OneDrive, щоб синхронізувати: {names}.",
+    permission: "Дозвольте доступ до OneDrive, щоб синхронізувати: {names}.",
+    syncNow: "Синхронізувати",
+    openSettings: "Відкрити налаштування",
+    radioDirectory: "каталог радіостанцій",
+    onedriveLibrary: "синхронізація бібліотеки OneDrive",
+    onedriveMusic: "музика OneDrive",
+    onedriveBackup: "резервна копія OneDrive",
+  },
 };

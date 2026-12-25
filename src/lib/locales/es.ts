@@ -4159,4 +4159,15 @@ export const es = {
       other: "No se pudieron leer {count} archivos. Vuelve a analizar más tarde.",
     },
   },
+  overdueSync: {
+    message: "Hace tiempo que no se sincroniza: {names}.",
+    signIn: "Inicia sesión en OneDrive para sincronizar: {names}.",
+    permission: "Permite el acceso a OneDrive para sincronizar: {names}.",
+    syncNow: "Sincronizar ahora",
+    openSettings: "Abrir ajustes",
+    radioDirectory: "directorio de emisoras de radio",
+    onedriveLibrary: "sincronización de la biblioteca de OneDrive",
+    onedriveMusic: "música de OneDrive",
+    onedriveBackup: "copia de seguridad de OneDrive",
+  },
 };
