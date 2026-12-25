@@ -1017,7 +1017,7 @@ export const es = {
     addonDescriptionMothman:
       "Un pequeño críptido baila en la parte superior de la barra del reproductor. Actualizado para adaptarse a tu tema de color.",
     addonDescriptionShaderVisualizer:
-      "Reproduce preajustes de estilo MilkDrop, incluidos los tuyos, que reaccionan a tu música.",
+      "Incluye preajustes de Luminous que se adaptan a tu tema y reproduce tus propios preajustes de estilo MilkDrop al ritmo de tu música.",
     addonFindPresets: "Buscar preajustes en milkdrop.org",
     addonOpenPresetFolder: "Abrir carpeta de preajustes",
     addonDescriptionGiftWrap: "Envuelve tu tema con cinta, lazo y papel de regalo a juego.",

@@ -336,15 +336,27 @@
         <li>Appuyez sur <kbd>Échap</kbd> pour quitter.</li>
       </ol>
       <p>Pour savoir ce que montrent le Spectrogramme, le Vectorscope, le Vumètre et la Montaison des saumons, voyez <a href="#visualizer-presets">Préréglages du visualiseur</a>.</p>
-      <h3 id="visualizer-engine">Faire jouer vos propres préréglages de visualiseur</h3>
-      <p>Il faut pour cela le module <b>Visualizer engine</b> (versions du Microsoft Store seulement).</p>
+      <h3 id="visualizer-engine">Faire jouer des préréglages de visualiseur adaptatifs et personnalisés</h3>
+      <div class="with-tech">
+      <div>
+      <p>Il faut pour cela le module <b>Visualizer engine</b> (versions du Microsoft Store seulement). Il comprend une collection de préréglages <b>Luminous</b> qui s'adaptent automatiquement à votre thème actif — y compris les thèmes clairs et le thème dynamique <b>Luminous</b> — et lit aussi vos propres fichiers <code>.milk</code>.</p>
       <ol>
         <li>Obtenez le module sous <b>Paramètres → Thèmes d'interface</b>.</li>
-        <li>Cliquez sur <b>Ouvrir le dossier des préréglages</b> à cet endroit et déposez-y des fichiers <code>.milk</code>, par exemple ceux de <a href="https://milkdrop.org/presets/">milkdrop.org</a>.</li>
-        <li>Choisissez <b>Visualizer engine</b> dans le menu du visualiseur. Cliquez sur la scène plein écran pour passer au préréglage suivant.</li>
+        <li>Choisissez <b>Visualizer engine</b> dans le menu du visualiseur. Cliquez sur la scène plein écran pour passer au préréglage suivant, ou ouvrez le sélecteur de préréglages dans le coin supérieur pour passer des préréglages intégrés <b>Luminous</b> aux vôtres.</li>
+        <li>Pour ajouter d'autres préréglages, cliquez sur <b>Ouvrir le dossier des préréglages</b> sous <b>Paramètres → Thèmes d'interface</b> et déposez-y des fichiers <code>.milk</code>, par exemple ceux de <a href="https://milkdrop.org/presets/">milkdrop.org</a>.</li>
         <li>Pour garder vos favoris en haut de la liste des préréglages, cliquez sur l'épingle d'un préréglage, ou mettez-le en surbrillance et appuyez sur <b>Ctrl+Entrée</b>. Vos épingles sont synchronisées entre vos ordinateurs avec vos autres paramètres.</li>
       </ol>
-      <p>Un préréglage impossible à lire est ignoré avec un message, et la liste des préréglages le barre jusqu'à ce qu'il puisse de nouveau être lu.</p>
+      <p>Un préréglage impossible à lire est ignoré avec un message, et la liste des préréglages le barre jusqu'à ce qu'il puisse de nouveau être lu. Si vous créez vos propres fichiers <code>.milk</code>, vous pouvez les adapter aux thèmes de Luminous tout en conservant des couleurs de repli pour les autres lecteurs MilkDrop — consultez les deux fichiers <code>.milk</code> de départ dans votre dossier de préréglages comme exemples.</p>
+      </div>
+      <aside class="tech-info" aria-labelledby="visualizer-engine visualizer-engine-tech-info">
+        <h3 id="visualizer-engine-tech-info">Infos techniques</h3>
+        <ul>
+          <li>Variables EEL (0–1) : <code>lum_themed</code>, <code>lum_is_light</code>, <code>lum_bg_r/g/b</code>, <code>lum_side_r/g/b</code>, <code>lum_acc_r/g/b</code> (et <code>lum_acc_h/s/l</code>), <code>lum_hov_r/g/b</code>, <code>lum_brd_r/g/b</code>, <code>lum_txt_r/g/b</code>.</li>
+          <li>Constantes de nuanceurs (<code>warp</code>/<code>comp</code>) : <code>LUM_THEMED</code>, <code>LUM_IS_LIGHT</code>, <code>LUM_BG</code>, <code>LUM_SIDEBAR</code>, <code>LUM_ACCENT</code>, <code>LUM_ACCENT_HOVER</code>, <code>LUM_BORDER</code>, <code>LUM_TEXT</code>.</li>
+          <li>Protégez vos expressions de thème avec <code>if(lum_themed, …, …)</code> pour qu'un lecteur autonome utilise les couleurs de repli. Les préréglages sans <code>lum_</code> ni <code>LUM_</code> fonctionnent tels quels sans coût lors d'un changement de thème.</li>
+        </ul>
+      </aside>
+      </div>
       <h2 id="info-panel-and-audio-authenticity">Consulter les détails et l'authenticité d'une chanson</h2>
       <ol>
         <li><b>Afficher les détails.</b> Sélectionnez une chanson dans une liste, ou ouvrez un album ou un artiste, et ses détails apparaissent dans le panneau d'information (<kbd>Ctrl</kbd><kbd>I</kbd>). Sans sélection, il affiche la chanson en cours. La biographie, les liens et les concerts d'un artiste ou d'un album s'y affichent aussi.</li>

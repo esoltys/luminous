@@ -336,15 +336,27 @@
         <li>Pressione <kbd>Esc</kbd> para sair.</li>
       </ol>
       <p>Para saber o que mostram o Espectrograma, o Vetorscópio, o Medidor VU e a Corrida do salmão, veja <a href="#visualizer-presets">Predefinições do visualizador</a>.</p>
-      <h3 id="visualizer-engine">Use suas próprias predefinições de visualizador</h3>
-      <p>Isto exige o complemento <b>Visualizer engine</b> (somente nas versões da Microsoft Store).</p>
+      <h3 id="visualizer-engine">Use predefinições adaptáveis ao tema e personalizadas</h3>
+      <div class="with-tech">
+      <div>
+      <p>Isto exige o complemento <b>Visualizer engine</b> (somente nas versões da Microsoft Store). Ele traz uma coleção de predefinições <b>Luminous</b> que se adaptam automaticamente ao seu tema ativo — incluindo temas claros e o tema dinâmico <b>Luminous</b> — e também reproduz seus próprios arquivos <code>.milk</code>.</p>
       <ol>
         <li>Obtenha o complemento em <b>Configurações → Temas de interface</b>.</li>
-        <li>Clique em <b>Abrir pasta de predefinições</b> ali e coloque arquivos <code>.milk</code>, como os de <a href="https://milkdrop.org/presets/">milkdrop.org</a>.</li>
-        <li>Escolha <b>Visualizer engine</b> no menu do visualizador. Clique na tela cheia para passar à próxima predefinição.</li>
+        <li>Escolha <b>Visualizer engine</b> no menu do visualizador. Clique na tela cheia para passar à próxima predefinição, ou abra o seletor no canto superior para alternar entre as predefinições integradas <b>Luminous</b> e as suas.</li>
+        <li>Para adicionar mais predefinições, clique em <b>Abrir pasta de predefinições</b> em <b>Configurações → Temas de interface</b> e coloque arquivos <code>.milk</code>, como os de <a href="https://milkdrop.org/presets/">milkdrop.org</a>.</li>
         <li>Para manter favoritas no topo da lista de predefinições, clique no botão de fixar de uma delas, ou destaque-a e pressione <b>Ctrl+Enter</b>. Suas fixações são sincronizadas entre os computadores junto com o restante das configurações.</li>
       </ol>
-      <p>Uma predefinição que não pode ser reproduzida é pulada com uma mensagem, e a lista a risca até que volte a funcionar.</p>
+      <p>Uma predefinição que não pode ser reproduzida é pulada com uma mensagem, e a lista a risca até que volte a funcionar. Se você criar seus próprios arquivos <code>.milk</code>, pode fazê-los se adaptar aos temas do Luminous mantendo cores padrão para outros reprodutores MilkDrop — veja os dois arquivos <code>.milk</code> iniciais na pasta de predefinições como exemplos.</p>
+      </div>
+      <aside class="tech-info" aria-labelledby="visualizer-engine visualizer-engine-tech-info">
+        <h3 id="visualizer-engine-tech-info">Informações técnicas</h3>
+        <ul>
+          <li>Variáveis EEL (0–1): <code>lum_themed</code>, <code>lum_is_light</code>, <code>lum_bg_r/g/b</code>, <code>lum_side_r/g/b</code>, <code>lum_acc_r/g/b</code> (e <code>lum_acc_h/s/l</code>), <code>lum_hov_r/g/b</code>, <code>lum_brd_r/g/b</code>, <code>lum_txt_r/g/b</code>.</li>
+          <li>Constantes de shader (<code>warp</code>/<code>comp</code>): <code>LUM_THEMED</code>, <code>LUM_IS_LIGHT</code>, <code>LUM_BG</code>, <code>LUM_SIDEBAR</code>, <code>LUM_ACCENT</code>, <code>LUM_ACCENT_HOVER</code>, <code>LUM_BORDER</code>, <code>LUM_TEXT</code>.</li>
+          <li>Proteja expressões de tema com <code>if(lum_themed, …, …)</code> para que outros reprodutores usem as cores padrão. Predefinições sem <code>lum_</code> nem <code>LUM_</code> rodam sem alterações e sem custo extra ao trocar de tema.</li>
+        </ul>
+      </aside>
+      </div>
       <h2 id="info-panel-and-audio-authenticity">Confira os detalhes e a autenticidade de uma música</h2>
       <ol>
         <li><b>Mostre os detalhes.</b> Selecione uma música em qualquer lista, ou abra um álbum ou artista, e os detalhes aparecem no painel de informações (<kbd>Ctrl</kbd><kbd>I</kbd>). Sem nada selecionado, ele mostra a música em reprodução. A biografia, os links e os shows de um artista ou álbum também aparecem ali.</li>

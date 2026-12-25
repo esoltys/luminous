@@ -336,15 +336,27 @@
         <li>बाहर निकलने के लिए <kbd>Esc</kbd> दबाएँ।</li>
       </ol>
       <p>स्पेक्ट्रोग्राम, वेक्टरस्कोप, VU मीटर और सैमन रन क्या दिखाते हैं, यह जानने के लिए <a href="#visualizer-presets">विज़ुअलाइज़र प्रीसेट</a> देखें।</p>
-      <h3 id="visualizer-engine">अपने विज़ुअलाइज़र प्रीसेट चलाएँ</h3>
-      <p>इसके लिए <b>Visualizer engine</b> ऐड-ऑन चाहिए (केवल Microsoft Store बिल्ड)।</p>
+      <h3 id="visualizer-engine">थीम-अनुकूल और अपने विज़ुअलाइज़र प्रीसेट चलाएँ</h3>
+      <div class="with-tech">
+      <div>
+      <p>इसके लिए <b>Visualizer engine</b> ऐड-ऑन चाहिए (केवल Microsoft Store बिल्ड)। इसमें <b>Luminous</b> प्रीसेट का संग्रह शामिल है जो आपकी सक्रिय थीम — लाइट थीम और <b>Luminous</b> डायनामिक आर्टवर्क थीम सहित — के अनुसार अपने आप ढल जाते हैं, और यह आपकी अपनी <code>.milk</code> फ़ाइलें भी चलाता है।</p>
       <ol>
         <li>ऐड-ऑन <b>सेटिंग्स → UI थीम</b> के अंतर्गत पाएँ।</li>
-        <li>वहाँ <b>प्रीसेट फ़ोल्डर खोलें</b> पर क्लिक करें और <code>.milk</code> फ़ाइलें उसमें डालें, जैसे <a href="https://milkdrop.org/presets/">milkdrop.org</a> से।</li>
-        <li>विज़ुअलाइज़र मेनू से <b>Visualizer engine</b> चुनें। अगले प्रीसेट के लिए पूर्ण-स्क्रीन स्टेज पर क्लिक करें।</li>
+        <li>विज़ुअलाइज़र मेनू से <b>Visualizer engine</b> चुनें। अगले प्रीसेट के लिए पूर्ण-स्क्रीन स्टेज पर क्लिक करें, या अंतर्निहित <b>Luminous</b> प्रीसेट और अपने प्रीसेट के बीच स्विच करने के लिए ऊपरी कोने में प्रीसेट पिकर खोलें।</li>
+        <li>और प्रीसेट जोड़ने के लिए <b>सेटिंग्स → UI थीम</b> के अंतर्गत <b>प्रीसेट फ़ोल्डर खोलें</b> पर क्लिक करें और <code>.milk</code> फ़ाइलें उसमें डालें, जैसे <a href="https://milkdrop.org/presets/">milkdrop.org</a> से।</li>
         <li>पसंदीदा प्रीसेट को सूची में सबसे ऊपर रखने के लिए किसी प्रीसेट के पिन बटन पर क्लिक करें, या उसे हाइलाइट करके <b>Ctrl+Enter</b> दबाएँ। आपके पिन बाकी सेटिंग्स के साथ आपके कंप्यूटरों के बीच सिंक होते हैं।</li>
       </ol>
-      <p>जो प्रीसेट नहीं चल पाता उसे एक संदेश के साथ छोड़ दिया जाता है, और प्रीसेट सूची उसे तब तक काट कर दिखाती है जब तक वह फिर न चले।</p>
+      <p>जो प्रीसेट नहीं चल पाता उसे एक संदेश के साथ छोड़ दिया जाता है, और प्रीसेट सूची उसे तब तक काट कर दिखाती है जब तक वह फिर न चले। यदि आप अपनी खुद की <code>.milk</code> फ़ाइलें बनाते हैं, तो आप अन्य MilkDrop प्लेयर के लिए फ़ॉलबैक रंग रखते हुए उन्हें Luminous थीम के अनुकूल बना सकते हैं — उदाहरण के लिए अपने प्रीसेट फ़ोल्डर की दो शुरुआती <code>.milk</code> फ़ाइलें देखें।</p>
+      </div>
+      <aside class="tech-info" aria-labelledby="visualizer-engine visualizer-engine-tech-info">
+        <h3 id="visualizer-engine-tech-info">तकनीकी जानकारी</h3>
+        <ul>
+          <li>EEL वेरिएबल (0–1): <code>lum_themed</code>, <code>lum_is_light</code>, <code>lum_bg_r/g/b</code>, <code>lum_side_r/g/b</code>, <code>lum_acc_r/g/b</code> (तथा <code>lum_acc_h/s/l</code>), <code>lum_hov_r/g/b</code>, <code>lum_brd_r/g/b</code>, <code>lum_txt_r/g/b</code>।</li>
+          <li>शेडर स्थिरांक (<code>warp</code>/<code>comp</code>): <code>LUM_THEMED</code>, <code>LUM_IS_LIGHT</code>, <code>LUM_BG</code>, <code>LUM_SIDEBAR</code>, <code>LUM_ACCENT</code>, <code>LUM_ACCENT_HOVER</code>, <code>LUM_BORDER</code>, <code>LUM_TEXT</code>।</li>
+          <li>थीम अभिव्यक्तियों को <code>if(lum_themed, …, …)</code> से सुरक्षित रखें ताकि स्टैंडअलोन प्लेयर फ़ॉलबैक रंगों का उपयोग करें। जो प्रीसेट <code>lum_</code> या <code>LUM_</code> का उपयोग नहीं करते वे थीम बदलने पर बिना किसी अतिरिक्त भार के चलते हैं।</li>
+        </ul>
+      </aside>
+      </div>
       <h2 id="info-panel-and-audio-authenticity">गीत का विवरण और प्रामाणिकता जाँचें</h2>
       <ol>
         <li><b>विवरण दिखाएँ।</b> किसी भी सूची में कोई गीत चुनें, या कोई एल्बम या कलाकार खोलें, और उसका विवरण जानकारी पैनल में दिखता है (<kbd>Ctrl</kbd><kbd>I</kbd>)। कुछ न चुना हो, तो वह बज रहे गीत को दिखाता है। कलाकार या एल्बम का परिचय, लिंक और संगीत कार्यक्रम भी वहीं दिखते हैं।</li>

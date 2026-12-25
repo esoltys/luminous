@@ -6,6 +6,7 @@
  */
 import { invoke } from "@tauri-apps/api/core";
 import { SvelteMap, SvelteSet } from "svelte/reactivity";
+import { ADDON_VISUALIZERS } from "../addons/catalog";
 import { appSettingsStore } from "../stores/appSettings.svelte";
 import { i18n } from "../stores/i18n.svelte";
 import type { ThemeColors } from "../stores/theme.svelte";
@@ -33,7 +34,9 @@ const PINNED_SETTING = "shader_preset_pinned";
 /** Reserved prefix for presets bundled in the add-on; cannot appear in relative disk paths. */
 const BUILTIN_PREFIX = "builtin:";
 /** The still shown in the playbar slot, where the engine never runs. */
-const STILL = "addons/shader-visualizer-lantern.png";
+const STILL =
+  ADDON_VISUALIZERS.find((e) => e.id === "shader-visualizer")?.art[0] ??
+  "addons/shader-visualizer-prism-cathedral.png";
 /** The engine never draws larger than this; the canvas scales it up. */
 const MAX_WIDTH = 1280;
 const NOTICE_MS = 4000;

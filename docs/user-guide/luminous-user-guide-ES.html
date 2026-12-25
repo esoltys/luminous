@@ -310,15 +310,27 @@
         <li>Presiona <kbd>Esc</kbd> para salir.</li>
       </ol>
       <p>Para saber qué muestran el espectrograma, el vectorscopio, el vúmetro y el remonte del salmón, consulta <a href="#visualizer-presets">Preajustes del visualizador</a>.</p>
-      <h3 id="visualizer-engine">Reproduce tus propios preajustes de visualizador</h3>
-      <p>Para esto se necesita el complemento <b>Visualizer engine</b> (solo en las versiones de Microsoft Store).</p>
+      <h3 id="visualizer-engine">Reproduce preajustes adaptables al tema y propios</h3>
+      <div class="with-tech">
+      <div>
+      <p>Para esto se necesita el complemento <b>Visualizer engine</b> (solo en las versiones de Microsoft Store). Incluye una colección de preajustes de <b>Luminous</b> que se adaptan automáticamente a tu tema activo — incluidos los temas claros y el tema dinámico <b>Luminous</b> — y también reproduce tus propios archivos <code>.milk</code>.</p>
       <ol>
         <li>Consigue el complemento en <b>Configuración > Temas</b>.</li>
-        <li>Haz clic ahí en <b>Abrir carpeta de preajustes</b> y coloca archivos <code>.milk</code>, como los de <a href="https://milkdrop.org/presets/">milkdrop.org</a>.</li>
-        <li>Elige <b>Visualizer engine</b> en el menú del visualizador. Haz clic en el escenario a pantalla completa para pasar al siguiente preajuste.</li>
+        <li>Elige <b>Visualizer engine</b> en el menú del visualizador. Haz clic en el escenario a pantalla completa para pasar al siguiente preajuste, o abre el selector de la esquina superior para cambiar entre los preajustes integrados de <b>Luminous</b> y los tuyos.</li>
+        <li>Para añadir más preajustes, haz clic en <b>Abrir carpeta de preajustes</b> en <b>Configuración > Temas</b> y coloca archivos <code>.milk</code>, como los de <a href="https://milkdrop.org/presets/">milkdrop.org</a>.</li>
         <li>Para mantener tus favoritos al principio de la lista de preajustes, haz clic en el botón de anclar de un preajuste, o resáltalo y presiona <b>Ctrl+Intro</b>. Tus anclados se sincronizan entre tus computadoras junto con el resto de tu configuración.</li>
       </ol>
-      <p>Un preajuste que no se puede reproducir se omite con un mensaje, y la lista de preajustes lo tacha hasta que vuelva a funcionar.</p>
+      <p>Un preajuste que no se puede reproducir se omite con un mensaje, y la lista de preajustes lo tacha hasta que vuelva a funcionar. Si creas tus propios archivos <code>.milk</code>, puedes hacer que se adapten a los temas de Luminous conservando colores de respaldo para otros reproductores MilkDrop — mira los dos archivos <code>.milk</code> iniciales de tu carpeta de preajustes como ejemplos.</p>
+      </div>
+      <aside class="tech-info" aria-labelledby="visualizer-engine visualizer-engine-tech-info">
+        <h3 id="visualizer-engine-tech-info">Información técnica</h3>
+        <ul>
+          <li>Variables EEL (0–1): <code>lum_themed</code>, <code>lum_is_light</code>, <code>lum_bg_r/g/b</code>, <code>lum_side_r/g/b</code>, <code>lum_acc_r/g/b</code> (y <code>lum_acc_h/s/l</code>), <code>lum_hov_r/g/b</code>, <code>lum_brd_r/g/b</code>, <code>lum_txt_r/g/b</code>.</li>
+          <li>Constantes de shader (<code>warp</code>/<code>comp</code>): <code>LUM_THEMED</code>, <code>LUM_IS_LIGHT</code>, <code>LUM_BG</code>, <code>LUM_SIDEBAR</code>, <code>LUM_ACCENT</code>, <code>LUM_ACCENT_HOVER</code>, <code>LUM_BORDER</code>, <code>LUM_TEXT</code>.</li>
+          <li>Protege las expresiones de tema con <code>if(lum_themed, …, …)</code> para que otros reproductores usen sus colores de respaldo. Los preajustes sin <code>lum_</code> ni <code>LUM_</code> se ejecutan sin cambios ni coste al cambiar de tema.</li>
+        </ul>
+      </aside>
+      </div>
       <h2 id="info-panel-and-audio-authenticity">Consulta los detalles y la autenticidad de una canción</h2>
       <ol>
         <li><b>Muestra los detalles.</b> Selecciona una canción en cualquier lista, o abre un álbum o un artista, y sus detalles aparecen en el panel de información (<kbd>Ctrl</kbd><kbd>I</kbd>). Si no hay nada seleccionado, muestra la canción que está sonando. Ahí aparecen también la biografía, los enlaces y los conciertos de un artista o álbum.</li>

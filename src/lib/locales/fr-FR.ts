@@ -1028,7 +1028,7 @@ export const frFR: DeepStringRecord<typeof en> = {
     addonDescriptionMothman:
       "Un minuscule cryptide danse en haut de la barre de lecture. Mis à jour pour s'adapter à votre thème de couleurs.",
     addonDescriptionShaderVisualizer:
-      "Joue des préréglages de style MilkDrop, y compris les vôtres, qui réagissent à votre musique.",
+      "Comprend des préréglages Luminous qui s'adaptent à votre thème, et joue vos propres préréglages de style MilkDrop au rythme de votre musique.",
     addonFindPresets: "Trouver des préréglages sur milkdrop.org",
     addonOpenPresetFolder: "Ouvrir le dossier des préréglages",
     addonDescriptionGiftWrap:

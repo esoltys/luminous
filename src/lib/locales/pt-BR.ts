@@ -1010,7 +1010,7 @@ export const ptBR = {
     addonDescriptionMothman:
       "Uma pequena criatura misteriosa dança no topo da barra de reprodução. Atualizado para se adaptar ao seu tema de cores.",
     addonDescriptionShaderVisualizer:
-      "Toca predefinições no estilo MilkDrop, inclusive as suas, que reagem à sua música.",
+      "Inclui predefinições do Luminous que se adaptam ao seu tema e toca suas próprias predefinições no estilo MilkDrop no ritmo da sua música.",
     addonFindPresets: "Encontrar predefinições em milkdrop.org",
     addonOpenPresetFolder: "Abrir pasta de predefinições",
     addonDescriptionGiftWrap: "Embrulha seu tema com fita, laço e papel de presente combinando.",
