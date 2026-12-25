@@ -34,8 +34,10 @@ pub(super) fn adopt_changed_folder_art(
     adopt_folder_art(conn, &folder_art_by_dir)
 }
 
-/// Switches local album songs whose automatic cover is a cached copy to the
-/// folder image in their own folder, and returns how many changed.
+/// Gives local songs the folder image in their own folder where a fresh read
+/// would (see the `covermanager` module docs), and returns how many changed:
+/// album songs with a cached cover or none, and songs without an album that
+/// have no embedded picture to rank above it.
 ///
 /// `folder_art_by_dir` maps a folder to the folder image found in it. Folders
 /// holding more than one album are left alone. Covers the user chose
@@ -51,8 +53,8 @@ pub(super) fn adopt_folder_art(
     let sql = format!(
         "SELECT id, path FROM songs
          WHERE {local_where}
-           AND art_automatic LIKE ?1
-           AND TRIM(COALESCE(album, '')) != ''",
+           AND (art_automatic IS NULL OR art_automatic LIKE ?1)
+           AND (TRIM(COALESCE(album, '')) != '' OR COALESCE(art_embedded, 0) = 0)",
         local_where = local_song_where("")
     );
     let mut stmt = conn.prepare(&sql)?;
@@ -173,6 +175,60 @@ mod tests {
     };
 
     #[test]
+    fn test_changed_image_reaches_songs_without_an_album_that_have_no_cover_of_their_own() {
+        let dir = tempfile::tempdir().unwrap();
+        let db = Database::new(dir.path().to_path_buf()).unwrap();
+        let conn = db.pool.get().unwrap();
+        let cached = Some(format!("{CACHED_ART_PREFIX}1.jpg"));
+        for (title, art_automatic, art_embedded, art_unset) in [
+            ("bare", None, false, false),
+            // What a failed online lookup leaves on an untagged song.
+            ("unset", None, false, true),
+            ("embedded", cached, true, false),
+            ("chosen", None, false, false),
+        ] {
+            let song = Song {
+                title: Some(title.to_string()),
+                path: Some(
+                    dir.path()
+                        .join(format!("{title}.wav"))
+                        .to_string_lossy()
+                        .to_string(),
+                ),
+                source: SongSource::LocalFile,
+                art_automatic,
+                art_embedded,
+                art_unset,
+                ..Default::default()
+            };
+            crate::collection::upsert_song(&conn, &song).unwrap();
+        }
+        conn.execute(
+            "UPDATE songs SET art_manual = 'mine.jpg' WHERE title = 'chosen'",
+            [],
+        )
+        .unwrap();
+        let cover = dir.path().join("cover.jpg");
+        std::fs::write(&cover, b"image").unwrap();
+
+        adopt_changed_folder_art(&conn, &HashSet::from([cover.clone()])).unwrap();
+
+        let art = |title: &str| -> (Option<String>, Option<String>) {
+            conn.query_row(
+                "SELECT art_automatic, art_manual FROM songs WHERE title = ?1",
+                [title],
+                |row| Ok((row.get(0)?, row.get(1)?)),
+            )
+            .unwrap()
+        };
+        let folder = Some(cover.to_string_lossy().to_string());
+        assert_eq!(art("bare").0, folder);
+        assert_eq!(art("unset").0, folder);
+        assert_eq!(art("embedded").0, Some(format!("{CACHED_ART_PREFIX}1.jpg")));
+        assert_eq!(art("chosen").1.as_deref(), Some("mine.jpg"));
+    }
+
+    #[test]
     fn test_changed_image_applies_the_folders_best_cover_to_album_songs() {
         let dir = tempfile::tempdir().unwrap();
         let db = Database::new(dir.path().to_path_buf()).unwrap();
@@ -183,6 +239,7 @@ mod tests {
                 source: SongSource::LocalFile,
                 album: album.map(str::to_string),
                 art_automatic: Some(format!("{CACHED_ART_PREFIX}1.jpg")),
+                art_embedded: album.is_none(),
                 ..Default::default()
             };
             crate::collection::upsert_song(&conn, &song).unwrap();
