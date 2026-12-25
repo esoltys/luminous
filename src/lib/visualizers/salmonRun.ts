@@ -47,6 +47,7 @@ export interface SalmonRunPalette {
   /** The salmon, as flat cells (playbar) and as cubes (stage). */
   readonly fishBody: string;
   readonly fishHead: string;
+  readonly fishEye: string;
   readonly fishBodyFaces: IsoFaces;
   readonly fishHeadFaces: IsoFaces;
   /** Rare voxel bear head: fur, lighter muzzle, and dark nose/eyes. */
@@ -146,6 +147,7 @@ export function buildSalmonRunPalette(
     glint: voxelAlphaLadder(mixHex(hover, bright, 0.45), FOAM_STEPS, 0.12, 0.6),
     fishBody,
     fishHead,
+    fishEye: clampForContrast(FROG_EYE, bg, 3.0),
     fishBodyFaces: isoFaces(ladderFish),
     fishHeadFaces: isoFaces(fishHead),
     bearFur: isoFaces(bearFur),
@@ -207,6 +209,96 @@ class LoneSalmonRenderer {
   }
 
   /**
+   * Still thumbnail / preview: a crisp solid-pixel scene showing the salmon swimming upstream
+   * across flowing water with a cascade on the left and a maple leaf on the right. Uses solid
+   * gap-free blocks instead of spaced LED dots so it reads cleanly at 64×20 px.
+   */
+  renderPreview(
+    ctx: CanvasRenderingContext2D,
+    width: number,
+    height: number,
+    p: SalmonRunPalette,
+  ): void {
+    if (!Number.isFinite(width) || !Number.isFinite(height) || width <= 0 || height <= 0) return;
+    const rows = Math.max(10, Math.min(14, Math.floor(height / 2)));
+    const pitch = height / rows;
+    const cols = Math.max(24, Math.round(width / pitch));
+    const cellW = width / cols;
+    const cellH = height / rows;
+    const fillSolidCell = (c: number, r: number) => {
+      if (c < 0 || c >= cols || r < 0 || r >= rows) return;
+      ctx.fillRect(
+        Math.floor(c * cellW),
+        Math.floor(r * cellH),
+        Math.ceil(cellW),
+        Math.ceil(cellH),
+      );
+    };
+
+    ctx.clearRect(0, 0, width, height);
+
+    // Solid water band along the bottom rows with a stepped foam cascade on the left edge.
+    const waterRow = rows - 2;
+    ctx.fillStyle = p.water.top;
+    ctx.fillRect(0, Math.floor(waterRow * cellH), width, Math.ceil((rows - waterRow) * cellH));
+
+    const foamBright = p.foam[p.foam.length - 1].top;
+    const foamMid = p.foam[Math.floor(p.foam.length / 2)].top;
+    ctx.fillStyle = foamMid;
+    for (let r = Math.max(1, waterRow - 4); r < waterRow; r++) {
+      fillSolidCell(0, r);
+      fillSolidCell(1, r);
+      if (r >= waterRow - 2) fillSolidCell(2, r);
+    }
+    ctx.fillStyle = foamBright;
+    for (let c = 0; c < 4; c++) fillSolidCell(c, waterRow);
+    for (let c = 6; c < cols; c += 6) {
+      fillSolidCell(c, waterRow);
+      fillSolidCell(c + 1, waterRow);
+      if (c + 3 < cols) fillSolidCell(c + 3, rows - 1);
+    }
+
+    // Solid curved salmon silhouette swimming upstream toward the cascade.
+    const fishLen = Math.max(1.1, Math.min(1.8, (cols / rows) * 0.44));
+    const fx = (cols * 0.39) / rows;
+    const fy = 0.41;
+    const angle = Math.PI + 0.14;
+    const cos = Math.cos(angle);
+    const sin = Math.sin(angle);
+    this.fillSalmonCells(
+      ctx,
+      cols,
+      rows,
+      fx,
+      fy,
+      fishLen,
+      cos,
+      sin,
+      fishLen * 0.08,
+      (1 / rows) * 0.55,
+      p,
+      fillSolidCell,
+    );
+    ctx.fillStyle = p.fishEye;
+    const eyeC = Math.round((fx + cos * fishLen * 0.34) * rows - 0.5);
+    const eyeR = Math.round((fy + sin * fishLen * 0.34) * rows - 0.5);
+    fillSolidCell(eyeC, eyeR);
+
+    // Solid floating maple leaf on the right side.
+    const leafLen = Math.max(5, rows * 0.52);
+    this.fillLeafCells(
+      ctx,
+      cols * 0.8,
+      rows * 0.38,
+      leafLen,
+      leafLen * 0.28,
+      true,
+      p,
+      fillSolidCell,
+    );
+  }
+
+  /**
    * The salmon as cells: a body tapering to a forked tail that flexes with the tail beat, the
    * head in its own colour. Strokes are widened to at least half a cell so it keeps a solid
    * outline at any grid size.
@@ -214,21 +306,45 @@ class LoneSalmonRenderer {
   private drawSalmon(ctx: CanvasRenderingContext2D, scene: LoneSalmon, p: SalmonRunPalette): void {
     const g = this.grid;
     const rows = g.rows;
-    const unit = 1 / rows;
-    const minHalf = unit * 0.5;
     // Always into the current, turned at most ~40° toward a bank: carried back after a dart, it
     // still points upstream.
     const veer = Math.atan2(scene.fishVY, Math.max(-scene.fishVX, 0.04));
     const angle = Math.PI - Math.max(-MAX_VEER, Math.min(MAX_VEER, veer));
-    const cos = Math.cos(angle);
-    const sin = Math.sin(angle);
     const len = scene.config.fishLength;
-    const flex = Math.sin(scene.fishTail) * len * 0.12;
-    const fx = scene.fishX;
-    const fy = scene.fishY;
-    const reach = len * 0.56;
+    this.fillSalmonCells(
+      ctx,
+      g.cols,
+      rows,
+      scene.fishX,
+      scene.fishY,
+      len,
+      Math.cos(angle),
+      Math.sin(angle),
+      Math.sin(scene.fishTail) * len * 0.12,
+      (1 / rows) * 0.5,
+      p,
+      (c, r) => g.fillCell(ctx, c, r),
+    );
+  }
+
+  private fillSalmonCells(
+    ctx: CanvasRenderingContext2D,
+    cols: number,
+    rows: number,
+    fx: number,
+    fy: number,
+    len: number,
+    cos: number,
+    sin: number,
+    flex: number,
+    minHalf: number,
+    p: SalmonRunPalette,
+    fillCell: (c: number, r: number) => void,
+  ): void {
+    const unit = 1 / rows;
+    const reach = len * 0.58;
     const c0 = Math.max(0, Math.floor((fx - reach) * rows));
-    const c1 = Math.min(g.cols - 1, Math.ceil((fx + reach) * rows));
+    const c1 = Math.min(cols - 1, Math.ceil((fx + reach) * rows));
     const r0 = Math.max(0, Math.floor((fy - reach) * rows));
     const r1 = Math.min(rows - 1, Math.ceil((fy + reach) * rows));
     // Two passes, body then head, so each sets its fill once.
@@ -242,7 +358,7 @@ class LoneSalmonRenderer {
           const u = (dx * cos + dy * sin) / len;
           let v = -dx * sin + dy * cos;
           if (u < 0) v -= flex * (u / 0.5) * (u / 0.5);
-          if (fishPart(u, Math.abs(v), len, minHalf) === pass + 1) g.fillCell(ctx, c, r);
+          if (fishPart(u, Math.abs(v), len, minHalf) === pass + 1) fillCell(c, r);
         }
       }
     }
@@ -257,9 +373,31 @@ class LoneSalmonRenderer {
     const len = Math.max(4, scene.config.leafSize * g.rows);
     const halfWidth = len * LEAF_HALF_WIDTH;
     const vein = halfWidth >= 1.6;
-    const cx = scene.leafX * g.rows;
-    const cy = scene.leafY * g.rows;
-    const reach = len * 0.5 + len * LEAF_STEM + 1;
+    this.fillLeafCells(
+      ctx,
+      scene.leafX * g.rows,
+      scene.leafY * g.rows,
+      len,
+      halfWidth,
+      vein,
+      p,
+      (c, r) => {
+        if (g.contains(c, r)) g.fillCell(ctx, c, r);
+      },
+    );
+  }
+
+  private fillLeafCells(
+    ctx: CanvasRenderingContext2D,
+    cx: number,
+    cy: number,
+    len: number,
+    halfWidth: number,
+    vein: boolean,
+    p: SalmonRunPalette,
+    fillCell: (c: number, r: number) => void,
+  ): void {
+    const reach = len * 0.55 + len * LEAF_STEM + 1;
     const c0 = Math.floor(cx - reach);
     const c1 = Math.ceil(cx + reach);
     const r0 = Math.floor(cy - reach);
@@ -269,13 +407,12 @@ class LoneSalmonRenderer {
       ctx.fillStyle = pass === 0 ? p.leaf : p.leafVein;
       for (let r = r0; r <= r1; r++) {
         for (let c = c0; c <= c1; c++) {
-          if (!g.contains(c, r)) continue;
           const dx = c + 0.5 - cx;
           const dy = r + 0.5 - cy;
           // Into the leaf's frame: `u` runs stem end (0) to tip (1) of the blade, `v` across it.
           const u = ((dx - dy) * Math.SQRT1_2) / len + 0.5;
           const v = Math.abs(dx + dy) * Math.SQRT1_2;
-          if (leafPart(u, v, len, halfWidth, vein) === pass + 1) g.fillCell(ctx, c, r);
+          if (leafPart(u, v, len, halfWidth, vein) === pass + 1) fillCell(c, r);
         }
       }
     }
@@ -408,7 +545,16 @@ class LoneSalmonInstance implements VisualizerInstance {
     return this.scene.step(dtMs, reducedMotion);
   }
 
-  render(ctx: CanvasRenderingContext2D, width: number, height: number): void {
+  render(
+    ctx: CanvasRenderingContext2D,
+    width: number,
+    height: number,
+    options: VisualizerRenderOptions,
+  ): void {
+    if (options.preview) {
+      this.renderer.renderPreview(ctx, width, height, this.palette);
+      return;
+    }
     this.renderer.render(ctx, width, height, this.scene, this.palette);
   }
 }

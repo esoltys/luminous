@@ -75,6 +75,39 @@ export class IsoView {
     return changed;
   }
 
+  /**
+   * Scales the box to fill `widthFill` of the canvas width while centred vertically on the box
+   * midpoint, allowing tall isometric scenes to crop cleanly at top/bottom in wide thumbnails.
+   */
+  fitWidth(
+    width: number,
+    height: number,
+    x0: number,
+    x1: number,
+    y0: number,
+    y1: number,
+    z0: number,
+    z1: number,
+    widthFill = 0.96,
+  ): boolean {
+    if (!Number.isFinite(width) || !Number.isFinite(height) || width <= 0 || height <= 0) {
+      return false;
+    }
+    const spanX = x1 - y0 - (x0 - y1);
+    if (spanX <= 0) return false;
+    const unit = Math.max(0.5, (width * widthFill) / spanX);
+    const centerX = (x0 + x1) / 2;
+    const centerY = (y0 + y1) / 2;
+    const centerZ = z0 + (z1 - z0) * 0.48;
+    const originX = Math.round(width / 2 - (centerX - centerY) * unit);
+    const originY = Math.round(height / 2 - ((centerX + centerY) / 2 - centerZ) * unit);
+    const changed = unit !== this.unit || originX !== this.originX || originY !== this.originY;
+    this.unit = unit;
+    this.originX = originX;
+    this.originY = originY;
+    return changed;
+  }
+
   /** Screen x of scene point (x, y, ·). */
   screenX(x: number, y: number): number {
     return this.originX + (x - y) * this.unit;

@@ -25,13 +25,17 @@ const MAX_CUBES = 7;
 const MINI_COLS = 10;
 const MINI_DEPTH = 1;
 const MINI_CUBES = 4;
+const PREVIEW_MINI_COLS = 11;
+const PREVIEW_MINI_DEPTH = 5;
+const PREVIEW_MINI_CUBES = 4;
+const PREVIEW_FULL_DEPTH = 6;
 
 const SNAPSHOT_MS = 85;
 const ATTACK_RATE = 28;
 const DECAY_RATE = 10;
 const EPSILON = 0.004;
 
-const PREVIEW_PROFILE = [0.3, 0.55, 0.8, 0.65, 0.9, 0.72, 0.5, 0.85, 0.7, 0.45] as const;
+const PREVIEW_PROFILE = [0.35, 0.62, 0.88, 0.7, 0.96, 0.78, 0.52, 0.84, 0.66, 0.44, 0.74] as const;
 
 interface IsoSpectrumPalette {
   /** One `IsoFaces` per depth slice from back (0, oldest) to front (depth - 1, newest). */
@@ -71,6 +75,7 @@ function buildIsoPalette(
 }
 
 class VoxelIsoInstance implements VisualizerInstance {
+  private readonly isMini: boolean;
   private readonly cols: number;
   private readonly depth: number;
   private readonly maxCubes: number;
@@ -86,33 +91,44 @@ class VoxelIsoInstance implements VisualizerInstance {
   private readonly view = new IsoView();
   private fitWidth = 0;
   private fitHeight = 0;
+  private fitPreview = false;
   private colors!: ThemeColors;
   private trackAccent: string | null = null;
   private palette!: IsoSpectrumPalette;
+  private previewPalette!: IsoSpectrumPalette;
 
   constructor(size: VisualizerSize) {
-    const isMini = size === "mini";
-    this.cols = isMini ? MINI_COLS : FULL_COLS;
-    this.depth = isMini ? MINI_DEPTH : FULL_DEPTH;
-    this.maxCubes = isMini ? MINI_CUBES : MAX_CUBES;
-    this.surface = isMini ? "bg-playerbar" : "bg-main";
+    this.isMini = size === "mini";
+    this.cols = this.isMini ? MINI_COLS : FULL_COLS;
+    this.depth = this.isMini ? MINI_DEPTH : FULL_DEPTH;
+    this.maxCubes = this.isMini ? MINI_CUBES : MAX_CUBES;
+    this.surface = this.isMini ? "bg-playerbar" : "bg-main";
     this.targets = new Float32Array(this.cols);
     this.current = new Float32Array(this.cols);
     this.history = new Float32Array(this.cols * this.depth);
   }
 
+  private rebuildPalettes(): void {
+    this.palette = buildIsoPalette(this.colors, this.depth, this.surface, this.trackAccent);
+    const previewDepth = this.isMini ? PREVIEW_MINI_DEPTH : PREVIEW_FULL_DEPTH;
+    this.previewPalette = buildIsoPalette(
+      this.colors,
+      previewDepth,
+      this.surface,
+      this.trackAccent,
+    );
+  }
+
   setTheme(colors: ThemeColors): void {
     this.colors = colors;
-    this.palette = buildIsoPalette(colors, this.depth, this.surface, this.trackAccent);
+    this.rebuildPalettes();
   }
 
   setTrack(track: VisualizerTrack | null): void {
     const nextAccent = track?.accent ?? null;
     if (nextAccent !== this.trackAccent) {
       this.trackAccent = nextAccent;
-      if (this.colors) {
-        this.palette = buildIsoPalette(this.colors, this.depth, this.surface, nextAccent);
-      }
+      if (this.colors) this.rebuildPalettes();
     }
   }
 
@@ -204,28 +220,55 @@ class VoxelIsoInstance implements VisualizerInstance {
     if (!Number.isFinite(width) || !Number.isFinite(height) || width <= 0 || height <= 0) return;
     ctx.clearRect(0, 0, width, height);
 
-    if (width !== this.fitWidth || height !== this.fitHeight) {
-      this.view.fit(width, height, 0, this.cols, 0, this.depth, 0, this.maxCubes);
-      this.fitWidth = width;
-      this.fitHeight = height;
-    }
-
-    const p = this.palette;
-    this.view.plane(ctx, 0, 0, this.cols, this.depth, 0, p.floor);
-
     if (options.preview) {
-      const frontY = this.depth - 1;
-      for (let x = 0; x < this.cols; x++) {
-        const sample = PREVIEW_PROFILE[x % PREVIEW_PROFILE.length];
-        const cubes = Math.max(1, Math.round(sample * this.maxCubes));
-        for (let z = 0; z < cubes; z++) {
-          const faces = z === cubes - 1 ? p.crest : p.slices[this.depth - 1];
-          const mask = (z === cubes - 1 ? FACE_TOP : 0) | FACE_LEFT | FACE_RIGHT;
-          this.view.cube(ctx, x, frontY, z, 1, faces, mask);
+      const previewCols = this.isMini ? PREVIEW_MINI_COLS : this.cols;
+      const previewDepth = this.isMini ? PREVIEW_MINI_DEPTH : PREVIEW_FULL_DEPTH;
+      const previewCubes = this.isMini ? PREVIEW_MINI_CUBES : this.maxCubes;
+      if (width !== this.fitWidth || height !== this.fitHeight || !this.fitPreview) {
+        if (this.isMini) {
+          // Zoom in as a crisp close-up so the waterfall spans the wide 64×20 thumbnail.
+          this.view.fitWidth(width, height, 0, previewCols, 0, previewDepth, 0, previewCubes);
+        } else {
+          this.view.fit(width, height, 0, previewCols, 0, previewDepth, 0, previewCubes);
+        }
+        this.fitWidth = width;
+        this.fitHeight = height;
+        this.fitPreview = true;
+      }
+
+      const p = this.previewPalette;
+      this.view.plane(ctx, 0, 0, previewCols, previewDepth, 0, p.floor);
+
+      // Draw back-to-front across multiple slices so the preview clearly reads as a waterfall.
+      for (let x = 0; x < previewCols; x++) {
+        for (let d = 0; d < previewDepth; d++) {
+          const isFront = d === previewDepth - 1;
+          const age = previewDepth - 1 - d;
+          const profileIdx = (x + age * 2) % PREVIEW_PROFILE.length;
+          const taper = 1 - age * 0.1;
+          const sample = Math.max(0.22, PREVIEW_PROFILE[profileIdx] * taper);
+          const cubes = Math.max(1, Math.min(previewCubes, Math.round(sample * previewCubes)));
+          const sliceFaces = p.slices[d];
+          for (let z = 0; z < cubes; z++) {
+            const isTop = z === cubes - 1;
+            const faces = isFront && isTop ? p.crest : sliceFaces;
+            const mask = isTop ? FACE_ALL : FACE_LEFT | FACE_RIGHT;
+            this.view.cube(ctx, x, d, z, 1, faces, mask);
+          }
         }
       }
       return;
     }
+
+    if (width !== this.fitWidth || height !== this.fitHeight || this.fitPreview) {
+      this.view.fit(width, height, 0, this.cols, 0, this.depth, 0, this.maxCubes);
+      this.fitWidth = width;
+      this.fitHeight = height;
+      this.fitPreview = false;
+    }
+
+    const p = this.palette;
+    this.view.plane(ctx, 0, 0, this.cols, this.depth, 0, p.floor);
 
     // Draw back-to-front: increasing x, then increasing y (oldest -> newest), then z.
     for (let x = 0; x < this.cols; x++) {
