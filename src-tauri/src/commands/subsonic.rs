@@ -535,7 +535,21 @@ pub async fn sync_subsonic_server(
     app: AppHandle,
     state: State<'_, AppState>,
 ) -> Result<SubsonicSyncStats, String> {
-    sync_subsonic_server_inner(id, app, state.db.clone(), state.cover_manager.clone()).await
+    let stats = sync_subsonic_server_inner(
+        id,
+        app.clone(),
+        state.db.clone(),
+        state.cover_manager.clone(),
+    )
+    .await?;
+    state.remote_auto_sync.restart(
+        app,
+        state.db.clone(),
+        state.cover_manager.clone(),
+        RemoteKind::Subsonic,
+        id,
+    );
+    Ok(stats)
 }
 
 /// Core sync routine shared by [`sync_subsonic_server`] and the auto-sync

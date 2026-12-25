@@ -36,6 +36,27 @@ impl RemoteKind {
         }
     }
 
+    /// What the next run counts from: the last successful sync, or for a server
+    /// that has never synced, when it was added.
+    fn anchor(self, conn: &rusqlite::Connection, server_id: i64) -> Option<i64> {
+        let row = match self {
+            RemoteKind::WebDav | RemoteKind::Subsonic => conn.query_row(
+                &format!(
+                    "SELECT COALESCE(last_synced_at, created_at) FROM {} WHERE id = ?1",
+                    self.table()
+                ),
+                [server_id],
+                |r| r.get(0),
+            ),
+            RemoteKind::RadioBrowser => conn.query_row(
+                &format!("SELECT last_synced_at FROM {} WHERE id = 1", self.table()),
+                [],
+                |r| r.get(0),
+            ),
+        };
+        row.ok().flatten()
+    }
+
     fn label(self) -> &'static str {
         match self {
             RemoteKind::WebDav => "WebDAV",
@@ -78,8 +99,29 @@ impl RemoteKind {
 
 type ScheduleKey = (RemoteKind, i64);
 
+/// A running timer, with the interval it was started with.
+type Schedule = (JoinHandle<()>, i64);
+
 /// How long after launch a server with files to read again is synced.
 const REREAD_SYNC_DELAY: std::time::Duration = std::time::Duration::from_secs(15);
+
+/// An overdue source waits this long before syncing, so startup isn't slowed.
+/// At launch it is also the gap between sources, so they don't start together.
+const OVERDUE_DELAY_SECS: i64 = 30;
+
+/// Seconds until the first run: one interval after the last sync, but never
+/// sooner than `earliest_secs`. A source with nothing to count from waits a
+/// whole interval.
+fn first_delay_secs(anchor: Option<i64>, now: i64, interval_secs: i64, earliest_secs: i64) -> i64 {
+    match anchor {
+        // Capped, so a last sync dated in the future (a clock set back) can't
+        // put the next one further off than an interval.
+        Some(at) => (at.saturating_add(interval_secs) - now)
+            .min(interval_secs)
+            .max(earliest_secs),
+        None => interval_secs,
+    }
+}
 
 /// Servers with a sync running right now (#1491). In memory rather than the
 /// `sync_status` column: a crash can't leave it stuck, and a manual "Sync Now"
@@ -121,7 +163,7 @@ impl Drop for SyncGuard {
 
 #[derive(Default)]
 pub struct AutoSyncScheduler {
-    tasks: parking_lot::Mutex<HashMap<ScheduleKey, JoinHandle<()>>>,
+    tasks: parking_lot::Mutex<HashMap<ScheduleKey, Schedule>>,
     /// Unix timestamp (seconds) each scheduled server's next tick is due —
     /// purely in-memory, recomputed on every (re)schedule and after every
     /// tick, so the frontend can show "next sync in N minutes" (#1082).
@@ -134,10 +176,9 @@ impl AutoSyncScheduler {
     }
 
     /// (Re)schedules periodic auto-sync for `server_id` at `interval_minutes`,
-    /// replacing any timer already running for that server. The first sync
-    /// fires after the interval elapses (not immediately), since scheduling
-    /// happens both at startup and on every settings save, and a server that
-    /// was just synced shouldn't be re-synced right away.
+    /// replacing any timer already running for that server. The first sync is
+    /// due one interval after the last one, so an overdue server syncs shortly
+    /// and one that was just synced isn't synced again right away.
     ///
     /// Takes `self: &Arc<Self>` (rather than `&self`) so the spawned task can
     /// hold its own `Arc` clone of the scheduler to update `next_run` on each
@@ -152,19 +193,60 @@ impl AutoSyncScheduler {
         server_id: i64,
         interval_minutes: i64,
     ) {
+        self.schedule(
+            app,
+            db,
+            cover_manager,
+            (kind, server_id),
+            interval_minutes,
+            OVERDUE_DELAY_SECS,
+        );
+    }
+
+    /// Recounts a running timer from the sync that just finished. Does nothing
+    /// for a server without one.
+    pub fn restart(
+        self: &Arc<Self>,
+        app: AppHandle,
+        db: Arc<Database>,
+        cover_manager: Arc<CoverManager>,
+        kind: RemoteKind,
+        server_id: i64,
+    ) {
+        let interval = self.tasks.lock().get(&(kind, server_id)).map(|s| s.1);
+        if let Some(interval_minutes) = interval {
+            self.reschedule(app, db, cover_manager, kind, server_id, interval_minutes);
+        }
+    }
+
+    fn schedule(
+        self: &Arc<Self>,
+        app: AppHandle,
+        db: Arc<Database>,
+        cover_manager: Arc<CoverManager>,
+        key: ScheduleKey,
+        interval_minutes: i64,
+        earliest_secs: i64,
+    ) {
+        let (kind, server_id) = key;
         self.cancel(kind, server_id);
 
-        let key = (kind, server_id);
         let interval_secs = interval_minutes.max(1) as u64 * 60;
         let period = std::time::Duration::from_secs(interval_secs);
-        self.next_run
-            .lock()
-            .insert(key, crate::clock::unix_now() + interval_secs as i64);
+        let now = crate::clock::unix_now();
+        let anchor = db
+            .pool
+            .get()
+            .ok()
+            .and_then(|conn| kind.anchor(&conn, server_id));
+        let delay_secs = first_delay_secs(anchor, now, interval_secs as i64, earliest_secs);
+        let delay = std::time::Duration::from_secs(delay_secs.max(0) as u64);
+        self.next_run.lock().insert(key, now + delay_secs);
 
         let scheduler = Arc::clone(self);
         let handle = tauri::async_runtime::spawn(async move {
             let mut interval =
-                tokio::time::interval_at(tokio::time::Instant::now() + period, period);
+                tokio::time::interval_at(tokio::time::Instant::now() + delay, period);
             interval.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
 
             loop {
@@ -199,12 +281,12 @@ impl AutoSyncScheduler {
             }
         });
 
-        self.tasks.lock().insert(key, handle);
+        self.tasks.lock().insert(key, (handle, interval_minutes));
     }
 
     /// Cancels the running auto-sync timer for `server_id`, if any.
     pub fn cancel(&self, kind: RemoteKind, server_id: i64) {
-        if let Some(handle) = self.tasks.lock().remove(&(kind, server_id)) {
+        if let Some((handle, _)) = self.tasks.lock().remove(&(kind, server_id)) {
             handle.abort();
         }
         self.next_run.lock().remove(&(kind, server_id));
@@ -280,14 +362,14 @@ impl AutoSyncScheduler {
         }
         drop(conn);
 
-        for (kind, server_id, interval_minutes) in servers {
-            self.reschedule(
+        for (slot, (kind, server_id, interval_minutes)) in (1..).zip(servers) {
+            self.schedule(
                 app.clone(),
                 Arc::clone(&db),
                 Arc::clone(&cover_manager),
-                kind,
-                server_id,
+                (kind, server_id),
                 interval_minutes,
+                slot * OVERDUE_DELAY_SECS,
             );
         }
     }
@@ -296,6 +378,32 @@ impl AutoSyncScheduler {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn first_run_counts_from_the_last_sync() {
+        const HOUR: i64 = 3600;
+        let delay = |anchor| first_delay_secs(anchor, 100 * HOUR, 24 * HOUR, 30);
+        assert_eq!(delay(Some(90 * HOUR)), 14 * HOUR, "not yet due");
+        assert_eq!(delay(Some(10 * HOUR)), 30, "overdue");
+        assert_eq!(delay(Some(200 * HOUR)), 24 * HOUR, "clock set back");
+        assert_eq!(delay(None), 24 * HOUR, "nothing to count from");
+    }
+
+    #[test]
+    fn counts_from_when_a_never_synced_server_was_added() {
+        let dir = tempfile::tempdir().unwrap();
+        let db = Database::new(dir.path().to_path_buf()).unwrap();
+        let conn = db.pool.get().unwrap();
+        conn.execute_batch(
+            "INSERT INTO webdav_servers (id, name, url, created_at, last_synced_at)
+                 VALUES (1, 'a', 'https://a', 100, 500), (2, 'b', 'https://b', 200, NULL);",
+        )
+        .unwrap();
+        assert_eq!(RemoteKind::WebDav.anchor(&conn, 1), Some(500));
+        assert_eq!(RemoteKind::WebDav.anchor(&conn, 2), Some(200));
+        assert_eq!(RemoteKind::WebDav.anchor(&conn, 3), None);
+        assert_eq!(RemoteKind::RadioBrowser.anchor(&conn, 0), None);
+    }
 
     #[test]
     fn second_sync_of_same_server_is_refused_until_the_first_ends() {
