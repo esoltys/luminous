@@ -1,4 +1,4 @@
 {
   "_note": "Guide languages still waiting for the revamped English guide to be translated (#3229). While a code is listed, the website build leaves that language out and its structure is not compared with English; its file stays untouched. The publish workflow refuses to run while this list is not empty. Empty the list, and the language is checked and published like any other.",
-  "languages": ["AR", "DE", "ES", "FR", "HI", "IT", "PT", "RU", "UK", "ZH"]
+  "languages": []
 }
