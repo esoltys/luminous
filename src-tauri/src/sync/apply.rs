@@ -6,9 +6,12 @@
 //! and remote plays/ratings never trigger Last.fm, ListenBrainz, or Subsonic
 //! scrobbling.
 
-use super::{settings_allowlist::is_syncable_setting_key, u8_to_rating, SyncSuppressGuard};
+use super::pins::resolve_pinned_local_keys;
+use super::{
+    resolve_playlist_key_ids, resolve_song_ids_for_sync_key,
+    settings_allowlist::is_syncable_setting_key, u8_to_rating, SyncSuppressGuard,
+};
 use crate::db::{run_blocking, Database};
-use crate::models::library_song_where;
 use anyhow::Result;
 use luminous_sync::{
     station_key_id, AlbumProfileField, ArtistProfileField, EqPresetSnapshot, LocalChange,
@@ -870,31 +873,6 @@ fn apply_pinned_order(
     Ok(())
 }
 
-fn resolve_pinned_local_keys(conn: &Connection, kind: &str, item_key: &str) -> Result<Vec<String>> {
-    Ok(match kind {
-        "playlist" => {
-            // Playlist pin sync keys are always `playlists.sync_id` UUIDs;
-            // pre-release builds emitted local numeric ids, which we ignore.
-            if item_key.is_empty() || item_key.bytes().all(|b| b.is_ascii_digit()) {
-                return Ok(Vec::new());
-            }
-            let local_id: Option<i64> = conn
-                .query_row(
-                    "SELECT id FROM playlists WHERE sync_id = ?1",
-                    params![item_key],
-                    |r| r.get(0),
-                )
-                .optional()?;
-            local_id.map(|id| vec![id.to_string()]).unwrap_or_default()
-        }
-        "song" => resolve_song_ids_for_sync_key(conn, item_key)?
-            .into_iter()
-            .map(|id| id.to_string())
-            .collect(),
-        _ => vec![item_key.to_string()],
-    })
-}
-
 #[derive(Copy, Clone)]
 enum DeferPolicy {
     ReplaceLatest,
@@ -926,41 +904,6 @@ fn apply_to_songs_or_defer(
     }
     report.applied += 1;
     Ok(())
-}
-
-/// Resolves local `songs.id`s for a playlist entry key (`station:<id>` or a
-/// song `sync_key`). Returns empty when the song or station is not yet present
-/// locally or when a `tag:` key collides across multiple songs.
-pub(crate) fn resolve_playlist_key_ids(conn: &Connection, key: &str) -> Result<Vec<i64>> {
-    match station_key_id(key) {
-        Some(station_id) => Ok(conn
-            .query_row(
-                "SELECT id FROM songs WHERE path = ?1 LIMIT 1",
-                params![crate::radio_directory::station_uri(station_id)],
-                |r| r.get(0),
-            )
-            .optional()?
-            .into_iter()
-            .collect()),
-        None => resolve_song_ids_for_sync_key(conn, key),
-    }
-}
-
-/// Resolves all non-colliding library `songs.id`s matching `sync_key`.
-fn resolve_song_ids_for_sync_key(conn: &Connection, sync_key: &str) -> Result<Vec<i64>> {
-    let sql = format!(
-        "SELECT s.id FROM songs s WHERE {} AND s.sync_key = ?1",
-        library_song_where("s")
-    );
-    let mut stmt = conn.prepare(&sql)?;
-    let ids: Vec<i64> = stmt
-        .query_map(params![sync_key], |r| r.get(0))?
-        .collect::<rusqlite::Result<_>>()?;
-    if sync_key.starts_with("tag:") && ids.len() > 1 {
-        log::warn!("Skipping remote apply for colliding tag sync_key {sync_key}");
-        return Ok(Vec::new());
-    }
-    Ok(ids)
 }
 
 fn queue_unapplied_change(

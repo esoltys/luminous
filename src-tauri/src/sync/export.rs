@@ -11,17 +11,15 @@
 //! are queued after it by [`super::preferences::publish_preferences`].
 
 use super::{
-    build_playlist_snapshot, get_meta, is_enabled, rating_to_u8, record, record_playlist_snapshot,
-    set_meta, EQ_PRESET_MODE,
+    build_playlist_snapshot, delete_meta, get_meta, is_enabled, rating_to_u8, record,
+    record_playlist_snapshot, set_meta, EQ_PRESET_MODE,
 };
 use crate::db::{run_blocking, Database};
 use crate::models::library_song_where;
 use crate::sync_key::{find_sync_key_collisions, SyncKeyCollision};
 use anyhow::Result;
 use luminous_sync::SyncedState;
-use luminous_sync::{
-    AlbumProfileField, ArtistProfileField, EqPresetSnapshot, LocalChange, SmartPlaylistSnapshot,
-};
+use luminous_sync::{AlbumProfileField, ArtistProfileField, EqPresetSnapshot, LocalChange};
 use rusqlite::{params, Connection};
 use serde::{Deserialize, Serialize};
 use std::collections::HashSet;
@@ -128,10 +126,8 @@ pub fn is_initial_export_completed(conn: &Connection) -> Result<bool> {
 
 /// Resets the initial export checkpoint so a full re-export can run.
 pub fn reset_initial_export(conn: &Connection) -> Result<()> {
-    conn.execute(
-        "DELETE FROM sync_meta WHERE key IN (?1, ?2)",
-        params![META_EXPORT_CHECKPOINT, META_EXPORT_COMPLETED],
-    )?;
+    delete_meta(conn, META_EXPORT_CHECKPOINT)?;
+    delete_meta(conn, META_EXPORT_COMPLETED)?;
     Ok(())
 }
 
@@ -307,10 +303,7 @@ pub fn export_next_batch(
         cp.offset = 0;
     } else {
         set_meta(conn, META_EXPORT_COMPLETED, "1")?;
-        conn.execute(
-            "DELETE FROM sync_meta WHERE key = ?1",
-            params![META_EXPORT_CHECKPOINT],
-        )?;
+        delete_meta(conn, META_EXPORT_CHECKPOINT)?;
         return Ok(Some(InitialExportProgress {
             domain: cp.domain,
             processed: cp.processed,
@@ -613,24 +606,14 @@ pub(crate) fn export_domain_batch(
                     continue;
                 };
                 if dynamic_enabled {
-                    if let Some(rules_json) = dynamic_spec {
-                        let rules_json = crate::sync::portable_smart_rules(conn, &rules_json);
-                        let custom_cover_hash = crate::custom_cover::current(
-                            conn,
-                            &crate::custom_cover::CoverTarget::Playlist { id },
-                        )?;
+                    if let Some(spec) = dynamic_spec {
+                        let snapshot =
+                            crate::sync::build_smart_playlist_snapshot(conn, id, name, &spec)?;
                         record(
                             conn,
                             LocalChange::PutSmartPlaylist {
                                 playlist_id,
-                                snapshot: SmartPlaylistSnapshot {
-                                    name,
-                                    rules_json,
-                                    sort_by: None,
-                                    sort_dir: None,
-                                    limit: None,
-                                    custom_cover_hash,
-                                },
+                                snapshot,
                             },
                         )?;
                     }

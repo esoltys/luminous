@@ -96,6 +96,7 @@ pub mod taskbar;
 pub mod test_guard;
 pub mod track_edges;
 pub mod tray;
+pub mod ui_preferences;
 pub mod user_error;
 pub mod waveform;
 pub mod webdav;
