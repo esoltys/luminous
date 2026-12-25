@@ -1968,8 +1968,17 @@ mod tests {
             conn.execute("INSERT OR REPLACE INTO app_state (key, value) VALUES ('last_item_uuid', 'test-uuid-123')", []).unwrap();
         }
 
-        let audio = Arc::new(Mutex::new(AudioEngine::new()));
+        let engine = AudioEngine::new();
+        let events = engine.take_events().expect("first take");
+        let audio = Arc::new(Mutex::new(engine));
         let mut player = Player::new(db_arc.clone(), audio.clone());
+        // `cue` is a command the decode thread runs on its own time.
+        while !matches!(
+            events
+                .recv_timeout(std::time::Duration::from_secs(5))
+                .expect("the restored track was never cued"),
+            crate::audio::AudioEvent::Paused
+        ) {}
 
         assert!(player.current_song.is_some());
         let restored = player.current_song.as_ref().unwrap();
