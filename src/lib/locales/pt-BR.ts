@@ -3841,6 +3841,7 @@ export const ptBR = {
     salmonRun: "Subida do salmão",
     salmonRunScoreboard: "Salmões {salmon} • Ursos {bears}",
     shaderPresets: "Visualizer engine",
+    shaderBundledGroup: "Luminous",
     shaderSkippedShaders: "{name} ignorado: não foi possível compilar seus shaders",
     shaderSkippedInvalid: "{name} ignorado: não é possível reproduzir esta predefinição",
     shaderSkippedHung: "{name} ignorado: parou de responder",

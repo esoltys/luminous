@@ -3530,6 +3530,7 @@ export const zhHans = {
     salmonRun: "鲑鱼洄游",
     salmonRunScoreboard: "鲑鱼 {salmon} • 棕熊 {bears}",
     shaderPresets: "Visualizer engine",
+    shaderBundledGroup: "Luminous",
     shaderSkippedShaders: "已跳过 {name}：无法编译其着色器",
     shaderSkippedInvalid: "已跳过 {name}：无法播放此预设",
     shaderSkippedHung: "已跳过 {name}：它停止了响应",

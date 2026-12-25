@@ -3884,6 +3884,7 @@ export const de = {
     salmonRun: "Lachswanderung",
     salmonRunScoreboard: "Lachse {salmon} • Bären {bears}",
     shaderPresets: "Visualizer engine",
+    shaderBundledGroup: "Luminous",
     shaderSkippedShaders: "{name} übersprungen: die Shader konnten nicht erstellt werden",
     shaderSkippedInvalid: "{name} übersprungen: Dieses Preset kann nicht abgespielt werden",
     shaderSkippedHung: "{name} übersprungen: Es reagiert nicht mehr",

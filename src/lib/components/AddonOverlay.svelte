@@ -6,8 +6,12 @@
   import { themeStore } from "../stores/theme.svelte";
   import { acquireSpectrum, listenSpectrum, releaseSpectrum } from "../utils/spectrumEnable";
   import { prefersReducedMotion } from "../utils/motion";
-  import { addonFrameUrl, spectrumMessage, type OverlayMessage } from "../utils/addonBridge";
-  import { isLightColor } from "../utils/colorUtils";
+  import {
+    addonFrameUrl,
+    spectrumMessage,
+    toAddonPalette,
+    type OverlayMessage,
+  } from "../utils/addonBridge";
 
   // Mounts an add-on's overlay above the player bar (#1036) or below the top
   // navbar. The overlay runs in a sandboxed iframe with no Tauri IPC; this
@@ -48,20 +52,7 @@
     });
   }
 
-  let palette = $derived.by(() => {
-    const colors = themeStore.resolvedColors;
-    return {
-      bgMain: colors["bg-main"],
-      bgSidebar: colors["bg-sidebar"],
-      bgPlayerbar: colors["bg-playerbar"],
-      accent: colors["color-accent"],
-      accentHover: colors["color-accent-hover"],
-      textPrimary: colors["color-text-primary"],
-      textSecondary: colors["color-text-secondary"],
-      border: colors["color-border"],
-      isDark: !isLightColor(colors["bg-main"]),
-    };
-  });
+  let palette = $derived(toAddonPalette(themeStore.resolvedColors));
 
   let track = $derived.by(() => {
     const song = playerStore.currentSong;

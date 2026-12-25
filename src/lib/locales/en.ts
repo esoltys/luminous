@@ -3770,6 +3770,7 @@ export const en = {
     salmonRun: "Salmon run",
     salmonRunScoreboard: "Salmon {salmon} • Bears {bears}",
     shaderPresets: "Visualizer engine",
+    shaderBundledGroup: "Luminous",
     shaderSkippedShaders: "Skipped {name}: its shaders couldn't be built",
     shaderSkippedInvalid: "Skipped {name}: not a preset that can be played",
     shaderSkippedHung: "Skipped {name}: it stopped responding",

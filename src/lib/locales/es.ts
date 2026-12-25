@@ -3873,6 +3873,7 @@ export const es = {
     salmonRun: "Remonte del salmón",
     salmonRunScoreboard: "Salmones {salmon} • Osos {bears}",
     shaderPresets: "Visualizer engine",
+    shaderBundledGroup: "Luminous",
     shaderSkippedShaders: "{name} omitido: no se pudieron compilar sus shaders",
     shaderSkippedInvalid: "{name} omitido: no se puede reproducir este preajuste",
     shaderSkippedHung: "{name} omitido: dejó de responder",
