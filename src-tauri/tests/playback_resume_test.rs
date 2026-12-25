@@ -1,5 +1,11 @@
-use luminous_lib::{audio::AudioEngine, db::Database, models::PlayState, player::Player};
+use luminous_lib::{
+    audio::{AudioEngine, AudioEvent},
+    db::Database,
+    models::PlayState,
+    player::Player,
+};
 use std::sync::Arc;
+use std::time::Duration;
 use tokio::sync::Mutex;
 
 fn setup_test_db() -> (Database, tempfile::TempDir) {
@@ -8,6 +14,22 @@ fn setup_test_db() -> (Database, tempfile::TempDir) {
     let temp_dir = tempfile::tempdir().unwrap();
     let db = Database::new(temp_dir.path().to_path_buf()).unwrap();
     (db, temp_dir)
+}
+
+/// Builds the player as app startup does, and waits for the engine to park the
+/// restored track: `cue` is a command the decode thread runs on its own time.
+fn restore_player(db: &Arc<Database>) -> (Arc<Mutex<AudioEngine>>, Player) {
+    let engine = AudioEngine::new();
+    let events = engine.take_events().expect("first take");
+    let audio = Arc::new(Mutex::new(engine));
+    let player = Player::new(db.clone(), audio.clone());
+    while !matches!(
+        events
+            .recv_timeout(Duration::from_secs(5))
+            .expect("the restored track was never cued"),
+        AudioEvent::Paused
+    ) {}
+    (audio, player)
 }
 
 #[tokio::test]
@@ -35,8 +57,7 @@ async fn test_playback_resume_on_startup() {
         conn.execute("INSERT OR REPLACE INTO app_state (key, value) VALUES ('last_item_uuid', 'restored-uuid-999')", []).unwrap();
     }
 
-    let audio = Arc::new(Mutex::new(AudioEngine::new()));
-    let player = Player::new(db_arc.clone(), audio.clone());
+    let (audio, player) = restore_player(&db_arc);
 
     let state = player.get_state().await;
     assert_eq!(state.state, PlayState::Paused);
@@ -94,8 +115,7 @@ async fn test_playback_resume_with_volume_and_analyzed_loudness() {
         ).unwrap();
     }
 
-    let audio = Arc::new(Mutex::new(AudioEngine::new()));
-    let player = Player::new(db_arc.clone(), audio.clone());
+    let (audio, player) = restore_player(&db_arc);
 
     let state = player.get_state().await;
     assert_eq!(state.state, PlayState::Paused);
@@ -138,8 +158,7 @@ async fn test_playback_resume_with_fallback_loudness() {
         .unwrap();
     }
 
-    let audio = Arc::new(Mutex::new(AudioEngine::new()));
-    let player = Player::new(db_arc.clone(), audio.clone());
+    let (audio, player) = restore_player(&db_arc);
 
     let state = player.get_state().await;
     assert_eq!(state.state, PlayState::Paused);
