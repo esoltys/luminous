@@ -1,5 +1,6 @@
 [preset00]
 // Luminous - Lantern. An original preset by the Luminous project, CC0 1.0.
+// Adapts to the active Luminous theme via lum_* variables; falls back to warm amber elsewhere.
 fDecay=0.955
 fGammaAdj=1.800
 nWaveMode=0
@@ -19,10 +20,11 @@ wave_y=0.500
 ob_size=0.000
 ib_size=0.000
 mv_a=0.000
-per_frame_1=wave_r = 0.75 + 0.25*sin(time*0.31);
-per_frame_2=wave_g = 0.45 + 0.25*sin(time*0.23);
-per_frame_3=wave_b = 0.35 + 0.30*sin(time*0.17 + 2);
-per_frame_4=rot = 0.012*sin(time*0.19);
-per_frame_5=zoom = 0.985 - 0.012*max(bass_att - 1, 0);
+per_frame_1=mix_t = 0.5 + 0.5*sin(time*0.31);
+per_frame_2=wave_r = if(lum_themed, lum_acc_r*(1 - mix_t) + lum_hov_r*mix_t, 0.75 + 0.25*sin(time*0.31));
+per_frame_3=wave_g = if(lum_themed, lum_acc_g*(1 - mix_t) + lum_hov_g*mix_t, 0.45 + 0.25*sin(time*0.23));
+per_frame_4=wave_b = if(lum_themed, lum_acc_b*(1 - mix_t) + lum_hov_b*mix_t, 0.35 + 0.30*sin(time*0.17 + 2));
+per_frame_5=rot = 0.012*sin(time*0.19);
+per_frame_6=zoom = 0.985 - 0.012*max(bass_att - 1, 0);
 per_pixel_1=zoom = zoom + 0.018*sin(rad*9 - time*1.6);
 per_pixel_2=rot = rot + 0.008*sin(ang*6 + time*0.7)*rad;
