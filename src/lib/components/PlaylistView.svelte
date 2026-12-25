@@ -1,103 +1,61 @@
 <script lang="ts">
   import { displayPath } from "../stores/displayPath.svelte";
   import { isRemoteSource } from "../utils/remoteSource";
-  import { focusAndSelect } from "../utils/focusAndSelect";
-  import { onMount } from "svelte";
   import { fade } from "../utils/motion";
   import { playlistsStore } from "../stores/playlists.svelte";
-  import { pinnedStore } from "../stores/pinned.svelte";
   import { playerStore } from "../stores/player.svelte";
   import { collectionStore } from "../stores/collection.svelte";
   import { navigationStore } from "../stores/navigation.svelte";
   import { windowLayoutStore } from "../stores/windowLayout.svelte";
-  import {
-    TrashIcon as Trash2,
-    WarningIcon as AlertTriangle,
-    PlayIcon as Play,
-    PencilSimpleIcon as Pencil,
-    CheckIcon as Check,
-    MusicNotesIcon as Music,
-    StackIcon as Layers,
-    PushPinIcon as Pin,
-    PushPinSlashIcon as PinOff,
-    ShareNetworkIcon as Share,
-    InfinityIcon as Infinity,
-  } from "phosphor-svelte";
-  import X from "./XIcon.svelte";
-  import MoreIcon from "./MoreIcon.svelte";
+  import { MusicNotesIcon as Music } from "phosphor-svelte";
   import InlineMessage from "./InlineMessage.svelte";
   import { toastStore } from "../stores/toast.svelte";
   import { isLiveSong, resolveArtUrl } from "../types";
   import { i18n } from "../stores/i18n.svelte";
   import { showError } from "../utils/actionError";
-  import type { PlaylistItem, QueuePopulationMode, RadioDirectoryStation, Song } from "../types";
+  import type { PlaylistItem, Song } from "../types";
   import {
     addSongsToQueueWithToast,
     autoContinueRunStarts,
-    formatPlaylistItemCount,
     getPlaylistCapabilities,
+    isPlaylistItemMissing,
+    isPlaylistItemUnavailable,
+    openSmartPlaylistEditor,
+    unavailablePlaylistItemReason,
     getPlaylistDisplayName,
-    getPlaylistKindAndSubtitle,
-    isStationList,
     playInQueue,
   } from "../utils/playlist";
-  import { formatUpdatedAgo, radioStore, stationUuidFromPath } from "../stores/radio.svelte";
   import StationListModal from "./radio/StationListModal.svelte";
-  import RadioStationContextMenu from "./radio/RadioStationContextMenu.svelte";
-  import RadioTable, { type RadioTableRow } from "./radio/RadioTable.svelte";
-  import { compareRadioRows, stationForPlaylistItem } from "../utils/radioColumns";
-  import { parseSearchRules } from "../utils/filterParser";
   import { rememberScroll } from "../utils/scrollMemory";
   import { openInPicard } from "../utils/picard";
-  import { invoke } from "@tauri-apps/api/core";
   import { open } from "@tauri-apps/plugin-dialog";
   import { tagEditorStore } from "../stores/tagEditor.svelte";
   import AlbumTagEditor from "./AlbumTagEditor.svelte";
   import BlurredCover from "./BlurredCover.svelte";
   import GenreChips from "./GenreChips.svelte";
   import { parseMultiValue, joinMultiValue } from "../utils/multiValue";
-  import { tagsStore } from "../stores/tags.svelte";
-  import { HEADER_MOSAIC_COVERS, songsToCoverStack, songCoverSeed } from "../utils/covers";
-  import CoverArt from "./CoverArt.svelte";
-  import CoverMosaic from "./CoverMosaic.svelte";
-  import PlaylistTemplateCover from "./PlaylistTemplateCover.svelte";
-  import { customCoversStore } from "../stores/customCovers.svelte";
-  import { playlistCoverTarget } from "../utils/coverTargets";
   import PlaylistContextMenu from "./PlaylistContextMenu.svelte";
   import ShareModal from "./ShareModal.svelte";
   import SaveAsCustomPlaylistModal from "./SaveAsCustomPlaylistModal.svelte";
-  import ConfirmDialog from "./ConfirmDialog.svelte";
+  import DeletePlaylistDialog from "./DeletePlaylistDialog.svelte";
   import Button from "./Button.svelte";
   import { getPlaylistCardTheme } from "../utils/playlistCardTheme";
-  import IconActionButton from "./IconActionButton.svelte";
   import ContextMenu from "./ContextMenu.svelte";
   import ExportPlaylistModal from "./ExportPlaylistModal.svelte";
   import PlaylistMenuItems from "./PlaylistMenuItems.svelte";
   import SearchEmptyState from "./SearchEmptyState.svelte";
   import { matchesSongSearch } from "../utils/songSearch";
-  import {
-    formatSampleRate,
-    formatBitDepth,
-    formatChannels,
-    formatFileSize,
-    formatDuration,
-    formatHoursMinutes,
-  } from "../utils/formatters";
-  import { formatDateAdded } from "../utils/date";
   import { CONTEXT_MENU_WIDTH_PX } from "../constants";
   import { compareSongs } from "../utils/songSort";
   import SongTable, { type SongTableRow } from "./SongTable.svelte";
   import SongSelectionToolbar from "./SongSelectionToolbar.svelte";
   import PlaylistSizeLimitPopover from "./PlaylistSizeLimitPopover.svelte";
-  import Tabs from "./Tabs.svelte";
-  import { populationModeTabProps } from "../populationModes";
   import { PlaylistSizeLimit } from "../utils/sizeFit.svelte";
+  import PlaylistHeader from "./PlaylistHeader.svelte";
+  import StationPlaylistTable from "./StationPlaylistTable.svelte";
 
   /** A multi-song selection open in the batch tag editor. */
   let batchEditSongs = $state<Song[] | null>(null);
-
-  let isEditingTitle = $state(false);
-  let editTitleValue = $state("");
 
   let selectedUuids = $state<Set<string>>(new Set());
 
@@ -123,34 +81,6 @@
     const rect = overflowButtonEl.getBoundingClientRect();
     overflowMenuPos = { x: rect.right - CONTEXT_MENU_WIDTH_PX, y: rect.bottom + 8 };
     showOverflowMenu = true;
-  }
-
-  function startRename() {
-    if (activePlaylist && capabilities.renamable) {
-      editTitleValue = activePlaylist.name;
-      isEditingTitle = true;
-    }
-  }
-
-  async function saveRename() {
-    if (!isEditingTitle) return;
-    if (
-      activePlaylist &&
-      editTitleValue.trim() !== "" &&
-      editTitleValue.trim() !== activePlaylist.name
-    ) {
-      try {
-        await playlistsStore.renamePlaylist(activePlaylist.id, editTitleValue.trim());
-      } catch (err) {
-        console.error("Failed to rename playlist:", err);
-        return;
-      }
-    }
-    isEditingTitle = false;
-  }
-
-  function cancelRename() {
-    isEditingTitle = false;
   }
 
   async function handleImportPlaylist() {
@@ -212,34 +142,9 @@
   );
 
   let showStationListEditModal = $state(false);
-  let stationListUpdatedLabel = $derived(
-    capabilities.showsStationUpdated
-      ? formatUpdatedAgo(radioStore.status?.lastSyncedAt ?? null)
-      : "",
-  );
-
   // Title shown everywhere (header, sidebar, Home): a smart playlist's carries its
   // population mode ("Canadian Deep Cuts"). Display only: rename edits the bare name.
   let displayTitle = $derived(getPlaylistDisplayName(activePlaylist));
-  let themeKind = $derived(
-    activePlaylist ? getPlaylistKindAndSubtitle(activePlaylist).kind : "manual",
-  );
-  let customCoverUrl = $derived(
-    activePlaylist
-      ? customCoversStore.urlFor(playlistCoverTarget(activePlaylist.id, displayTitle).target)
-      : null,
-  );
-
-  function handleEditSmartPlaylist() {
-    if (!activePlaylist) return;
-    const rules = parseSearchRules((activePlaylist.dynamic_spec ?? "").replace(/;/g, " "));
-    collectionStore.openSmartBuilder(rules, {
-      id: activePlaylist.id,
-      name: activePlaylist.name,
-      populationMode: activePlaylist.population_mode ?? "all",
-    });
-  }
-
   type PlaylistSortField = "position" | keyof Song;
   // A playlist's sort is part of the playlist: it's persisted, and the
   // backend returns the tracks already in that order, so playback, export,
@@ -289,28 +194,6 @@
       if (!b.song) return sortAsc ? -1 : 1;
       return compareSongs(a.song, b.song, field, sortAsc);
     });
-  });
-
-  // Sample up to 24 covers (beyond HEADER_MOSAIC_COVERS) so failed remote
-  // station logos can fall back to the next working logo without placeholders.
-  let topAlbums = $derived(
-    songsToCoverStack(
-      playlistsStore.activePlaylistTracks.filter((t) => !!t.song).map((t) => t.song!),
-      24,
-    ),
-  );
-
-  let allLiveStreams = $derived(
-    playlistsStore.activePlaylistTracks.length > 0 &&
-      playlistsStore.activePlaylistTracks.every((item) => !!item.song && isLiveSong(item.song)),
-  );
-
-  let totalRuntimeLabel = $derived.by(() => {
-    const totalNs = playlistsStore.activePlaylistTracks.reduce(
-      (sum, item) => sum + (item.song?.length_nanosec ?? 0),
-      0,
-    );
-    return formatHoursMinutes(Math.floor(totalNs / 1_000_000_000 / 60));
   });
 
   let rawGenre = $derived.by(() => {
@@ -376,18 +259,14 @@
   );
 
   function itemToRow(item: PlaylistItem): SongTableRow {
-    const missing = isItemUnavailable(item);
+    const missing = isPlaylistItemUnavailable(item);
     const disconnected = !missing && collectionStore.isPathOnDisconnectedDrive(item.song?.path);
     return {
       key: item.uuid,
       song: item.song,
       disabled: missing || disconnected,
       disabledTooltip: missing
-        ? i18n.t(
-            isItemMissingFromLibrary(item)
-              ? "playlists.notInLibraryTooltip"
-              : "playlists.fileNotFoundTooltip",
-          )
+        ? unavailablePlaylistItemReason(item)
         : disconnected
           ? i18n.t("collection.driveDisconnectedTooltip")
           : undefined,
@@ -408,89 +287,11 @@
   // behavior from before this table was consolidated.
   let rangeSelectionRows = $derived(playlistsStore.activePlaylistTracks.map(itemToRow));
 
-  // --- Station Playlist (RadioTable) state & enrichment (#2474) ---
-  let isStationPlaylist = $derived(activePlaylist ? isStationList(activePlaylist) : false);
-  let stationContextMenu = $state<{ x: number; y: number; row: RadioTableRow } | null>(null);
-  let stationMetaByUuid = $state<Map<string, RadioDirectoryStation>>(new Map());
-  let stationSortField = $state<string>("position");
-  let stationSortAsc = $state(true);
-
-  $effect(() => {
-    if (!isStationPlaylist) return;
-    const uuids = playlistsStore.activePlaylistTracks
-      .map((t) => stationUuidFromPath(t.song?.path))
-      .filter((u): u is string => !!u && !stationMetaByUuid.has(u));
-    if (uuids.length === 0) return;
-    let cancelled = false;
-    void radioStore.getStationsByUuids(uuids).then((stations) => {
-      if (cancelled || stations.length === 0) return;
-      const next = new Map(stationMetaByUuid);
-      for (const s of stations) {
-        next.set(s.stationuuid.toLowerCase(), s);
-      }
-      stationMetaByUuid = next;
-    });
-    return () => {
-      cancelled = true;
-    };
-  });
-
-  function toggleStationSort(field: string) {
-    if (stationSortField === field) {
-      stationSortAsc = !stationSortAsc;
-    } else {
-      stationSortField = field;
-      stationSortAsc = field === "name" || field === "country" || field === "position";
-    }
-  }
-
-  function itemToRadioRow(item: PlaylistItem): RadioTableRow {
-    const song = item.song;
-    const uuid = stationUuidFromPath(song?.path)?.toLowerCase() ?? "";
-    const missing = isItemUnavailable(item);
-    const station = stationForPlaylistItem(
-      item,
-      uuid,
-      uuid ? stationMetaByUuid.get(uuid) : undefined,
-      missing,
-    );
-    return {
-      key: item.uuid,
-      station,
-      song,
-      disabled: missing,
-      disabledTooltip: missing
-        ? i18n.t(
-            isItemMissingFromLibrary(item)
-              ? "playlists.notInLibraryTooltip"
-              : "playlists.fileNotFoundTooltip",
-          )
-        : undefined,
-      underlyingIndex: indexByUuid.get(item.uuid) ?? -1,
-    };
-  }
-
-  let radioRangeSelectionRows = $derived(
-    isStationPlaylist ? playlistsStore.activePlaylistTracks.map(itemToRadioRow) : [],
-  );
-
-  let radioTableRows = $derived.by(() => {
-    if (!isStationPlaylist) return [];
-    const base = sortedTracks.map(itemToRadioRow);
-    if (stationSortField === "position") {
-      return stationSortAsc ? base : [...base].reverse();
-    }
-    return [...base].sort((a, b) => compareRadioRows(a, b, stationSortField, stationSortAsc));
-  });
-
   function removeDuplicates() {
     if (activePlaylist && duplicateCount > 0) {
       playlistsStore.deduplicatePlaylist(activePlaylist.id);
     }
   }
-
-  /** What the Queue header shows artwork for. */
-  let queueSong = $derived(playerStore.currentSong);
 
   let showDeleteConfirm = $state(false);
 
@@ -511,12 +312,13 @@
       return;
     }
 
-    const orderedPlayable = isStationPlaylist
-      ? radioTableRows
+    const orderedPlayable = stationTable
+      ? stationTable
+          .rows()
           .filter((r) => r.song && !r.disabled)
           .map((r) => ({ uuid: r.key, songId: r.song!.id }))
       : sortedTracks
-          .filter((t) => t.song && !isItemUnavailable(t))
+          .filter((t) => t.song && !isPlaylistItemUnavailable(t))
           .map((t) => ({ uuid: t.uuid, songId: t.song!.id }));
 
     const startIndex = orderedPlayable.findIndex((entry) => entry.uuid === uuid);
@@ -531,21 +333,11 @@
     );
   }
 
-  /** Returns true if the item's song is missing from disk or has no song data.
-   * Live radio streams are not files on disk — a past stream hiccup must not
-   * strike them out or block playback in a station playlist. */
-  function isItemUnavailable(item: PlaylistItem): boolean {
-    // Id 0 is a title remembered for an item with no library row to play.
-    if (!item.song?.id) return true;
-    if (isLiveSong(item.song)) return false;
-    return item.song.unavailable === true;
-  }
-
   /** Remove all playlist items whose song is unavailable. */
   function removeUnavailableTracks() {
     if (playlistsStore.activePlaylistId === null) return;
     const uuids = playlistsStore.activePlaylistTracks
-      .filter((item) => isItemUnavailable(item))
+      .filter((item) => isPlaylistItemUnavailable(item))
       .map((item) => item.uuid);
     if (uuids.length > 0) {
       playlistsStore.removeItemsFromPlaylist(playlistsStore.activePlaylistId, uuids);
@@ -554,18 +346,11 @@
 
   /** Count of unavailable tracks in the active playlist. */
   let unavailableCount = $derived(
-    playlistsStore.activePlaylistTracks.filter((item) => isItemUnavailable(item)).length,
+    playlistsStore.activePlaylistTracks.filter((item) => isPlaylistItemUnavailable(item)).length,
   );
 
-  /** True for a song item whose library song is gone (deleted, or never
-   * matched on import): the backend renders it from a metadata snapshot
-   * with no song id, and only these can be relinked. */
-  function isItemMissingFromLibrary(item: PlaylistItem): boolean {
-    return item.item_type === "song" && !item.song?.id;
-  }
-
   let missingFromLibraryCount = $derived(
-    playlistsStore.activePlaylistTracks.filter((item) => isItemMissingFromLibrary(item)).length,
+    playlistsStore.activePlaylistTracks.filter((item) => isPlaylistItemMissing(item)).length,
   );
 
   async function relinkMissingTracks() {
@@ -596,6 +381,8 @@
   }
 
   function handleDeleteKey(event: KeyboardEvent) {
+    // A dialog over the list owns the keyboard: Backspace in it mustn't remove songs behind it.
+    if (document.querySelector('[role="dialog"]')) return;
     const target = event.target as HTMLElement | null;
     if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA")) return;
     if (event.key === "Delete" || event.key === "Backspace") {
@@ -632,7 +419,7 @@
   async function playSelected() {
     if (selectedUuids.size === 0 || !activePlaylist) return;
     const selectedTracks = playlistsStore.activePlaylistTracks.filter(
-      (t) => selectedUuids.has(t.uuid) && t.song && !isItemUnavailable(t),
+      (t) => selectedUuids.has(t.uuid) && t.song && !isPlaylistItemUnavailable(t),
     );
     const songIds = selectedTracks.map((t) => t.song!.id);
     if (songIds.length > 0) {
@@ -669,7 +456,7 @@
   async function handlePlayAll() {
     if (!activePlaylist || playlistsStore.activePlaylistTracks.length === 0) return;
     const availableTracks = playlistsStore.activePlaylistTracks.filter(
-      (t) => t.song && !isItemUnavailable(t),
+      (t) => t.song && !isPlaylistItemUnavailable(t),
     );
     if (availableTracks.length === 0) return;
     const songIds = availableTracks.map((t) => t.song!.id);
@@ -679,29 +466,13 @@
   async function handleAddAllToQueue() {
     if (!activePlaylist || playlistsStore.activePlaylistTracks.length === 0) return;
     const available = playlistsStore.activePlaylistTracks
-      .filter((t) => t.song && !isItemUnavailable(t))
+      .filter((t) => t.song && !isPlaylistItemUnavailable(t))
       .map((t) => t.song as Song);
     await addSongsToQueueWithToast(available, displayTitle);
   }
 
-  // Population-mode tabs and Refresh apply to dynamic (smart) playlists only:
-  // a hand-curated playlist has no population mode to re-roll. The backend's
-  // set-mode command repopulates; Refresh re-rolls under the current mode.
-  let isChangingMode = $state(false);
   let isRefreshing = $state(false);
   let showSizeLimitPopover = $state(false);
-
-  async function handleChangePopulationMode(mode: QueuePopulationMode) {
-    if (!activePlaylist || mode === activePlaylist.population_mode || isChangingMode) return;
-    isChangingMode = true;
-    try {
-      await playlistsStore.setPlaylistPopulationMode(activePlaylist.id, mode);
-    } catch (err) {
-      console.error("Failed to change population mode:", err);
-    } finally {
-      isChangingMode = false;
-    }
-  }
 
   async function handleRefreshSmartPlaylist() {
     if (!activePlaylist || isRefreshing) return;
@@ -725,6 +496,7 @@
   }
 
   let songTable = $state<ReturnType<typeof SongTable> | undefined>(undefined);
+  let stationTable = $state<ReturnType<typeof StationPlaylistTable> | undefined>(undefined);
 
   // Consumes navigationStore.pendingScrollToCurrentSong (set by the playbar's
   // Queue button) once this view is showing the queue with its tracks loaded,
@@ -811,241 +583,19 @@
     <!-- The page itself doesn't scroll: the header, genre chips and conflict banner stay put
          and only the song table's frame scrolls, so its column headings stay pinned (#2273). -->
     <div class="flex-1 flex flex-col min-h-0 relative z-10 overflow-hidden">
-      <div
-        data-testid="playlist-header"
-        class="relative z-30 w-full overflow-hidden border-b border-brand-border/60 acrylic-chrome-tint [--surface-tint:var(--color-brand-main)] px-6 {windowLayoutStore.isPinnedHeaderCollapsed
-          ? 'py-3'
-          : 'pt-6 pb-6'} shrink-0"
-      >
-        <div class="flex items-start justify-between gap-6 relative z-10">
-          <div class="flex flex-col justify-end gap-1.5 min-w-0 flex-1">
-            {#if !windowLayoutStore.isPinnedHeaderCollapsed}
-              {#if isEditingTitle}
-                <div class="flex items-center gap-2">
-                  <input
-                    bind:value={editTitleValue}
-                    onkeydown={(e) => {
-                      if (e.key === "Enter") saveRename();
-                      else if (e.key === "Escape") cancelRename();
-                    }}
-                    class="bg-brand-sidebar border border-brand-accent text-brand-text-primary px-3 py-1 text-2xl font-bold rounded-lg focus:outline-none"
-                    {@attach focusAndSelect}
-                  />
-                  <IconActionButton
-                    variant="ghost"
-                    size="md"
-                    onclick={saveRename}
-                    class="text-brand-accent-text hover:text-brand-accent-text"
-                    title={i18n.t("playlists.saveRenameTooltip")}
-                  >
-                    {#snippet icon()}<Check class="w-5 h-5" />{/snippet}
-                  </IconActionButton>
-                  <IconActionButton
-                    variant="ghost"
-                    size="md"
-                    onclick={cancelRename}
-                    title={i18n.t("playlists.cancel")}
-                  >
-                    {#snippet icon()}<X class="w-5 h-5" />{/snippet}
-                  </IconActionButton>
-                </div>
-              {:else}
-                <div class="flex items-center gap-3 group/title">
-                  <h1
-                    dir="auto"
-                    ondblclick={capabilities.renamable ? startRename : undefined}
-                    class="text-3xl @xl:text-4xl font-heading font-bold text-brand-text-primary transition-colors truncate py-0.5 leading-snug {capabilities.renamable
-                      ? 'hover:text-brand-accent-text'
-                      : ''}"
-                    title={capabilities.renamable
-                      ? i18n.t("playlists.renamePlaylistTooltip")
-                      : undefined}
-                  >
-                    {displayTitle}
-                  </h1>
-                  {#if capabilities.renamable}
-                    <IconActionButton
-                      variant="ghost"
-                      size="sm"
-                      onclick={startRename}
-                      class="opacity-0 group-hover/title:opacity-100 transition-opacity"
-                      title={i18n.t("playlists.renamePlaylistTooltip")}
-                    >
-                      {#snippet icon()}<Pencil class="w-4 h-4" />{/snippet}
-                    </IconActionButton>
-                  {/if}
-                </div>
-              {/if}
-
-              <div
-                class="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-brand-text-primary font-medium"
-              >
-                <span>
-                  {formatPlaylistItemCount(
-                    activePlaylist,
-                    playlistsStore.activePlaylistTracks.length,
-                  )}
-                </span>
-                {#if !allLiveStreams}
-                  <span>•</span>
-                  <span>{totalRuntimeLabel}</span>
-                {/if}
-                {#if sizeLimit.status}
-                  <span>•</span>
-                  <span>{sizeLimit.status}</span>
-                {/if}
-              </div>
-            {/if}
-
-            <div
-              class="flex flex-wrap items-center gap-3 {windowLayoutStore.isPinnedHeaderCollapsed
-                ? ''
-                : 'mt-3'}"
-            >
-              <Button
-                onclick={handlePlayAll}
-                disabled={playlistsStore.activePlaylistTracks.length === 0}
-                variant="primary"
-              >
-                <Play class="w-4 h-4 fill-current" />
-                {i18n.t("artistDetail.playAll")}
-              </Button>
-              {#if capabilities.showsAutoContinue}
-                <Button
-                  onclick={() => playerStore.setAutoContinue(!playerStore.autoContinue)}
-                  variant="secondary"
-                  pressed={playerStore.autoContinue}
-                  title={`${i18n.t("playlists.autoContinue")}: ${playerStore.autoContinue ? i18n.t("common.on") : i18n.t("common.off")}`}
-                  aria-label={i18n.t("playlists.autoContinue")}
-                  class="transition-all"
-                >
-                  <Infinity class="w-4 h-4 shrink-0" />
-                  <span>{i18n.t("playlists.autoContinue")}</span>
-                  <span
-                    class="relative inline-flex h-4 w-7 shrink-0 items-center rounded-full p-0.5 transition-colors duration-200 ease-out {playerStore.autoContinue
-                      ? 'bg-brand-accent'
-                      : 'bg-white/20'}"
-                    aria-hidden="true"
-                  >
-                    <span
-                      class="pointer-events-none inline-block h-3 w-3 rounded-full bg-white shadow-xs transition-transform duration-200 ease-out {playerStore.autoContinue
-                        ? 'translate-x-3 rtl:-translate-x-3'
-                        : 'translate-x-0'}"
-                    ></span>
-                  </span>
-                </Button>
-              {/if}
-              {#if capabilities.canSaveAsCustom}
-                <IconActionButton
-                  onclick={handleSaveQueueAsCustomPlaylist}
-                  disabled={playlistsStore.activePlaylistTracks.length === 0}
-                  title={i18n.t("playlists.saveQueueAsPlaylist", {}, "Save as custom playlist")}
-                  class="shrink-0"
-                >
-                  {#snippet icon()}<CustomPlaylistIcon class="w-4 h-4" />{/snippet}
-                </IconActionButton>
-              {/if}
-              {#if capabilities.pinnableToHome && activePlaylist}
-                <IconActionButton
-                  onclick={() => pinnedStore.toggle("playlist", String(activePlaylist!.id))}
-                  title={pinnedStore.isPinned("playlist", String(activePlaylist.id))
-                    ? i18n.t("playlists.contextMenuUnpinHome")
-                    : i18n.t("playlists.contextMenuPinHome")}
-                  class="shrink-0"
-                >
-                  {#snippet icon()}
-                    {#if pinnedStore.isPinned("playlist", String(activePlaylist.id))}
-                      <PinOff class="w-4 h-4" />
-                    {:else}
-                      <Pin class="w-4 h-4" />
-                    {/if}
-                  {/snippet}
-                </IconActionButton>
-              {/if}
-              {#if capabilities.shareable}
-                <IconActionButton
-                  onclick={() => {
-                    showShareModal = true;
-                  }}
-                  title={i18n.t("shareModal.menuItem")}
-                  class="shrink-0"
-                >
-                  {#snippet icon()}<Share class="w-4 h-4" />{/snippet}
-                </IconActionButton>
-              {/if}
-              <IconActionButton
-                bind:buttonEl={overflowButtonEl}
-                onclick={toggleOverflowMenu}
-                title={i18n.t("playlists.moreActionsTooltip")}
-                class="shrink-0"
-              >
-                {#snippet icon()}<MoreIcon class="w-4 h-4" />{/snippet}
-              </IconActionButton>
-            </div>
-
-            {#if capabilities.showsPopulationMode && activePlaylist && !windowLayoutStore.isPinnedHeaderCollapsed}
-              <div class="flex flex-wrap items-center gap-2.5 mt-2.5 select-none relative z-40">
-                <Tabs
-                  {...populationModeTabProps()}
-                  value={activePlaylist.population_mode ?? "all"}
-                  disabled={isChangingMode}
-                  onchange={handleChangePopulationMode}
-                />
-              </div>
-            {:else if capabilities.showsStationUpdated && stationListUpdatedLabel && !windowLayoutStore.isPinnedHeaderCollapsed}
-              <div
-                class="text-xs text-brand-text-secondary mt-2"
-                data-testid="station-list-detail-updated"
-              >
-                {stationListUpdatedLabel}
-              </div>
-            {/if}
-          </div>
-
-          {#if !windowLayoutStore.isPinnedHeaderCollapsed}
-            {#if capabilities.artworkStyle === "queue"}
-              <div
-                class="w-40 h-40 hidden @xl:flex shrink-0 bg-brand-main bg-gradient-to-br from-brand-accent/25 to-brand-accent/15 items-center justify-center overflow-hidden border border-brand-accent/30"
-              >
-                {#key playerStore.currentSong?.id}
-                  <div class="w-full h-full" in:fade={{ duration: 200 }}>
-                    {#if queueSong}
-                      <!-- Live stations have no embedded/folder/album art to query by songId. -->
-                      <CoverArt
-                        songId={isLiveSong(queueSong) ? undefined : queueSong.id}
-                        seed={songCoverSeed(queueSong)}
-                        artEmbedded={queueSong.art_embedded}
-                        artAutomatic={queueSong.art_automatic}
-                        artManual={queueSong.art_manual}
-                        sizeClass="w-full h-full"
-                        contain={isLiveSong(queueSong)}
-                      />
-                    {:else}
-                      <div class="w-full h-full flex items-center justify-center">
-                        <Layers class="w-16 h-16 text-brand-accent-text" />
-                      </div>
-                    {/if}
-                  </div>
-                {/key}
-              </div>
-            {:else if customCoverUrl || capabilities.artworkStyle === "smart"}
-              <div class="w-40 h-40 hidden @xl:flex shrink-0 overflow-hidden">
-                <PlaylistTemplateCover
-                  kind={themeKind}
-                  seed={String(activePlaylist?.id ?? displayTitle)}
-                  covers={topAlbums}
-                  {customCoverUrl}
-                  variant="hero"
-                />
-              </div>
-            {:else if topAlbums.length > 0}
-              <div class="hidden @xl:flex items-center justify-end min-w-0 flex-1">
-                <CoverMosaic covers={topAlbums} sizeClass="h-36" fit align="end" />
-              </div>
-            {/if}
-          {/if}
-        </div>
-      </div>
+      <PlaylistHeader
+        playlist={activePlaylist}
+        {capabilities}
+        {displayTitle}
+        sizeStatus={sizeLimit.status}
+        bind:overflowButtonEl
+        onPlayAll={handlePlayAll}
+        onSaveQueue={handleSaveQueueAsCustomPlaylist}
+        onShare={() => {
+          showShareModal = true;
+        }}
+        onToggleOverflow={toggleOverflowMenu}
+      />
 
       <div class="flex-1 min-h-0 p-6 flex flex-col gap-6 pb-dock">
         {#if capabilities.showsGenreHeader && !windowLayoutStore.isPinnedHeaderCollapsed}
@@ -1099,30 +649,17 @@
           class="flex-1 min-h-0 overflow-x-hidden overflow-y-auto scroll-layer border border-brand-border/60 rounded-xl acrylic-chrome relative"
           {@attach rememberScroll(`playlist:${playlistsStore.activePlaylistId}`)}
         >
-          {#if isStationPlaylist}
-            <RadioTable
-              rows={radioTableRows}
-              rangeSelectionOrder={radioRangeSelectionRows}
-              mode="playlist"
-              leadingColumnWidth="48px"
-              sortField={stationSortField}
-              sortAsc={stationSortAsc}
-              onToggleSort={toggleStationSort}
-              positionSortField="position"
+          {#if capabilities.usesStationTable}
+            <StationPlaylistTable
+              bind:this={stationTable}
+              playlist={activePlaylist}
+              items={sortedTracks}
+              reorderable={capabilities.reorderable && !isSearching}
               bind:selectedKeys={selectedUuids}
               emptyState={playlistEmptyState}
-              onRowDoubleClick={(row) => playRow(row.key)}
-              onRowContextMenu={(e, row) => {
-                stationContextMenu = { x: e.clientX, y: e.clientY, row };
-              }}
-              onRemoveFromPlaylist={(row) => handleRemoveItem(row.key)}
-              onReorder={isSearching || activePlaylist?.dynamic_enabled ? undefined : handleReorder}
-              isRowPlaying={(row) =>
-                (!!playerStore.playlistItemUuid && playerStore.playlistItemUuid === row.key) ||
-                (!!playerStore.currentSong &&
-                  !!row.song &&
-                  playerStore.currentSong.id === row.song.id)}
-              interactiveWhenDisabled
+              onPlayRow={playRow}
+              onRemove={handleRemoveItem}
+              onReorder={handleReorder}
             />
           {:else}
             <SongTable
@@ -1141,7 +678,7 @@
               onRowContextMenu={handleRowContextMenu}
               onEditTags={(song) => openTagEditor(song)}
               onRemoveFromPlaylist={(row) => handleRemoveItem(row.key)}
-              onReorder={isSearching || activePlaylist?.dynamic_enabled ? undefined : handleReorder}
+              onReorder={!isSearching && capabilities.reorderable ? handleReorder : undefined}
               dragSourcePlaylistId={activePlaylist?.id ?? null}
               isRowPlaying={(row) =>
                 (!!playerStore.playlistItemUuid && playerStore.playlistItemUuid === row.key) ||
@@ -1177,22 +714,6 @@
   {/if}
 </div>
 
-{#if stationContextMenu}
-  {const row = $derived(stationContextMenu.row)}
-  <RadioStationContextMenu
-    x={stationContextMenu.x}
-    y={stationContextMenu.y}
-    station={row.station}
-    onPlay={activePlaylist ? () => playRow(row.key) : undefined}
-    onRemove={activePlaylist && !activePlaylist.dynamic_enabled
-      ? () => handleRemoveItem(row.key)
-      : undefined}
-    onClose={() => {
-      stationContextMenu = null;
-    }}
-  />
-{/if}
-
 {#if contextMenuState}
   {const singleItem = $derived(contextMenuState.item)}
   {const selectedTracks = $derived(
@@ -1200,7 +721,7 @@
   )}
   {const batchEditable = $derived([
     ...new Map(
-      selectedTracks.filter((t) => !isItemUnavailable(t)).map((t) => [t.song!.id, t.song!]),
+      selectedTracks.filter((t) => !isPlaylistItemUnavailable(t)).map((t) => [t.song!.id, t.song!]),
     ).values(),
   ])}
   {const picardTargets = $derived(
@@ -1226,7 +747,7 @@
     onGoToAlbum={singleItem.song?.album
       ? () => navigationStore.viewAlbum(singleItem.song?.album || "")
       : undefined}
-    onEditTags={singleItem.song?.id && !isItemUnavailable(singleItem)
+    onEditTags={singleItem.song?.id && !isPlaylistItemUnavailable(singleItem)
       ? () => openTagEditor(singleItem.song!)
       : undefined}
     onEditBatchTags={batchEditable.length > 1
@@ -1263,7 +784,7 @@
       onAddToQueue={handleAddAllToQueue}
       onRefresh={handleRefreshSmartPlaylist}
       onEditDefinition={capabilities.editableDefinition === "smart"
-        ? handleEditSmartPlaylist
+        ? () => openSmartPlaylistEditor(activePlaylist)
         : capabilities.editableDefinition === "station_list"
           ? () => {
               showStationListEditModal = true;
@@ -1334,16 +855,8 @@
 {/if}
 
 {#if showDeleteConfirm && activePlaylist}
-  <ConfirmDialog
-    title={i18n.t("playlists.confirmDeletePlaylistTitle")}
-    message={activePlaylist.source_path
-      ? i18n.t("playlists.confirmDeleteFilePlaylist", {
-          name: activePlaylist.name,
-          path: displayPath(activePlaylist.source_path),
-        })
-      : i18n.t("playlists.confirmDeletePlaylist", { name: activePlaylist.name })}
-    confirmLabel={i18n.t("playlists.deletePlaylistBtn")}
-    cancelLabel={i18n.t("playlists.cancel")}
+  <DeletePlaylistDialog
+    playlist={activePlaylist}
     onConfirm={handleDeletePlaylist}
     onCancel={() => {
       showDeleteConfirm = false;

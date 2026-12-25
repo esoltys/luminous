@@ -1,12 +1,11 @@
 <script lang="ts">
   import { invoke } from "@tauri-apps/api/core";
-  import { displayPath } from "../stores/displayPath.svelte";
   import { i18n } from "../stores/i18n.svelte";
   import { navigationStore } from "../stores/navigation.svelte";
   import { playlistsStore } from "../stores/playlists.svelte";
   import type { Playlist, PlaylistItem, Song } from "../types";
   import { getPlaylistCapabilities, getPlaylistDisplayName } from "../utils/playlist";
-  import ConfirmDialog from "./ConfirmDialog.svelte";
+  import DeletePlaylistDialog from "./DeletePlaylistDialog.svelte";
   import ContextMenu from "./ContextMenu.svelte";
   import ExportPlaylistModal from "./ExportPlaylistModal.svelte";
   import PlaylistMenuItems from "./PlaylistMenuItems.svelte";
@@ -109,16 +108,8 @@
 {/if}
 
 {#if openModal === "delete"}
-  <ConfirmDialog
-    title={i18n.t("playlists.confirmDeletePlaylistTitle")}
-    message={playlist.source_path
-      ? i18n.t("playlists.confirmDeleteFilePlaylist", {
-          name: playlist.name,
-          path: displayPath(playlist.source_path),
-        })
-      : i18n.t("playlists.confirmDeletePlaylist", { name: playlist.name })}
-    confirmLabel={i18n.t("playlists.deletePlaylistBtn")}
-    cancelLabel={i18n.t("playlists.cancel")}
+  <DeletePlaylistDialog
+    {playlist}
     onConfirm={handleDeletePlaylist}
     onCancel={() => {
       openModal = null;
