@@ -264,7 +264,8 @@ class NavigationStore {
   set selectedArtistName(val) {
     this._selectedArtistName = val;
     if (typeof window !== "undefined") {
-      if (val) localStorage.setItem("navigation_selectedArtistName", val);
+      // "" is the Unknown artist, a real page to come back to.
+      if (val !== null) localStorage.setItem("navigation_selectedArtistName", val);
       else localStorage.removeItem("navigation_selectedArtistName");
     }
     this.scheduleRecordHistory();
@@ -491,7 +492,7 @@ class NavigationStore {
       if (savedAlbumKey) this._selectedAlbumKey = savedAlbumKey;
 
       const savedArtist = localStorage.getItem("navigation_selectedArtistName");
-      if (savedArtist) this._selectedArtistName = savedArtist;
+      if (savedArtist !== null) this._selectedArtistName = savedArtist;
 
       // Restore the last-viewed Playlist/Auto-Playlist detail view (mutually
       // exclusive — PlaylistsCollectionView prefers the real playlist when both are set).

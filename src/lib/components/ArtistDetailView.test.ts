@@ -104,6 +104,15 @@ describe("ArtistDetailView", () => {
     expect(screen.getByText("pop")).toBeTruthy();
   });
 
+  it("names the Unknown artist and offers it no radio (#3307)", async () => {
+    render(ArtistDetailView, { props: { artistName: "" } });
+    expect(screen.getByRole("heading", { level: 1 }).textContent?.trim()).toBe("Unknown artist");
+
+    await fireEvent.click(screen.getByTitle("More actions"));
+    expect(screen.getByText("Add to queue")).toBeTruthy();
+    expect(screen.queryByText("Start artist radio")).toBeNull();
+  });
+
   describe("info sidebar toggle (#1630)", () => {
     it("never renders the bio or links itself, since the info sidebar owns them", async () => {
       render(ArtistDetailView, { props: { artistName: "Shania Twain" } });

@@ -91,7 +91,7 @@
 
   const menuSongList = menuSongs(
     () => songs,
-    () => artistName || null,
+    () => artistName,
     (artist) => invoke<Song[]>("get_songs_by_artist", { artist }),
   );
 
@@ -113,7 +113,7 @@
   async function handleAddToCustomPlaylist(targetPlaylist: Playlist) {
     const artist = artistName;
     await withFailureToast("addToPlaylist", targetPlaylist.name, async () => {
-      const list = await menuSongList.resolve(artist || null);
+      const list = await menuSongList.resolve(artist);
       const songIds = list.filter((s) => !s.not_included).map((s) => s.id);
       if (songIds.length > 0) {
         await playlistsStore.addSongsToPlaylist(targetPlaylist.id, songIds);
@@ -124,7 +124,7 @@
   async function handleCreateAndAddToPlaylist(name: string) {
     const artist = artistName;
     await withFailureToast("createPlaylist", name, async () => {
-      const list = await menuSongList.resolve(artist || null);
+      const list = await menuSongList.resolve(artist);
       const songIds = list.filter((s) => !s.not_included).map((s) => s.id);
       await playlistsStore.createPlaylistWithSongs(name, songIds);
     });
@@ -134,7 +134,7 @@
     if (refreshing || collectionStore.isScanning) return;
     const artist = artistName;
     try {
-      const list = await menuSongList.resolve(artist || null);
+      const list = await menuSongList.resolve(artist);
       await refreshArtistMetadata(artist, list);
     } catch (err) {
       console.error("Failed to refresh artist:", err);
@@ -154,7 +154,7 @@
   async function handleDefaultOpenInPicard() {
     const artist = artistName;
     try {
-      const list = await menuSongList.resolve(artist || null);
+      const list = await menuSongList.resolve(artist);
       if (list.length > 0) {
         await openInPicard(list.map((s) => s.id));
       }
@@ -231,19 +231,22 @@
   }}
 />
 
-<ContextMenuItem
-  icon={Radio}
-  label={i18n.t("playlists.contextMenuStartArtistRadio", {}, "Start artist radio")}
-  disabled={songsUnavailable}
-  onclick={async () => {
-    if (onStartRadio) {
-      onStartRadio();
-    } else {
-      await startArtistRadio(artistName);
-    }
-    onClose();
-  }}
-/>
+<!-- A radio is built around an artist, so the Unknown artist has none. -->
+{#if artistName}
+  <ContextMenuItem
+    icon={Radio}
+    label={i18n.t("playlists.contextMenuStartArtistRadio", {}, "Start artist radio")}
+    disabled={songsUnavailable}
+    onclick={async () => {
+      if (onStartRadio) {
+        onStartRadio();
+      } else {
+        await startArtistRadio(artistName);
+      }
+      onClose();
+    }}
+  />
+{/if}
 
 <AddToPlaylistSubmenu
   onSelectPlaylist={handleAddToCustomPlaylist}
