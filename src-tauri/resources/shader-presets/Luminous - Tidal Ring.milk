@@ -1,5 +1,6 @@
 [preset00]
 // Luminous - Tidal Ring. An original preset by the Luminous project, CC0 1.0.
+// Adapts to the active Luminous theme via lum_* variables; falls back to cool cyan elsewhere.
 fDecay=0.970
 fGammaAdj=1.600
 nWaveMode=2
@@ -27,9 +28,21 @@ wave_0_per_point1=radius = 0.28 + value1*0.12 + 0.02*sin(sample*37.7 + time*2);
 wave_0_per_point2=turn = sample*6.2832 + time*0.25;
 wave_0_per_point3=x = 0.5 + radius*cos(turn)*0.75;
 wave_0_per_point4=y = 0.5 + radius*sin(turn);
-wave_0_per_point5=g = 0.6 + 0.4*sin(turn + time);
-per_frame_1=wave_b = 0.8 + 0.2*sin(time*0.4);
-per_frame_2=dx = 0.003*sin(time*0.37);
-per_frame_3=dy = 0.003*cos(time*0.29);
-per_frame_4=rot = 0.015*sin(time*0.11) + 0.01*max(treb_att - 1, 0);
+wave_0_per_point5=shimmer = 0.5 + 0.5*sin(turn + time);
+wave_0_per_point6=r = q1*(1 - shimmer) + q4*shimmer;
+wave_0_per_point7=g = q2*(1 - shimmer) + q5*shimmer;
+wave_0_per_point8=b = q3*(1 - shimmer) + q6*shimmer;
+per_frame_1=pulse = 0.5 + 0.5*sin(time*0.4);
+per_frame_2=wave_r = if(lum_themed, lum_brd_r*(1 - pulse) + lum_acc_r*pulse, 0.20);
+per_frame_3=wave_g = if(lum_themed, lum_brd_g*(1 - pulse) + lum_acc_g*pulse, 0.70);
+per_frame_4=wave_b = if(lum_themed, lum_brd_b*(1 - pulse) + lum_acc_b*pulse, 0.8 + 0.2*sin(time*0.4));
+per_frame_5=q1 = if(lum_themed, lum_acc_r, 0.30);
+per_frame_6=q2 = if(lum_themed, lum_acc_g, 0.20);
+per_frame_7=q3 = if(lum_themed, lum_acc_b, 1.00);
+per_frame_8=q4 = if(lum_themed, lum_hov_r, 0.30);
+per_frame_9=q5 = if(lum_themed, lum_hov_g, 1.00);
+per_frame_10=q6 = if(lum_themed, lum_hov_b, 1.00);
+per_frame_11=dx = 0.003*sin(time*0.37);
+per_frame_12=dy = 0.003*cos(time*0.29);
+per_frame_13=rot = 0.015*sin(time*0.11) + 0.01*max(treb_att - 1, 0);
 per_pixel_1=zoom = zoom + 0.012*sin(y*11 + time) + 0.012*sin(x*9 - time*0.8);
