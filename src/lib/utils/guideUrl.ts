@@ -14,6 +14,7 @@ export const GUIDE_BASE_URL = "https://esoltys.dev/luminous/guide/";
 export const GUIDE_SECTIONS = {
   gettingStarted: "getting-started",
   metadataEnrichment: "metadata-enrichment",
+  visualizerEngine: "visualizer-engine",
 } as const;
 
 export type GuideSection = (typeof GUIDE_SECTIONS)[keyof typeof GUIDE_SECTIONS];

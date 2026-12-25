@@ -5,11 +5,13 @@
 -->
 <script lang="ts">
   import { invoke } from "@tauri-apps/api/core";
-  import { openUrl } from "@tauri-apps/plugin-opener";
   import { FolderOpenIcon as FolderOpen, ArrowSquareOutIcon as External } from "phosphor-svelte";
   import { i18n } from "../stores/i18n.svelte";
   import { addonErrorKey, addonsStore } from "../stores/addons.svelte";
   import { formatAddonName, type AddonVisualizerEntry } from "../addons/catalog";
+  import { GUIDE_SECTIONS, guideUrl } from "../utils/guideUrl";
+  import { openExternalUrl } from "../utils/openExternalUrl";
+  import { openGuide } from "../utils/openGuide";
   import AddonActionButton from "./AddonActionButton.svelte";
   import Button from "./Button.svelte";
 
@@ -34,7 +36,12 @@
 
   function openPresets(event: MouseEvent) {
     event.preventDefault();
-    openUrl(PRESETS_URL).catch((e) => console.error("Failed to open the preset site:", e));
+    void openExternalUrl(PRESETS_URL);
+  }
+
+  function openUserGuide(event: MouseEvent) {
+    event.preventDefault();
+    void openGuide(GUIDE_SECTIONS.visualizerEngine);
   }
 </script>
 
@@ -73,14 +80,24 @@
     {errorMessage ?? i18n.t(entry.descriptionKey)}
   </div>
 
-  <a
-    href={PRESETS_URL}
-    onclick={openPresets}
-    class="inline-flex items-center gap-1 self-start text-xs font-semibold text-brand-accent-text hover:underline"
-  >
-    {i18n.t("settings.addonFindPresets")}
-    <External class="w-3.5 h-3.5" />
-  </a>
+  <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5">
+    <a
+      href={guideUrl(i18n.manualLanguage, GUIDE_SECTIONS.visualizerEngine)}
+      onclick={openUserGuide}
+      class="inline-flex items-center gap-1 text-xs font-semibold text-brand-accent-text hover:underline"
+    >
+      {i18n.t("help.guideTitle")}
+      <External class="w-3.5 h-3.5" />
+    </a>
+    <a
+      href={PRESETS_URL}
+      onclick={openPresets}
+      class="inline-flex items-center gap-1 text-xs font-semibold text-brand-accent-text hover:underline"
+    >
+      {i18n.t("settings.addonFindPresets")}
+      <External class="w-3.5 h-3.5" />
+    </a>
+  </div>
 
   {#if state === "owned"}
     <Button variant="secondary" size="sm" onclick={openFolder} class="w-full">

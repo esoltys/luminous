@@ -297,9 +297,13 @@ describe("AddonThemesSection.svelte", () => {
     expect(getByText("Snow Falling")).toBeInTheDocument();
   });
 
-  it("offers the preset site and, once owned, the preset folder for the visualizer", async () => {
+  it("offers the user guide, the preset site, and once owned, the preset folder for the visualizer", async () => {
     addonsStore.applyEvent({ id: "shader-visualizer", state: "owned" });
     const { getByRole, container } = render(AddonThemesSection);
+    expect(getByRole("link", { name: /User guide/i })).toHaveAttribute(
+      "href",
+      "https://esoltys.dev/luminous/guide/en/#visualizer-engine",
+    );
     expect(getByRole("link", { name: /milkdrop\.org/ })).toHaveAttribute(
       "href",
       "https://milkdrop.org/presets/",
