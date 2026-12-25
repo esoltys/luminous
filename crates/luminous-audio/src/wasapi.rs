@@ -100,12 +100,11 @@ pub(crate) fn external_volume(event_context: u128, level: f32, muted: bool) -> O
 
 #[cfg(windows)]
 mod imp {
-    use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, Ordering};
+    use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
     use std::sync::{mpsc, Arc};
     use std::thread::JoinHandle;
     use std::time::Duration;
 
-    use parking_lot::Mutex;
     use windows::core::{implement, Error, GUID, HSTRING, PCWSTR};
     use windows::Win32::Foundation::{CloseHandle, E_FAIL, HANDLE, S_OK, WAIT_OBJECT_0};
     use windows::Win32::Media::Audio::Endpoints::{
@@ -137,7 +136,7 @@ mod imp {
     use crate::sink::{
         negotiate_format, AudioBackendKind, AudioSink, OpenError, OutputFallbackReason,
     };
-    use crate::{AudioShared, OutputRenderer};
+    use crate::{AudioShared, OutputRenderer, SharedPlayout};
 
     const CHANNELS: u16 = 2;
     /// How long opening may take before the build gives up. With
@@ -537,8 +536,7 @@ mod imp {
         requested_rate: u32,
         device_name: Option<String>,
         shared: &Arc<AudioShared>,
-        consumer: Arc<Mutex<ringbuf::HeapCons<f32>>>,
-        played_samples: Arc<AtomicU64>,
+        playout: SharedPlayout,
     ) -> Result<WasapiExclusiveSink, OpenError> {
         let unavailable = |message: String| OpenError {
             reason: OutputFallbackReason::Unavailable,
@@ -564,8 +562,7 @@ mod imp {
                         // Called once the thread has joined the MTA.
                         || unsafe { ExclusiveStream::open(&endpoint_id, requested_rate) },
                         shared,
-                        consumer,
-                        played_samples,
+                        playout,
                         &control,
                         &error_flag,
                         ready_tx,
@@ -602,8 +599,7 @@ mod imp {
     fn render_thread(
         open: impl FnOnce() -> Result<ExclusiveStream, OpenError>,
         shared: Arc<AudioShared>,
-        consumer: Arc<Mutex<ringbuf::HeapCons<f32>>>,
-        played_samples: Arc<AtomicU64>,
+        playout: SharedPlayout,
         control: &Control,
         error_flag: &AtomicBool,
         ready: mpsc::Sender<Result<(u32, PcmFormat), OpenError>>,
@@ -620,8 +616,7 @@ mod imp {
                     let period = RenderPeriod {
                         renderer: OutputRenderer::new(
                             shared,
-                            consumer,
-                            played_samples,
+                            playout,
                             stream.rate,
                             CHANNELS,
                             buffer_samples,

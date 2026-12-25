@@ -54,6 +54,7 @@ pub mod sink;
 mod source;
 mod spectrum;
 mod speed;
+mod timeline;
 mod transition_filter;
 mod transition_plan;
 // Each sink's platform-neutral helpers (failure mapping, device naming) are
@@ -73,6 +74,7 @@ use anyhow::{anyhow, Result};
 use parking_lot::Mutex;
 use source::ProbedTrack;
 use std::path::Path;
+use timeline::{SharedPlayout, TimelineWriter};
 
 pub use aac::decodes_full_he_aac;
 pub use codecs::{can_play_stream, plays_at_reduced_quality};
@@ -576,7 +578,7 @@ pub(crate) struct AudioShared {
     pub(crate) equalizer: Mutex<luminous_equalizer::Equalizer>,
     pub(crate) loudness_gain: Arc<RampedGain>,
     /// A loudness-gain change scheduled at an exact played-sample index
-    /// (`AudioOutput::played_samples` space), applied by the output callback
+    /// (stream-clock space, see [`timeline`]), applied by the output callback
     /// mid-buffer so a crossfade's incoming track takes over its gain at the
     /// sample the overlap starts (#1238). `NO_LOUDNESS_SWITCH` when idle.
     pub(crate) loudness_switch_at: AtomicU64,
@@ -586,14 +588,6 @@ pub(crate) struct AudioShared {
     /// Only the decode thread writes it, together with a ring restart, so
     /// the output callback never sees audio decoded at another speed.
     pub(crate) speed: AtomicU32,
-    /// Fraction of a timeline sample the output callback has played but not
-    /// yet added to `played_samples` (it only counts whole samples).
-    pub(crate) speed_carry: AtomicU64,
-    /// Corrections to `played_samples` the output callback applies when playback reaches them
-    /// (#2764): while a transition tempo-matches the incoming track, the ring holds audio at
-    /// another rate than the track's own timeline, and these keep the position on that timeline.
-    /// `(played-sample index, signed correction)`, in order. Bounded; never grows in the callback.
-    pub(crate) position_adjusts: Mutex<std::collections::VecDeque<(u64, i64)>>,
     /// Whether the decoder holds a next track with a transition plan.
     transition_armed: AtomicBool,
     pub(crate) fade_gain: Arc<RampedGain>,
@@ -766,11 +760,7 @@ impl AudioEngine {
             loudness_switch_at: AtomicU64::new(NO_LOUDNESS_SWITCH),
             loudness_switch_gain: AtomicU32::new(1.0f32.to_bits()),
             speed: AtomicU32::new(1.0f32.to_bits()),
-            speed_carry: AtomicU64::new(0.0f64.to_bits()),
             transition_armed: AtomicBool::new(false),
-            position_adjusts: Mutex::new(std::collections::VecDeque::with_capacity(
-                POSITION_ADJUST_CAPACITY,
-            )),
             fade_gain: Arc::new(RampedGain::new(1.0)),
             skip_software_volume: AtomicBool::new(false),
             event_tx: event_tx.clone(),
@@ -810,12 +800,11 @@ impl AudioEngine {
         }))
     }
 
-    /// Load `track` paused at `start_nanosec`, ready for `resume`.
+    /// Park `track` paused at `start_nanosec`, ready for `resume`, which is
+    /// when it and the output are opened. Ignored while something is playing.
     /// For live streams (`track.live`), `start_nanosec` is ignored (always 0).
     pub fn cue(&self, track: Track, start_nanosec: u64) -> Result<()> {
         let start_nanosec = if track.live { 0 } else { start_nanosec };
-        *self.shared.play_state.lock() = EngineState::Paused;
-        self.shared.position.store(start_nanosec, Ordering::Relaxed);
         self.send_cmd(AudioCommand::Cue(PlayRequest {
             track,
             start_nanosec,
@@ -1418,50 +1407,18 @@ fn samples_for_ns(ns: u64, rate: u32, channels: u16) -> u64 {
 /// draining from the ring buffer while the next track is being decoded
 /// behind it.
 struct PendingTransition {
-    /// Absolute pushed-sample count at which the next track's audio begins.
-    boundary_samples: u64,
+    /// [`TimelineWriter::has_started`] ticket for the next track's first sample.
+    ticket: u64,
     finished: Track,
 }
 
-/// Most pending position corrections; the queue is pre-allocated to this and merges beyond it.
-const POSITION_ADJUST_CAPACITY: usize = 512;
-
 impl AudioShared {
-    /// Schedule a correction of `delta` samples to the played-sample counter for when playback
-    /// reaches `at` (#2764).
-    fn schedule_position_adjust(&self, at: u64, delta: i64) {
-        let mut q = self.position_adjusts.lock();
-        if q.len() >= POSITION_ADJUST_CAPACITY {
-            if let Some(last) = q.back_mut() {
-                // Full: fold into the newest entry rather than grow.
-                last.0 = at;
-                last.1 += delta;
-                return;
-            }
-        }
-        // Reserved to POSITION_ADJUST_CAPACITY up front; the full case above merges instead.
-        q.push_back((at, delta));
-    }
-
-    /// Shift every pending correction by `shift`, when the counters it was scheduled against are
-    /// rebased onto the incoming track's timeline (the decode thread schedules them before
-    /// playback reaches that rebase).
-    fn shift_position_adjusts(&self, shift: i64) {
-        for entry in self.position_adjusts.lock().iter_mut() {
-            entry.0 = entry.0.saturating_add_signed(shift);
-        }
-    }
-
     /// Record whether a planned transition is armed, telling the app when that is
     /// news: a plan just armed, or one that was armed is gone.
     fn publish_armed_transition(&self, armed: bool, event_tx: &mpsc::Sender<AudioEvent>) {
         if self.transition_armed.swap(armed, Ordering::Relaxed) || armed {
             let _ = event_tx.send(AudioEvent::PipelineChanged);
         }
-    }
-
-    fn clear_position_adjusts(&self) {
-        self.position_adjusts.lock().clear();
     }
 }
 
@@ -1588,8 +1545,9 @@ fn crossfade_overlap_samples(
 struct AudioOutput {
     sink: Box<dyn AudioSink>,
     producer: ringbuf::HeapProd<f32>,
-    consumer: Arc<Mutex<ringbuf::HeapCons<f32>>>,
-    played_samples: Arc<AtomicU64>,
+    /// The callback's side of the ring buffer and position.
+    playout: SharedPlayout,
+    timeline: TimelineWriter,
     sample_rate: u32,
     channels: u16,
     device_name: Option<String>,
@@ -1609,6 +1567,17 @@ struct AudioOutput {
 }
 
 impl AudioOutput {
+    /// Drop everything queued and put the current track at `position_ns`, so
+    /// the next samples pushed are heard from there.
+    fn restart(&mut self, shared: &AudioShared, position_ns: u64) {
+        let samples = samples_for_ns(position_ns, self.sample_rate, self.channels);
+        // Held throughout: the callback sees all of the restart or none of it.
+        let mut playout = self.playout.lock();
+        self.timeline.restart(&mut playout, samples);
+        shared.cancel_loudness_switch();
+        shared.position.store(position_ns, Ordering::Relaxed);
+    }
+
     /// The rate to reopen this output at so a track at `track_rate` plays at
     /// its own rate, or `None` to keep it as it is.
     fn rate_switch_for(&self, track_rate: u32) -> Option<u32> {
@@ -1970,8 +1939,7 @@ fn resolve_cpal_device(
 /// without a CPAL device.
 pub(crate) struct OutputRenderer {
     pub(crate) shared: Arc<AudioShared>,
-    pub(crate) consumer: Arc<Mutex<ringbuf::HeapCons<f32>>>,
-    pub(crate) played_samples: Arc<AtomicU64>,
+    pub(crate) playout: SharedPlayout,
     pub(crate) mono_scratch: Vec<f32>,
     /// The vectorscope's fold to L/R for layouts other than stereo.
     pub(crate) stereo_scratch: Vec<f32>,
@@ -1985,16 +1953,14 @@ impl OutputRenderer {
     /// the callback must never allocate.
     pub(crate) fn new(
         shared: Arc<AudioShared>,
-        consumer: Arc<Mutex<ringbuf::HeapCons<f32>>>,
-        played_samples: Arc<AtomicU64>,
+        playout: SharedPlayout,
         sample_rate: u32,
         channels: u16,
         max_block: usize,
     ) -> Self {
         Self {
             shared,
-            consumer,
-            played_samples,
+            playout,
             // Built before the stream starts, never on the audio thread.
             // ast-grep-ignore: audio-callback-no-alloc
             mono_scratch: Vec::with_capacity(max_block),
@@ -2011,24 +1977,25 @@ impl OutputRenderer {
     pub(crate) fn render(&mut self, output: &mut [f32]) {
         let vol = f32::from_bits(self.shared.volume.load(Ordering::Relaxed));
         let mut loudness = self.shared.loudness_gain.get();
-        let played_before = self.played_samples.load(Ordering::Relaxed);
         let fade = self.shared.fade_gain.get();
-        let speed = f32::from_bits(self.shared.speed.load(Ordering::Relaxed));
         let mut played = 0;
 
-        // Non-blocking try_lock ensures CPAL callback never stalls
-        if let Some(mut consumer) = self.consumer.try_lock() {
+        // Non-blocking try_lock ensures CPAL callback never stalls. The lock is
+        // held until the position is published, so a restart can't land in
+        // between and have this buffer counted against it.
+        let shared_playout = Arc::clone(&self.playout);
+        let mut playout = shared_playout.try_lock();
+        let played_before = playout.as_ref().map_or(0, |p| p.timeline.played());
+        // Read under the lock: a speed change restarts the ring first.
+        let speed = f32::from_bits(self.shared.speed.load(Ordering::Relaxed));
+        output.fill(0.0);
+        if let Some(playout) = playout.as_mut() {
             for sample in output.iter_mut() {
-                if let Some(s) = consumer.try_pop() {
-                    *sample = s;
-                    played += 1;
-                } else {
-                    *sample = 0.0;
-                }
-            }
-        } else {
-            for sample in output.iter_mut() {
-                *sample = 0.0;
+                let Some(s) = playout.ring.try_pop() else {
+                    break;
+                };
+                *sample = s;
+                played += 1;
             }
         }
 
@@ -2043,7 +2010,11 @@ impl OutputRenderer {
         // one from there on.
         let loudness_before = loudness;
         let mut split = 0;
-        let switch_at = self.shared.loudness_switch_at.load(Ordering::Acquire);
+        // Without the ring there is no stream clock to measure it against.
+        let switch_at = match playout {
+            Some(_) => self.shared.loudness_switch_at.load(Ordering::Acquire),
+            None => NO_LOUDNESS_SWITCH,
+        };
         if let Some(k) = loudness_switch_offset(switch_at, played_before, played, speed) {
             if self
                 .shared
@@ -2145,34 +2116,10 @@ impl OutputRenderer {
             output[..played].fill(0.0);
         }
 
-        // `played_samples` is on the track's own timeline, so at another
-        // speed each output sample advances it by `speed` samples. Only whole
-        // samples are added; the remainder carries to the next callback.
-        let advance = if speed == 1.0 {
-            played as u64
-        } else {
-            let carried = f64::from_bits(self.shared.speed_carry.load(Ordering::Relaxed))
-                + played as f64 * speed as f64;
-            let whole = carried.floor();
-            self.shared
-                .speed_carry
-                .store((carried - whole).to_bits(), Ordering::Relaxed);
-            whole as u64
+        let Some(playout) = playout.as_mut() else {
+            return;
         };
-        let mut total_played = self.played_samples.fetch_add(advance, Ordering::Relaxed) + advance;
-        // A transition that tempo-matches the incoming track corrects the counter back onto the
-        // track's own timeline as playback reaches each stretch it stretched (#2764).
-        if let Some(mut adjusts) = self.shared.position_adjusts.try_lock() {
-            while let Some(&(at, delta)) = adjusts.front() {
-                if total_played < at {
-                    break;
-                }
-                adjusts.pop_front();
-                self.played_samples
-                    .fetch_add(delta as u64, Ordering::Relaxed);
-                total_played = total_played.wrapping_add(delta as u64);
-            }
-        }
+        let total_played = playout.timeline.advance(played, speed);
         let pos_ns = (total_played as f64 * 1_000_000_000.0
             / (self.sample_rate as f64 * self.channels as f64)) as u64;
         self.shared.position.store(pos_ns, Ordering::Relaxed);
@@ -2201,8 +2148,7 @@ fn open_bit_perfect(
     // request, or its mix rate (at most 192 kHz on real hardware).
     let ring_rate = requested_rate.max(192_000) as usize;
     let (producer, consumer) = HeapRb::<f32>::new(ring_rate * 2 * 2).split();
-    let consumer = Arc::new(Mutex::new(consumer));
-    let played_samples = Arc::new(AtomicU64::new(0));
+    let (playout, timeline) = timeline::playout(consumer);
 
     // Only WASAPI exclusive can stand in for a missing device.
     #[cfg_attr(not(windows), allow(unused_mut))]
@@ -2212,8 +2158,7 @@ fn open_bit_perfect(
         AudioBackendKind::Asio => crate::asio::build_asio_sink(
             config.device_id.as_deref(),
             shared,
-            Arc::clone(&consumer),
-            Arc::clone(&played_samples),
+            Arc::clone(&playout),
             requested_rate,
         )
         .map(|sink| Box::new(sink) as Box<dyn AudioSink>)
@@ -2247,8 +2192,7 @@ fn open_bit_perfect(
                         requested_rate,
                         name,
                         shared,
-                        Arc::clone(&consumer),
-                        Arc::clone(&played_samples),
+                        Arc::clone(&playout),
                     )
                 })
                 .map(|sink| Box::new(sink) as Box<dyn AudioSink>)
@@ -2258,8 +2202,7 @@ fn open_bit_perfect(
             config.device_id.as_deref(),
             requested_rate,
             shared,
-            Arc::clone(&consumer),
-            Arc::clone(&played_samples),
+            Arc::clone(&playout),
         )
         .map(|sink| Box::new(sink) as Box<dyn AudioSink>),
         // A bit-perfect backend this platform doesn't have.
@@ -2279,8 +2222,8 @@ fn open_bit_perfect(
                     backend_name: sink.backend().to_string(),
                     sink,
                     producer,
-                    consumer,
-                    played_samples,
+                    playout,
+                    timeline,
                     sample_rate,
                     channels,
                     fallback: None,
@@ -2363,18 +2306,15 @@ fn build_output(
     let rb = HeapRb::<f32>::new(buffer_capacity);
     let (prod, cons) = rb.split();
 
-    // Wrap consumer in a Mutex so that the decode thread can clear it upon
-    // Seek/track-change, while the audio callback can perform a
-    // non-blocking `try_lock()` on it.
-    let shared_consumer = Arc::new(Mutex::new(cons));
+    // The decode thread locks the playout to restart it on seek or track
+    // change; the audio callback only ever `try_lock`s it.
+    let (playout, timeline) = timeline::playout(cons);
 
-    let played_samples = Arc::new(AtomicU64::new(0));
     // Scratch sized for the whole ring buffer, far larger than any single
     // callback burst (CPAL may not honour the fixed buffer size).
     let mut renderer = OutputRenderer::new(
         Arc::clone(shared),
-        Arc::clone(&shared_consumer),
-        Arc::clone(&played_samples),
+        Arc::clone(&playout),
         target_sample_rate,
         target_channels,
         buffer_capacity,
@@ -2421,8 +2361,8 @@ fn build_output(
     Ok(AudioOutput {
         sink: Box::new(cpal_sink),
         producer: prod,
-        consumer: shared_consumer,
-        played_samples,
+        playout,
+        timeline,
         sample_rate: target_sample_rate,
         channels: target_channels,
         device_name,
@@ -2501,9 +2441,8 @@ struct DecodeSession {
     crossfade_incoming_gain: f32,
     /// The outgoing track while an auto-crossfade overlap is being mixed.
     outgoing: Option<CrossfadeTail>,
-    /// Absolute count of samples pushed to the ring buffer, in the same
-    /// "space" as `AudioOutput::played_samples` (kept in sync at every
-    /// buffer clear).
+    /// Samples pushed to the ring buffer since it was last restarted: the
+    /// stream clock (see [`timeline`]) of the next sample pushed.
     pushed_samples: u64,
     /// Playback speed stage (#2142). `pushed_samples` counts what goes into
     /// it (timeline samples), not what comes out.
@@ -2574,32 +2513,7 @@ fn decode_thread(
                         (r, 0u32)
                     }
                     Ok(AudioCommand::Cue(r)) => {
-                        match start_on_output(
-                            &mut output,
-                            &shared,
-                            &event_tx,
-                            r.track.clone(),
-                            r.start_nanosec,
-                        ) {
-                            // Cueing never plays, so an output that lost
-                            // system volume needs no extra care here.
-                            Ok(_) => {
-                                let out = output.as_ref().expect("output was just readied");
-                                cue_paused(out, &shared, &event_tx, &mut paused_req, r);
-                            }
-                            Err(StartFailure::Track(message)) => {
-                                let _ = event_tx.send(AudioEvent::Error { message });
-                            }
-                            Err(StartFailure::NoOutput(_, message)) => {
-                                park_without_output(
-                                    &shared,
-                                    &event_tx,
-                                    &mut paused_req,
-                                    r,
-                                    message,
-                                );
-                            }
-                        }
+                        cue_paused(output.as_mut(), &shared, &event_tx, &mut paused_req, r);
                         continue;
                     }
                     Ok(AudioCommand::Resume(fade_ms)) => {
@@ -2654,13 +2568,10 @@ fn decode_thread(
                         if paused_req.as_ref().is_some_and(|r| r.track.live) {
                             continue;
                         }
-                        if let Some(out) = output.as_ref() {
-                            out.played_samples.store(
-                                samples_for_ns(target_ns, out.sample_rate, out.channels),
-                                Ordering::Relaxed,
-                            );
+                        match output.as_mut() {
+                            Some(out) => out.restart(&shared, target_ns),
+                            None => shared.position.store(target_ns, Ordering::Relaxed),
                         }
-                        shared.position.store(target_ns, Ordering::Relaxed);
                         continue;
                     }
                     Ok(AudioCommand::SyncHardwareVolume) => {
@@ -2746,12 +2657,11 @@ fn decode_thread(
                 log::info!(
                     "Output reopened without system volume: cueing paused until playback resumes"
                 );
-                let out = output.as_ref().expect("output was just readied");
                 let req = PlayRequest {
                     track: track.spec,
                     start_nanosec: req.start_nanosec,
                 };
-                cue_paused(out, &shared, &event_tx, &mut paused_req, req);
+                cue_paused(output.as_mut(), &shared, &event_tx, &mut paused_req, req);
                 continue;
             }
             Err(StartFailure::Track(message)) => {
@@ -2773,15 +2683,8 @@ fn decode_thread(
         let track_id = current.spec.id;
 
         // Clear whatever was left in the buffer from the previous track and
-        // reset the played-sample counter for this track's start offset.
-        {
-            let mut consumer = out.consumer.lock();
-            while consumer.try_pop().is_some() {}
-        }
-        let start_samples = samples_for_ns(current.start_ns, target_sample_rate, target_channels);
-        out.played_samples.store(start_samples, Ordering::Relaxed);
-        shared.cancel_loudness_switch();
-        shared.clear_position_adjusts();
+        // start counting from this track's start offset.
+        out.restart(&shared, current.start_ns);
         shared.transition_armed.store(false, Ordering::Relaxed);
         shared.visualizer.restart_scope();
 
@@ -2802,7 +2705,6 @@ fn decode_thread(
             let mut s = shared.play_state.lock();
             *s = EngineState::Playing;
         }
-        shared.position.store(current.start_ns, Ordering::Relaxed);
         *shared.input_info.write() = Some(current.input_info.clone());
         let _ = event_tx.send(AudioEvent::Playing { track_id });
 
@@ -2814,7 +2716,7 @@ fn decode_thread(
             glide: None,
             crossfade_incoming_gain: 1.0,
             outgoing: None,
-            pushed_samples: start_samples,
+            pushed_samples: 0,
             speed: speed::SpeedStage::new(f32::from_bits(shared.speed.load(Ordering::Relaxed))),
             target_sample_rate,
             target_channels,
@@ -2860,9 +2762,9 @@ fn decode_thread(
             advance_transition_and_preload_signal(out, &mut session, &shared, &event_tx);
             forward_stream_title(&session.current, &event_tx);
 
-            maybe_start_crossfade(&mut session, &shared);
+            maybe_start_crossfade(&mut session, &shared, &mut out.timeline);
 
-            match handle_eof(out, &mut session, &shared, &shared.play_state, &event_tx) {
+            match handle_eof(out, &mut session, &shared.play_state, &event_tx) {
                 EofOutcome::NotEof => {}
                 EofOutcome::ContinueDecode => continue 'decode,
                 EofOutcome::BreakDecode => break 'decode,
@@ -2957,27 +2859,24 @@ fn start_on_output(
     })
 }
 
-/// Leaves `req` cued on `out` without playing it: the buffer emptied and
-/// positioned at its start, the sink paused and the engine `Paused`, so
-/// Resume starts it from there.
+/// Parks `req` without playing it: the engine is `Paused` at its start, so
+/// Resume starts it from there. An output, if there already is one, is
+/// emptied and paused.
 fn cue_paused(
-    out: &AudioOutput,
+    out: Option<&mut AudioOutput>,
     shared: &AudioShared,
     event_tx: &mpsc::Sender<AudioEvent>,
     paused_req: &mut Option<PlayRequest>,
     req: PlayRequest,
 ) {
-    {
-        let mut consumer = out.consumer.lock();
-        while consumer.try_pop().is_some() {}
+    match out {
+        Some(out) => {
+            let _ = out.sink.pause();
+            out.restart(shared, req.start_nanosec);
+        }
+        None => shared.position.store(req.start_nanosec, Ordering::Relaxed),
     }
-    out.played_samples.store(
-        samples_for_ns(req.start_nanosec, out.sample_rate, out.channels),
-        Ordering::Relaxed,
-    );
-    let _ = out.sink.pause();
     *shared.play_state.lock() = EngineState::Paused;
-    shared.position.store(req.start_nanosec, Ordering::Relaxed);
     *paused_req = Some(req);
     let _ = event_tx.send(AudioEvent::Paused);
 }
@@ -3113,74 +3012,14 @@ fn check_and_rebuild_output(
                     start_nanosec: cur_pos,
                 });
             }
-            Ok(new_out) => {
+            Ok(mut new_out) => {
                 new_out.publish(shared, event_tx);
                 session.target_sample_rate = new_out.sample_rate;
                 session.target_channels = new_out.channels;
 
-                session.outgoing = None;
-                session.glide = None;
-                shared.clear_position_adjusts();
-                shared.cancel_loudness_switch();
-                shared.visualizer.restart_scope();
-                if let Some(t) = session.transition.take() {
-                    // Mid-handover: `cur_pos` is still on the finished
-                    // track's timeline, so reopen that track there (as
-                    // SeekTo does) rather than seeking the new one to it.
-                    session.next = None;
-                    shared.publish_armed_transition(false, event_tx);
-                    match ActiveTrack::open(
-                        &shared.open_source,
-                        t.finished,
-                        cur_pos,
-                        session.target_sample_rate,
-                        session.target_channels as usize,
-                    ) {
-                        Ok(t) => session.current = t,
-                        Err(message) => {
-                            let _ = event_tx.send(AudioEvent::Error { message });
-                            return DeviceCheckOutcome::BreakDecode;
-                        }
-                    }
-                } else {
-                    if !session.current.spec.live {
-                        let target_time = symphonia::core::units::Time::from_nanos(cur_pos as i64);
-                        let _ = session.current.format.seek(
-                            symphonia::core::formats::SeekMode::Accurate,
-                            symphonia::core::formats::SeekTo::Time {
-                                time: target_time,
-                                track_id: Some(session.current.track_id),
-                            },
-                        );
-                        session.current.decoder.reset();
-                    }
-                    session.current.decoded_pos_ns = cur_pos;
-                    session.current.eof = false;
-                    session.current.resampler = Resampler::new(
-                        session.current.src_rate,
-                        session.target_sample_rate,
-                        session.target_channels as usize,
-                    );
+                if !reposition_session(cur_pos, &mut new_out, session, shared, event_tx) {
+                    return DeviceCheckOutcome::BreakDecode;
                 }
-
-                if let Some(n) = session.next.as_mut() {
-                    n.resampler = Resampler::new(
-                        n.src_rate,
-                        session.target_sample_rate,
-                        session.target_channels as usize,
-                    );
-                }
-
-                {
-                    let mut consumer = new_out.consumer.lock();
-                    while consumer.try_pop().is_some() {}
-                }
-                let start_samples =
-                    samples_for_ns(cur_pos, session.target_sample_rate, session.target_channels);
-                new_out
-                    .played_samples
-                    .store(start_samples, Ordering::Relaxed);
-                session.pushed_samples = start_samples;
 
                 if let Err(e) = new_out.sink.play() {
                     let _ = event_tx.send(AudioEvent::Error {
@@ -3277,7 +3116,12 @@ fn handle_decode_command(
             if session.current.spec.live && session.transition.is_none() {
                 return CmdOutcome::Continue;
             }
-            seek_session(target_ns, out, session, shared, event_tx)
+            log::debug!("SeekTo command received. target_ns: {target_ns}");
+            if reposition_session(target_ns, out, session, shared, event_tx) {
+                CmdOutcome::Continue
+            } else {
+                CmdOutcome::BreakDecode
+            }
         }
         // Already at this speed (a preset that is already selected): nothing to
         // restart, so no audible hiccup.
@@ -3291,21 +3135,19 @@ fn handle_decode_command(
             // restart it at the audible position, then publish the new
             // speed for the output callback (#2142). For a live stream
             // we cannot seek back, so only update the speed stage.
-            let outcome = if session.current.spec.live && session.transition.is_none() {
-                CmdOutcome::Continue
-            } else {
-                seek_session(
+            let outcome = if session.current.spec.live && session.transition.is_none()
+                || reposition_session(
                     position.load(Ordering::Relaxed),
                     out,
                     session,
                     shared,
                     event_tx,
-                )
+                ) {
+                CmdOutcome::Continue
+            } else {
+                CmdOutcome::BreakDecode
             };
             session.speed.set_speed(speed);
-            shared
-                .speed_carry
-                .store(0.0f64.to_bits(), Ordering::Relaxed);
             shared.speed.store(speed.to_bits(), Ordering::Relaxed);
             outcome
         }
@@ -3357,28 +3199,24 @@ fn handle_decode_command(
 }
 
 /// Move the live session to `target_ns` on the current track: reopen or seek
-/// the decoder, restart the ring buffer and rebase the position counters.
-fn seek_session(
+/// the decoder, drop whatever belongs to the old position and restart `out`.
+/// Shared by seeking and by rebuilding the output, so neither can leave state
+/// the other clears. `false` when the track couldn't be reopened.
+fn reposition_session(
     target_ns: u64,
     out: &mut AudioOutput,
     session: &mut DecodeSession,
-    shared: &Arc<AudioShared>,
+    shared: &AudioShared,
     event_tx: &mpsc::Sender<AudioEvent>,
-) -> CmdOutcome {
-    let position = &shared.position;
-    log::debug!("SeekTo command received. target_ns: {target_ns}");
-
-    // A seek cuts any crossfade tail still being mixed in, and any tempo match with it.
+) -> bool {
+    // This cuts any crossfade tail still being mixed in, and any tempo match with it.
     session.outgoing = None;
     session.glide = None;
-    shared.clear_position_adjusts();
-    shared.cancel_loudness_switch();
     shared.visualizer.restart_scope();
     if let Some(t) = session.transition.take() {
-        // Mid-handover seek: the audible position is still in
-        // the finished track but its decoder is gone — reopen
-        // it fresh at the target. The preload is dropped so
-        // AboutToFinish re-arms naturally on the new track.
+        // Mid-handover: the audible position is still in the finished track
+        // but its decoder is gone — reopen it fresh at the target. The
+        // preload is dropped so AboutToFinish re-arms naturally.
         session.next = None;
         shared.publish_armed_transition(false, event_tx);
         match ActiveTrack::open(
@@ -3391,10 +3229,10 @@ fn seek_session(
             Ok(t) => session.current = t,
             Err(message) => {
                 let _ = event_tx.send(AudioEvent::Error { message });
-                return CmdOutcome::BreakDecode;
+                return false;
             }
         }
-    } else {
+    } else if !session.current.spec.live {
         let target_time = symphonia::core::units::Time::from_nanos(target_ns as i64);
         let seek_res = session.current.format.seek(
             symphonia::core::formats::SeekMode::Accurate,
@@ -3412,31 +3250,22 @@ fn seek_session(
                 log::error!("Seek failed: {e:?}");
             }
         }
-        session.current.decoded_pos_ns = target_ns;
-        session.current.eof = false;
-        session.current.resampler = Resampler::new(
-            session.current.src_rate,
+    }
+    session.current.decoded_pos_ns = target_ns;
+    session.current.eof = false;
+    for track in std::iter::once(&mut session.current).chain(session.next.as_mut()) {
+        track.resampler = Resampler::new(
+            track.src_rate,
             session.target_sample_rate,
             session.target_channels as usize,
         );
     }
 
-    // Clear the buffer after seek to avoid stale audio
-    {
-        let mut consumer = out.consumer.lock();
-        while consumer.try_pop().is_some() {}
-    }
-    let target_samples = samples_for_ns(
-        target_ns,
-        session.target_sample_rate,
-        session.target_channels,
-    );
-    out.played_samples.store(target_samples, Ordering::Relaxed);
-    session.pushed_samples = target_samples;
-    position.store(target_ns, Ordering::Relaxed);
+    out.restart(shared, target_ns);
+    session.pushed_samples = 0;
     // Whatever the speed stage buffered belongs to the old position.
     session.speed.reset();
-    CmdOutcome::Continue
+    true
 }
 
 /// Forwards the newest `StreamTitle` the track's ICY reader has queued since
@@ -3468,33 +3297,10 @@ fn advance_transition_and_preload_signal(
     shared: &AudioShared,
     event_tx: &mpsc::Sender<AudioEvent>,
 ) {
-    // Complete a pending gapless handover once the output callback has
-    // actually consumed the finished track's last sample.
+    // Complete a pending gapless handover once playback has reached the new
+    // track's first sample; the position is already on its timeline by then.
     if let Some(t) = session.transition.as_ref() {
-        let played = out.played_samples.load(Ordering::Relaxed);
-        if played >= t.boundary_samples {
-            let next_start_samples = samples_for_ns(
-                session.current.start_ns,
-                session.target_sample_rate,
-                session.target_channels,
-            );
-            // Rebase the sample counter onto the new track's timeline.
-            // fetch_sub composes safely with the callback's concurrent
-            // fetch_add.
-            if t.boundary_samples >= next_start_samples {
-                let delta = t.boundary_samples - next_start_samples;
-                out.played_samples.fetch_sub(delta, Ordering::Relaxed);
-                session.pushed_samples -= delta;
-                shared.shift_position_adjusts(-(delta as i64));
-            } else {
-                let delta = next_start_samples - t.boundary_samples;
-                out.played_samples.fetch_add(delta, Ordering::Relaxed);
-                session.pushed_samples += delta;
-                shared.shift_position_adjusts(delta as i64);
-            }
-            shared
-                .position
-                .store(session.current.start_ns, Ordering::Relaxed);
+        if out.timeline.has_started(t.ticket) {
             *shared.input_info.write() = Some(session.current.input_info.clone());
             session.current.input_changed = false;
             // A new track is a new programme for the vectorscope's peak
@@ -3526,13 +3332,24 @@ fn advance_transition_and_preload_signal(
     }
 }
 
+/// Record that `finished` gives way to `session.current` at the next sample
+/// pushed.
+fn begin_transition(session: &mut DecodeSession, timeline: &mut TimelineWriter, finished: Track) {
+    let position = samples_for_ns(
+        session.current.start_ns,
+        session.target_sample_rate,
+        session.target_channels,
+    );
+    let ticket = timeline.start_track(session.pushed_samples, position);
+    session.transition = Some(PendingTransition { ticket, finished });
+}
+
 /// Drives step 5 of one `'decode` iteration: end-of-track handling — wait
 /// out an in-progress transition, start a new one when a preloaded `next`
 /// track is ready, or drain the buffer then emit `TrackFinished`.
 fn handle_eof(
     out: &mut AudioOutput,
     session: &mut DecodeSession,
-    shared: &AudioShared,
     play_state: &Mutex<EngineState>,
     event_tx: &mpsc::Sender<AudioEvent>,
 ) -> EofOutcome {
@@ -3555,8 +3372,7 @@ fn handle_eof(
         push_to_ring(out, &held);
         // These samples belong to input already counted when it went in.
         session.pushed_samples += n;
-        shared.schedule_position_adjust(session.pushed_samples, -(n as i64));
-        session.pushed_samples -= n;
+        out.timeline.adjust(session.pushed_samples, -(n as i64));
     }
 
     // Whatever the speed stage still holds belongs to this track: play it
@@ -3577,10 +3393,8 @@ fn handle_eof(
         // same ring buffer — no drain, no pause. Also the fallback when a
         // crossfade never started (the track ended before its tagged length).
         session.plan = None;
-        session.transition = Some(PendingTransition {
-            boundary_samples: session.pushed_samples,
-            finished: std::mem::replace(&mut session.current, n).spec,
-        });
+        let finished = std::mem::replace(&mut session.current, n).spec;
+        begin_transition(session, &mut out.timeline, finished);
         return EofOutcome::ContinueDecode;
     }
 
@@ -3608,7 +3422,7 @@ fn handle_eof(
 /// Returns the samples to push.
 fn shape_chunk(
     session: &mut DecodeSession,
-    shared: &AudioShared,
+    timeline: &mut TimelineWriter,
     mut resampled: Vec<f32>,
 ) -> Vec<f32> {
     let channels = session.target_channels as usize;
@@ -3648,8 +3462,7 @@ fn shape_chunk(
         // The tempo match changed how much audio this stretch of the track took; put the
         // position back on the track's own timeline once playback reaches it.
         let delta = input_samples as i64 - timeline_samples as i64;
-        shared.schedule_position_adjust(session.pushed_samples, delta);
-        session.pushed_samples = session.pushed_samples.saturating_add_signed(delta);
+        timeline.adjust(session.pushed_samples, delta);
     }
     resampled
 }
@@ -3689,7 +3502,7 @@ fn decode_one_packet(
         }
     };
 
-    let shaped = shape_chunk(session, shared, resampled);
+    let shaped = shape_chunk(session, &mut out.timeline, resampled);
     push_to_ring(out, &shaped);
     DecodeStepOutcome::Decoded
 }
@@ -3885,7 +3698,11 @@ fn tail_gain_ratio(old_gain: f32, new_gain: f32) -> f32 {
 /// `TrackTransitioned` fire exactly as for a gapless handover — just when the
 /// crossfade becomes audible. If the overlap works out to zero the preload
 /// stays in `next` and `handle_eof` hands over gaplessly.
-fn maybe_start_crossfade(session: &mut DecodeSession, shared: &AudioShared) {
+fn maybe_start_crossfade(
+    session: &mut DecodeSession,
+    shared: &AudioShared,
+    timeline: &mut TimelineWriter,
+) {
     let Some(plan) = session.plan else {
         return;
     };
@@ -3928,10 +3745,7 @@ fn maybe_start_crossfade(session: &mut DecodeSession, shared: &AudioShared) {
         total,
         plan.style
     );
-    session.transition = Some(PendingTransition {
-        boundary_samples: session.pushed_samples,
-        finished: old.spec.clone(),
-    });
+    begin_transition(session, timeline, old.spec.clone());
     // The loudness gain is one global slot applied after mixing: switch it to
     // the incoming track's at the overlap's first sample, and pre-scale the
     // tail so it still plays at its own normalized level.
@@ -4203,11 +4017,7 @@ mod tests {
             loudness_switch_at: AtomicU64::new(NO_LOUDNESS_SWITCH),
             loudness_switch_gain: AtomicU32::new(1.0f32.to_bits()),
             speed: AtomicU32::new(1.0f32.to_bits()),
-            speed_carry: AtomicU64::new(0.0f64.to_bits()),
             transition_armed: AtomicBool::new(false),
-            position_adjusts: Mutex::new(std::collections::VecDeque::with_capacity(
-                POSITION_ADJUST_CAPACITY,
-            )),
             fade_gain: Arc::new(RampedGain::new(1.0)),
             skip_software_volume: AtomicBool::new(false),
             event_tx: mpsc::channel().0,
@@ -4311,14 +4121,8 @@ mod tests {
         let _ = prod.try_push(-0.4);
         let _ = prod.try_push(-0.4);
 
-        let mut renderer = OutputRenderer::new(
-            Arc::clone(&shared),
-            Arc::new(Mutex::new(cons)),
-            Arc::new(AtomicU64::new(0)),
-            44100,
-            2,
-            0,
-        );
+        let mut renderer =
+            OutputRenderer::new(Arc::clone(&shared), timeline::playout(cons).0, 44100, 2, 0);
 
         // 1) With hardware volume inactive, 0.5 software gain is applied: 0.8 * 0.5 = 0.4
         let mut out = [0.0f32; 2];
@@ -4349,14 +4153,8 @@ mod tests {
             let (mut prod, cons) = rb.split();
             let _ = prod.try_push(0.8);
             let _ = prod.try_push(0.4);
-            let mut renderer = OutputRenderer::new(
-                Arc::clone(&shared),
-                Arc::new(Mutex::new(cons)),
-                Arc::new(AtomicU64::new(0)),
-                44100,
-                2,
-                0,
-            );
+            let mut renderer =
+                OutputRenderer::new(Arc::clone(&shared), timeline::playout(cons).0, 44100, 2, 0);
             renderer.render(&mut [0.0f32; 2]);
             let mut tapped = [0.0f32; 1];
             shared.visualizer.visualizer_buf.latest(&mut tapped);
@@ -4415,11 +4213,12 @@ mod tests {
         let shared = test_shared();
         let (event_tx, event_rx) = mpsc::channel();
         let (producer, consumer) = HeapRb::<f32>::new(16).split();
+        let (playout, timeline) = timeline::playout(consumer);
         let out = AudioOutput {
             sink: Box::new(HardwareTestSink),
             producer,
-            consumer: Arc::new(Mutex::new(consumer)),
-            played_samples: Arc::new(AtomicU64::new(0)),
+            playout,
+            timeline,
             sample_rate: 96_000,
             channels: 2,
             device_name: Some("Test USB DAC".into()),
@@ -4635,13 +4434,14 @@ mod tests {
     }
 
     /// An output on `backend` opened at (and asked for) `rate`.
-    fn fake_output(backend: AudioBackendKind, rate: u32, errored: bool) -> AudioOutput {
+    pub(super) fn fake_output(backend: AudioBackendKind, rate: u32, errored: bool) -> AudioOutput {
         let (producer, consumer) = HeapRb::<f32>::new(16).split();
+        let (playout, timeline) = timeline::playout(consumer);
         AudioOutput {
             sink: Box::new(FakeSink { backend, errored }),
             producer,
-            consumer: Arc::new(Mutex::new(consumer)),
-            played_samples: Arc::new(AtomicU64::new(0)),
+            playout,
+            timeline,
             sample_rate: rate,
             channels: 2,
             device_name: None,
@@ -4727,8 +4527,7 @@ mod tests {
         let (mut producer, consumer) = HeapRb::<f32>::new(len * 2).split();
         let mut renderer = OutputRenderer::new(
             Arc::clone(&shared),
-            Arc::new(Mutex::new(consumer)),
-            Arc::new(AtomicU64::new(0)),
+            timeline::playout(consumer).0,
             48_000,
             CHANNELS,
             len,
@@ -4757,20 +4556,13 @@ mod tests {
     fn renderer_with_audio(
         shared: &Arc<AudioShared>,
         frames: usize,
-    ) -> (OutputRenderer, Arc<AtomicU64>) {
+    ) -> (OutputRenderer, TimelineWriter) {
         let len = frames * 2;
         let (mut producer, consumer) = HeapRb::<f32>::new(len).split();
         producer.push_slice(&vec![0.0f32; len]);
-        let played = Arc::new(AtomicU64::new(0));
-        let renderer = OutputRenderer::new(
-            Arc::clone(shared),
-            Arc::new(Mutex::new(consumer)),
-            Arc::clone(&played),
-            48_000,
-            2,
-            len,
-        );
-        (renderer, played)
+        let (playout, writer) = timeline::playout(consumer);
+        let renderer = OutputRenderer::new(Arc::clone(shared), playout, 48_000, 2, len);
+        (renderer, writer)
     }
 
     #[test]
@@ -4925,14 +4717,8 @@ mod tests {
         let rb = HeapRb::<f32>::new(8);
         let (mut prod, cons) = rb.split();
         prod.push_slice(&[0.8, 0.8, 0.8, 0.8]);
-        let mut renderer = OutputRenderer::new(
-            Arc::clone(&shared),
-            Arc::new(Mutex::new(cons)),
-            Arc::new(AtomicU64::new(0)),
-            48_000,
-            2,
-            4,
-        );
+        let mut renderer =
+            OutputRenderer::new(Arc::clone(&shared), timeline::playout(cons).0, 48_000, 2, 4);
         let mut out = [0.0f32; 4];
         renderer.render(&mut out);
         assert!((out[0] - 0.8).abs() < 1e-6);
@@ -4954,8 +4740,7 @@ mod tests {
         producer.push_slice(input);
         let mut renderer = OutputRenderer::new(
             Arc::clone(&shared),
-            Arc::new(Mutex::new(consumer)),
-            Arc::new(AtomicU64::new(0)),
+            timeline::playout(consumer).0,
             48_000,
             channels,
             input.len(),
@@ -4996,8 +4781,7 @@ mod tests {
         let (mut producer, consumer) = HeapRb::<f32>::new(len * 2).split();
         let mut renderer = OutputRenderer::new(
             Arc::clone(&shared),
-            Arc::new(Mutex::new(consumer)),
-            Arc::new(AtomicU64::new(0)),
+            timeline::playout(consumer).0,
             48_000,
             CHANNELS,
             len,
@@ -5372,9 +5156,12 @@ mod transition_tests {
         out: Vec<f32>,
         /// Index into `out` where the overlap began.
         overlap_start: usize,
-        session: DecodeSession,
-        shared: AudioShared,
+        playout: SharedPlayout,
         boundary: u64,
+    }
+
+    fn timeline_only() -> (SharedPlayout, TimelineWriter) {
+        timeline::playout(HeapRb::<f32>::new(1).split().1)
     }
 
     /// Plays `outgoing` into `incoming` per `plan`. The preload arrives once the outgoing track
@@ -5405,6 +5192,7 @@ mod transition_tests {
             force_device_rebuild: false,
         };
         let mut out = Vec::new();
+        let (playout, mut writer) = timeline_only();
         let mut overlap_start = 0;
         let mut boundary = 0;
         let mut preloaded = false;
@@ -5415,16 +5203,16 @@ mod transition_tests {
                 preloaded = true;
             }
             let before = session.outgoing.is_some();
-            maybe_start_crossfade(&mut session, &shared);
+            maybe_start_crossfade(&mut session, &shared, &mut writer);
             if !before && session.outgoing.is_some() {
                 overlap_start = out.len();
-                boundary = session.transition.as_ref().unwrap().boundary_samples;
+                boundary = session.pushed_samples;
             }
             if session.current.eof {
                 break;
             }
             match decode_track_packet(&mut session.current, CHANNELS) {
-                PacketStep::Samples(s) => out.extend(shape_chunk(&mut session, &shared, s)),
+                PacketStep::Samples(s) => out.extend(shape_chunk(&mut session, &mut writer, s)),
                 PacketStep::Skip => {}
                 _ => panic!("decode failed"),
             }
@@ -5432,13 +5220,14 @@ mod transition_tests {
         // End of the track, as `handle_eof` does for a tempo match still gliding.
         if let Some(mut g) = session.glide.take() {
             let held = g.flush();
+            session.pushed_samples += held.len() as u64;
+            writer.adjust(session.pushed_samples, -(held.len() as i64));
             out.extend(held);
         }
         Run {
             out,
             overlap_start,
-            session,
-            shared,
+            playout,
             boundary,
         }
     }
@@ -5497,14 +5286,15 @@ mod transition_tests {
             last_device_check: std::time::Instant::now(),
             force_device_rebuild: false,
         };
+        let (_playout, mut writer) = timeline_only();
         let mut played = 0usize;
         while session.outgoing.is_none() {
-            maybe_start_crossfade(&mut session, &shared);
+            maybe_start_crossfade(&mut session, &shared, &mut writer);
             if session.outgoing.is_some() {
                 break;
             }
             match decode_track_packet(&mut session.current, CHANNELS) {
-                PacketStep::Samples(s) => played += shape_chunk(&mut session, &shared, s).len(),
+                PacketStep::Samples(s) => played += shape_chunk(&mut session, &mut writer, s).len(),
                 PacketStep::Skip if session.current.eof => panic!("never handed over"),
                 _ => {}
             }
@@ -5585,7 +5375,8 @@ mod transition_tests {
         );
         assert_eq!(overlap, &expected[..]);
         // Only the one equal-power path: nothing else was scheduled or stretched.
-        assert!(r.shared.position_adjusts.lock().is_empty());
+        let position = r.playout.lock().timeline.advance(r.out.len(), 1.0);
+        assert_eq!(position, r.out.len() as u64 - r.boundary);
     }
 
     #[test]
@@ -5661,26 +5452,13 @@ mod transition_tests {
         // The overlap itself is still 4 s of the outgoing track.
         assert_eq!(fast.overlap_start, flat.overlap_start);
 
-        // Position bookkeeping is on the incoming track's own timeline: everything it decoded is
-        // counted once, whatever the stretch did to the number of samples played.
-        let counted = fast.session.pushed_samples - fast.boundary;
+        // Once everything pushed has played, the position is on the incoming track's own
+        // timeline: everything it decoded is counted once, whatever the stretch did.
+        let position = fast.playout.lock().timeline.advance(fast.out.len(), 1.0);
         let decoded = 20 * RATE as u64 * CHANNELS as u64;
         assert!(
-            counted.abs_diff(decoded) <= 2 * CHANNELS as u64,
-            "counted {counted}, decoded {decoded}"
-        );
-        // And the corrections the callback will apply sum to exactly the difference.
-        let corrections: i64 = fast
-            .shared
-            .position_adjusts
-            .lock()
-            .iter()
-            .map(|(_, d)| d)
-            .sum();
-        let played = (fast.out.len() - fast.overlap_start) as i64;
-        assert!(
-            (played + corrections - decoded as i64).abs() <= 2 * CHANNELS as i64,
-            "played {played} + corrections {corrections} vs decoded {decoded}"
+            position.abs_diff(decoded) <= 2 * CHANNELS as u64,
+            "position {position}, decoded {decoded}"
         );
     }
 
@@ -5730,16 +5508,113 @@ mod transition_tests {
     }
 
     #[test]
-    fn corrections_scheduled_before_a_rebase_follow_the_counters_onto_the_new_timeline() {
+    fn repositioning_leaves_nothing_of_the_old_position_behind() {
+        let a = wav("r_a.wav", 20, &[(0, 16384)]);
+        let mut out = super::tests::fake_output(AudioBackendKind::Cpal, RATE, false);
         let shared = test_shared();
-        shared.schedule_position_adjust(1_000, 40);
-        shared.schedule_position_adjust(2_000, -10);
-        // The incoming track starts 500 samples earlier on its own timeline than the boundary.
-        shared.shift_position_adjusts(-500);
-        let q: Vec<_> = shared.position_adjusts.lock().iter().copied().collect();
-        assert_eq!(q, vec![(500, 40), (1_500, -10)]);
-        shared.clear_position_adjusts();
-        assert!(shared.position_adjusts.lock().is_empty());
+        let (tx, _rx) = mpsc::channel();
+        let mut session = DecodeSession {
+            current: open(&a, 1, 0, 20),
+            next: None,
+            transition: None,
+            plan: None,
+            glide: None,
+            crossfade_incoming_gain: 1.0,
+            outgoing: None,
+            pushed_samples: 4_000,
+            speed: speed::SpeedStage::new(1.25),
+            target_sample_rate: RATE,
+            target_channels: CHANNELS as u16,
+            last_device_check: std::time::Instant::now(),
+            force_device_rebuild: false,
+        };
+        session.speed.process(vec![0.5; 4_000], RATE, CHANNELS);
+        out.producer.push_slice(&[0.5; 8]);
+        out.timeline.adjust(2, 1_000);
+        out.playout.lock().timeline.advance(1, 1.25);
+
+        assert!(reposition_session(
+            3_000_000_000,
+            &mut out,
+            &mut session,
+            &shared,
+            &tx
+        ));
+
+        assert_eq!(shared.position.load(Ordering::Relaxed), 3_000_000_000);
+        assert_eq!(session.pushed_samples, 0);
+        assert!(session.speed.flush().is_empty());
+        assert_eq!(out.producer.occupied_len(), 0);
+        assert_eq!(out.timeline.played(), 0);
+        let three_seconds = 3 * RATE as u64 * CHANNELS as u64;
+        assert_eq!(
+            out.playout.lock().timeline.advance(4, 1.0),
+            three_seconds + 4
+        );
+    }
+
+    #[test]
+    fn cue_while_playing_changes_nothing() {
+        let a = wav("q_a.wav", 5, &[(0, 16384)]);
+        let mut out = super::tests::fake_output(AudioBackendKind::Cpal, RATE, false);
+        let shared = Arc::new(test_shared());
+        shared.position.store(1_234, Ordering::Relaxed);
+        let (tx, rx) = mpsc::channel();
+        let mut paused_req = None;
+        let mut session = DecodeSession {
+            current: open(&a, 1, 0, 5),
+            next: None,
+            transition: None,
+            plan: None,
+            glide: None,
+            crossfade_incoming_gain: 1.0,
+            outgoing: None,
+            pushed_samples: 0,
+            speed: speed::SpeedStage::new(1.0),
+            target_sample_rate: RATE,
+            target_channels: CHANNELS as u16,
+            last_device_check: std::time::Instant::now(),
+            force_device_rebuild: false,
+        };
+        let cue = AudioCommand::Cue(PlayRequest {
+            track: Track::default(),
+            start_nanosec: 9_000,
+        });
+
+        handle_decode_command(
+            Ok(cue),
+            &mut out,
+            &mut session,
+            &shared,
+            &tx,
+            &mut paused_req,
+        );
+
+        assert_eq!(*shared.play_state.lock(), EngineState::Playing);
+        assert_eq!(shared.position.load(Ordering::Relaxed), 1_234);
+        assert!(paused_req.is_none());
+        assert!(rx.try_recv().is_err());
+    }
+
+    /// Nothing is opened for a cued track, so no device or file is needed.
+    #[test]
+    fn cue_while_idle_parks_paused_at_the_requested_position() {
+        for (live, expected) in [(false, 5_000_000_000), (true, 0)] {
+            let engine = AudioEngine::new();
+            let events = engine.take_events().expect("first take");
+            let track = Track {
+                location: "test://missing".into(),
+                live,
+                ..Track::default()
+            };
+
+            engine.cue(track, 5_000_000_000).unwrap();
+
+            let event = events.recv_timeout(std::time::Duration::from_secs(5));
+            assert!(matches!(event, Ok(AudioEvent::Paused)), "{event:?}");
+            assert_eq!(engine.current_state(), EngineState::Paused);
+            assert_eq!(engine.current_position_nanosec(), expected);
+        }
     }
 
     #[test]

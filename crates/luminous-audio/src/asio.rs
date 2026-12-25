@@ -16,7 +16,7 @@ mod imp {
 
     use crate::pcm::{self, AsioSampleFormat};
     use crate::sink::{AudioBackendKind, AudioSink};
-    use crate::{AudioShared, OutputRenderer};
+    use crate::{AudioShared, OutputRenderer, SharedPlayout};
 
     struct AsioActiveState {
         renderer: OutputRenderer,
@@ -270,8 +270,7 @@ mod imp {
     pub(crate) fn build_asio_sink(
         device_id_or_name: Option<&str>,
         shared: &Arc<AudioShared>,
-        consumer: Arc<Mutex<ringbuf::HeapCons<f32>>>,
-        played_samples: Arc<std::sync::atomic::AtomicU64>,
+        playout: SharedPlayout,
         target_sample_rate: u32,
     ) -> Result<AsioSink, String> {
         let all = Metadata::enumerate()
@@ -380,14 +379,7 @@ mod imp {
         let stream_error_flag = Arc::new(AtomicBool::new(false));
 
         let max_block = active_rate as usize * 2 * 2;
-        let renderer = OutputRenderer::new(
-            Arc::clone(shared),
-            consumer,
-            played_samples,
-            active_rate,
-            2,
-            max_block,
-        );
+        let renderer = OutputRenderer::new(Arc::clone(shared), playout, active_rate, 2, max_block);
 
         let scratch_len = buffer_size * 2;
         let interleaved_scratch = vec![0.0f32; scratch_len];
