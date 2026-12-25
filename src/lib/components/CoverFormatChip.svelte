@@ -40,9 +40,11 @@
 
 {#if label}
   <div class="@container pointer-events-none absolute inset-0 flex items-end justify-center">
-    <!-- A theme surface rather than a tint, so contrast never depends on the art's colour. -->
+    <!-- A theme surface rather than a tint, so contrast never depends on the art's colour.
+         Where `text-box` is supported the box is trimmed to the capitals, which centres them:
+         a line box leaves room for descenders these labels never have. -->
     <span
-      class="chip-neutral code-caps mb-[6%] hidden whitespace-nowrap rounded px-[0.3em] text-[length:clamp(9px,8cqw,20px)] font-bold leading-tight @min-[40px]:block"
+      class="chip-neutral code-caps mb-[6%] hidden whitespace-nowrap rounded px-[0.3em] text-[length:clamp(9px,8cqw,20px)] font-bold leading-tight [text-box:trim-both_cap_alphabetic] supports-[text-box:trim-both_cap_alphabetic]:py-[0.35em] @min-[40px]:block"
     >
       <span class="sr-only">{`${i18n.t("playerBar.formatLabel")}: `}</span>{label}
     </span>
