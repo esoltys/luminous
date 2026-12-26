@@ -31,73 +31,73 @@ pub(crate) static CODEC_REGISTRY: LazyLock<CodecRegistry> = LazyLock::new(|| {
 /// HLS stations (`hls == true`, #2012) play when their segments carry AAC, MP3,
 /// or FLAC (via fMP4, #2408). Their directory codec is often `"UNKNOWN"`,
 /// `"MP4"` (for fMP4), or names the video too (`"AAC,H.264"`), so those are
-/// accepted; the real codec is learned from the stream when it opens, and one
-/// the engine can't decode (or encrypted HLS) fails there with a clear error.
+/// accepted. A label that names no codec at all is accepted for any stream: it
+/// means the codec isn't known, not that it is unsupported. (`"UNKNOWN"` is the
+/// directory's own verdict after checking the stream, so outside HLS it is
+/// rejected.) Either way the real codec is learned from the stream when it
+/// opens, and one the engine can't decode (or encrypted HLS) fails there with a
+/// clear error.
+///
 /// Case- and whitespace-insensitive; accepts multi-token Radio Browser codec
-/// strings (e.g. `"OGG,VORBIS"` or `"MP3"`).
+/// strings (e.g. `"OGG,VORBIS"` or `"MP3"`), which play when every token does.
 pub fn can_play_stream(codec: &str, hls: bool) -> bool {
-    let normalized = codec.trim().to_ascii_lowercase();
-    if hls {
-        return tokens(&normalized).all(|t| {
-            matches!(
-                t,
-                "aac"
-                    | "aac-lc"
-                    | "aac+"
-                    | "aacp"
-                    | "he-aac"
-                    | "heaac"
-                    | "he-aacv2"
-                    | "mp3"
-                    | "mpeg"
-                    | "mp4"
-                    | "m4a"
-                    | "flac"
-                    | "unknown"
-                    | "h.264"
-                    | "h264"
-                    | "avc"
-            )
-        });
-    }
-    if normalized.is_empty() {
-        return false;
-    }
+    let supported = if hls {
+        is_playable_hls_token
+    } else {
+        is_playable_token
+    };
+    tokens(&codec.to_ascii_lowercase()).all(supported)
+}
 
-    let mut any_token = false;
-    for token in tokens(&normalized) {
-        any_token = true;
-        let supported = matches!(
-            token,
-            "mp3"
-                | "mpeg"
-                | "ogg"
-                | "vorbis"
-                | "opus"
-                | "flac"
-                | "wav"
-                | "pcm"
-                | "aiff"
-                | "aif"
-                | "mkv"
-                | "webm"
-                | "matroska"
-                | "aac"
-                | "aac-lc"
-                | "aac+"
-                | "aacp"
-                | "he-aac"
-                | "heaac"
-                | "he-aacv2"
-                | "m4a"
-                | "mp4"
-                | "alac"
-        );
-        if !supported {
-            return false;
-        }
-    }
-    any_token
+fn is_playable_hls_token(token: &str) -> bool {
+    matches!(
+        token,
+        "aac"
+            | "aac-lc"
+            | "aac+"
+            | "aacp"
+            | "he-aac"
+            | "heaac"
+            | "he-aacv2"
+            | "mp3"
+            | "mpeg"
+            | "mp4"
+            | "m4a"
+            | "flac"
+            | "unknown"
+            | "h.264"
+            | "h264"
+            | "avc"
+    )
+}
+
+fn is_playable_token(token: &str) -> bool {
+    matches!(
+        token,
+        "mp3"
+            | "mpeg"
+            | "ogg"
+            | "vorbis"
+            | "opus"
+            | "flac"
+            | "wav"
+            | "pcm"
+            | "aiff"
+            | "aif"
+            | "mkv"
+            | "webm"
+            | "matroska"
+            | "aac"
+            | "aac-lc"
+            | "aac+"
+            | "aacp"
+            | "he-aac"
+            | "heaac"
+            | "he-aacv2"
+            | "m4a"
+            | "mp4"
+            | "alac"
+    )
 }
 
 /// True when a playable stream labelled `codec` is HE-AAC and this platform
@@ -156,11 +156,19 @@ mod tests {
             );
         }
 
-        for unsupported in ["", "   ", "UNKNOWN", "WMA", "FLV", "H.264", "AAC+,WMA"] {
+        for unsupported in ["UNKNOWN", "WMA", "FLV", "H.264", "AAC+,WMA"] {
             assert!(
                 !can_play_stream(unsupported, false),
                 "expected {unsupported:?} to be rejected"
             );
+        }
+    }
+
+    #[test]
+    fn a_label_naming_no_codec_is_unknown_and_plays() {
+        for blank in ["", "   ", ",", " / "] {
+            assert!(can_play_stream(blank, false), "{blank:?} without HLS");
+            assert!(can_play_stream(blank, true), "{blank:?} over HLS");
         }
     }
 

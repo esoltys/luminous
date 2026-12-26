@@ -1138,14 +1138,14 @@ fn search_stations_caps_results_and_counts_only_playable_stations() {
     let mut stations: Vec<RadioBrowserStation> = (0..30)
         .map(|i| search_station(&format!("ok-{i}"), &format!("Ambient {i}"), "", "MP3", i))
         .collect();
-    // Unplayable rows (no known codec) are the most popular, so they'd fill the cap
-    // if the playable filter ran after it.
+    // Unplayable rows (a codec the engine can't decode) are the most popular, so
+    // they'd fill the cap if the playable filter ran after it.
     stations.extend((0..5).map(|i| {
         search_station(
-            &format!("nocodec-{i}"),
+            &format!("wma-{i}"),
             &format!("Ambient X {i}"),
             "",
-            "",
+            "WMA",
             99_999,
         )
     }));
@@ -1650,7 +1650,7 @@ fn synced_snapshot(tags: &[&str]) -> luminous_sync::RadioStationSnapshot {
         favicon: Some("https://example.org/icon.png".into()),
         country: Some("US".into()),
         tags: tags.iter().map(|t| t.to_string()).collect(),
-        custom_cover_hash: None,
+        ..Default::default()
     }
 }
 
@@ -1659,8 +1659,6 @@ fn names_tagged(conn: &Connection, tag: &str) -> Vec<String> {
         conn,
         &RadioDirectoryQuery {
             tag: Some(tag.into()),
-            // A synced snapshot carries no codec.
-            hide_unsupported: false,
             ..Default::default()
         },
     )
@@ -1681,6 +1679,88 @@ fn every_tag_of_a_synced_station_can_be_filtered_on() {
     conn.execute("UPDATE radio_directory SET tags = 'indie, rock'", [])
         .unwrap();
     assert_eq!(names_tagged(&conn, "rock"), ["KEXP"]);
+}
+
+#[test]
+fn a_synced_station_without_a_codec_is_still_listed_with_unsupported_hidden() {
+    // #3286: an older peer sends no codec and this PC's directory lacks the station.
+    let (_dir, db) = test_db();
+    let conn = db.pool.get().unwrap();
+    apply_synced_saved_station(&conn, "u1", &synced_snapshot(&["indie"])).unwrap();
+
+    let saved = list_saved_stations(&conn, true).unwrap();
+    assert_eq!(saved.len(), 1);
+    assert!(saved[0].playable);
+    let browse = query_stations(
+        &conn,
+        &RadioDirectoryQuery {
+            tag: Some("indie".into()),
+            ..Default::default()
+        },
+    )
+    .unwrap();
+    assert_eq!(browse.len(), 1, "hide_unsupported is on by default");
+}
+
+#[test]
+fn a_synced_station_brings_its_codec_hls_flag_and_language() {
+    let (_dir, db) = test_db();
+    let conn = db.pool.get().unwrap();
+    let snap = luminous_sync::RadioStationSnapshot {
+        codec: Some("AAC".into()),
+        hls: true,
+        language: Some("english,french".into()),
+        ..synced_snapshot(&["indie"])
+    };
+    upsert_synced_directory_station(&conn, "u1", &snap).unwrap();
+
+    let station = get_station_by_uuid(&conn, "u1").unwrap().unwrap();
+    assert_eq!((station.codec.as_str(), station.hls), ("AAC", true));
+    assert!(station.playable);
+    let french = query_stations(
+        &conn,
+        &RadioDirectoryQuery {
+            language: Some("french".into()),
+            ..Default::default()
+        },
+    )
+    .unwrap();
+    assert_eq!(french.len(), 1);
+
+    // The snapshot this PC sends on carries the same values.
+    let sent = station_snapshot(&conn, "u1").unwrap().unwrap();
+    assert_eq!(sent.codec.as_deref(), Some("AAC"));
+    assert!(sent.hls);
+    assert_eq!(sent.language.as_deref(), Some("english,french"));
+}
+
+#[test]
+fn a_synced_snapshot_without_a_codec_keeps_the_one_this_pc_has() {
+    let (_dir, db) = test_db();
+    let mut conn = db.pool.get().unwrap();
+    let mut known = search_station("u1", "KEXP", "indie", "WMA", 1);
+    known.hls = true;
+    seed_search_directory(&mut conn, &[known]);
+
+    upsert_synced_directory_station(&conn, "u1", &synced_snapshot(&["indie"])).unwrap();
+
+    let station = get_station_by_uuid(&conn, "u1").unwrap().unwrap();
+    assert_eq!((station.codec.as_str(), station.hls), ("WMA", true));
+    assert_eq!(station.language, "english");
+    assert!(
+        !station.playable,
+        "a known unsupported codec still hides it"
+    );
+}
+
+#[test]
+fn a_station_with_no_directory_codec_sends_none() {
+    let (_dir, db) = test_db();
+    let conn = db.pool.get().unwrap();
+    upsert_synced_directory_station(&conn, "u1", &synced_snapshot(&["indie"])).unwrap();
+
+    let sent = station_snapshot(&conn, "u1").unwrap().unwrap();
+    assert_eq!((sent.codec, sent.language), (None, None));
 }
 
 #[test]

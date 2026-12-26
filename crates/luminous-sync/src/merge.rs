@@ -848,7 +848,7 @@ mod tests {
                         favicon: None,
                         country: Some("US".to_string()),
                         tags: vec!["indie".to_string()],
-                        custom_cover_hash: None,
+                        ..Default::default()
                     }),
                 }
             }),
