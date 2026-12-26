@@ -1650,10 +1650,7 @@ fn synced_snapshot(tags: &[&str]) -> luminous_sync::RadioStationSnapshot {
         favicon: Some("https://example.org/icon.png".into()),
         country: Some("US".into()),
         tags: tags.iter().map(|t| t.to_string()).collect(),
-        custom_cover_hash: None,
-        codec: None,
-        hls: None,
-        language: None,
+        ..Default::default()
     }
 }
 
@@ -1662,8 +1659,6 @@ fn names_tagged(conn: &Connection, tag: &str) -> Vec<String> {
         conn,
         &RadioDirectoryQuery {
             tag: Some(tag.into()),
-            // A synced snapshot carries no codec.
-            hide_unsupported: false,
             ..Default::default()
         },
     )
@@ -1713,7 +1708,7 @@ fn a_synced_station_brings_its_codec_hls_flag_and_language() {
     let conn = db.pool.get().unwrap();
     let snap = luminous_sync::RadioStationSnapshot {
         codec: Some("AAC".into()),
-        hls: Some(true),
+        hls: true,
         language: Some("english,french".into()),
         ..synced_snapshot(&["indie"])
     };
@@ -1735,7 +1730,7 @@ fn a_synced_station_brings_its_codec_hls_flag_and_language() {
     // The snapshot this PC sends on carries the same values.
     let sent = station_snapshot(&conn, "u1").unwrap().unwrap();
     assert_eq!(sent.codec.as_deref(), Some("AAC"));
-    assert_eq!(sent.hls, Some(true));
+    assert!(sent.hls);
     assert_eq!(sent.language.as_deref(), Some("english,french"));
 }
 
@@ -1744,13 +1739,13 @@ fn a_synced_snapshot_without_a_codec_keeps_the_one_this_pc_has() {
     let (_dir, db) = test_db();
     let mut conn = db.pool.get().unwrap();
     let mut known = search_station("u1", "KEXP", "indie", "WMA", 1);
-    known.hls = false;
+    known.hls = true;
     seed_search_directory(&mut conn, &[known]);
 
     upsert_synced_directory_station(&conn, "u1", &synced_snapshot(&["indie"])).unwrap();
 
     let station = get_station_by_uuid(&conn, "u1").unwrap().unwrap();
-    assert_eq!(station.codec, "WMA");
+    assert_eq!((station.codec.as_str(), station.hls), ("WMA", true));
     assert_eq!(station.language, "english");
     assert!(
         !station.playable,
@@ -1765,7 +1760,7 @@ fn a_station_with_no_directory_codec_sends_none() {
     upsert_synced_directory_station(&conn, "u1", &synced_snapshot(&["indie"])).unwrap();
 
     let sent = station_snapshot(&conn, "u1").unwrap().unwrap();
-    assert_eq!((sent.codec, sent.hls, sent.language), (None, None, None));
+    assert_eq!((sent.codec, sent.language), (None, None));
 }
 
 #[test]

@@ -1997,10 +1997,7 @@ mod tests {
                 favicon: None,
                 country: None,
                 tags: vec![],
-                custom_cover_hash: None,
-                codec: None,
-                hls: None,
-                language: None,
+                ..Default::default()
             },
         )
         .unwrap();
@@ -2161,10 +2158,7 @@ mod tests {
                     favicon: None,
                     country: None,
                     tags: vec!["jazz".into()],
-                    custom_cover_hash: None,
-                    codec: None,
-                    hls: None,
-                    language: None,
+                    ..Default::default()
                 }),
             }],
             &Default::default(),

@@ -135,7 +135,7 @@ pub struct EqPresetSnapshot {
 }
 
 /// Snapshot of a saved radio station.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct RadioStationSnapshot {
     pub name: String,
     pub stream_url: String,
@@ -150,9 +150,10 @@ pub struct RadioStationSnapshot {
     /// fields (#3286).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub codec: Option<String>,
-    /// Whether the directory lists the station as HLS; `None` when unknown.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub hls: Option<bool>,
+    /// Whether the directory lists the station as HLS. Says nothing when
+    /// `codec` is `None`.
+    #[serde(default)]
+    pub hls: bool,
     /// The directory's comma-separated language list; `None` when unknown.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub language: Option<String>,
@@ -1001,16 +1002,16 @@ mod tests {
             "custom_cover_hash": null
         }))
         .unwrap();
-        assert_eq!((old.codec, old.hls, old.language), (None, None, None));
+        assert_eq!((&old.codec, old.hls, &old.language), (&None, false, &None));
 
         let json = serde_json::to_value(&old).unwrap();
-        for field in ["codec", "hls", "language"] {
+        for field in ["codec", "language"] {
             assert!(json.get(field).is_none(), "an unknown {field} is omitted");
         }
 
         let known = RadioStationSnapshot {
             codec: Some("AAC".into()),
-            hls: Some(true),
+            hls: true,
             language: Some("english,french".into()),
             ..old
         };

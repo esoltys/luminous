@@ -2455,10 +2455,7 @@ mod tests {
                         favicon: None,
                         country: Some("US".to_string()),
                         tags: vec!["ambient".to_string(), "downtempo".to_string()],
-                        custom_cover_hash: None,
-                        codec: None,
-                        hls: None,
-                        language: None,
+                        ..Default::default()
                     }),
                 },
                 LocalChange::SetRadioStation {
@@ -2470,10 +2467,7 @@ mod tests {
                         favicon: None,
                         country: None,
                         tags: vec!["indie".to_string()],
-                        custom_cover_hash: None,
-                        codec: None,
-                        hls: None,
-                        language: None,
+                        ..Default::default()
                     }),
                 },
             ],
