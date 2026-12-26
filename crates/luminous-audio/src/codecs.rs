@@ -35,6 +35,12 @@ pub(crate) static CODEC_REGISTRY: LazyLock<CodecRegistry> = LazyLock::new(|| {
 /// the engine can't decode (or encrypted HLS) fails there with a clear error.
 /// Case- and whitespace-insensitive; accepts multi-token Radio Browser codec
 /// strings (e.g. `"OGG,VORBIS"` or `"MP3"`).
+///
+/// A blank codec means nobody has said: a station that reached this PC through
+/// sync from a peer that didn't send one, with no directory entry here to fill
+/// it in (#3286). It plays, and like HLS the stream itself settles the codec.
+/// `"UNKNOWN"` is different: the directory checked the stream and couldn't
+/// tell, so outside HLS it stays unplayable.
 pub fn can_play_stream(codec: &str, hls: bool) -> bool {
     let normalized = codec.trim().to_ascii_lowercase();
     if hls {
@@ -61,7 +67,7 @@ pub fn can_play_stream(codec: &str, hls: bool) -> bool {
         });
     }
     if normalized.is_empty() {
-        return false;
+        return true;
     }
 
     let mut any_token = false;
@@ -156,11 +162,19 @@ mod tests {
             );
         }
 
-        for unsupported in ["", "   ", "UNKNOWN", "WMA", "FLV", "H.264", "AAC+,WMA"] {
+        for unsupported in ["UNKNOWN", "WMA", "FLV", "H.264", "AAC+,WMA", ",", " / "] {
             assert!(
                 !can_play_stream(unsupported, false),
                 "expected {unsupported:?} to be rejected"
             );
+        }
+    }
+
+    #[test]
+    fn a_blank_codec_is_unknown_and_plays() {
+        for blank in ["", "   "] {
+            assert!(can_play_stream(blank, false), "{blank:?} without HLS");
+            assert!(can_play_stream(blank, true), "{blank:?} over HLS");
         }
     }
 

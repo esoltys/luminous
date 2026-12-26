@@ -1998,6 +1998,9 @@ mod tests {
                 country: None,
                 tags: vec![],
                 custom_cover_hash: None,
+                codec: None,
+                hls: None,
+                language: None,
             },
         )
         .unwrap();
@@ -2159,6 +2162,9 @@ mod tests {
                     country: None,
                     tags: vec!["jazz".into()],
                     custom_cover_hash: None,
+                    codec: None,
+                    hls: None,
+                    language: None,
                 }),
             }],
             &Default::default(),

@@ -144,6 +144,18 @@ pub struct RadioStationSnapshot {
     pub country: Option<String>,
     pub tags: Vec<String>,
     pub custom_cover_hash: Option<String>,
+    /// The directory's codec label (`"MP3"`, `"OGG,OPUS"`), so a PC whose
+    /// directory mirror lacks the station can still judge it playable.
+    /// `None` when unknown: a custom station, or a writer that predates these
+    /// fields (#3286).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub codec: Option<String>,
+    /// Whether the directory lists the station as HLS; `None` when unknown.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub hls: Option<bool>,
+    /// The directory's comma-separated language list; `None` when unknown.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub language: Option<String>,
 }
 
 /// Snapshot of a user-created custom theme.
@@ -974,5 +986,36 @@ mod tests {
             local_folder_source_key("dev-1", "/home/alice/Music"),
             "local:dev-1:/home/alice/Music"
         );
+    }
+
+    #[test]
+    fn radio_station_snapshot_playback_fields_are_optional_on_the_wire() {
+        // A writer that predates the fields (#3286) sends none of them.
+        let old: RadioStationSnapshot = serde_json::from_value(serde_json::json!({
+            "name": "KEXP",
+            "stream_url": "https://example.org/stream",
+            "homepage": null,
+            "favicon": null,
+            "country": "US",
+            "tags": ["indie"],
+            "custom_cover_hash": null
+        }))
+        .unwrap();
+        assert_eq!((old.codec, old.hls, old.language), (None, None, None));
+
+        let json = serde_json::to_value(&old).unwrap();
+        for field in ["codec", "hls", "language"] {
+            assert!(json.get(field).is_none(), "an unknown {field} is omitted");
+        }
+
+        let known = RadioStationSnapshot {
+            codec: Some("AAC".into()),
+            hls: Some(true),
+            language: Some("english,french".into()),
+            ..old
+        };
+        let decoded: RadioStationSnapshot =
+            serde_json::from_value(serde_json::to_value(&known).unwrap()).unwrap();
+        assert_eq!(decoded, known);
     }
 }

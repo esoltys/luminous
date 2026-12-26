@@ -240,10 +240,16 @@ pub(super) fn directory_station_snapshot(
     )?;
     Ok(conn
         .query_row(
-            "SELECT name, url_resolved, homepage, favicon, country, tags
+            "SELECT name, url_resolved, homepage, favicon, country, tags, codec, hls, language
              FROM radio_directory WHERE stationuuid = ?1",
             params![stationuuid],
             |r| {
+                let codec = text(r.get(6)?);
+                // The HLS flag qualifies the codec, so it is only sent with one.
+                let hls = match codec {
+                    Some(_) => Some(r.get::<_, i32>(7)? != 0),
+                    None => None,
+                };
                 Ok(luminous_sync::RadioStationSnapshot {
                     name: r.get(0)?,
                     stream_url: r.get(1)?,
@@ -254,6 +260,9 @@ pub(super) fn directory_station_snapshot(
                         &r.get::<_, Option<String>>(5)?.unwrap_or_default(),
                     ),
                     custom_cover_hash: custom_cover_hash.clone(),
+                    codec,
+                    hls,
+                    language: text(r.get(8)?),
                 })
             },
         )
@@ -300,6 +309,10 @@ pub(crate) fn station_snapshot(
                             .replace(';', ","),
                     ),
                     custom_cover_hash: custom_cover_hash.clone(),
+                    // A `songs` row keeps no codec, HLS flag or language.
+                    codec: None,
+                    hls: None,
+                    language: None,
                 })
             },
         )
@@ -319,15 +332,34 @@ pub(super) fn directory_tags(tags: &[String]) -> String {
 
 /// Writes a synced station into `radio_directory`, without saving it to the
 /// user's stations.
+///
+/// The codec, HLS flag and language are written only when the snapshot knows
+/// them: a snapshot from a peer that predates those fields (#3286) leaves this
+/// PC's own values, if any, in place. A station that never had a codec keeps
+/// a blank one, which `luminous_audio::can_play_stream` treats as unknown.
 pub(crate) fn upsert_synced_directory_station(
     conn: &Connection,
     stationuuid: &str,
     snap: &luminous_sync::RadioStationSnapshot,
 ) -> Result<()> {
+    let codec = snap
+        .codec
+        .as_deref()
+        .map(str::trim)
+        .filter(|c| !c.is_empty());
+    // The HLS flag qualifies the codec, so it travels with it.
+    let hls = codec.and(snap.hls).map(i32::from);
+    let language = snap
+        .language
+        .as_deref()
+        .map(str::trim)
+        .filter(|l| !l.is_empty());
     conn.execute(
         "INSERT INTO radio_directory
-             (stationuuid, name, url_resolved, homepage, favicon, country, tags, updated_at)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)
+             (stationuuid, name, url_resolved, homepage, favicon, country, tags,
+              codec, hls, language, updated_at)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, COALESCE(?8, ''), COALESCE(?9, 0),
+                 COALESCE(?10, ''), ?11)
          ON CONFLICT(stationuuid) DO UPDATE SET
              name = excluded.name,
              url_resolved = excluded.url_resolved,
@@ -335,6 +367,9 @@ pub(crate) fn upsert_synced_directory_station(
              favicon = excluded.favicon,
              country = excluded.country,
              tags = excluded.tags,
+             codec = COALESCE(?8, radio_directory.codec),
+             hls = COALESCE(?9, radio_directory.hls),
+             language = COALESCE(?10, radio_directory.language),
              updated_at = excluded.updated_at",
         params![
             stationuuid,
@@ -344,6 +379,9 @@ pub(crate) fn upsert_synced_directory_station(
             snap.favicon.as_deref().unwrap_or(""),
             snap.country.as_deref().unwrap_or(""),
             directory_tags(&snap.tags),
+            codec,
+            hls,
+            language,
             crate::clock::unix_now(),
         ],
     )?;
@@ -567,6 +605,10 @@ pub(super) fn station_from_joined_row(
         return Ok(None);
     }
 
+    // A `songs` row keeps no codec, so the station is judged as one whose codec
+    // is unknown, by the same rule as every directory row.
+    let codec = String::new();
+    let hls = false;
     Ok(Some(RadioDirectoryStation {
         stationuuid,
         name: song_title.unwrap_or_default(),
@@ -577,18 +619,18 @@ pub(super) fn station_from_joined_row(
         country: row.get::<_, Option<String>>(23)?.unwrap_or_default(),
         countrycode: String::new(),
         language: String::new(),
-        codec: String::new(),
+        playable: luminous_audio::can_play_stream(&codec, hls),
+        reduced_quality: luminous_audio::plays_at_reduced_quality(&codec, hls),
+        codec,
         bitrate: luminous_remote::radiobrowser::normalize_bitrate_kbps(
             row.get::<_, Option<i32>>(24)?.unwrap_or(0),
         ),
-        hls: false,
+        hls,
         votes: 0,
         clickcount: 0,
         lastcheckok: true,
         changeuuid: String::new(),
         updated_at: row.get::<_, Option<i64>>(25)?.unwrap_or(0),
-        playable: true,
-        reduced_quality: false,
         unavailable: row.get::<_, Option<i32>>(26)?.unwrap_or(0) != 0,
     }))
 }
