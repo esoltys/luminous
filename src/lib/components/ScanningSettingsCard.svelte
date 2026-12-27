@@ -157,7 +157,6 @@
             variant="primary"
             size="sm"
             class="relative z-10"
-            title={i18n.t("settings.incrementalRescanHint")}
           >
             <RefreshCw class="w-4 h-4" />
             {i18n.t("settings.incrementalRescanBtn")}
@@ -168,7 +167,6 @@
             variant="secondary"
             size="sm"
             class="relative z-10"
-            title={i18n.t("settings.forceFullScanHint")}
           >
             <RotateCcw class="w-4 h-4 text-brand-accent-text" />
             {i18n.t("settings.forceFullScanBtn")}
@@ -185,6 +183,12 @@
           {i18n.t("sidebar.settings")}…
         </Button>
       </div>
+      <p class="text-xs text-brand-text-secondary leading-relaxed">
+        {i18n.t("settings.rescanExplanation", {
+          rescan: i18n.t("settings.incrementalRescanBtn"),
+          full: i18n.t("settings.forceFullScanBtn"),
+        })}
+      </p>
     </div>
 
     {#if collectionStore.isScanning}

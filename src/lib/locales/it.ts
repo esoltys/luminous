@@ -1122,11 +1122,9 @@ export const it = {
     phaseUpdating: "Aggiornamento della libreria",
     phaseDone: "Completato",
     incrementalRescanBtn: "Riesegui scansione libreria",
-    incrementalRescanHint:
-      "Cerca file nuovi, modificati o rimossi nelle cartelle monitorate, saltando quelli la cui data di modifica non è cambiata",
     forceFullScanBtn: "Forza scansione completa",
-    forceFullScanHint:
-      "Rileggi metadati e copertine di tutti i file audio, ignorando le date di modifica dei file",
+    rescanExplanation:
+      "«{rescan}» trova i file nuovi, modificati e rimossi. «{full}» rilegge anche i tag e le copertine di tutti i file.",
     pruneMissingBtn: "Pulisci libreria",
     pruneMissingHint: "Rimuovi brani mancanti, cartelle vuote e voci duplicate",
     contextEnrichmentDesc:

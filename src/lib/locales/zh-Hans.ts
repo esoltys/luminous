@@ -1015,9 +1015,9 @@ export const zhHans = {
     phaseUpdating: "正在更新媒体库",
     phaseDone: "完成",
     incrementalRescanBtn: "重新扫描媒体库",
-    incrementalRescanHint: "扫描监视文件夹中的新增、更改或删除的文件，跳过修改时间未变化的文件",
     forceFullScanBtn: "强制完整重扫",
-    forceFullScanHint: "忽略文件修改时间，重新读取所有音频文件的元数据和封面",
+    rescanExplanation:
+      "“{rescan}”查找新增、更改和删除的文件。“{full}”还会重新读取所有文件的标签和封面。",
     pruneMissingBtn: "清理媒体库",
     pruneMissingHint: "移除缺失歌曲、空文件夹和重复条目",
     contextEnrichmentDesc:

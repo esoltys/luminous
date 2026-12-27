@@ -1267,11 +1267,9 @@ export const ar = {
     phaseUpdating: "تحديث المكتبة",
     phaseDone: "تم",
     incrementalRescanBtn: "إعادة فحص المكتبة",
-    incrementalRescanHint:
-      "افحص المجلدات المراقبة بحثًا عن ملفات جديدة أو متغيّرة أو محذوفة، مع تخطي ما لم يتغير وقت تعديله",
     forceFullScanBtn: "فرض إعادة فحص كاملة",
-    forceFullScanHint:
-      "أعد قراءة البيانات الوصفية وصور الأغلفة لجميع الملفات الصوتية متجاهلًا أوقات التعديل",
+    rescanExplanation:
+      "يعثر «{rescan}» على الملفات الجديدة والمعدَّلة والمحذوفة. أما «{full}» فيعيد أيضًا قراءة الوسوم والأغلفة من كل ملف.",
     pruneMissingBtn: "تنظيف المكتبة",
     pruneMissingHint: "أزل الأغاني المفقودة والمجلدات الفارغة والإدخالات المكررة",
     contextEnrichmentDesc:

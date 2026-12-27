@@ -1126,11 +1126,9 @@ export const de = {
     phaseUpdating: "Mediathek wird aktualisiert",
     phaseDone: "Fertig",
     incrementalRescanBtn: "Mediathek erneut durchsuchen",
-    incrementalRescanHint:
-      "Überwachte Ordner nach neuen, geänderten oder entfernten Dateien durchsuchen und Dateien mit unverändertem Änderungsdatum überspringen",
     forceFullScanBtn: "Vollständige Suche erzwingen",
-    forceFullScanHint:
-      "Metadaten und Cover aller Audiodateien neu einlesen und Änderungsdaten der Dateien ignorieren",
+    rescanExplanation:
+      "„{rescan}“ findet neue, geänderte und entfernte Dateien. „{full}“ liest außerdem die Tags und Cover aller Dateien neu ein.",
     pruneMissingBtn: "Mediathek bereinigen",
     pruneMissingHint: "Fehlende Titel, leere Ordner und doppelte Einträge entfernen",
     contextEnrichmentDesc:

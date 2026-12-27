@@ -1088,11 +1088,9 @@ export const en = {
     phaseUpdating: "Updating library",
     phaseDone: "Done",
     incrementalRescanBtn: "Rescan library",
-    incrementalRescanHint:
-      "Scan watched folders for new, changed, or removed files, skipping anything whose modification time hasn't changed",
-    forceFullScanBtn: "Force full re-scan",
-    forceFullScanHint:
-      "Re-read metadata and artwork for all audio files, ignoring file modification times",
+    forceFullScanBtn: "Force full rescan",
+    rescanExplanation:
+      "{rescan} finds new, changed and removed files. {full} also rereads tags and artwork from every file.",
     pruneMissingBtn: "Clean up library",
     pruneMissingHint: "Remove missing songs, empty folders, and duplicate entries",
     contextEnrichmentDesc:

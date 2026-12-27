@@ -1134,11 +1134,9 @@ export const fr: DeepStringRecord<typeof en> = {
     phaseUpdating: "Mise à jour de la bibliothèque",
     phaseDone: "Terminé",
     incrementalRescanBtn: "Réanalyser la bibliothèque",
-    incrementalRescanHint:
-      "Analysez les dossiers surveillés à la recherche de fichiers nouveaux, modifiés ou supprimés, en ignorant ceux dont la date de modification n'a pas changé",
     forceFullScanBtn: "Forcer la réanalyse complète",
-    forceFullScanHint:
-      "Relisez les métadonnées et pochette de tous les fichiers audio sans tenir compte des dates de modification",
+    rescanExplanation:
+      "« {rescan} » détecte les fichiers nouveaux, modifiés et supprimés. « {full} » relit aussi les métadonnées et les pochettes de tous les fichiers.",
     pruneMissingBtn: "Nettoyer la bibliothèque",
     pruneMissingHint: "Supprimez les chansons manquantes, les dossiers vides et les doublons",
     contextEnrichmentDesc:
