@@ -1120,11 +1120,9 @@ export const es = {
     phaseUpdating: "Actualizando biblioteca",
     phaseDone: "Listo",
     incrementalRescanBtn: "Volver a analizar la biblioteca",
-    incrementalRescanHint:
-      "Busca archivos nuevos, modificados o eliminados en las carpetas supervisadas, omitiendo los que conservan la misma fecha de modificación",
     forceFullScanBtn: "Forzar análisis completo",
-    forceFullScanHint:
-      "Vuelve a leer los metadatos y las carátulas de todos los archivos de audio, ignorando las fechas de modificación",
+    rescanExplanation:
+      "«{rescan}» busca archivos nuevos, modificados y eliminados. «{full}» además vuelve a leer las etiquetas y carátulas de todos los archivos.",
     pruneMissingBtn: "Limpiar biblioteca",
     pruneMissingHint: "Quita canciones faltantes, carpetas vacías y entradas duplicadas",
     contextEnrichmentDesc:

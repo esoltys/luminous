@@ -1112,11 +1112,9 @@ export const ptBR = {
     phaseUpdating: "Atualizando biblioteca",
     phaseDone: "Concluído",
     incrementalRescanBtn: "Reexaminar biblioteca",
-    incrementalRescanHint:
-      "Procura arquivos novos, alterados ou removidos nas pastas monitoradas, pulando o que não mudou de data",
     forceFullScanBtn: "Forçar verificação completa",
-    forceFullScanHint:
-      "Relê metadados e capas de todos os arquivos de áudio, ignorando as datas de modificação",
+    rescanExplanation:
+      "“{rescan}” encontra arquivos novos, alterados e removidos. “{full}” também relê as tags e capas de todos os arquivos.",
     pruneMissingBtn: "Limpar biblioteca",
     pruneMissingHint: "Remove músicas ausentes, pastas vazias e entradas duplicadas",
     contextEnrichmentDesc:
