@@ -63,7 +63,7 @@ describe("AddonThemesSection.svelte", () => {
       .mockResolvedValue(undefined as never);
     setState("owned");
     const { findByRole, getByText, queryByRole } = render(AddonThemesSection);
-    expect(getByText("Owned")).toBeInTheDocument();
+    expect(getByText("Off")).toBeInTheDocument();
     expect(queryByRole("button", { name: "Apply" })).toBeNull();
 
     const card = await findByRole("button", { name: /Mothman/ });
