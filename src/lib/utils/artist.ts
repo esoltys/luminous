@@ -57,34 +57,63 @@ export function formatTrackNumber(
   return String(trackNum);
 }
 
-/** A disc heading above the first of that disc's tracks. */
-export interface DiscStart {
-  disc: number;
+/** The Format column's label for a file type. */
+export function formatLabel(filetype: Song["filetype"] | null | undefined): string {
+  return filetype ? filetype.toUpperCase() : "—";
+}
+
+type AlbumTrack = Pick<Song, "filetype" | "disc" | "disc_subtitle" | "track">;
+
+/**
+ * A release's tracks as its page lists them: by format (alphabetically, so an
+ * album held in two formats lists each whole), then disc, then track.
+ */
+export function inAlbumOrder<T extends AlbumTrack>(songs: T[]): T[] {
+  return [...songs].sort(
+    (a, b) =>
+      formatLabel(a.filetype).localeCompare(formatLabel(b.filetype)) ||
+      (a.disc ?? 1) - (b.disc ?? 1) ||
+      (a.track ?? 0) - (b.track ?? 0),
+  );
+}
+
+/** A heading above a run of tracks: what tells it apart from the other runs. */
+export interface AlbumHeading {
+  /** Null when every track has the same format. */
+  format: string | null;
+  /** Null for a single disc without a subtitle. */
+  disc: number | null;
   subtitle: string | null;
 }
 
 /**
- * Where each disc starts in a release's tracks, listed in disc/track order:
- * maps a track's index to its disc number and subtitle when it is the first
- * track of its disc. A disc's subtitle is the first one any of its tracks
- * carries. Empty for a single disc without a subtitle, so an ordinary album
- * gets no headings.
+ * Where each format and disc starts in tracks listed by {@link inAlbumOrder}:
+ * maps a track's index to its heading. A disc's subtitle is the first one any
+ * of its tracks carries. Empty for one format on one unsubtitled disc, so an
+ * ordinary album gets no headings.
  */
-export function discStarts(songs: Pick<Song, "disc" | "disc_subtitle">[]): Map<number, DiscStart> {
-  const starts = new Map<number, DiscStart>();
-  let current: DiscStart | null = null;
+export function albumHeadings(songs: AlbumTrack[]): Map<number, AlbumHeading> {
+  const manyFormats = new Set(songs.map((s) => formatLabel(s.filetype))).size > 1;
+  const manyDiscs =
+    new Set(songs.map((s) => s.disc ?? 1)).size > 1 || songs.some((s) => s.disc_subtitle?.trim());
+  const headings = new Map<number, AlbumHeading>();
+  if (!manyFormats && !manyDiscs) return headings;
+  let currentKey = "";
+  let current: AlbumHeading | null = null;
   songs.forEach((song, index) => {
-    const disc = song.disc ?? 1;
+    const format = manyFormats ? formatLabel(song.filetype) : null;
+    const disc = manyDiscs ? (song.disc ?? 1) : null;
     const subtitle = song.disc_subtitle?.trim() || null;
-    if (!current || current.disc !== disc) {
-      current = { disc, subtitle };
-      starts.set(index, current);
+    const key = `${format}/${disc}`;
+    if (!current || key !== currentKey) {
+      currentKey = key;
+      current = { format, disc, subtitle };
+      headings.set(index, current);
     } else if (!current.subtitle && subtitle) {
       current.subtitle = subtitle;
     }
   });
-  const only = starts.size === 1 ? [...starts.values()][0] : null;
-  return only && !only.subtitle ? new Map() : starts;
+  return headings;
 }
 
 export type ReleaseCategory = "single" | "ep" | "album";

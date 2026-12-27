@@ -25,7 +25,7 @@
   import { playerStore } from "../stores/player.svelte";
   import { playlistsStore } from "../stores/playlists.svelte";
   import { pinnedStore } from "../stores/pinned.svelte";
-  import { discStarts } from "../utils/artist";
+  import { albumHeadings, inAlbumOrder } from "../utils/artist";
   import { coverRequestUrl } from "../utils/covers";
   import CoverArt from "./CoverArt.svelte";
   import CoverStack from "./CoverStack.svelte";
@@ -86,18 +86,13 @@
   let contextMenuState = $state<{ x: number; y: number; song: Song } | null>(null);
   let showShareModal = $state(false);
 
-  /** The album's tracks in disc, then track order. */
+  /** The album's tracks in the page's natural order. */
   async function fetchAlbumSongs(album: string, key?: string | null): Promise<Song[]> {
     const fetchedSongs = await invoke<Song[]>("get_songs_by_album", {
       album,
       albumKey: key ?? undefined,
     });
-    return [...fetchedSongs].sort((a, b) => {
-      if (a.disc !== b.disc) {
-        return (a.disc ?? 1) - (b.disc ?? 1);
-      }
-      return (a.track ?? 0) - (b.track ?? 0);
-    });
+    return inAlbumOrder(fetchedSongs);
   }
 
   async function handleRefreshAlbum() {
@@ -406,22 +401,22 @@
   // query hides (#104, #3196).
   let playableSongs = $derived(sortedSongs.filter((s) => !s.not_included));
 
-  // A heading above each disc ("Disc 2 — BBC Sessions") while the tracks are
-  // in their natural disc/track order; any other sort scatters a disc's tracks.
-  let discHeadings = $derived(
-    sortField === "track" && sortAsc ? discStarts(shownSongs) : new Map(),
-  );
+  // A heading above each format and disc ("FLAC · Disc 2 — BBC Sessions") while
+  // the tracks are in their natural order; any other sort scatters them.
+  let headings = $derived(sortField === "track" && sortAsc ? albumHeadings(shownSongs) : new Map());
   let tableRows = $derived(
     shownSongs.map((song, index) => {
-      const start = discHeadings.get(index);
+      const heading = headings.get(index);
       const row = libraryRow(song);
-      if (!start) return row;
-      row.dividerBefore = start.subtitle
-        ? i18n.t("albumDetail.discHeadingWithSubtitle", {
-            disc: start.disc,
-            subtitle: start.subtitle,
-          })
-        : i18n.t("albumDetail.discHeading", { disc: start.disc });
+      if (!heading) return row;
+      const { format, disc, subtitle } = heading;
+      let discLabel = "";
+      if (disc !== null) {
+        discLabel = subtitle
+          ? i18n.t("albumDetail.discHeadingWithSubtitle", { disc, subtitle })
+          : i18n.t("albumDetail.discHeading", { disc });
+      }
+      row.dividerBefore = [format, discLabel].filter(Boolean).join(" · ");
       return row;
     }),
   );
@@ -516,14 +511,7 @@
 
     try {
       const fetchedSongs = await invoke<Song[]>("get_songs_by_album", { album: albumName });
-      let filtered = [...fetchedSongs];
-      filtered.sort((a, b) => {
-        if (a.disc !== b.disc) {
-          return (a.disc ?? 1) - (b.disc ?? 1);
-        }
-        return (a.track ?? 0) - (b.track ?? 0);
-      });
-      songs = filtered;
+      songs = inAlbumOrder(fetchedSongs);
     } catch (err) {
       console.error(err);
     } finally {

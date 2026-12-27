@@ -424,6 +424,23 @@ describe("AlbumDetailView.svelte - Play vs Shuffle Play Queue navigation", () =>
     expect(getByRole("separator", { name: "Disc 2 — BBC Sessions" })).toBeInTheDocument();
   });
 
+  it("splits a mixed-format album into a section per format (#3379)", async () => {
+    vi.mocked(invoke).mockImplementation(async (cmd: string) => {
+      if (cmd === "get_songs_by_album") {
+        return [
+          { ...mockSongs[0], filetype: "MP3", track: 1 },
+          { ...mockSongs[1], filetype: "FLAC", track: 1 },
+        ];
+      }
+      if (cmd === "get_all_app_settings") return {};
+      return [];
+    });
+    const { findAllByRole } = render(AlbumDetailView, { props: { albumName: mockAlbumName } });
+
+    const separators = await findAllByRole("separator", { name: /^(FLAC|MP3)$/ });
+    expect(separators.map((el) => el.getAttribute("aria-label"))).toEqual(["FLAC", "MP3"]);
+  });
+
   it("shows no disc headings for a single-disc album without a subtitle", async () => {
     const { findByText, queryAllByRole } = render(AlbumDetailView, {
       props: { albumName: mockAlbumName },
