@@ -73,6 +73,7 @@
     onClose,
     notice,
     showViewInFiles = true,
+    leading,
     trailing,
   }: {
     x: number;
@@ -100,6 +101,9 @@
     notice?: string;
     /** False where the song is already shown in the Files view. */
     showViewInFiles?: boolean;
+    /** The caller's own items, listed above the song actions so they stay in view when the
+     * menu is taller than the window (#3336). */
+    leading?: Snippet;
     /** Items the caller adds at the end of the menu, after a divider. */
     trailing?: Snippet;
   } = $props();
@@ -271,6 +275,11 @@
         {songDisplayTitle(song)}
       {/if}
     </div>
+
+    {#if leading}
+      {@render leading()}
+      <ContextMenuDivider />
+    {/if}
 
     <ContextMenuItem
       icon={Play}

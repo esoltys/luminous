@@ -1061,7 +1061,7 @@ describe("PlayerBar.svelte", () => {
     expect(options[5]).toHaveTextContent("Salmon run");
   });
 
-  it("orders trailing song menu items into Track & Audio and Window & View groups", async () => {
+  it("lists the view commands above the song actions, so they never start below the fold", async () => {
     playerStore.currentSong = mockSong;
     playerStore.state = "playing";
     const { getByTitle } = render(PlayerBar);
@@ -1078,16 +1078,17 @@ describe("PlayerBar.svelte", () => {
     expect(indexOf("Equalizer")).toBeLessThan(indexOf("Playback speed"));
     expect(indexOf("Playback speed")).toBeLessThan(indexOf("Mini-player"));
     expect(indexOf("Mini-player")).toBeLessThan(indexOf("Fullscreen"));
+    expect(indexOf("Fullscreen")).toBeLessThan(indexOf("Play song"));
 
-    // Verify a separator sits between Playback speed and Mini-player inside the trailing container
+    // Verify a separator sits between Playback speed and Mini-player in the menu
     const miniPlayerItem = screen.getByText("Mini-player").closest('[role="menuitem"]')!;
-    const trailingContainer = miniPlayerItem.parentElement!;
-    const trailingChildren = Array.from(trailingContainer.children);
-    const speedIdx = trailingChildren.findIndex((el) => el.textContent?.includes("Playback speed"));
-    const miniPlayerIdx = trailingChildren.indexOf(miniPlayerItem);
+    const menuItemsContainer = miniPlayerItem.parentElement!;
+    const menuChildren = Array.from(menuItemsContainer.children);
+    const speedIdx = menuChildren.findIndex((el) => el.textContent?.includes("Playback speed"));
+    const miniPlayerIdx = menuChildren.indexOf(miniPlayerItem);
     expect(speedIdx).toBeGreaterThanOrEqual(0);
     expect(
-      trailingChildren
+      menuChildren
         .slice(speedIdx + 1, miniPlayerIdx)
         .some((el) => el.classList.contains("border-t")),
     ).toBe(true);
