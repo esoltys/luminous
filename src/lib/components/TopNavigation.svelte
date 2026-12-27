@@ -1196,7 +1196,7 @@
        drift up against the search box. No overflow clipping here: it would cut off
        the buttons' focus rings. -->
   <div class="flex flex-shrink-0 items-center gap-2 ms-auto">
-    <!-- Settings, Help and the logo stay at every width; back/forward give way first. -->
+    <!-- Settings and Help stay at every width; back/forward and the logo give way first. -->
     <IconActionButton
       variant="ghost"
       title={settingsLabel}
@@ -1226,7 +1226,7 @@
       {#snippet icon()}<HelpCircle class="w-5 h-5" />{/snippet}
     </IconActionButton>
     <!-- The logo opens Supporting Luminous. -->
-    <div class="flex" data-walkthrough-target="support">
+    <div class="hidden sm:flex" data-walkthrough-target="support">
       <AppLogo />
     </div>
   </div>
