@@ -615,10 +615,10 @@ export const it = {
     addPlaylistTooltipDefault: "Aggiungi alla playlist attiva",
     editTagsTooltip: "Modifica tag",
     editTagsMenuItem: "Modifica tag…",
-    verifyAuthenticity: "Verifica autenticità audio",
-    verifyAuthenticityCount: "Verifica autenticità audio ({count})",
-    verifyingAuthenticity: "Verifica dell'autenticità audio in corso…",
-    verifyAuthenticityComplete: "Verifica dell'autenticità audio completata",
+    verifyAuthenticity: "Controlla qualità audio",
+    verifyAuthenticityCount: "Controlla qualità audio ({count})",
+    verifyingAuthenticity: "Controllo della qualità audio…",
+    verifyAuthenticityComplete: "Controllo della qualità audio completato",
     noLosslessTracks: "Nessun brano senza perdita locale selezionato",
     variousArtists: "Artisti vari",
     unknownSong: "Brano sconosciuto",
@@ -923,7 +923,7 @@ export const it = {
       "Gli aggiornamenti dell'installazione {format} sono gestiti dal gestore di pacchetti del sistema.",
     addFolder: "Aggiungi cartella…",
     folderItemRecursive: "Monitoraggio delle modifiche della cartella",
-    folderItemRecursiveWatchOff: "Scansione ricorsiva (monitoraggio in tempo reale disattivato)",
+    folderItemRecursiveWatchOff: "Modifiche non controllate",
     folderItemStopWatch: "Smetti di monitorare questa cartella",
     folderItemEdit: "Modifica dettagli della cartella",
     folderCreatePlaylist: "Crea playlist intelligente dalla cartella",
@@ -977,7 +977,7 @@ export const it = {
     backgroundTaskLoudnessLabel: "Normalizzazione del volume",
     backgroundTaskTempoKeyLabel: "Rileva tempo e tonalità",
     backgroundTaskTempoKeyDetail: "Compila solo i tag BPM e tonalità vuoti",
-    backgroundTaskSyncKeyLabel: "Calcolo chiavi di sincronizzazione",
+    backgroundTaskSyncKeyLabel: "Preparazione dei brani per la sincronizzazione",
     backgroundTaskSyncKeyDetail:
       "Abbina i brani tra PC per applicare valutazioni, cronologia e playlist sincronizzate",
     backgroundTaskProgress: "{completed} / {total} ({percent}%)",
@@ -1175,9 +1175,9 @@ export const it = {
       "Pulizia completata: {count} brani mancanti e {duplicates} duplicati uniti",
     pruneCompleteMsgWithFoldersAndDuplicates:
       "Pulizia completata: {count} brani mancanti, {folders} cartelle vuote rimosse e {duplicates} duplicati uniti",
-    watchRealtimeLabel: "Monitoraggio delle cartelle in tempo reale",
+    watchRealtimeLabel: "Controlla le modifiche nelle cartelle",
     watchRealtimeHint:
-      "Monitora automaticamente le cartelle musicali per rilevare file aggiunti, modificati o eliminati.",
+      "Rileva subito i brani che aggiungi, modifichi o elimini nelle cartelle monitorate.",
     defaultLibraryLabel: "Libreria predefinita",
     defaultLibraryHint:
       "Conserva le gerarchie dei tag di generi e artisti in questa cartella, così seguono la libreria in una nuova posizione o su un altro computer.",
@@ -1186,8 +1186,7 @@ export const it = {
     defaultLibraryUnavailable: "{path} non è disponibile.",
     defaultLibraryChangeFailed: "Impossibile cambiare la libreria predefinita.",
     scanOnStartupLabel: "Riesegui scansione libreria all'avvio",
-    scanOnStartupHint:
-      "Esegui una scansione incrementale automaticamente a ogni avvio di Luminous.",
+    scanOnStartupHint: "Cerca brani nuovi, modificati e rimossi a ogni avvio di Luminous.",
     suggestFoldersLabel: "Suggerisci cartelle da aggiungere alla libreria",
     suggestFoldersHint:
       "Mostra in Home una scheda che propone di aggiungere alla libreria le cartelle dei file che hai aperto.",
@@ -1196,17 +1195,16 @@ export const it = {
     suggestFoldersResetDone: "Le cartelle ignorate verranno suggerite di nuovo.",
     autoOrganizeLabel: "Organizza automaticamente nuovi file e modifiche ai tag",
     autoOrganizeHint:
-      "Organizza i file automaticamente in background con il modello attivo quando arrivano nuovi brani o vengono modificati i tag.",
+      "Sposta e rinomina i file nuovi o con tag aggiornati secondo il tuo schema di denominazione.",
     saveArtworkToFoldersLabel: "Salva le copertine accanto alla musica",
     saveArtworkToFoldersHint:
       "Salva copertine degli album, foto degli artisti, loghi delle band e banner direttamente nelle cartelle musicali come cover.jpg, artist.jpg, logo.png e banner.jpg.",
-    verifyAudioBackgroundLabel:
-      "Verifica l'integrità audio e la provenienza lossless in background",
+    verifyAudioBackgroundLabel: "Controlla la qualità audio in background",
     verifyAudioBackgroundHint:
-      "Decodifica i file della libreria in background per rilevare file corrotti e possibili transcodifiche lossy. Disattivato per impostazione predefinita per evitare attività continua su disco su unità grandi o esterne; i controlli manuali continuano a funzionare.",
-    backgroundSyncKeyLabel: "Calcola le chiavi di sincronizzazione in background",
+      "Cerca file danneggiati e file lossless creati da file lossy, come un MP3 salvato in FLAC. Legge ogni file, quindi può tenere occupate le unità grandi o esterne. Puoi controllare anche un singolo album o brano dal suo menu.",
+    backgroundSyncKeyLabel: "Prepara i brani per la sincronizzazione",
     backgroundSyncKeyHint:
-      "Calcola l'hash dei flussi audio in background per generare le chiavi di sincronizzazione tra dispositivi. Disattivato per impostazione predefinita finché non viene attivato un servizio di sincronizzazione, per evitare letture extra su disco o rete nelle librerie grandi.",
+      "Legge ogni brano per abbinare valutazioni, cronologia di ascolto e playlist tra i tuoi PC. Si attiva da solo quando configuri la sincronizzazione.",
     saveArtworkToFoldersModalTitle: "Esporta le copertine nelle cartelle musicali",
     saveArtworkToFoldersModalMessage:
       "Attivando questa opzione, le copertine degli album (cover.jpg), le foto degli artisti (artist.jpg), i loghi delle band (logo.png) e i banner (banner.jpg) presenti nella cache verranno esportati direttamente nelle tue cartelle musicali locali. Le cartelle condivise e le immagini esistenti non verranno sovrascritte. Vuoi procedere?",

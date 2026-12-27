@@ -615,10 +615,10 @@ export const es = {
     addPlaylistTooltipDefault: "Agregar a la lista de reproducción activa",
     editTagsTooltip: "Editar etiquetas",
     editTagsMenuItem: "Editar etiquetas…",
-    verifyAuthenticity: "Verificar autenticidad de audio",
-    verifyAuthenticityCount: "Verificar autenticidad de audio ({count})",
-    verifyingAuthenticity: "Verificando autenticidad de audio…",
-    verifyAuthenticityComplete: "Verificación de autenticidad de audio completada",
+    verifyAuthenticity: "Comprobar la calidad de audio",
+    verifyAuthenticityCount: "Comprobar la calidad de audio ({count})",
+    verifyingAuthenticity: "Comprobando la calidad de audio…",
+    verifyAuthenticityComplete: "Comprobación de la calidad de audio completada",
     noLosslessTracks: "No se seleccionaron canciones locales sin pérdida",
     variousArtists: "Varios artistas",
     unknownSong: "Canción desconocida",
@@ -923,7 +923,7 @@ export const es = {
       "Las actualizaciones de tu instalación {format} las gestiona el gestor de paquetes del sistema.",
     addFolder: "Agregar carpeta…",
     folderItemRecursive: "Supervisando cambios en la carpeta",
-    folderItemRecursiveWatchOff: "Análisis recursivo (supervisión en tiempo real desactivada)",
+    folderItemRecursiveWatchOff: "No se vigilan los cambios",
     folderItemStopWatch: "Dejar de supervisar esta carpeta",
     folderItemEdit: "Editar detalles de la carpeta",
     folderCreatePlaylist: "Crear lista inteligente a partir de la carpeta",
@@ -977,7 +977,7 @@ export const es = {
     backgroundTaskLoudnessLabel: "Normalización de sonoridad",
     backgroundTaskTempoKeyLabel: "Detectar tempo y tonalidad",
     backgroundTaskTempoKeyDetail: "Completa solo las etiquetas de BPM y tonalidad vacías",
-    backgroundTaskSyncKeyLabel: "Cálculo de claves de sincronización",
+    backgroundTaskSyncKeyLabel: "Preparando las canciones para sincronizar",
     backgroundTaskSyncKeyDetail:
       "Empareja canciones entre equipos para aplicar calificaciones, historial y listas sincronizadas",
     backgroundTaskProgress: "{completed} / {total} ({percent}%)",
@@ -1174,9 +1174,9 @@ export const es = {
       "Canciones faltantes eliminadas: {count}; duplicados combinados: {duplicates}",
     pruneCompleteMsgWithFoldersAndDuplicates:
       "Canciones faltantes eliminadas: {count}; carpetas vacías quitadas: {folders}; duplicados combinados: {duplicates}",
-    watchRealtimeLabel: "Supervisión de carpetas en tiempo real",
+    watchRealtimeLabel: "Vigilar cambios en las carpetas",
     watchRealtimeHint:
-      "Supervisa automáticamente los directorios de música para detectar archivos agregados, modificados o eliminados.",
+      "Detecta al momento las canciones que añades, cambias o eliminas en tus carpetas vigiladas.",
     defaultLibraryLabel: "Biblioteca predeterminada",
     defaultLibraryHint:
       "Guarda tus jerarquías de géneros y etiquetas de artistas en esta carpeta para que acompañen a la biblioteca a una nueva ubicación u otra computadora.",
@@ -1186,7 +1186,7 @@ export const es = {
     defaultLibraryChangeFailed: "No se pudo cambiar la biblioteca predeterminada.",
     scanOnStartupLabel: "Volver a analizar la biblioteca al iniciar",
     scanOnStartupHint:
-      "Ejecuta un análisis incremental automáticamente cada vez que se inicia Luminous.",
+      "Busca canciones nuevas, modificadas y eliminadas cada vez que se inicia Luminous.",
     suggestFoldersLabel: "Sugerir carpetas para agregar a la biblioteca",
     suggestFoldersHint:
       "Muestra en Inicio una tarjeta que propone agregar a tu biblioteca las carpetas de los archivos que has abierto.",
@@ -1195,17 +1195,16 @@ export const es = {
     suggestFoldersResetDone: "Las carpetas ignoradas se volverán a sugerir.",
     autoOrganizeLabel: "Organizar automáticamente archivos nuevos y cambios de etiquetas",
     autoOrganizeHint:
-      "Organiza los archivos en segundo plano con tu plantilla activa cuando llegan canciones nuevas o se editan etiquetas.",
+      "Mueve y renombra los archivos nuevos o reetiquetados según tu patrón de nombres.",
     saveArtworkToFoldersLabel: "Guardar las carátulas junto a tu música",
     saveArtworkToFoldersHint:
       "Guarda carátulas de álbumes, fotos de artistas, logotipos de bandas y banners directamente en tus carpetas de música como cover.jpg, artist.jpg, logo.png y banner.jpg.",
-    verifyAudioBackgroundLabel:
-      "Verificar la integridad del audio y la procedencia sin pérdida en segundo plano",
+    verifyAudioBackgroundLabel: "Comprobar la calidad de audio en segundo plano",
     verifyAudioBackgroundHint:
-      "Decodifica los archivos de la biblioteca en segundo plano para detectar corrupción y posibles transcodificaciones con pérdida. Desactivado por defecto para evitar actividad continua en disco en unidades grandes o externas; las comprobaciones manuales siguen funcionando.",
-    backgroundSyncKeyLabel: "Calcular claves de sincronización en segundo plano",
+      "Busca archivos dañados y archivos sin pérdida creados a partir de otros con pérdida, como un MP3 guardado como FLAC. Lee todos los archivos, así que puede mantener ocupadas las unidades grandes o externas. También puedes comprobar un álbum o una canción desde su menú.",
+    backgroundSyncKeyLabel: "Preparar las canciones para sincronizar",
     backgroundSyncKeyHint:
-      "Calcula el hash de los flujos de audio en segundo plano para generar claves de sincronización entre dispositivos. Desactivado por defecto hasta activar un servicio de sincronización, para evitar lecturas adicionales de disco o red en bibliotecas grandes.",
+      "Lee cada canción para poder emparejar valoraciones, historial de reproducción y listas entre tus equipos. Se activa solo al configurar la sincronización.",
     saveArtworkToFoldersModalTitle: "Exportar carátulas a las carpetas de música",
     saveArtworkToFoldersModalMessage:
       "Al activar esta opción se exportarán a tus carpetas de música locales las carátulas de álbumes (cover.jpg), fotos de artistas (artist.jpg), logotipos de bandas (logo.png) y banners (banner.jpg) que ya están en caché. No se sobrescribirán las carpetas compartidas ni las carátulas existentes. ¿Quieres continuar?",

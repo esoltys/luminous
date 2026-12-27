@@ -97,7 +97,7 @@ describe("ProvenanceStore", () => {
 
     expect(completeSpy).toHaveBeenCalledWith(
       expect.stringContaining("provenance-"),
-      "Audio authenticity verification complete",
+      "Audio quality check complete",
       4000,
     );
   });

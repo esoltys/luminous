@@ -618,10 +618,10 @@ export const de = {
     addPlaylistTooltipDefault: "Zur aktiven Wiedergabeliste hinzufügen",
     editTagsTooltip: "Tags bearbeiten",
     editTagsMenuItem: "Tags bearbeiten…",
-    verifyAuthenticity: "Audio-Authentizität prüfen",
-    verifyAuthenticityCount: "Audio-Authentizität prüfen ({count})",
-    verifyingAuthenticity: "Audio-Authentizität wird geprüft…",
-    verifyAuthenticityComplete: "Audio-Authentizitätsprüfung abgeschlossen",
+    verifyAuthenticity: "Audioqualität prüfen",
+    verifyAuthenticityCount: "Audioqualität prüfen ({count})",
+    verifyingAuthenticity: "Audioqualität wird geprüft…",
+    verifyAuthenticityComplete: "Prüfung der Audioqualität abgeschlossen",
     noLosslessTracks: "Keine lokalen verlustfreien Titel ausgewählt",
     variousArtists: "Verschiedene Interpreten",
     unknownSong: "Unbekannter Titel",
@@ -927,7 +927,7 @@ export const de = {
       "Updates für deine {format}-Installation übernimmt die Paketverwaltung deines Systems.",
     addFolder: "Ordner hinzufügen…",
     folderItemRecursive: "Ordner wird auf Änderungen überwacht",
-    folderItemRecursiveWatchOff: "Rekursives Durchsuchen (Echtzeitüberwachung aus)",
+    folderItemRecursiveWatchOff: "Änderungen werden nicht überwacht",
     folderItemStopWatch: "Überwachung dieses Ordners beenden",
     folderItemEdit: "Ordnerdetails bearbeiten",
     folderCreatePlaylist: "Intelligente Wiedergabeliste aus Ordner erstellen",
@@ -981,7 +981,7 @@ export const de = {
     backgroundTaskLoudnessLabel: "Lautheitsnormalisierung",
     backgroundTaskTempoKeyLabel: "Tempo und Tonart erkennen",
     backgroundTaskTempoKeyDetail: "Ergänzt nur leere BPM- und Tonart-Tags",
-    backgroundTaskSyncKeyLabel: "Sync-Schlüssel im Hintergrund berechnen",
+    backgroundTaskSyncKeyLabel: "Titel werden für die Synchronisierung vorbereitet",
     backgroundTaskSyncKeyDetail:
       "Gleicht Titel zwischen PCs ab, damit synchronisierte Bewertungen, Wiedergabeverlauf und Wiedergabelisten angewendet werden können",
     backgroundTaskProgress: "{completed} / {total} ({percent} %)",
@@ -1179,9 +1179,9 @@ export const de = {
       "{count} fehlende Titel bereinigt und {duplicates} Duplikate zusammengeführt",
     pruneCompleteMsgWithFoldersAndDuplicates:
       "{count} fehlende Titel bereinigt, {folders} leere Ordner entfernt und {duplicates} Duplikate zusammengeführt",
-    watchRealtimeLabel: "Echtzeitüberwachung von Ordnern",
+    watchRealtimeLabel: "Ordner auf Änderungen überwachen",
     watchRealtimeHint:
-      "Überwachte Musikverzeichnisse automatisch auf hinzugefügte, geänderte oder gelöschte Dateien prüfen.",
+      "Erfasst sofort Titel, die du in deinen überwachten Ordnern hinzufügst, änderst oder löschst.",
     defaultLibraryLabel: "Standardmediathek",
     defaultLibraryHint:
       "Die Hierarchien für Genre- und Interpreten-Tags in diesem Ordner ablegen, damit sie der Mediathek an einen neuen Speicherort oder auf einen anderen Computer folgen.",
@@ -1191,7 +1191,7 @@ export const de = {
     defaultLibraryChangeFailed: "Die Standardmediathek konnte nicht geändert werden.",
     scanOnStartupLabel: "Mediathek beim Start erneut durchsuchen",
     scanOnStartupHint:
-      "Bei jedem Start von Luminous automatisch eine inkrementelle Suche ausführen.",
+      "Sucht bei jedem Start von Luminous nach neuen, geänderten und entfernten Titeln.",
     suggestFoldersLabel: "Ordner zum Hinzufügen zur Mediathek vorschlagen",
     suggestFoldersHint:
       "Zeigt auf der Startseite eine Karte, die vorschlägt, die Ordner geöffneter Dateien zur Mediathek hinzuzufügen.",
@@ -1200,16 +1200,16 @@ export const de = {
     suggestFoldersResetDone: "Ignorierte Ordner werden wieder vorgeschlagen.",
     autoOrganizeLabel: "Neue Dateien und Tag-Änderungen automatisch organisieren",
     autoOrganizeHint:
-      "Dateien im Hintergrund mit der aktiven Vorlage organisieren, wenn neue Titel hinzukommen oder Tags bearbeitet werden.",
+      "Verschiebt neue oder neu getaggte Dateien und benennt sie nach deinem Benennungsmuster um.",
     saveArtworkToFoldersLabel: "Cover neben der Musik speichern",
     saveArtworkToFoldersHint:
       "Albumcover, Interpretenfotos, Bandlogos und Banner direkt in deinen Musikordnern als cover.jpg, artist.jpg, logo.png und banner.jpg speichern.",
-    verifyAudioBackgroundLabel: "Audio-Integrität und Lossless-Herkunft im Hintergrund prüfen",
+    verifyAudioBackgroundLabel: "Audioqualität im Hintergrund prüfen",
     verifyAudioBackgroundHint:
-      "Dekodiert Bibliotheksdateien im Hintergrund, um Beschädigungen und mutmaßliche verlustbehaftete Transkodierungen zu erkennen. Standardmäßig deaktiviert, um dauerhafte Festplattenaktivität bei großen oder externen Laufwerken zu vermeiden; manuelle Prüfungen funktionieren weiterhin.",
-    backgroundSyncKeyLabel: "Synchronisierungsschlüssel im Hintergrund berechnen",
+      "Sucht nach beschädigten Dateien und nach verlustfreien Dateien, die aus verlustbehafteten entstanden sind, etwa eine als FLAC gespeicherte MP3. Dafür wird jede Datei gelesen, was große oder externe Laufwerke beschäftigen kann. Einzelne Alben oder Titel kannst du auch über ihr Menü prüfen.",
+    backgroundSyncKeyLabel: "Titel für die Synchronisierung vorbereiten",
     backgroundSyncKeyHint:
-      "Hasht Audio-Streams im Hintergrund, um geräteübergreifende Synchronisierungsschlüssel zu berechnen. Standardmäßig deaktiviert, bis ein Synchronisierungsdienst aktiviert wird, um zusätzliche Festplatten- oder Netzwerkzugriffe in großen Bibliotheken zu vermeiden.",
+      "Liest jeden Titel, damit Bewertungen, Wiedergabeverlauf und Wiedergabelisten zwischen deinen PCs zugeordnet werden können. Wird beim Einrichten der Synchronisierung von selbst eingeschaltet.",
     saveArtworkToFoldersModalTitle: "Cover in Musikordner exportieren",
     saveArtworkToFoldersModalMessage:
       "Wenn du dies aktivierst, werden vorhandene zwischengespeicherte Albumcover (cover.jpg), Interpretenfotos (artist.jpg), Bandlogos (logo.png) und Banner (banner.jpg) direkt in deine lokalen Musikordner exportiert. Freigegebene Ordner und vorhandene Cover werden nicht überschrieben. Fortfahren?",

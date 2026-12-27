@@ -262,7 +262,7 @@ describe("AlbumDetailView.svelte - Play vs Shuffle Play Queue navigation", () =>
     await tick();
 
     await fireEvent.click(getByTitle("More actions"));
-    expect(queryByText("Verify audio authenticity")).toBeNull();
+    expect(queryByText("Check audio quality")).toBeNull();
     unmount();
 
     const secondSongs = Promise.resolve([
@@ -279,7 +279,7 @@ describe("AlbumDetailView.svelte - Play vs Shuffle Play Queue navigation", () =>
     await tick();
 
     await fireEvent.click(second.getByTitle("More actions"));
-    expect(second.getByText("Verify audio authenticity")).toBeInTheDocument();
+    expect(second.getByText("Check audio quality")).toBeInTheDocument();
   });
 
   it("opens the album's CritiqueBrainz release group page from the overflow menu (#1387)", async () => {

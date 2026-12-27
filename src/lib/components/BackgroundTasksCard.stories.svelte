@@ -30,7 +30,7 @@
         },
         {
           id: "sync-key",
-          label: "Background sync key hashing",
+          label: "Preparing songs for syncing",
           remaining: 3870,
           total: 4382,
           linkLabel: "Scanning settings",
@@ -71,7 +71,7 @@
     tasks: [
       {
         id: "sync-key",
-        label: "Background sync key hashing",
+        label: "Preparing songs for syncing",
         remaining: 1,
         total: 4382,
         linkLabel: "Scanning settings",
@@ -87,7 +87,7 @@
     tasks: [
       {
         id: "sync-key",
-        label: "Background sync key hashing",
+        label: "Preparing songs for syncing",
         remaining: 0,
         total: 4156,
         unreadable: 11,

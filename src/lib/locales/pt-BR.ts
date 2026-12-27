@@ -611,10 +611,10 @@ export const ptBR = {
     addPlaylistTooltipDefault: "Adicionar à playlist ativa",
     editTagsTooltip: "Editar tags",
     editTagsMenuItem: "Editar tags…",
-    verifyAuthenticity: "Verificar autenticidade do áudio",
-    verifyAuthenticityCount: "Verificar autenticidade do áudio ({count})",
-    verifyingAuthenticity: "Verificando autenticidade do áudio…",
-    verifyAuthenticityComplete: "Verificação de autenticidade do áudio concluída",
+    verifyAuthenticity: "Verificar qualidade do áudio",
+    verifyAuthenticityCount: "Verificar qualidade do áudio ({count})",
+    verifyingAuthenticity: "Verificando a qualidade do áudio…",
+    verifyAuthenticityComplete: "Verificação da qualidade do áudio concluída",
     noLosslessTracks: "Nenhuma música sem perdas local selecionada",
     variousArtists: "Vários artistas",
     unknownSong: "Música desconhecida",
@@ -916,7 +916,7 @@ export const ptBR = {
       "As atualizações da sua instalação {format} são gerenciadas pelo gerenciador de pacotes do sistema.",
     addFolder: "Adicionar pasta…",
     folderItemRecursive: "Monitorando alterações na pasta",
-    folderItemRecursiveWatchOff: "Verificação recursiva (monitoramento em tempo real desativado)",
+    folderItemRecursiveWatchOff: "Alterações não monitoradas",
     folderItemStopWatch: "Parar de monitorar esta pasta",
     folderItemEdit: "Editar detalhes da pasta",
     folderCreatePlaylist: "Criar playlist inteligente a partir da pasta",
@@ -970,7 +970,7 @@ export const ptBR = {
     backgroundTaskLoudnessLabel: "Normalização de volume",
     backgroundTaskTempoKeyLabel: "Detectar andamento e tonalidade",
     backgroundTaskTempoKeyDetail: "Preenche apenas tags de BPM e tonalidade vazias",
-    backgroundTaskSyncKeyLabel: "Cálculo de chaves de sincronização",
+    backgroundTaskSyncKeyLabel: "Preparando músicas para sincronização",
     backgroundTaskSyncKeyDetail:
       "Associa músicas entre computadores para aplicar avaliações, histórico e playlists sincronizados",
     backgroundTaskProgress: "{completed} / {total} ({percent}%)",
@@ -1164,9 +1164,9 @@ export const ptBR = {
       "Músicas ausentes removidas: {count}; duplicatas mescladas: {duplicates}",
     pruneCompleteMsgWithFoldersAndDuplicates:
       "Músicas ausentes removidas: {count}; pastas vazias removidas: {folders}; duplicatas mescladas: {duplicates}",
-    watchRealtimeLabel: "Monitoramento de pastas em tempo real",
+    watchRealtimeLabel: "Monitorar alterações nas pastas",
     watchRealtimeHint:
-      "Monitora automaticamente as pastas de música para adições, modificações ou exclusões de arquivos.",
+      "Detecta na hora as músicas que você adiciona, altera ou exclui nas pastas monitoradas.",
     defaultLibraryLabel: "Biblioteca padrão",
     defaultLibraryHint:
       "Mantém as hierarquias de gêneros e tags de artista nesta pasta, para que acompanhem a biblioteca se ela mudar de local ou de computador.",
@@ -1176,7 +1176,7 @@ export const ptBR = {
     defaultLibraryChangeFailed: "Não foi possível alterar a biblioteca padrão.",
     scanOnStartupLabel: "Reexaminar biblioteca ao iniciar",
     scanOnStartupHint:
-      "Executa uma verificação incremental automaticamente sempre que o Luminous abre.",
+      "Procura músicas novas, alteradas e removidas sempre que o Luminous é iniciado.",
     suggestFoldersLabel: "Sugerir pastas para adicionar à biblioteca",
     suggestFoldersHint:
       "Mostra um cartão em Início oferecendo adicionar à biblioteca as pastas dos arquivos que você abriu.",
@@ -1185,17 +1185,16 @@ export const ptBR = {
     suggestFoldersResetDone: "As pastas ignoradas voltarão a ser sugeridas.",
     autoOrganizeLabel: "Organizar novos arquivos e atualizações de tags automaticamente",
     autoOrganizeHint:
-      "Organiza arquivos automaticamente em segundo plano usando seu modelo ativo quando novas músicas chegam ou tags são editadas.",
+      "Move e renomeia arquivos novos ou com tags atualizadas usando seu padrão de nomes.",
     saveArtworkToFoldersLabel: "Salvar capas e imagens ao lado das suas músicas",
     saveArtworkToFoldersHint:
       "Salva capas de álbuns, fotos de artistas, logotipos e banners diretamente nas suas pastas de música como cover.jpg, artist.jpg, logo.png e banner.jpg.",
-    verifyAudioBackgroundLabel:
-      "Verificar integridade do áudio e autenticidade sem perdas em segundo plano",
+    verifyAudioBackgroundLabel: "Verificar a qualidade do áudio em segundo plano",
     verifyAudioBackgroundHint:
-      "Decodifica arquivos da biblioteca em segundo plano para detectar corrupção e suspeitas de transcodificação com perdas. Desativado por padrão para evitar atividade contínua em discos grandes ou externos; verificações manuais por álbum ou faixa continuam funcionando.",
-    backgroundSyncKeyLabel: "Calcular chaves de sincronização em segundo plano",
+      "Procura arquivos danificados e arquivos sem perdas criados a partir de arquivos com perdas, como um MP3 salvo como FLAC. Lê todos os arquivos, por isso pode manter discos grandes ou externos ocupados. Você também pode verificar um álbum ou uma música pelo menu.",
+    backgroundSyncKeyLabel: "Preparar músicas para sincronização",
     backgroundSyncKeyHint:
-      "Calcula o hash dos fluxos de áudio em segundo plano para gerar chaves de sincronização entre dispositivos. Desativado por padrão até que um serviço de sincronização seja ativado, para evitar leituras extras de disco ou rede em bibliotecas grandes.",
+      "Lê cada música para que avaliações, histórico de reprodução e playlists possam ser combinados entre seus computadores. É ativado automaticamente quando você configura a sincronização.",
     saveArtworkToFoldersModalTitle: "Exportar imagens para as pastas de música",
     saveArtworkToFoldersModalMessage:
       "Ativar esta opção exportará as capas de álbuns (cover.jpg), fotos de artistas (artist.jpg), logotipos (logo.png) e banners (banner.jpg) em cache diretamente para suas pastas locais de música. Pastas compartilhadas e imagens existentes não serão substituídas. Deseja continuar?",

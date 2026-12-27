@@ -7,7 +7,7 @@ import { syncKeyHashStore } from "../stores/syncKeyHash.svelte";
 
 const task = (overrides: Record<string, unknown> = {}) => ({
   id: "sync-key",
-  label: "Background sync key hashing",
+  label: "Preparing songs for syncing",
   remaining: 11,
   total: 4156,
   linkLabel: "Scanning settings",

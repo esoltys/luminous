@@ -622,10 +622,10 @@ export const fr: DeepStringRecord<typeof en> = {
     addPlaylistTooltipDefault: "Ajouter à la liste de lecture active",
     editTagsTooltip: "Modifier les métadonnées",
     editTagsMenuItem: "Modifier les métadonnées…",
-    verifyAuthenticity: "Vérifier l'authenticité audio",
-    verifyAuthenticityCount: "Vérifier l'authenticité audio ({count})",
-    verifyingAuthenticity: "Vérification de l'authenticité audio…",
-    verifyAuthenticityComplete: "Vérification de l'authenticité audio terminée",
+    verifyAuthenticity: "Vérifier la qualité audio",
+    verifyAuthenticityCount: "Vérifier la qualité audio ({count})",
+    verifyingAuthenticity: "Vérification de la qualité audio…",
+    verifyAuthenticityComplete: "Vérification de la qualité audio terminée",
     noLosslessTracks: "Aucune chanson sans perte locale sélectionnée",
     variousArtists: "Artistes divers",
     unknownSong: "Chanson inconnue",
@@ -933,7 +933,7 @@ export const fr: DeepStringRecord<typeof en> = {
       "Les mises à jour de votre installation {format} sont gérées par le gestionnaire de paquets de votre système.",
     addFolder: "Ajouter un dossier…",
     folderItemRecursive: "Surveillance des modifications du dossier",
-    folderItemRecursiveWatchOff: "Analyse récursive (surveillance en temps réel désactivée)",
+    folderItemRecursiveWatchOff: "Changements non surveillés",
     folderItemStopWatch: "Ne plus surveiller ce dossier",
     folderItemEdit: "Modifier les détails du dossier",
     folderCreatePlaylist: "Créer une liste intelligente à partir du dossier",
@@ -987,7 +987,7 @@ export const fr: DeepStringRecord<typeof en> = {
     backgroundTaskLoudnessLabel: "Normalisation du volume",
     backgroundTaskTempoKeyLabel: "Détecter le tempo et la tonalité",
     backgroundTaskTempoKeyDetail: "Complète uniquement les étiquettes BPM et tonalité vides",
-    backgroundTaskSyncKeyLabel: "Hachage des clés de synchronisation",
+    backgroundTaskSyncKeyLabel: "Préparation des chansons pour la synchronisation",
     backgroundTaskSyncKeyDetail:
       "Associe les titres entre vos ordinateurs pour appliquer les notes, l’historique d’écoute et les listes synchronisés",
     backgroundTaskProgress: "{completed} / {total} ({percent} %)",
@@ -1188,9 +1188,9 @@ export const fr: DeepStringRecord<typeof en> = {
       "Chansons manquantes nettoyées : {count}; doublons fusionnés : {duplicates}",
     pruneCompleteMsgWithFoldersAndDuplicates:
       "Chansons manquantes nettoyées : {count}; dossiers vides supprimés : {folders}; doublons fusionnés : {duplicates}",
-    watchRealtimeLabel: "Surveillance en temps réel des dossiers",
+    watchRealtimeLabel: "Surveiller les changements dans les dossiers",
     watchRealtimeHint:
-      "Surveillez automatiquement les dossiers de musique configurés pour détecter ajouts, modifications ou suppressions.",
+      "Prend en compte immédiatement les chansons ajoutées, modifiées ou supprimées dans vos dossiers surveillés.",
     defaultLibraryLabel: "Bibliothèque par défaut",
     defaultLibraryHint:
       "Conservez vos hiérarchies de genres et d'étiquettes d'artistes dans ce dossier, pour qu'elles suivent la bibliothèque vers un nouvel emplacement ou un autre ordinateur.",
@@ -1200,7 +1200,7 @@ export const fr: DeepStringRecord<typeof en> = {
     defaultLibraryChangeFailed: "Impossible de modifier la bibliothèque par défaut.",
     scanOnStartupLabel: "Analyser la bibliothèque au démarrage",
     scanOnStartupHint:
-      "Exécutez automatiquement une réanalyse incrémentielle au lancement de Luminous.",
+      "Recherche les chansons nouvelles, modifiées et supprimées à chaque lancement de Luminous.",
     suggestFoldersLabel: "Suggérer des dossiers à ajouter à la bibliothèque",
     suggestFoldersHint:
       "Affiche sur l'accueil une carte qui propose d'ajouter à votre bibliothèque les dossiers des fichiers que vous avez ouverts.",
@@ -1209,17 +1209,16 @@ export const fr: DeepStringRecord<typeof en> = {
     suggestFoldersResetDone: "Les dossiers ignorés seront de nouveau suggérés.",
     autoOrganizeLabel: "Auto-organisation des nouveaux fichiers et étiquettes",
     autoOrganizeHint:
-      "Organisez automatiquement les fichiers en arrière-plan selon votre modèle actif lors de l'arrivée de nouvelles chansons ou de l'enregistrement d'étiquettes.",
+      "Déplace et renomme les fichiers nouveaux ou réétiquetés selon votre modèle de nommage.",
     saveArtworkToFoldersLabel: "Enregistrer les illustrations dans les dossiers de musique",
     saveArtworkToFoldersHint:
       "Enregistrez les pochettes, photos d'artistes, logos et bannières directement dans vos dossiers de musique sous forme de fichiers cover.jpg, artist.jpg, logo.png et banner.jpg.",
-    verifyAudioBackgroundLabel:
-      "Vérifier l'intégrité audio et la provenance sans perte en arrière-plan",
+    verifyAudioBackgroundLabel: "Vérifier la qualité audio en arrière-plan",
     verifyAudioBackgroundHint:
-      "Décode les fichiers de la bibliothèque en arrière-plan pour détecter la corruption et les transcodages avec perte suspects. Désactivé par défaut pour éviter l'activité disque continue sur les grandes bibliothèques ou disques externes ; les vérifications manuelles restent actives.",
-    backgroundSyncKeyLabel: "Calculer les clés de synchronisation en arrière-plan",
+      "Recherche les fichiers endommagés et les fichiers sans perte créés à partir de fichiers avec perte, comme un MP3 enregistré en FLAC. Chaque fichier est lu, ce qui peut occuper les disques volumineux ou externes. Vous pouvez aussi vérifier un album ou une chanson depuis son menu.",
+    backgroundSyncKeyLabel: "Préparer les chansons pour la synchronisation",
     backgroundSyncKeyHint:
-      "Hache les flux audio en arrière-plan pour calculer les clés de synchronisation entre appareils. Désactivé par défaut tant qu'un service de synchronisation n'est pas activé, pour éviter des lectures disque ou réseau supplémentaires sur les grandes bibliothèques.",
+      "Lit chaque chanson pour faire correspondre les notes, l’historique d’écoute et les listes de lecture entre vos ordinateurs. S’active automatiquement quand vous configurez la synchronisation.",
     saveArtworkToFoldersModalTitle: "Exporter les pochettes dans les dossiers musicaux",
     saveArtworkToFoldersModalMessage:
       "L'activation de cette option exportera les pochettes d'albums (cover.jpg), photos d'artistes (artist.jpg), logos de groupes (logo.png) et bannières (banner.jpg) en cache directement dans vos dossiers de musique locaux. Les dossiers partagés et les illustrations existantes ne seront pas écrasés. Voulez-vous continuer?",

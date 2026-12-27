@@ -178,7 +178,7 @@ describe("AlbumContextMenu.svelte - aligned album actions (#2946)", () => {
     const retrieveBtn = await screen.findByText("Retrieve album details");
     await waitFor(() => expect(retrieveBtn.closest("button")).not.toBeDisabled());
     expect(screen.getByText("Review on CritiqueBrainz").closest("button")).not.toBeDisabled();
-    expect(await screen.findByText("Verify audio authenticity")).toBeInTheDocument();
+    expect(await screen.findByText("Check audio quality")).toBeInTheDocument();
 
     await fireEvent.click(retrieveBtn);
     await waitFor(() =>
@@ -212,7 +212,7 @@ describe("AlbumContextMenu.svelte - aligned album actions (#2946)", () => {
     prefs.onlineEnabled = prevOnline;
   });
 
-  it("disables Open in Picard for remote-only albums and hides Verify audio authenticity", async () => {
+  it("disables Open in Picard for remote-only albums and hides Check audio quality", async () => {
     const picardSpy = vi.spyOn(picardStore, "available", "get").mockReturnValue(true);
     const prevOnline = prefs.onlineEnabled;
     prefs.onlineEnabled = true;
@@ -235,7 +235,7 @@ describe("AlbumContextMenu.svelte - aligned album actions (#2946)", () => {
       "title",
       "Open in Picard isn't available for songs on a remote server",
     );
-    expect(screen.queryByText("Verify audio authenticity")).not.toBeInTheDocument();
+    expect(screen.queryByText("Check audio quality")).not.toBeInTheDocument();
     expect(screen.getByText("Retrieve album details").closest("button")).toBeDisabled();
     expect(screen.getByText("Review on CritiqueBrainz").closest("button")).toBeDisabled();
 

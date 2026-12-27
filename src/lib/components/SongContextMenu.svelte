@@ -485,9 +485,9 @@
             ? i18n.t(
                 "collection.verifyAuthenticityCount",
                 { count: selectedCount },
-                `Verify Audio Authenticity (${selectedCount})`,
+                `Check audio quality (${selectedCount})`,
               )
-            : i18n.t("collection.verifyAuthenticity", {}, "Verify audio authenticity")}
+            : i18n.t("collection.verifyAuthenticity", {}, "Check audio quality")}
           onclick={() => {
             handleVerifyLossless();
             onClose();
