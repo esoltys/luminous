@@ -25,7 +25,13 @@
   import { playerStore } from "../stores/player.svelte";
   import { playlistsStore } from "../stores/playlists.svelte";
   import { pinnedStore } from "../stores/pinned.svelte";
-  import { albumHeadings, inAlbumOrder } from "../utils/artist";
+  import {
+    albumHeadings,
+    albumSongsToQueue,
+    inAlbumOrder,
+    inDiscTrackOrder,
+    oneCopyPerSong,
+  } from "../utils/artist";
   import { coverRequestUrl } from "../utils/covers";
   import CoverArt from "./CoverArt.svelte";
   import CoverStack from "./CoverStack.svelte";
@@ -259,8 +265,11 @@
     return "";
   });
 
+  /** The songs the header counts: an album held in two formats has each once. */
+  let countedSongs = $derived(oneCopyPerSong(songs));
+
   let totalDurationLabel = $derived.by(() => {
-    const totalNs = songs.reduce((sum, s) => sum + (s.length_nanosec ?? 0), 0);
+    const totalNs = countedSongs.reduce((sum, s) => sum + (s.length_nanosec ?? 0), 0);
     return formatHoursMinutes(Math.round(totalNs / 1_000_000_000 / 60));
   });
 
@@ -394,12 +403,17 @@
     if (searchQuery) selectedKeys = keepShownSelected(selectedKeys, matchingIds);
   });
 
+  /** `list` as it plays: the natural order runs by disc and track, not by format section. */
+  function inPlayOrder(list: Song[]): Song[] {
+    return sortField === "track" ? inDiscTrackOrder(list, sortAsc) : list;
+  }
+
   // "Not included" tracks stay visible and individually playable (clicking
   // a row plays the `shownSongs` list, that track included), but bulk
   // "play the whole album" actions — Play button and Add to Queue —
   // build their queue from the whole album minus those, whatever the search
   // query hides (#104, #3196).
-  let playableSongs = $derived(sortedSongs.filter((s) => !s.not_included));
+  let playableSongs = $derived(albumSongsToQueue(sortedSongs, inPlayOrder));
 
   // A heading above each format and disc ("FLAC · Disc 2 — BBC Sessions") while
   // the tracks are in their natural order; any other sort scatters them.
@@ -424,8 +438,9 @@
   // currently displayed sort — preserving the existing behavior.
   let rangeSelectionRows = $derived(songs.filter((s) => matchingIds.has(s.id)).map(libraryRow));
 
+  /** Plays the listed songs from `song`, in that copy, then one copy of each other. */
   async function handlePlaySong(song: Song) {
-    const list = shownSongs;
+    const list = oneCopyPerSong(inPlayOrder(shownSongs), song);
     const index = list.findIndex((s) => s.id === song.id);
     const songIds = list.map((s) => s.id);
     await playerStore.playSongs(songIds, index >= 0 ? index : 0, undefined, albumPlayContext());
@@ -605,7 +620,7 @@
               <span>{yearLabel}</span>
               <span>•</span>
             {/if}
-            <span>{i18n.plural("playlists.songsCount", songs.length)}</span>
+            <span>{i18n.plural("playlists.songsCount", countedSongs.length)}</span>
             <span>•</span>
             <span>{totalDurationLabel}</span>
             {#if albumItem}

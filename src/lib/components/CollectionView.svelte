@@ -26,7 +26,7 @@
   import { toastStore } from "../stores/toast.svelte";
   import { prefs, type CollectionViewMode } from "../stores/prefs.svelte";
   import { COLLECTION_GRID_METRICS } from "../utils/viewMode";
-  import { getArtistGradient } from "../utils/artist";
+  import { albumSongsToQueue, getArtistGradient } from "../utils/artist";
   import { compareAlbumsByYear } from "../utils/albumYear";
   import ArtistDetailView from "./ArtistDetailView.svelte";
   import AlbumDetailView from "./AlbumDetailView.svelte";
@@ -425,7 +425,7 @@
         album: albumName,
         albumKey: albumKey ?? undefined,
       });
-      const playable = songs.filter((s) => !s.not_included);
+      const playable = albumSongsToQueue(songs);
       if (playable.length > 0) {
         const songIds = playable.map((s) => s.id);
         await playerStore.playSongs(songIds, 0);
@@ -912,7 +912,7 @@
           album: album.album || "",
           albumKey: album.album_key ?? undefined,
         });
-        const playable = songs.filter((s) => !s.not_included);
+        const playable = albumSongsToQueue(songs);
         if (playable.length > 0) {
           await playlistsStore.addSongsToActiveTarget(
             playable.map((s) => s.id),

@@ -1091,3 +1091,59 @@ describe("AlbumDetailView.svelte - selection under a search (#3196)", () => {
     expect(queryByText(/selected/i)).not.toBeInTheDocument();
   });
 });
+
+describe("AlbumDetailView.svelte - an album in two formats", () => {
+  const file = (id: number, filetype: string, track: number, title: string) => ({
+    id,
+    filetype,
+    track,
+    title,
+    album: "Stellaris: Nomads",
+    length_nanosec: 60_000_000_000,
+  });
+  const songs = [
+    file(1, "MP3", 1, "Arrival"),
+    file(2, "FLAC", 1, "Arrival"),
+    file(3, "MP3", 2, "Drift"),
+    file(4, "MP3", 3, "Home"),
+    file(5, "FLAC", 3, "Home"),
+  ];
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    navigationStore.selectedAlbumName = "Stellaris: Nomads";
+    collectionStore.albums = [];
+    vi.mocked(invoke).mockImplementation((cmd: string) =>
+      Promise.resolve(cmd === "get_songs_by_album" ? songs : []),
+    );
+  });
+
+  it("counts and plays each song once, preferring lossless", async () => {
+    const playSongs = vi.spyOn(playerStore, "playSongs").mockResolvedValue(undefined);
+    const { findByText, getByText } = render(AlbumDetailView, {
+      props: { albumName: "Stellaris: Nomads" },
+    });
+    await findByText("3 songs");
+
+    await fireEvent.click(getByText("Play").closest("button")!);
+
+    await vi.waitFor(() => expect(playSongs).toHaveBeenCalled());
+    expect(playSongs.mock.calls[0][0]).toEqual([2, 3, 5]);
+    playSongs.mockRestore();
+  });
+
+  it("starts a double-click with the clicked copy", async () => {
+    const playSongs = vi.spyOn(playerStore, "playSongs").mockResolvedValue(undefined);
+    const { findAllByText } = render(AlbumDetailView, {
+      props: { albumName: "Stellaris: Nomads" },
+    });
+    // The FLAC section is listed first, so the second "Home" is the MP3.
+    const home = await findAllByText("Home");
+
+    await fireEvent.dblClick(home[1]);
+
+    await vi.waitFor(() => expect(playSongs).toHaveBeenCalled());
+    expect(playSongs.mock.calls[0].slice(0, 2)).toEqual([[2, 3, 4], 2]);
+    playSongs.mockRestore();
+  });
+});
