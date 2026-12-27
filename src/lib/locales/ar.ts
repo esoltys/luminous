@@ -1875,6 +1875,7 @@ export const ar = {
   help: {
     guideTitle: "دليل المستخدم",
     guideDesc: "اقرأ على الويب كيف يعمل كل شيء في Luminous.",
+    homepageDesc: "تعرّف على ما يقدّمه Luminous وما الجديد فيه.",
     redditDesc: "اطرح أسئلتك وتبادل النصائح مع مستمعين آخرين.",
     githubDesc: "تصفّح الشفرة المصدرية واطّلع على ما يتغيّر.",
     walkthroughTitle: "جولة تعريفية",

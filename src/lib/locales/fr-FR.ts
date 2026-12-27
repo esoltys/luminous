@@ -1695,6 +1695,7 @@ export const frFR: DeepStringRecord<typeof en> = {
   help: {
     guideTitle: "Guide d'utilisation",
     guideDesc: "Découvrez en ligne le fonctionnement de tout ce que propose Luminous.",
+    homepageDesc: "Découvrez ce que fait Luminous et les nouveautés.",
     redditDesc: "Posez vos questions et échangez des astuces avec d'autres mélomanes.",
     githubDesc: "Parcourez le code source et suivez les changements.",
     walkthroughTitle: "Visite guidée",

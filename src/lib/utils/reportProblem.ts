@@ -1,5 +1,5 @@
 /**
- * "Report a problem", the same from Help and from Settings > About: saves the
+ * "Report a problem", from Help: saves the
  * diagnostics file, shows it in the file manager, and opens the bug form with
  * the technical details filled in. The user attaches the file and submits.
  */

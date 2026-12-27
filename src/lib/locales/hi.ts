@@ -1617,6 +1617,7 @@ export const hi = {
   help: {
     guideTitle: "उपयोगकर्ता मार्गदर्शिका",
     guideDesc: "वेब पर पढ़ें कि Luminous में सब कुछ कैसे काम करता है।",
+    homepageDesc: "जानें कि Luminous क्या करता है और नया क्या है।",
     redditDesc: "सवाल पूछें और दूसरे श्रोताओं के साथ सुझाव साझा करें।",
     githubDesc: "स्रोत कोड देखें और जानें कि क्या बदल रहा है।",
     walkthroughTitle: "फ़ीचर परिचय",

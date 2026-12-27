@@ -8,10 +8,11 @@
     ChatTeardropTextIcon as Feedback,
     CompassIcon as Compass,
     GithubLogoIcon as Github,
+    HouseIcon as Home,
     RedditLogoIcon as Reddit,
     WifiSlashIcon as WifiSlash,
   } from "phosphor-svelte";
-  import { GET_HELP_URL, GITHUB_REPO_URL } from "../utils/supportLinks";
+  import { GET_HELP_URL, GITHUB_REPO_URL, HOMEPAGE_URL } from "../utils/supportLinks";
   import { openExternalUrl } from "../utils/openExternalUrl";
   import { openGuide } from "../utils/openGuide";
   import { reportProblem } from "../utils/reportProblem";
@@ -35,6 +36,14 @@
       icon: Compass,
       leavesApp: false,
       activate: () => walkthroughStore.start(),
+    },
+    {
+      id: "homepage",
+      title: "settings.aboutHomepage",
+      description: "help.homepageDesc",
+      icon: Home,
+      leavesApp: true,
+      activate: () => openExternalUrl(HOMEPAGE_URL),
     },
     {
       id: "reddit",
