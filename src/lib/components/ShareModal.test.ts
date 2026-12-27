@@ -122,3 +122,18 @@ describe("ShareModal playlist artist list (#2900)", () => {
     expect(screen.queryByRole("switch", { name: "Song info" })).toBeNull();
   });
 });
+
+describe("ShareModal export size", () => {
+  it("renders the card at the one preview and export scale", async () => {
+    rasterizeShareCard.mockClear();
+    URL.createObjectURL = vi.fn(() => "blob:preview");
+    URL.revokeObjectURL = vi.fn();
+    render(ShareModal, {
+      entity: { kind: "playlist", title: "Mix", songs: [song(1)] },
+      onClose: () => {},
+    });
+
+    await waitFor(() => expect(rasterizeShareCard).toHaveBeenCalled());
+    expect(rasterizeShareCard).toHaveBeenLastCalledWith(expect.anything(), 1.5);
+  });
+});
