@@ -1,4 +1,4 @@
-import type { AlbumItem, Song } from "../types";
+import { isLosslessFileType, type AlbumItem, type Song } from "../types";
 import { compareAlbumsByYear } from "./albumYear";
 
 /**
@@ -64,6 +64,10 @@ export function formatLabel(filetype: Song["filetype"] | null | undefined): stri
 
 type AlbumTrack = Pick<Song, "filetype" | "disc" | "disc_subtitle" | "track">;
 
+function compareDiscTrack(a: AlbumTrack, b: AlbumTrack): number {
+  return (a.disc ?? 1) - (b.disc ?? 1) || (a.track ?? 0) - (b.track ?? 0);
+}
+
 /**
  * A release's tracks as its page lists them: by format (alphabetically, so an
  * album held in two formats lists each whole), then disc, then track.
@@ -71,10 +75,64 @@ type AlbumTrack = Pick<Song, "filetype" | "disc" | "disc_subtitle" | "track">;
 export function inAlbumOrder<T extends AlbumTrack>(songs: T[]): T[] {
   return [...songs].sort(
     (a, b) =>
-      formatLabel(a.filetype).localeCompare(formatLabel(b.filetype)) ||
-      (a.disc ?? 1) - (b.disc ?? 1) ||
-      (a.track ?? 0) - (b.track ?? 0),
+      formatLabel(a.filetype).localeCompare(formatLabel(b.filetype)) || compareDiscTrack(a, b),
   );
+}
+
+/** A release's tracks as they play: by disc then track, whatever their format. */
+export function inDiscTrackOrder<T extends AlbumTrack>(songs: T[], ascending = true): T[] {
+  return [...songs].sort((a, b) => (ascending ? compareDiscTrack(a, b) : compareDiscTrack(b, a)));
+}
+
+type CopyTrack = AlbumTrack &
+  Pick<
+    Song,
+    "id" | "title" | "bitdepth" | "samplerate" | "bitrate" | "unavailable" | "not_included"
+  >;
+
+/** Files sharing this key hold the same song. An untitled file is never a copy. */
+function songKey(song: CopyTrack): string {
+  const title = song.title?.trim().replace(/\s+/g, " ").toLowerCase();
+  return title ? JSON.stringify([song.disc ?? 1, song.track ?? null, title]) : `id ${song.id}`;
+}
+
+/** Positive when `a` is the better file to play. */
+function compareCopies(a: CopyTrack, b: CopyTrack): number {
+  const usable = (s: CopyTrack) => Number(!s.unavailable && !s.not_included);
+  const lossless = (s: CopyTrack) => Number(isLosslessFileType(s.filetype));
+  return (
+    usable(a) - usable(b) ||
+    lossless(a) - lossless(b) ||
+    (a.bitdepth ?? 0) - (b.bitdepth ?? 0) ||
+    (a.samplerate ?? 0) - (b.samplerate ?? 0) ||
+    (a.bitrate ?? 0) - (b.bitrate ?? 0)
+  );
+}
+
+/**
+ * `songs` with each song held in several formats reduced to one format: that of
+ * `chosen` for its own song, else that of the best file. Files of the same
+ * format all stay. A song sits where its first copy was listed.
+ */
+export function oneCopyPerSong<T extends CopyTrack>(songs: T[], chosen?: T): T[] {
+  const copies = new Map<string, T[]>();
+  for (const song of songs) {
+    const key = songKey(song);
+    const group = copies.get(key);
+    if (group) group.push(song);
+    else copies.set(key, [song]);
+  }
+  return [...copies.values()].flatMap((group) => {
+    const winner =
+      group.find((s) => s.id === chosen?.id) ??
+      group.reduce((best, s) => (compareCopies(s, best) > 0 ? s : best));
+    return group.filter((s) => s.filetype === winner.filetype);
+  });
+}
+
+/** What playing or adding a whole album takes from its files, in album order. */
+export function albumSongsToQueue<T extends CopyTrack>(songs: T[]): T[] {
+  return oneCopyPerSong(inDiscTrackOrder(songs)).filter((s) => !s.not_included);
 }
 
 /** A heading above a run of tracks: what tells it apart from the other runs. */

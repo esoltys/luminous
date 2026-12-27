@@ -4,7 +4,9 @@ import {
   classifyRelease,
   getArtistAlbums,
   getArtistSongs,
+  albumSongsToQueue,
   inAlbumOrder,
+  oneCopyPerSong,
 } from "./artist";
 import type { AlbumItem, Song } from "../types";
 
@@ -146,5 +148,65 @@ describe("classifyRelease", () => {
   it("classifies multi-track releases of 30+ minutes as albums", () => {
     expect(classifyRelease(10, 30 * MIN)).toBe("album");
     expect(classifyRelease(24, 90 * MIN)).toBe("album");
+  });
+});
+
+describe("one copy of each song", () => {
+  const file = (id: number, filetype: string, track: number, more: Partial<Song> = {}) =>
+    ({ id, filetype, disc: 1, track, title: `Song ${track}`, ...more }) as Song;
+  const ids = (songs: Song[]) => songs.map((s) => s.id);
+
+  it("prefers lossless, keeping a song that exists in only one format", () => {
+    const songs = [file(1, "MP3", 1), file(2, "MP3", 2), file(3, "FLAC", 1)];
+    expect(ids(albumSongsToQueue(songs))).toEqual([3, 2]);
+  });
+
+  it("then prefers bit depth, sample rate and bitrate", () => {
+    const pick = (a: Partial<Song>, b: Partial<Song>) =>
+      ids(oneCopyPerSong([file(1, "FLAC", 1, a), file(2, "WAV", 1, b)]));
+    expect(pick({ bitdepth: 16, samplerate: 96000 }, { bitdepth: 24 })).toEqual([2]);
+    expect(pick({ samplerate: 48000 }, { samplerate: 96000 })).toEqual([2]);
+    expect(pick({ bitrate: 1400 }, { bitrate: 900 })).toEqual([1]);
+  });
+
+  it("matches titles ignoring case and spacing", () => {
+    const songs = [
+      file(1, "MP3", 1, { title: " The  Stars " }),
+      file(2, "FLAC", 1, { title: "the stars", disc: null }),
+    ];
+    expect(ids(oneCopyPerSong(songs))).toEqual([2]);
+  });
+
+  it("keeps files that differ in disc, track or title, or have no title", () => {
+    const songs = [
+      file(1, "FLAC", 1),
+      file(2, "MP3", 1, { disc: 2 }),
+      file(3, "MP3", 2, { title: "Song 1" }),
+      file(4, "MP3", 1, { title: "Mistagged" }),
+      file(5, "FLAC", 3, { title: "" }),
+      file(6, "MP3", 3, { title: "" }),
+    ];
+    expect(ids(oneCopyPerSong(songs))).toEqual([1, 2, 3, 4, 5, 6]);
+  });
+
+  it("keeps two files of the same format", () => {
+    const songs = [file(1, "FLAC", 1), file(2, "FLAC", 1), file(3, "MP3", 1)];
+    expect(ids(oneCopyPerSong(songs))).toEqual([1, 2]);
+  });
+
+  it("never prefers an unavailable or not included file", () => {
+    const songs = [
+      file(1, "FLAC", 1, { unavailable: true }),
+      file(2, "MP3", 1),
+      file(3, "FLAC", 2, { not_included: true }),
+      file(4, "MP3", 2),
+      file(5, "MP3", 3, { not_included: true }),
+    ];
+    expect(ids(albumSongsToQueue(songs))).toEqual([2, 4]);
+  });
+
+  it("takes the chosen copy for its own song, in that song's place", () => {
+    const songs = [file(1, "FLAC", 1), file(2, "FLAC", 2), file(3, "MP3", 1), file(4, "MP3", 2)];
+    expect(ids(oneCopyPerSong(songs, songs[3]))).toEqual([1, 4]);
   });
 });

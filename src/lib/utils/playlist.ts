@@ -1,5 +1,6 @@
 import { smartBuilderStore } from "../stores/smartBuilder.svelte";
 import { songDisplayTitle } from "./songTitle";
+import { albumSongsToQueue } from "./artist";
 import { invoke } from "@tauri-apps/api/core";
 import {
   isLiveSong,
@@ -273,7 +274,7 @@ export async function queueAlbumAsPlaylist(album: AlbumItem): Promise<void> {
       album: album.album || "",
       albumKey: album.album_key ?? undefined,
     });
-    const songIds = songs.filter((s) => !s.not_included).map((s) => s.id);
+    const songIds = albumSongsToQueue(songs).map((s) => s.id);
     if (songIds.length > 0) {
       const queuePl = await playlistsStore.requireQueue();
       await playerStore.playSongs(songIds, 0, queuePl.id, undefined, albumName);

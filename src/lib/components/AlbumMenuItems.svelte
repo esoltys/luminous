@@ -29,6 +29,7 @@
   import { invoke } from "@tauri-apps/api/core";
   import { i18n } from "../stores/i18n.svelte";
   import { addSongIdsToQueueWithToast } from "../utils/playlist";
+  import { albumSongsToQueue } from "../utils/artist";
   import { withFailureToast } from "../utils/actionError";
   import { collectionStore } from "../stores/collection.svelte";
   import { navigationStore } from "../stores/navigation.svelte";
@@ -133,9 +134,8 @@
     const name = album || i18n.t("collection.unknownAlbum");
     await withFailureToast("queue", name, async () => {
       const list = await menuSongList.resolve(album ? { album: album, albumKey: key } : null);
-      const playable = list.filter((s) => !s.not_included);
       await addSongIdsToQueueWithToast(
-        playable.map((s) => s.id),
+        albumSongsToQueue(list).map((s) => s.id),
         name,
       );
     });
@@ -154,7 +154,7 @@
     const key = albumKey;
     await withFailureToast("addToPlaylist", targetPlaylist.name, async () => {
       const list = await menuSongList.resolve(album ? { album: album, albumKey: key } : null);
-      const songIds = list.filter((s) => !s.not_included).map((s) => s.id);
+      const songIds = albumSongsToQueue(list).map((s) => s.id);
       if (songIds.length > 0) {
         await playlistsStore.addSongsToPlaylist(targetPlaylist.id, songIds);
       }
@@ -166,7 +166,7 @@
     const key = albumKey;
     await withFailureToast("createPlaylist", name, async () => {
       const list = await menuSongList.resolve(album ? { album: album, albumKey: key } : null);
-      const songIds = list.filter((s) => !s.not_included).map((s) => s.id);
+      const songIds = albumSongsToQueue(list).map((s) => s.id);
       await playlistsStore.createPlaylistWithSongs(name, songIds);
     });
   }
