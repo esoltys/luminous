@@ -10,7 +10,7 @@ use std::sync::Arc;
 pub type DbPool = Pool<SqliteConnectionManager>;
 
 /// Current schema version. Increment when adding migrations.
-pub const CURRENT_SCHEMA_VERSION: i32 = 126;
+pub const CURRENT_SCHEMA_VERSION: i32 = 127;
 
 /// SQL predicate (over `songs s` joined to a sidecar table `alias` with `mtime`
 /// and nullable `filesize`) that holds when the sidecar row still matches
@@ -1568,6 +1568,15 @@ const MIGRATIONS: &[Migration] = &[
                 );",
             )?;
             Ok(())
+        },
+    },
+    Migration {
+        version: 127,
+        description: "delete the stored MusicBrainz sign-in tokens and credentials; the sign-in is gone (#3339)",
+        apply: |conn| {
+            Ok(conn.execute_batch(
+                "DELETE FROM app_state WHERE key IN ('mb_access_token', 'mb_refresh_token', 'mb_token_expires_at', 'mb_username', 'mb_email', 'mb_cached_stats', 'mb_client_id', 'mb_client_secret');",
+            )?)
         },
     },
 ];
@@ -6759,6 +6768,33 @@ mod tests {
         assert!(art("/m/mixed/d.mp3").is_some(), "manual art is untouched");
         assert!(art("/m/one/1.mp3").is_some());
         assert!(art("/m/one/2.mp3").is_some());
+    }
+
+    #[test]
+    fn migration_127_deletes_the_stored_musicbrainz_sign_in() {
+        let temp_dir_guard = tempfile::Builder::new()
+            .prefix("luminous_migration127_test_")
+            .tempdir()
+            .unwrap();
+        let db = Database::new(temp_dir_guard.path().to_path_buf()).unwrap();
+        let conn = db.pool.get().unwrap();
+        conn.execute_batch(
+            "INSERT INTO app_state (key, value) VALUES
+                 ('mb_refresh_token', 'secret'), ('mb_username', 'me'), ('kept', 'yes');",
+        )
+        .unwrap();
+
+        let migration = MIGRATIONS.iter().find(|m| m.version == 127).unwrap();
+        (migration.apply)(&conn).unwrap();
+
+        let keys: String = conn
+            .query_row(
+                "SELECT group_concat(key) FROM app_state WHERE key LIKE 'mb\\_%' ESCAPE '\\' OR key = 'kept'",
+                [],
+                |row| row.get(0),
+            )
+            .unwrap();
+        assert_eq!(keys, "kept");
     }
 
     #[test]

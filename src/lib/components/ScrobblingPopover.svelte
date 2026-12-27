@@ -1,6 +1,5 @@
 <script lang="ts">
   import { i18n } from "../stores/i18n.svelte";
-  import { musicbrainzStore } from "../stores/musicbrainz.svelte";
   import { scrobblerStore } from "../stores/scrobbler.svelte";
   import { navigationStore } from "../stores/navigation.svelte";
   import { openExternalUrl } from "../utils/openExternalUrl";
@@ -36,8 +35,6 @@
   let pauseActionLabel = $derived(
     scrobblerStore.paused ? i18n.t("listenbrainz.resumeLabel") : i18n.t("listenbrainz.pauseLabel"),
   );
-  let lbUsername = $derived(scrobblerStore.username || musicbrainzStore.username);
-  let mbUsername = $derived(musicbrainzStore.username || scrobblerStore.username);
 
   async function handleConnectListenBrainz() {
     const token = lbTokenInput.trim();
@@ -184,12 +181,12 @@
             </button>
           {/if}
 
-          {#if lbUsername}
+          {#if scrobblerStore.username}
             <button
               type="button"
               onclick={() =>
                 openExternalUrl(
-                  `https://listenbrainz.org/user/${encodeURIComponent(lbUsername!)}/`,
+                  `https://listenbrainz.org/user/${encodeURIComponent(scrobblerStore.username!)}/`,
                 )}
               class="w-full flex items-center justify-between py-1 text-xs text-brand-text-secondary hover:text-brand-text-primary transition-colors cursor-pointer"
             >
@@ -198,13 +195,14 @@
               </span>
               <ArrowUpRight class="w-3.5 h-3.5" />
             </button>
-          {/if}
 
-          {#if mbUsername}
+            <!-- A ListenBrainz account is a MusicBrainz account, so the name serves both. -->
             <button
               type="button"
               onclick={() =>
-                openExternalUrl(`https://musicbrainz.org/user/${encodeURIComponent(mbUsername!)}`)}
+                openExternalUrl(
+                  `https://musicbrainz.org/user/${encodeURIComponent(scrobblerStore.username!)}`,
+                )}
               class="w-full flex items-center justify-between py-1 text-xs text-brand-text-secondary hover:text-brand-text-primary transition-colors cursor-pointer"
             >
               <span class="hover:underline">

@@ -57,15 +57,8 @@ describe("integration card status", () => {
   });
 
   describe("MusicBrainz", () => {
-    it("is connected when logged in", () => {
-      expect(musicbrainzStatus(t, { isLoggedIn: true, username: "mb" })).toEqual(
-        ok("settingsCards.connectedAs:mb"),
-      );
-    });
-    it("is not connected when logged out", () => {
-      expect(musicbrainzStatus(t, { isLoggedIn: false, username: null })).toEqual(
-        off("settingsCards.notConnected"),
-      );
+    it("needs no account", () => {
+      expect(musicbrainzStatus(t)).toEqual(ok("settingsCards.noAccountNeeded"));
     });
   });
 

@@ -15,7 +15,7 @@ ignores:
   - "**/Modal.svelte"
   - "**/SmartPlaylistBuilderModal.svelte"
   - "**/AudioPipelinePopover.svelte"
-  - "**/MusicBrainzProfilePopover.svelte"
+  - "**/ScrobblingPopover.svelte"
   - "**/PlaylistSizeLimitPopover.svelte"
   - "**/PlayerBar.svelte"
   - "**/Miniplayer.svelte"

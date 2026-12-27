@@ -19,8 +19,6 @@ export const zhHans = {
     scanning: "正在扫描",
     scanningPhaseTooltip: "扫描阶段：{phase}（{scanned}/{total}）",
     scanningPhaseLabel: "阶段：{phase}",
-    musicbrainzLogin: "登录 MusicBrainz",
-    musicbrainzProfile: "MusicBrainz 个人资料",
     connectIntegrations: "连接",
     connected: "已连接",
     scrobblingPaused: "已暂停 Scrobble",
@@ -662,9 +660,6 @@ export const zhHans = {
     updateServerNoResponse: "更新服务器无响应",
     updateDownloadFailed: "下载失败。请检查网络连接后重试。",
     updateRestartFailed: "无法重启以应用更新。请退出并重新打开 Luminous。",
-    musicbrainzLoginFailed: "无法启动 MusicBrainz 登录。请检查网络连接后重试。",
-    musicbrainzVerifyFailed: "验证授权码失败。请检查验证码后重试。",
-    musicbrainzStatsFailed: "加载 MusicBrainz 统计信息失败。请检查网络连接后重试。",
     blockedMetadataTitle: "已屏蔽的在线元数据",
     blockedMetadataSubtitle: "您先前拒绝的在线匹配项。取消屏蔽后，引擎将可以再次关联它们。",
     blockedMetadataEmpty: "暂无已屏蔽的元数据匹配项。",
@@ -2611,7 +2606,7 @@ export const zhHans = {
   },
   musicbrainz: {
     integrationDesc:
-      "是一个众包音乐数据库，收录世界各地的发行作品，为您的歌曲提供通用的元数据标识符 (MBID)，从而实现精准的艺术家简介、封面匹配和无缝 Scrobble 同步。",
+      "是一个由社区维护的免费音乐数据库。Luminous 根据歌曲标签中的 MusicBrainz ID 在其中查找艺术家和专辑详情。",
   },
   picard: {
     openInPicard: "在 Picard 中打开",
@@ -3099,26 +3094,13 @@ export const zhHans = {
     volumeSoftware: "软件",
   },
   auth: {
-    modalTitle: "登录 MusicBrainz",
-    modalSubtitle: "连接您的账号以管理集成和 Scrobble",
     waitingForBrowser: "正在等待浏览器中的授权…",
-    browserPromptDesc: "请登录 MusicBrainz 并批准访问权限，此窗口随后将自动更新。",
-    enterCodeManually: "或粘贴验证码：",
-    codePlaceholder: "在此粘贴验证码…",
-    submitCode: "提交",
-    privacyNotice:
-      "Luminous 仅使用此连接与官方 MusicBrainz 和 ListenBrainz API 通信。您的凭据和令牌始终严格保存在本地设备上，您的个人数据绝不会被跟踪、收集或共享。",
-    loginWithMb: "使用 MusicBrainz 登录",
-    noAccountPrompt: "还没有账号？",
-    createAccountLink: "注册账号",
     scrobbling: "Scrobble 同步",
     listenbrainzPromptDesc: "使用您的用户令牌自动将聆听历史 Scrobble 到 ListenBrainz。",
     listenbrainzProfile: "ListenBrainz 听众资料",
     lastfmProfile: "Last.fm 听众资料",
     musicbrainzProfile: "MusicBrainz 编辑者资料",
     integrationSettings: "集成设置",
-    aboutMusicBrainz: "关于 MusicBrainz",
-    logout: "退出登录",
   },
   safeguard: {
     toastMessage: {
@@ -3710,6 +3692,7 @@ export const zhHans = {
     onlineServicesTitle: "在线服务",
     notConnected: "未连接",
     connectedAs: "已连接为 {name}",
+    noAccountNeeded: "无需账号",
     found: "已找到",
     notFound: "未找到",
     version: "版本 {version}",

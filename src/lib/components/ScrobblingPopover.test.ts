@@ -2,8 +2,7 @@ import "@testing-library/jest-dom";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, fireEvent } from "@testing-library/svelte";
 import { tick } from "svelte";
-import MusicBrainzProfilePopover from "./MusicBrainzProfilePopover.svelte";
-import { musicbrainzStore } from "../stores/musicbrainz.svelte";
+import ScrobblingPopover from "./ScrobblingPopover.svelte";
 import { scrobblerStore } from "../stores/scrobbler.svelte";
 import { navigationStore } from "../stores/navigation.svelte";
 import { openExternalUrl } from "../utils/openExternalUrl";
@@ -38,7 +37,7 @@ vi.mock("../utils/openExternalUrl", () => ({
   openExternalUrl: vi.fn(),
 }));
 
-describe("MusicBrainzProfilePopover.svelte", () => {
+describe("ScrobblingPopover.svelte", () => {
   const onClose = vi.fn();
   let anchorEl: HTMLButtonElement;
 
@@ -47,8 +46,6 @@ describe("MusicBrainzProfilePopover.svelte", () => {
     anchorEl = document.createElement("button");
     document.body.appendChild(anchorEl);
 
-    musicbrainzStore.username = "test_mb_user";
-    musicbrainzStore.email = "test@example.com";
     scrobblerStore.enabled = true;
     scrobblerStore.paused = false;
     scrobblerStore.nowPlayingEnabled = true;
@@ -56,7 +53,7 @@ describe("MusicBrainzProfilePopover.svelte", () => {
   });
 
   it("has no header row, only the popover's accessible title", () => {
-    const { queryByText, queryByTitle, getByRole } = render(MusicBrainzProfilePopover, {
+    const { queryByText, queryByTitle, getByRole } = render(ScrobblingPopover, {
       isOpen: true,
       anchorEl,
       onClose,
@@ -70,7 +67,7 @@ describe("MusicBrainzProfilePopover.svelte", () => {
   });
 
   it("does not render About MusicBrainz or the small ListenBrainz icon", () => {
-    const { queryByText, container } = render(MusicBrainzProfilePopover, {
+    const { queryByText, container } = render(ScrobblingPopover, {
       isOpen: true,
       anchorEl,
       onClose,
@@ -85,7 +82,7 @@ describe("MusicBrainzProfilePopover.svelte", () => {
     scrobblerStore.paused = false;
     const setPausedSpy = vi.spyOn(scrobblerStore, "setPaused").mockResolvedValue(undefined);
 
-    const { getByRole } = render(MusicBrainzProfilePopover, {
+    const { getByRole } = render(ScrobblingPopover, {
       isOpen: true,
       anchorEl,
       onClose,
@@ -105,7 +102,7 @@ describe("MusicBrainzProfilePopover.svelte", () => {
     scrobblerStore.nowPlayingEnabled = true;
     const setNowPlayingSpy = vi.spyOn(scrobblerStore, "setNowPlayingEnabled");
 
-    const { getByLabelText } = render(MusicBrainzProfilePopover, {
+    const { getByLabelText } = render(ScrobblingPopover, {
       isOpen: true,
       anchorEl,
       onClose,
@@ -117,7 +114,7 @@ describe("MusicBrainzProfilePopover.svelte", () => {
 
   it("opens ListenBrainz listener profile, Last.fm listener profile, and MusicBrainz editor profile links", async () => {
     scrobblerStore.lastfmUsername = "test_lastfm_user";
-    const { getByText } = render(MusicBrainzProfilePopover, {
+    const { getByText } = render(ScrobblingPopover, {
       isOpen: true,
       anchorEl,
       onClose,
@@ -133,13 +130,13 @@ describe("MusicBrainzProfilePopover.svelte", () => {
 
     const mbProfileBtn = getByText("MusicBrainz editor profile");
     await fireEvent.click(mbProfileBtn);
-    expect(openExternalUrl).toHaveBeenCalledWith("https://musicbrainz.org/user/test_mb_user");
+    expect(openExternalUrl).toHaveBeenCalledWith("https://musicbrainz.org/user/test_lb_user");
   });
 
   it("navigates to integration settings when clicked", async () => {
     const openSettingsSpy = vi.spyOn(navigationStore, "openSettings");
 
-    const { getByText } = render(MusicBrainzProfilePopover, {
+    const { getByText } = render(ScrobblingPopover, {
       isOpen: true,
       anchorEl,
       onClose,
@@ -153,7 +150,7 @@ describe("MusicBrainzProfilePopover.svelte", () => {
   });
 
   it("does not render ambiguous log out button", () => {
-    const { queryByText } = render(MusicBrainzProfilePopover, {
+    const { queryByText } = render(ScrobblingPopover, {
       isOpen: true,
       anchorEl,
       onClose,

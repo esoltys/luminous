@@ -135,7 +135,6 @@ const FIXTURES: Record<string, Fixture> = {
   get_provenance_verdicts: () => ({}),
   // Not analysed yet: the seek bar draws its plain track.
   get_waveform_data: () => null,
-  get_musicbrainz_auth_state: () => ({ is_logged_in: false }),
   get_all_app_settings: () => ({}),
   // Persistence-only write: the real command is fire-and-forget too.
   set_app_setting: () => null,

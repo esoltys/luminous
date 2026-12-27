@@ -9,7 +9,6 @@ import { navigationStore } from "../stores/navigation.svelte";
 import { playlistsStore } from "../stores/playlists.svelte";
 import { pinnedStore } from "../stores/pinned.svelte";
 import { i18n } from "../stores/i18n.svelte";
-import { musicbrainzStore } from "../stores/musicbrainz.svelte";
 import { scrobblerStore } from "../stores/scrobbler.svelte";
 import { filesStore } from "../stores/files.svelte";
 import { prefs } from "../stores/prefs.svelte";
@@ -172,22 +171,20 @@ describe("Sidebar.svelte", () => {
 
   describe("Integrations connection indicator", () => {
     beforeEach(() => {
-      musicbrainzStore.isLoggedIn = true;
-      musicbrainzStore.username = "soltys";
+      scrobblerStore.username = "soltys";
       scrobblerStore.enabled = true;
       scrobblerStore.paused = false;
     });
 
     afterEach(() => {
-      musicbrainzStore.isLoggedIn = false;
-      musicbrainzStore.username = null;
+      scrobblerStore.username = null;
       scrobblerStore.enabled = false;
       scrobblerStore.paused = false;
     });
 
     it("shows a filled dot and title suffix while scrobbling is active", () => {
       const { getByTestId, getByTitle } = render(Sidebar, { props: { width: 256 } });
-      const dot = getByTestId("musicbrainz-status-dot");
+      const dot = getByTestId("scrobbling-status-dot");
       expect(dot).toHaveClass("bg-brand-text-primary");
       expect(dot).toHaveAttribute("aria-label", "Scrobbling active");
       expect(getByTitle("Connected – Scrobbling active")).toBeInTheDocument();
@@ -196,7 +193,7 @@ describe("Sidebar.svelte", () => {
     it("shows a hollow dot, title suffix and label while scrobbling is paused", () => {
       scrobblerStore.paused = true;
       const { getByTestId, getByTitle } = render(Sidebar, { props: { width: 256 } });
-      const dot = getByTestId("musicbrainz-status-dot");
+      const dot = getByTestId("scrobbling-status-dot");
       expect(dot).toHaveClass("bg-transparent");
       expect(dot).toHaveAttribute("aria-label", "Scrobbling paused");
       expect(getByTitle("Connected – Scrobbling paused")).toBeInTheDocument();
@@ -207,13 +204,11 @@ describe("Sidebar.svelte", () => {
       scrobblerStore.lastfmEnabled = false;
       scrobblerStore.paused = true;
       const { getByTestId, getByTitle } = render(Sidebar, { props: { width: 256 } });
-      expect(getByTestId("musicbrainz-status-dot")).toHaveClass("bg-brand-text-primary");
+      expect(getByTestId("scrobbling-status-dot")).toHaveClass("bg-brand-text-primary");
       expect(getByTitle("Connected")).toBeInTheDocument();
     });
 
     it("shows Connect... when not connected and opens integrations settings on click", async () => {
-      musicbrainzStore.isLoggedIn = false;
-      musicbrainzStore.username = null;
       scrobblerStore.enabled = false;
       scrobblerStore.lastfmEnabled = false;
       scrobblerStore.lastfmUsername = null;

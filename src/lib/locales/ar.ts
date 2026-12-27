@@ -19,8 +19,6 @@ export const ar = {
     scanning: "جارٍ الفحص",
     scanningPhaseTooltip: "مرحلة الفحص: {phase} ({scanned}/{total})",
     scanningPhaseLabel: "المرحلة: {phase}",
-    musicbrainzLogin: "تسجيل الدخول إلى MusicBrainz",
-    musicbrainzProfile: "ملف MusicBrainz",
     connectIntegrations: "ربط",
     connected: "متصل",
     scrobblingPaused: "تسجيل الاستماع متوقف مؤقتًا",
@@ -877,10 +875,6 @@ export const ar = {
     updateServerNoResponse: "لا توجد استجابة من خادم التحديثات",
     updateDownloadFailed: "فشل التنزيل. تحقق من اتصالك ثم حاول مرة أخرى.",
     updateRestartFailed: "فشلت إعادة التشغيل للتحديث. أغلق Luminous وافتحه من جديد.",
-    musicbrainzLoginFailed:
-      "فشل بدء تسجيل الدخول إلى MusicBrainz. تحقق من اتصالك ثم حاول مرة أخرى.",
-    musicbrainzVerifyFailed: "فشل التحقق من رمز التفويض. تحقق من الرمز ثم حاول مرة أخرى.",
-    musicbrainzStatsFailed: "فشل تحميل إحصائيات MusicBrainz. تحقق من اتصالك ثم حاول مرة أخرى.",
     blockedMetadataTitle: "البيانات الوصفية المحظورة عبر الإنترنت",
     blockedMetadataSubtitle:
       "مطابقات عبر الإنترنت رفضتَها سابقًا. يتيح إلغاء الحظر للمحرك ربطها مجددًا.",
@@ -3147,7 +3141,7 @@ export const ar = {
   },
   musicbrainz: {
     integrationDesc:
-      "قاعدة بيانات موسيقية تشاركية تفهرس الإصدارات حول العالم، وتمنح أغانيك معرّفات بيانات وصفية عالمية (MBIDs) لتوفير سير فنانين دقيقة ومطابقة أغلفة الألبومات وتسجيل الاستماع بسلاسة.",
+      "قاعدة بيانات موسيقية مجانية يديرها المجتمع. يبحث Luminous فيها عن تفاصيل الفنانين والألبومات باستخدام معرّفات MusicBrainz الموجودة في وسوم أغانيك.",
   },
   picard: {
     openInPicard: "فتح في Picard",
@@ -3669,18 +3663,7 @@ export const ar = {
     volumeSoftware: "برمجي",
   },
   auth: {
-    modalTitle: "تسجيل الدخول إلى MusicBrainz",
-    modalSubtitle: "اربط حسابك لإدارة التكاملات وتسجيل الاستماع",
     waitingForBrowser: "بانتظار التفويض في المتصفح…",
-    browserPromptDesc: "سجّل الدخول إلى MusicBrainz ووافق على الوصول. ستُحدّث هذه النافذة تلقائيًا.",
-    enterCodeManually: "أو الصق رمز التحقق:",
-    codePlaceholder: "الصق الرمز هنا…",
-    submitCode: "إرسال",
-    privacyNotice:
-      "يستخدم Luminous هذا الاتصال فقط للتواصل مع واجهتي برمجة MusicBrainz وListenBrainz الرسميتين. تبقى بيانات اعتمادك ورموزك على جهازك حصرًا، ولا تُتبع بياناتك الشخصية أو تُجمع أو تُشارك أبدًا.",
-    loginWithMb: "تسجيل الدخول باستخدام MusicBrainz",
-    noAccountPrompt: "أليس لديك حساب؟",
-    createAccountLink: "إنشاء حساب",
     scrobbling: "تسجيل الاستماع",
     listenbrainzPromptDesc:
       "سجّل سجل استماعك تلقائيًا إلى ListenBrainz باستخدام رمز المستخدم الخاص بك.",
@@ -3688,8 +3671,6 @@ export const ar = {
     lastfmProfile: "ملف مستمع Last.fm",
     musicbrainzProfile: "ملف محرر MusicBrainz",
     integrationSettings: "إعدادات التكاملات",
-    aboutMusicBrainz: "حول MusicBrainz",
-    logout: "تسجيل الخروج",
   },
   safeguard: {
     toastMessage: {
@@ -4400,6 +4381,7 @@ export const ar = {
     onlineServicesTitle: "الخدمات عبر الإنترنت",
     notConnected: "غير متصل",
     connectedAs: "متصل باسم {name}",
+    noAccountNeeded: "لا حاجة إلى حساب",
     found: "تم العثور عليه",
     notFound: "لم يتم العثور عليه",
     version: "الإصدار {version}",
