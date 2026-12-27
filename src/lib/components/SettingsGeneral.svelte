@@ -87,7 +87,7 @@
           {i18n.t(
             "settings.generalSubtitle",
             {},
-            "Configure application language and formatting preferences.",
+            "Choose your language, formatting and recommendations.",
           )}
         </p>
       </div>

@@ -856,7 +856,7 @@ export const ru = {
     aboutLicenseSubtitle: "Лицензия MIT",
     aboutTrademarkPolicy: "Политика в отношении товарных знаков",
     generalTitle: "Общие параметры",
-    generalSubtitle: "Выберите язык приложения и настройте форматирование.",
+    generalSubtitle: "Выберите язык, форматы и рекомендации.",
     autoPlaylistsTitle: "Автоплейлисты",
     autoPlaylistsSubtitle:
       "Выберите, какие автоматически создаваемые плейлисты хранит Luminous. Если отключить тип, его плейлисты удаляются; при повторном включении они создаются заново.",

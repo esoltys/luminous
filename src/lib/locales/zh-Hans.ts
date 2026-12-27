@@ -702,7 +702,7 @@ export const zhHans = {
     aboutLicenseSubtitle: "MIT 许可证",
     aboutTrademarkPolicy: "商标政策",
     generalTitle: "常规设置",
-    generalSubtitle: "配置应用语言及格式偏好。",
+    generalSubtitle: "选择语言、格式和推荐。",
     autoPlaylistsTitle: "自动播放列表",
     autoPlaylistsSubtitle:
       "选择 Luminous 自动维护的播放列表类型。关闭某一类型会移除对应列表；重新开启则会重建。",

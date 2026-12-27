@@ -780,7 +780,7 @@ export const de = {
     aboutLicenseSubtitle: "MIT-Lizenz",
     aboutTrademarkPolicy: "Markenrichtlinie",
     generalTitle: "Allgemeine Einstellungen",
-    generalSubtitle: "Sprache der App und Formatierung festlegen.",
+    generalSubtitle: "Sprache, Formate und Empfehlungen festlegen.",
     autoPlaylistsTitle: "Auto-Playlists",
     autoPlaylistsSubtitle:
       "Lege fest, welche automatisch erzeugten Playlists Luminous führt. Wird eine Art ausgeschaltet, verschwinden ihre Playlists; beim Einschalten werden sie neu erstellt.",

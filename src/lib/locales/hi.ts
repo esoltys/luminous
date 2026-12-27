@@ -753,7 +753,7 @@ export const hi = {
     aboutLicenseSubtitle: "MIT लाइसेंस",
     aboutTrademarkPolicy: "ट्रेडमार्क नीति",
     generalTitle: "सामान्य सेटिंग्स",
-    generalSubtitle: "ऐप की भाषा और स्वरूपण प्राथमिकताएँ कॉन्फ़िगर करें।",
+    generalSubtitle: "अपनी भाषा, प्रारूप और सुझाव चुनें।",
     autoPlaylistsTitle: "ऑटो-प्लेलिस्ट",
     autoPlaylistsSubtitle:
       "चुनें कि Luminous कौन-सी स्वचालित प्लेलिस्ट बनाए रखे। किसी को बंद करने से उसकी प्लेलिस्ट हट जाती हैं; वापस चालू करने से वे फिर से बन जाती हैं।",

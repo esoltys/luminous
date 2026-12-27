@@ -919,7 +919,7 @@ export const ar = {
     aboutLicenseSubtitle: "رخصة MIT",
     aboutTrademarkPolicy: "سياسة العلامة التجارية",
     generalTitle: "الإعدادات العامة",
-    generalSubtitle: "اضبط لغة التطبيق وتفضيلات التنسيق.",
+    generalSubtitle: "اختر لغتك والتنسيق والاقتراحات.",
     autoPlaylistsTitle: "قوائم التشغيل التلقائية",
     autoPlaylistsSubtitle:
       "اختر قوائم التشغيل المولّدة تلقائيًا التي يحتفظ بها Luminous. يؤدي إيقاف أي منها إلى إزالة قوائمها، وإعادة تشغيلها إلى بنائها من جديد.",

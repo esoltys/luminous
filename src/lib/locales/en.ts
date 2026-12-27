@@ -759,7 +759,7 @@ export const en = {
     aboutLicenseSubtitle: "MIT License",
     aboutTrademarkPolicy: "Trademark policy",
     generalTitle: "General settings",
-    generalSubtitle: "Configure application language and formatting preferences.",
+    generalSubtitle: "Choose your language, formatting and recommendations.",
     autoPlaylistsTitle: "Auto-playlists",
     autoPlaylistsSubtitle:
       "Choose which automatically generated playlists Luminous keeps. Turning one off removes its playlists; turning it back on rebuilds them.",
