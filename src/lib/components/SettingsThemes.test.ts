@@ -172,12 +172,26 @@ describe("SettingsThemes.svelte", () => {
   });
 
   it("applies container-responsive grid classes to custom theme builder", async () => {
-    const { findByText } = render(SettingsThemes);
+    const { getByRole, findByText } = render(SettingsThemes);
+    await fireEvent.click(getByRole("button", { name: "New theme…" }));
     const mainBgLabel = await findByText("Main background");
     const colorGrid = mainBgLabel.closest(".grid");
     expect(colorGrid).not.toBeNull();
     expect(colorGrid?.className).toContain("grid-cols-1");
     expect(colorGrid?.className).toContain("@md:grid-cols-2");
     expect(colorGrid?.className).toContain("@2xl:grid-cols-3");
+  });
+});
+
+describe("SettingsThemes.svelte theme builder", () => {
+  it("opens the builder from New theme and closes it on Cancel", async () => {
+    const { getByRole, queryByLabelText } = render(SettingsThemes);
+    expect(queryByLabelText("Theme name")).not.toBeInTheDocument();
+
+    await fireEvent.click(getByRole("button", { name: "New theme…" }));
+    expect(queryByLabelText("Theme name")).toBeInTheDocument();
+
+    await fireEvent.click(getByRole("button", { name: "Cancel" }));
+    expect(queryByLabelText("Theme name")).not.toBeInTheDocument();
   });
 });
