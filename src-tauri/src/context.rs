@@ -898,6 +898,10 @@ impl ContextManager {
             )
         );
         let response = self.client.get(&url).send().await?;
+        // An unknown release group is an answer, not a failure to retry.
+        if response.status() == reqwest::StatusCode::NOT_FOUND {
+            return Ok(MusicBrainzReleaseGroupData::default());
+        }
         if !response.status().is_success() {
             return Err(anyhow!(
                 "MusicBrainz release-group lookup failed: HTTP {}",

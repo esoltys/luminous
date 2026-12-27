@@ -699,6 +699,8 @@ fn apply_release_group_cache(result: &mut SongContextEnrichment, cached: Release
     result.fetched_at = Some(cached.fetched_at);
 }
 
+/// Saves what the lookups answered. A lookup that failed (`None`) keeps what
+/// the row already had and leaves it stale, so the next view asks again (#3363).
 async fn write_release_group_cache(
     db: &std::sync::Arc<Database>,
     release_group_id: &str,
@@ -711,6 +713,11 @@ async fn write_release_group_cache(
     let critiquebrainz_lang = critiquebrainz_lang.map(str::to_string);
     let mb = mb.clone();
     let cb = cb.clone();
+    let fetched_at = if mb.is_some() && cb.is_some() {
+        fetched_at
+    } else {
+        0
+    };
     crate::db::run_blocking(db, move |conn| {
         let mb_tags_json =
             serde_json::to_string(&mb.as_ref().map(|m| m.tags.clone()).unwrap_or_default())
@@ -724,12 +731,12 @@ async fn write_release_group_cache(
                 (release_group_id, mb_rating, mb_rating_votes, mb_tags, critiquebrainz_rating, critiquebrainz_review_count, critiquebrainz_review_links, fetched_at, critiquebrainz_lang)
              VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)
              ON CONFLICT(release_group_id) DO UPDATE SET
-                mb_rating = excluded.mb_rating,
-                mb_rating_votes = excluded.mb_rating_votes,
-                mb_tags = excluded.mb_tags,
-                critiquebrainz_rating = excluded.critiquebrainz_rating,
-                critiquebrainz_review_count = excluded.critiquebrainz_review_count,
-                critiquebrainz_review_links = excluded.critiquebrainz_review_links,
+                mb_rating = CASE WHEN ?10 THEN excluded.mb_rating ELSE context_enrichment.mb_rating END,
+                mb_rating_votes = CASE WHEN ?10 THEN excluded.mb_rating_votes ELSE context_enrichment.mb_rating_votes END,
+                mb_tags = CASE WHEN ?10 THEN excluded.mb_tags ELSE context_enrichment.mb_tags END,
+                critiquebrainz_rating = CASE WHEN ?11 THEN excluded.critiquebrainz_rating ELSE context_enrichment.critiquebrainz_rating END,
+                critiquebrainz_review_count = CASE WHEN ?11 THEN excluded.critiquebrainz_review_count ELSE context_enrichment.critiquebrainz_review_count END,
+                critiquebrainz_review_links = CASE WHEN ?11 THEN excluded.critiquebrainz_review_links ELSE context_enrichment.critiquebrainz_review_links END,
                 critiquebrainz_lang = CASE WHEN excluded.critiquebrainz_lang IS NOT NULL THEN excluded.critiquebrainz_lang ELSE context_enrichment.critiquebrainz_lang END,
                 fetched_at = excluded.fetched_at",
             params![
@@ -742,6 +749,8 @@ async fn write_release_group_cache(
                 cb_links_json,
                 fetched_at,
                 critiquebrainz_lang,
+                mb.is_some(),
+                cb.is_some(),
             ],
         )?;
         Ok(())
@@ -1488,6 +1497,36 @@ mod tests {
             .unwrap()
             .unwrap();
         assert_eq!(cached.critiquebrainz_lang.as_deref(), Some("fr"));
+    }
+
+    #[tokio::test]
+    async fn test_release_group_cache_keeps_a_failed_lookups_values_and_stays_stale() {
+        let (_temp_dir, db) = temp_db("rg_cache_busy");
+        let db = Arc::new(db);
+        let mb = crate::context::MusicBrainzReleaseGroupData {
+            rating: Some(4.5),
+            rating_votes: Some(12),
+            tags: vec!["hard rock".to_string()],
+        };
+        let cb = crate::context::CritiqueBrainzData {
+            average_rating: Some(4.0),
+            review_count: 1,
+            review_links: vec![],
+        };
+        write_release_group_cache(&db, "rg", &Some(mb), &Some(cb.clone()), Some("en"), 1000)
+            .await
+            .unwrap();
+
+        // MusicBrainz was busy and only CritiqueBrainz answered.
+        write_release_group_cache(&db, "rg", &None, &Some(cb), Some("en"), 2000)
+            .await
+            .unwrap();
+
+        let cached = read_release_group_cache(&db, "rg").await.unwrap().unwrap();
+        assert_eq!(cached.mb_rating, Some(4.5));
+        assert_eq!(cached.mb_rating_votes, Some(12));
+        assert_eq!(cached.mb_tags.as_deref(), Some("[\"hard rock\"]"));
+        assert!(!is_cache_fresh(cached.fetched_at, crate::clock::unix_now()));
     }
 
     #[tokio::test]
