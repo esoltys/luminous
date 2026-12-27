@@ -62,5 +62,8 @@ ignore = [
     { id = "RUSTSEC-2026-0370", reason = "zvariant merged into zbus 6; zbus 5.x is still required by tauri-plugin-opener and tauri-plugin-single-instance, so no upgrade path yet" },
     { id = "RUSTSEC-2026-0371", reason = "zbus_names merged into zbus 6; zbus 5.x is still required by tauri-plugin-opener and tauri-plugin-single-instance, so no upgrade path yet" },
     { id = "RUSTSEC-2026-0372", reason = "zvariant_derive merged into zbus 6; zbus 5.x is still required by tauri-plugin-opener and tauri-plugin-single-instance, so no upgrade path yet" },
-    { id = "RUSTSEC-2026-0459", reason = "Bundled SQLite in rusqlite 0.40.2 (CVE-2026-119375); upgrade to rusqlite 0.41 tracked separately" }
+    { id = "RUSTSEC-2026-0459", reason = "Bundled SQLite in rusqlite 0.40.2 (CVE-2026-119375); upgrade to rusqlite 0.41 tracked separately" },
+    # Temporary: remove once dependencies support zbus 6.9, see
+    # https://github.com/esoltys/luminous/issues/3375
+    { id = "RUSTSEC-2026-0724", reason = "zbus 5.x is still required by ksni, tauri-plugin-opener and tauri-plugin-single-instance, so no upgrade path yet" }
 ]
