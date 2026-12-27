@@ -1045,6 +1045,10 @@ export const it = {
     addonError_reconfirm: "Connettiti a Internet una volta per riconfermare l'acquisto.",
     addonError_internal: "Qualcosa è andato storto. Riprova.",
     luminousFootnote: "I colori cambiano in base alla copertina dell'album in riproduzione",
+    luminousIdleFootnote:
+      "Nessuna riproduzione in corso, quindi questi sono i colori predefiniti. Riproduci un brano per abbinarli alla copertina dell'album.",
+    luminousNoArtFootnote:
+      "Nessuna copertina da cui ricavare i colori, quindi questi sono i colori predefiniti",
     systemFootnote: "Passa dal chiaro allo scuro in base al sistema operativo",
     selectColorScheme: "Seleziona tema",
     colorSchemeLight: "Chiaro",

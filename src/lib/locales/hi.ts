@@ -1003,6 +1003,9 @@ export const hi = {
     addonError_reconfirm: "अपनी खरीदारी की पुनः पुष्टि करने के लिए एक बार ऑनलाइन हों।",
     addonError_internal: "कुछ गड़बड़ हो गई। पुनः प्रयास करें।",
     luminousFootnote: "अभी चल रहे एल्बम आर्ट के अनुसार रंग बदलते हैं",
+    luminousIdleFootnote:
+      "कुछ नहीं चल रहा, इसलिए ये डिफ़ॉल्ट रंग हैं। एल्बम आर्ट से रंग मिलाने के लिए कोई गाना चलाएँ।",
+    luminousNoArtFootnote: "रंग लेने के लिए कोई एल्बम आर्ट नहीं है, इसलिए ये डिफ़ॉल्ट रंग हैं",
     systemFootnote: "आपके OS से मेल खाने के लिए हल्के और गहरे रंग के बीच स्विच करता है",
     selectColorScheme: "थीम चुनें",
     colorSchemeLight: "हल्का",

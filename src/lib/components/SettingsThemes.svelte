@@ -68,13 +68,13 @@
   }
 
   function getCaption(theme: Theme): string {
-    return theme.id === "system"
-      ? i18n.t("settings.systemFootnote", {}, "Switches between light and dark to match your OS")
-      : i18n.t(
-          "settings.luminousFootnote",
-          {},
-          "Colors shift to match whatever album art is playing now",
-        );
+    if (theme.id === "system") return i18n.t("settings.systemFootnote");
+    // Say why the swatches are the default palette rather than a cover's.
+    if (!playerStore.currentSong) return i18n.t("settings.luminousIdleFootnote");
+    if (!themeStore.artworkColors && !themeStore.isExtractingArtworkColors) {
+      return i18n.t("settings.luminousNoArtFootnote");
+    }
+    return i18n.t("settings.luminousFootnote");
   }
 
   // The cover is shown only while the palette beside it was extracted from it.

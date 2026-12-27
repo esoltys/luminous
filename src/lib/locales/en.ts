@@ -1013,6 +1013,9 @@ export const en = {
     addonError_reconfirm: "Go online once to re-confirm your purchase.",
     addonError_internal: "Something went wrong. Try again.",
     luminousFootnote: "Colors shift to match whatever album art is playing now",
+    luminousIdleFootnote:
+      "Nothing playing, so these are the default colors. Play a song to match its album art.",
+    luminousNoArtFootnote: "No album art to take colors from, so these are the default colors",
     systemFootnote: "Switches between light and dark to match your OS",
     selectColorScheme: "Select theme",
     colorSchemeLight: "Light",

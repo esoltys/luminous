@@ -1035,6 +1035,10 @@ export const ptBR = {
     addonError_reconfirm: "Conecte-se à internet uma vez para reconfirmar sua compra.",
     addonError_internal: "Algo deu errado. Tente novamente.",
     luminousFootnote: "As cores mudam para combinar com a capa do álbum em reprodução",
+    luminousIdleFootnote:
+      "Nada reproduzindo, então estas são as cores padrão. Toque uma música para combinar com a capa do álbum dela.",
+    luminousNoArtFootnote:
+      "Não há capa de álbum de onde tirar cores, então estas são as cores padrão",
     systemFootnote: "Alterna entre claro e escuro conforme o seu sistema operacional",
     selectColorScheme: "Selecionar tema",
     colorSchemeLight: "Claro",
