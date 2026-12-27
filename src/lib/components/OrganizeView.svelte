@@ -27,11 +27,14 @@
   const PRUNE_MESSAGE_DURATION_MS = 8000;
 
   let organizeRefreshKey = $state(0);
-  let organizeReadyCount = $state(0);
+  /** Null until the preview has first reported; likewise the shelf's song ids below. */
+  let organizeReadyCount = $state<number | null>(null);
   let organizePendingSongIds = $state<number[]>([]);
-  let curationSongIds = $state<number[]>([]);
+  let curationSongIds = $state<number[] | null>(null);
   /** Songs waiting on tags or review, each counted once though the preview and shelf can both list it. */
-  let waitingSongCount = $derived(new Set([...organizePendingSongIds, ...curationSongIds]).size);
+  let waitingSongCount = $derived(
+    new Set([...organizePendingSongIds, ...(curationSongIds ?? [])]).size,
+  );
   let organizeCanApply = $state(false);
   let organizeIsApplying = $state(false);
   let organizeApplyRequestKey = $state(0);
@@ -51,13 +54,13 @@
     showOverflowMenu = true;
   }
 
-  let headerSubtitle = $derived(
-    organizeReadyCount === 0 && waitingSongCount === 0
+  let headerSubtitle = $derived.by(() => {
+    if (organizeReadyCount) return i18n.plural("organizer.summaryReady", organizeReadyCount);
+    if (organizeReadyCount === null || curationSongIds === null) return i18n.t("common.loading");
+    return waitingSongCount === 0
       ? i18n.t("organizer.nothingToOrganize")
-      : organizeReadyCount === 0
-        ? i18n.plural("organizer.summaryWaitingOnCuration", waitingSongCount)
-        : i18n.plural("organizer.summaryReady", organizeReadyCount),
-  );
+      : i18n.plural("organizer.summaryWaitingOnCuration", waitingSongCount);
+  });
 
   // Leaving Organize with the tag review open sends its check to the background.
   onDestroy(() => {

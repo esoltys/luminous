@@ -114,6 +114,36 @@ describe("OrganizeView header status", () => {
     });
   });
 
+  it("says it is loading, not a count, until the preview has reported", async () => {
+    let finishPreview: (items: unknown[]) => void = () => {};
+    vi.mocked(invoke).mockImplementation((cmd: string) => {
+      if (cmd === "preview_organize") {
+        return new Promise((resolve) => {
+          finishPreview = resolve;
+        });
+      }
+      if (cmd === "get_curation_overview") {
+        return Promise.resolve({
+          unillustrated_albums: [],
+          incomplete_albums: [],
+          missing_core_tags_song_ids: [9000],
+          suspected_provenance_songs: [],
+          duplicate_groups: [],
+        });
+      }
+      return defaultInvokeHandler(cmd);
+    });
+
+    const { findByText, queryByText } = render(OrganizeView);
+
+    await waitFor(() => expect(invoke).toHaveBeenCalledWith("preview_organize", expect.anything()));
+    expect(await findByText("Loading…")).toBeInTheDocument();
+    expect(queryByText("1 song waiting on tags or review")).toBeNull();
+
+    finishPreview([]);
+    expect(await findByText("1 song waiting on tags or review")).toBeInTheDocument();
+  });
+
   it("renders summaryReady with broom icon when ready count > 0", async () => {
     vi.mocked(invoke).mockImplementation((cmd: string) => {
       if (cmd === "preview_organize") {

@@ -53,15 +53,17 @@
      * Bound ids of the songs the shelf lists, each once. A duplicate group contributes only
      * its extra copies: one song with one copy is one song to deal with, not two.
      */
-    attentionSongIds?: number[];
+    attentionSongIds?: number[] | null;
     /** Callback fired when an inline editor or modal resolves or modifies data. */
     onChanged?: () => void;
   }
 
-  let { refreshKey = 0, attentionSongIds = $bindable([]), onChanged }: Props = $props();
+  let { refreshKey = 0, attentionSongIds = $bindable(null), onChanged }: Props = $props();
 
   let overview = $state<CurationOverview | null>(null);
   let isLoading = $state(false);
+  /** False until the first overview settles: before that there are no songs to report. */
+  let hasLoaded = $state(false);
 
   // Modal and editor states
   let editingAlbum = $state<CurationAlbumItem | null>(null);
@@ -97,6 +99,7 @@
       overview = null;
     } finally {
       isLoading = false;
+      hasLoaded = true;
     }
   }
 
@@ -145,7 +148,7 @@
   // Unique song ids across all curation categories for the Organize summary.
   $effect(() => {
     if (!overview) {
-      attentionSongIds = [];
+      attentionSongIds = hasLoaded ? [] : null;
       return;
     }
     const ids = new Set<number>([
