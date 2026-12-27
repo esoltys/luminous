@@ -713,6 +713,8 @@ describe("PlayerBar.svelte", () => {
 
     await fireEvent.click(utils.getByTitle("Song menu"));
     expect(utils.getByText("Ctrl+Shift+M")).toBeInTheDocument();
+    expect(utils.getByText("Ctrl+Shift+L")).toBeInTheDocument();
+    expect(utils.getByText("Ctrl+D")).toBeInTheDocument();
     expect(utils.queryByText(/picture-in-picture/i)).toBeNull();
 
     await fireEvent.click(utils.getByText("Mini-player"));

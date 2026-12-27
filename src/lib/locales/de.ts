@@ -3122,6 +3122,8 @@ export const de = {
     volumeDown: "Leiser",
     seekBack: "10 s zurückspulen",
     seekForward: "10 s vorspulen",
+    toggleFavourite: "Zu Favoriten hinzufügen oder entfernen",
+    openLyrics: "Songtext öffnen",
     focusSearch: "Suchleiste fokussieren",
     closeSearch: "Suchvorschläge schließen",
     goBack: "Zurück",

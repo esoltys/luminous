@@ -3020,6 +3020,8 @@ export const en = {
     volumeDown: "Volume down",
     seekBack: "Seek back 10s",
     seekForward: "Seek forward 10s",
+    toggleFavourite: "Add or remove favourite",
+    openLyrics: "Open lyrics",
     focusSearch: "Focus the search bar",
     closeSearch: "Close search dropdown",
     goBack: "Go back",

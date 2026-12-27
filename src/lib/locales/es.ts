@@ -3109,6 +3109,8 @@ export const es = {
     volumeDown: "Bajar volumen",
     seekBack: "Retroceder 10 s",
     seekForward: "Avanzar 10 s",
+    toggleFavourite: "Añadir o quitar de favoritos",
+    openLyrics: "Abrir la letra",
     focusSearch: "Enfocar la barra de búsqueda",
     closeSearch: "Cerrar la lista desplegable de búsqueda",
     goBack: "Atrás",

@@ -73,6 +73,7 @@
     onClose,
     notice,
     showViewInFiles = true,
+    favouriteShortcut,
     leading,
     trailing,
   }: {
@@ -101,6 +102,8 @@
     notice?: string;
     /** False where the song is already shown in the Files view. */
     showViewInFiles?: boolean;
+    /** Shown beside the favourites item, where a shortcut acts on this same song. */
+    favouriteShortcut?: string;
     /** The caller's own items, listed above the song actions so they stay in view when the
      * menu is taller than the window (#3336). */
     leading?: Snippet;
@@ -342,6 +345,7 @@
         label={song.loved === 1
           ? i18n.t("rating.unfavoriteTooltip")
           : i18n.t("rating.favoriteTooltip")}
+        shortcut={favouriteShortcut}
         onclick={() => {
           handleToggleFavourite();
           onClose();

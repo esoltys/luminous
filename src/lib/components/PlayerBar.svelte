@@ -808,6 +808,7 @@
     x={contextMenuState.x}
     y={contextMenuState.y}
     {song}
+    favouriteShortcut={`${ctrlKey}+D`}
     onPlay={() => playerStore.playSong(song.id)}
     onAddToPlaylist={() => playlistsStore.addSongsToActiveTarget([song.id], songDisplayTitle(song))}
     onGoToArtist={windowLayoutStore.canNavigateToLibrary && song.artist && !isLiveSong(song)
@@ -847,6 +848,7 @@
         <ContextMenuItem
           icon={Lyrics}
           label={i18n.t("sidebar.lyrics")}
+          shortcut={`${ctrlKey}+Shift+L`}
           onclick={() =>
             chooseMenuItem(() => {
               windowLayoutStore.exitImmersiveMode();

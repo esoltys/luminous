@@ -3268,6 +3268,8 @@ export const uk = {
     volumeDown: "Зменшити гучність",
     seekBack: "Перемотати назад на 10 с",
     seekForward: "Перемотати вперед на 10 с",
+    toggleFavourite: "Додати в улюблені або прибрати",
+    openLyrics: "Відкрити текст пісні",
     focusSearch: "Перейти до пошуку",
     closeSearch: "Закрити випадний список пошуку",
     goBack: "Назад",

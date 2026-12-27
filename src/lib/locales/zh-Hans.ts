@@ -2835,6 +2835,8 @@ export const zhHans = {
     volumeDown: "减小音量",
     seekBack: "快退 10 秒",
     seekForward: "快进 10 秒",
+    toggleFavourite: "添加或取消收藏",
+    openLyrics: "打开歌词",
     focusSearch: "聚焦到搜索栏",
     closeSearch: "关闭搜索下拉菜单",
     goBack: "后退",
