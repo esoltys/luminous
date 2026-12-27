@@ -112,27 +112,28 @@ function compareCopies(a: CopyTrack, b: CopyTrack): number {
 /**
  * `songs` with each song held in several formats reduced to one format: that of
  * `chosen` for its own song, else that of the best file. Files of the same
- * format all stay. A song sits where its first copy was listed.
+ * format all stay, and every file kept stays where it was.
  */
 export function oneCopyPerSong<T extends CopyTrack>(songs: T[], chosen?: T): T[] {
-  const copies = new Map<string, T[]>();
+  const best = new Map<string, T>();
   for (const song of songs) {
     const key = songKey(song);
-    const group = copies.get(key);
-    if (group) group.push(song);
-    else copies.set(key, [song]);
+    const held = best.get(key);
+    if (!held || compareCopies(song, held) > 0) best.set(key, song);
   }
-  return [...copies.values()].flatMap((group) => {
-    const winner =
-      group.find((s) => s.id === chosen?.id) ??
-      group.reduce((best, s) => (compareCopies(s, best) > 0 ? s : best));
-    return group.filter((s) => s.filetype === winner.filetype);
-  });
+  if (chosen) best.set(songKey(chosen), chosen);
+  return songs.filter((s) => s.filetype === best.get(songKey(s))?.filetype);
 }
 
-/** What playing or adding a whole album takes from its files, in album order. */
-export function albumSongsToQueue<T extends CopyTrack>(songs: T[]): T[] {
-  return oneCopyPerSong(inDiscTrackOrder(songs)).filter((s) => !s.not_included);
+/**
+ * What playing or adding a whole album takes from its files: one copy of each
+ * song, without those marked "Not included". `order` is the order they play in.
+ */
+export function albumSongsToQueue<T extends CopyTrack>(
+  songs: T[],
+  order: (songs: T[]) => T[] = inDiscTrackOrder,
+): T[] {
+  return oneCopyPerSong(order(songs)).filter((s) => !s.not_included);
 }
 
 /** A heading above a run of tracks: what tells it apart from the other runs. */

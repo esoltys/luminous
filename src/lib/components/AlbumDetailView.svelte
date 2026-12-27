@@ -25,7 +25,13 @@
   import { playerStore } from "../stores/player.svelte";
   import { playlistsStore } from "../stores/playlists.svelte";
   import { pinnedStore } from "../stores/pinned.svelte";
-  import { albumHeadings, inAlbumOrder, inDiscTrackOrder, oneCopyPerSong } from "../utils/artist";
+  import {
+    albumHeadings,
+    albumSongsToQueue,
+    inAlbumOrder,
+    inDiscTrackOrder,
+    oneCopyPerSong,
+  } from "../utils/artist";
   import { coverRequestUrl } from "../utils/covers";
   import CoverArt from "./CoverArt.svelte";
   import CoverStack from "./CoverStack.svelte";
@@ -407,9 +413,7 @@
   // "play the whole album" actions — Play button and Add to Queue —
   // build their queue from the whole album minus those, whatever the search
   // query hides (#104, #3196).
-  let playableSongs = $derived(
-    oneCopyPerSong(inPlayOrder(sortedSongs)).filter((s) => !s.not_included),
-  );
+  let playableSongs = $derived(albumSongsToQueue(sortedSongs, inPlayOrder));
 
   // A heading above each format and disc ("FLAC · Disc 2 — BBC Sessions") while
   // the tracks are in their natural order; any other sort scatters them.
