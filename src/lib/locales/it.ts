@@ -47,6 +47,8 @@ export const it = {
     },
     emptyFolder: "Questa cartella è vuota.",
     sourceGone: "Questa sorgente non è più disponibile.",
+    sourceSettings: "Apri le impostazioni della sorgente",
+    signIn: "Accedi",
     unreachable: "Impossibile raggiungere {name}.",
     retry: "Riprova",
     playFolder: "Riproduci cartella",

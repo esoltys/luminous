@@ -47,6 +47,8 @@ export const uk = {
     },
     emptyFolder: "Ця папка порожня.",
     sourceGone: "Це джерело більше недоступне.",
+    sourceSettings: "Відкрити налаштування джерела",
+    signIn: "Увійти",
     unreachable: "Не вдається підключитися до {name}.",
     retry: "Повторити",
     playFolder: "Відтворити папку",

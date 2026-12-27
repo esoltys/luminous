@@ -30,7 +30,14 @@ const SETTINGS_TABS = [
   "about",
 ] as const;
 export type SettingsTab = (typeof SETTINGS_TABS)[number];
-type SettingsTarget = "loudness" | "detect-tempo-key" | "background-sync-key";
+type SettingsTarget =
+  | "loudness"
+  | "detect-tempo-key"
+  | "background-sync-key"
+  /** Open that kind's card on the Sources page. */
+  | `source-${"folder" | "webdav" | "subsonic" | "onedrive"}`
+  /** Open the card and that server's edit dialog. */
+  | `password-${"webdav" | "subsonic"}-${number}`;
 
 /** Which grid is shown under the Playlists tab (mirrors `ActiveSubTab` for Collection). */
 type PlaylistsSubTab = "auto" | "custom";

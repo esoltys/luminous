@@ -47,6 +47,8 @@ export const hi = {
     },
     emptyFolder: "यह फ़ोल्डर खाली है।",
     sourceGone: "यह स्रोत अब उपलब्ध नहीं है।",
+    sourceSettings: "स्रोत की सेटिंग्स खोलें",
+    signIn: "साइन इन करें",
     unreachable: "{name} तक पहुँचा नहीं जा सका।",
     retry: "पुनः प्रयास करें",
     playFolder: "फ़ोल्डर चलाएँ",

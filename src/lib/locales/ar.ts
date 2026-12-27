@@ -47,6 +47,8 @@ export const ar = {
     },
     emptyFolder: "هذا المجلد فارغ.",
     sourceGone: "لم يعد هذا المصدر متاحًا.",
+    sourceSettings: "فتح إعدادات المصدر",
+    signIn: "تسجيل الدخول",
     unreachable: "تعذّر الوصول إلى {name}.",
     retry: "إعادة المحاولة",
     playFolder: "تشغيل المجلد",

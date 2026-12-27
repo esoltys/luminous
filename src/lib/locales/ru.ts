@@ -47,6 +47,8 @@ export const ru = {
     },
     emptyFolder: "Эта папка пуста.",
     sourceGone: "Этот источник больше недоступен.",
+    sourceSettings: "Открыть настройки источника",
+    signIn: "Войти",
     unreachable: "Не удаётся подключиться к {name}.",
     retry: "Повторить",
     playFolder: "Воспроизвести папку",

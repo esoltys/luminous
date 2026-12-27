@@ -48,6 +48,8 @@ export const de = {
     },
     emptyFolder: "Dieser Ordner ist leer.",
     sourceGone: "Diese Quelle ist nicht mehr verfügbar.",
+    sourceSettings: "Quelleneinstellungen öffnen",
+    signIn: "Anmelden",
     unreachable: "{name} ist nicht erreichbar.",
     retry: "Erneut versuchen",
     playFolder: "Ordner abspielen",

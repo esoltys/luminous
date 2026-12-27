@@ -16,6 +16,9 @@
   } from "../../types";
   import { windowLayoutStore } from "../../stores/windowLayout.svelte";
   import Button from "../Button.svelte";
+  import LinkButton from "../LinkButton.svelte";
+  import { sourceRemedy } from "./sourceProblem";
+  import { onedriveStore } from "../../stores/onedrive.svelte";
   import AlphabetScrubber from "../AlphabetScrubber.svelte";
   import { shownName } from "./shownName";
   import { fileIcon } from "./fileIcon";
@@ -212,6 +215,11 @@
         if (owner === cacheOwner) listings[key] = { state: "error", code: String(err) };
       });
   }
+
+  // Sign-in state is only read once something asks for it.
+  $effect(() => {
+    if (source.kind === "onedrive") void onedriveStore.init();
+  });
 
   function retry(dir: string[]) {
     delete listings[keyOf(dir)];
@@ -702,15 +710,25 @@
           </button>
         </div>
         {#if loaded?.state === "error"}
+          {const gone = $derived(loaded.code === "source-not-found")}
+          {const remedy = $derived(gone ? null : sourceRemedy(source))}
           <div class="flex-1 flex flex-col items-center justify-center gap-3 p-6 text-center">
             <p class="text-sm text-brand-text-secondary">
-              {loaded.code === "source-not-found" ? i18n.t("files.sourceGone") : unreachableLabel}
+              {gone ? i18n.t("files.sourceGone") : unreachableLabel}
             </p>
-            {#if loaded.code !== "source-not-found"}
+            {#if remedy?.reason}
+              <p class="text-sm text-brand-text-primary">{remedy.reason}</p>
+            {/if}
+            {#if !gone}
               <Button variant="secondary" onclick={() => retry(dir)}>
                 <ArrowClockwiseIcon class="w-4 h-4" />
                 {i18n.t("files.retry")}
               </Button>
+            {/if}
+            {#if remedy}
+              <LinkButton tone="accent" onclick={remedy.run} class="text-sm font-medium">
+                {remedy.label}
+              </LinkButton>
             {/if}
           </div>
         {:else if loaded?.state === "ready" && currentEntries.length === 0}
