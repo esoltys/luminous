@@ -1676,6 +1676,12 @@ export const it = {
     heatmapLegendLess: "Meno",
     heatmapLegendMore: "Più",
   },
+  support: {
+    title: "Sostieni Luminous",
+    addonsMoved:
+      "I componenti aggiuntivi si sono spostati. Fai clic sull'icona di Luminous in alto a destra per trovarli.",
+    addonsMovedOpen: "Portami lì",
+  },
   help: {
     guideTitle: "Guida utente",
     guideDesc: "Leggi sul web come funziona tutto in Luminous.",
@@ -3300,6 +3306,12 @@ export const it = {
         title: "Dettagli del brano",
         description:
           "Consulta la biografia dell'artista del brano corrente, i link a MusicBrainz e i dettagli tecnici come formato e bitrate.",
+      },
+      support: {
+        title: "Sostieni Luminous",
+        description: "Fai clic sull'icona di Luminous per scoprire come sostenere l'app.",
+        descriptionStore:
+          "Fai clic sull'icona di Luminous per sostenere l'app e trovare i componenti aggiuntivi.",
       },
       libraryFolders: {
         title: "Rendi Luminous tuo",

@@ -1520,6 +1520,11 @@ export const zhHans = {
     heatmapLegendLess: "少",
     heatmapLegendMore: "多",
   },
+  support: {
+    title: "支持 Luminous",
+    addonsMoved: "附加组件已搬家。点击右上角的 Luminous 图标即可找到它们。",
+    addonsMovedOpen: "带我去",
+  },
   help: {
     guideTitle: "用户指南",
     guideDesc: "在网上了解 Luminous 的各项功能。",
@@ -3012,6 +3017,11 @@ export const zhHans = {
       rightPanel: {
         title: "歌曲详情",
         description: "查看当前歌曲的艺术家简介、MusicBrainz 链接，以及格式和比特率等技术参数。",
+      },
+      support: {
+        title: "支持 Luminous",
+        description: "点击 Luminous 图标，了解支持本应用的方式。",
+        descriptionStore: "点击 Luminous 图标，支持本应用并查找附加组件。",
       },
       libraryFolders: {
         title: "打造专属 Luminous",

@@ -5,6 +5,7 @@ import { navigationStore } from "./navigation.svelte";
 import { windowLayoutStore } from "./windowLayout.svelte";
 import { playerStore } from "./player.svelte";
 import { collectionStore } from "./collection.svelte";
+import { updaterStore } from "./updater.svelte";
 
 type WalkthroughPlacement = "top" | "bottom" | "left" | "right" | "center";
 
@@ -122,6 +123,18 @@ const STEPS: WalkthroughStep[] = [
         openedRightPanelForTour = false;
       }
     },
+  },
+  {
+    id: "support",
+    targetSelector: '[data-walkthrough-target="support"]',
+    titleKey: "walkthrough.steps.support.title",
+    // Only the Store build sells add-ons, so only its step mentions them.
+    get descriptionKey() {
+      return updaterStore.isStoreInstall
+        ? "walkthrough.steps.support.descriptionStore"
+        : "walkthrough.steps.support.description";
+    },
+    placement: "bottom",
   },
   {
     id: "library-folders",

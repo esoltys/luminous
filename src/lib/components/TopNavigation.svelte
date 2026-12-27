@@ -1225,8 +1225,8 @@
     >
       {#snippet icon()}<HelpCircle class="w-5 h-5" />{/snippet}
     </IconActionButton>
-    <!-- The logo links to About. -->
-    <div class="hidden sm:flex">
+    <!-- The logo opens Supporting Luminous. -->
+    <div class="hidden sm:flex" data-walkthrough-target="support">
       <AppLogo />
     </div>
   </div>

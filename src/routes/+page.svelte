@@ -201,6 +201,10 @@
       {#await import("../lib/components/HelpView.svelte") then { default: HelpView }}
         <HelpView />
       {/await}
+    {:else if navigationStore.activeTab === "support"}
+      {#await import("../lib/components/SupportView.svelte") then { default: SupportView }}
+        <SupportView />
+      {/await}
     {/if}
   </div>
 </div>

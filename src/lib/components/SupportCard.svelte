@@ -1,10 +1,10 @@
 <!--
   @component
-  The "support development" card on Settings → About: a heading, the pay-what-you-want pitch and
+  The "support development" card at the top of Supporting Luminous: a heading, the pay-what-you-want pitch and
   three tip links (Ko-fi, PayPal, GitHub Sponsors). Copy matches the landing page.
 
   The sentence pointing at the Microsoft Store add-ons is shown in every build except the Store build
-  itself, which already has the add-ons in Settings and would be describing the version the reader
+  itself, which lists the add-ons below this card and would be describing the version the reader
   is running as another one. The card decides this itself from the detected install format, and
   waits for the backend's answer rather than guess: "unknown" is also what macOS reports.
 -->
@@ -25,9 +25,9 @@
 
 <div class="bg-brand-sidebar border border-brand-border rounded-2xl p-6 space-y-4">
   <div class="space-y-1.5">
-    <h4 class="text-base font-bold text-brand-text-primary">
+    <h2 class="text-base font-bold text-brand-text-primary">
       {i18n.t("settings.aboutSupportTitle")}
-    </h4>
+    </h2>
     <p class="text-xs text-brand-text-secondary leading-relaxed">
       {i18n.t("settings.aboutSupportText")}
       {#if showStoreNote}

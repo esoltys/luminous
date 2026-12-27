@@ -2,7 +2,7 @@
   import { defineMeta } from "@storybook/sveltekit";
   import { i18n } from "../stores/i18n.svelte";
   import { updaterStore } from "../stores/updater.svelte";
-  import SettingsSupportCard from "./SettingsSupportCard.svelte";
+  import SupportCard from "./SupportCard.svelte";
 
   // Which install the card thinks it is running in decides whether the Store add-ons sentence shows.
   function installFormat(format: string) {
@@ -30,8 +30,8 @@
   }
 
   const { Story } = defineMeta({
-    title: "Settings/SettingsSupportCard",
-    component: SettingsSupportCard,
+    title: "Cards/SupportCard",
+    component: SupportCard,
     render: template,
     beforeEach: installFormat("windows_setup"),
   });
@@ -39,7 +39,7 @@
 
 {#snippet template()}
   <div class="w-full max-w-[44rem]">
-    <SettingsSupportCard />
+    <SupportCard />
   </div>
 {/snippet}
 
@@ -49,7 +49,7 @@
 <Story name="Narrow">
   {#snippet template()}
     <div class="w-[20rem]">
-      <SettingsSupportCard />
+      <SupportCard />
     </div>
   {/snippet}
 </Story>

@@ -5,14 +5,14 @@ import AppLogo from "./AppLogo.svelte";
 import { navigationStore } from "../stores/navigation.svelte";
 
 describe("AppLogo.svelte (#2472)", () => {
-  it("shows the static app icon and opens Settings > About when clicked", async () => {
-    const openSettings = vi.spyOn(navigationStore, "openSettings").mockImplementation(() => {});
+  it("shows the static app icon and opens Supporting Luminous when clicked", async () => {
+    const openSupport = vi.spyOn(navigationStore, "openSupport").mockImplementation(() => {});
     const { container, getByRole } = render(AppLogo);
 
     expect(container.querySelector("img")?.getAttribute("src")).toBe("app-icon.svg");
-    await fireEvent.click(getByRole("button", { name: "About Luminous" }));
+    await fireEvent.click(getByRole("button", { name: "Supporting Luminous" }));
 
-    expect(openSettings).toHaveBeenCalledWith("about");
-    openSettings.mockRestore();
+    expect(openSupport).toHaveBeenCalledOnce();
+    openSupport.mockRestore();
   });
 });

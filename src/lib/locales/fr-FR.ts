@@ -1692,6 +1692,12 @@ export const frFR: DeepStringRecord<typeof en> = {
     heatmapLegendLess: "Moins",
     heatmapLegendMore: "Plus",
   },
+  support: {
+    title: "Soutenir Luminous",
+    addonsMoved:
+      "Les modules ont déménagé. Cliquez sur l'icône Luminous en haut à droite pour les trouver.",
+    addonsMovedOpen: "M'y emmener",
+  },
   help: {
     guideTitle: "Guide d'utilisation",
     guideDesc: "Découvrez en ligne le fonctionnement de tout ce que propose Luminous.",
@@ -3329,6 +3335,12 @@ export const frFR: DeepStringRecord<typeof en> = {
         title: "Détails du morceau",
         description:
           "Consultez la biographie de l'artiste, les liens MusicBrainz et les détails techniques comme le format et le débit.",
+      },
+      support: {
+        title: "Soutenir Luminous",
+        description: "Cliquez sur l'icône Luminous pour découvrir comment soutenir l'application.",
+        descriptionStore:
+          "Cliquez sur l'icône Luminous pour soutenir l'application et trouver les modules.",
       },
       libraryFolders: {
         title: "Personnalisez Luminous",

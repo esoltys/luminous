@@ -17,11 +17,12 @@
 
 <button
   type="button"
-  onclick={() => navigationStore.openSettings("about")}
+  onclick={() => navigationStore.openSupport()}
+  aria-current={navigationStore.activeTab === "support" ? "page" : undefined}
   class="{sizes[size]
-    .button} flex items-center justify-center rounded-full bg-transparent border-none p-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent"
-  title={i18n.t("settings.aboutTitle")}
-  aria-label={i18n.t("settings.aboutTitle")}
+    .button} flex items-center justify-center rounded-full bg-transparent border-none p-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent aria-[current=page]:ring-2 aria-[current=page]:ring-brand-accent"
+  title={i18n.t("support.title")}
+  aria-label={i18n.t("support.title")}
 >
   <img src="app-icon.svg" alt="" class="{sizes[size].mark} select-none" draggable="false" />
 </button>

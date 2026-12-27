@@ -1614,6 +1614,11 @@ export const hi = {
     heatmapLegendLess: "कम",
     heatmapLegendMore: "अधिक",
   },
+  support: {
+    title: "Luminous का समर्थन करें",
+    addonsMoved: "ऐड-ऑन नई जगह पर हैं। उन्हें देखने के लिए ऊपर दाएँ कोने में Luminous आइकन पर क्लिक करें।",
+    addonsMovedOpen: "वहाँ ले चलें",
+  },
   help: {
     guideTitle: "उपयोगकर्ता मार्गदर्शिका",
     guideDesc: "वेब पर पढ़ें कि Luminous में सब कुछ कैसे काम करता है।",
@@ -3168,6 +3173,11 @@ export const hi = {
         title: "गीत विवरण",
         description:
           "वर्तमान गीत की कलाकार जीवनी, MusicBrainz लिंक और फ़ॉर्मेट व बिटरेट जैसे तकनीकी विवरण देखें।",
+      },
+      support: {
+        title: "Luminous का समर्थन करें",
+        description: "ऐप का समर्थन करने के तरीके देखने के लिए Luminous आइकन पर क्लिक करें।",
+        descriptionStore: "ऐप का समर्थन करने और ऐड-ऑन पाने के लिए Luminous आइकन पर क्लिक करें।",
       },
       libraryFolders: {
         title: "Luminous को अपना बनाएँ",

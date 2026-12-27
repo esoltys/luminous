@@ -289,6 +289,7 @@ describe("WalkthroughStore", () => {
       walkthroughStore.next(); // top-navigation
       walkthroughStore.next(); // collection-view (library still populated)
       walkthroughStore.next(); // skips player-bar-cover/controls/toolbar/right-panel in one call
+      walkthroughStore.next(); // library-folders
 
       expect(walkthroughStore.currentStep.id).toBe("library-folders");
     });
@@ -299,7 +300,8 @@ describe("WalkthroughStore", () => {
       walkthroughStore.start();
 
       walkthroughStore.next(); // top-navigation
-      walkthroughStore.next(); // library-folders (only step left that's always available)
+      walkthroughStore.next(); // support
+      walkthroughStore.next(); // library-folders
       expect(walkthroughStore.currentStep.id).toBe("library-folders");
 
       walkthroughStore.next();
@@ -312,9 +314,11 @@ describe("WalkthroughStore", () => {
       walkthroughStore.start();
       walkthroughStore.next(); // top-navigation
       walkthroughStore.next(); // collection-view
-      walkthroughStore.next(); // library-folders (player-bar/right-panel skipped)
+      walkthroughStore.next(); // support
+      walkthroughStore.next(); // library-folders
       expect(walkthroughStore.currentStep.id).toBe("library-folders");
 
+      walkthroughStore.prev(); // support
       walkthroughStore.prev();
 
       expect(walkthroughStore.currentStep.id).toBe("collection-view");
@@ -325,10 +329,11 @@ describe("WalkthroughStore", () => {
       playerStore.currentSong = undefined;
       walkthroughStore.start();
 
-      // sidebar, top-navigation, library-folders — not all 8.
+      // sidebar, top-navigation, library-folders — not every step.
       expect(walkthroughStore.availableSteps.map((s) => s.id)).toEqual([
         "sidebar",
         "top-navigation",
+        "support",
         "library-folders",
       ]);
       expect(walkthroughStore.currentAvailableIndex).toBe(0);
@@ -337,6 +342,8 @@ describe("WalkthroughStore", () => {
       expect(walkthroughStore.currentAvailableIndex).toBe(1);
       walkthroughStore.next();
       expect(walkthroughStore.currentAvailableIndex).toBe(2);
+      walkthroughStore.next();
+      expect(walkthroughStore.currentAvailableIndex).toBe(3);
     });
   });
 

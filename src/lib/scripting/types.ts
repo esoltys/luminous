@@ -27,7 +27,8 @@ export type ScriptTab =
   | "lyrics"
   | "stats"
   | "organize"
-  | "help";
+  | "help"
+  | "support";
 export type ScriptSubTab = "songs" | "albums" | "artists" | "genres";
 export type ScriptSettingsTab =
   "general" | "system" | "sources" | "integrations" | "themes" | "equalizer" | "about";

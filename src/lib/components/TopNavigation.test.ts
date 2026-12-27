@@ -414,9 +414,8 @@ describe("TopNavigation.svelte", () => {
     const { container } = render(TopNavigation);
     const logoImg = container.querySelector('img[src="app-icon.svg"]');
     const wrapper = logoImg?.closest("button")?.parentElement;
-    expect(wrapper).toBeTruthy();
     expect(wrapper).toHaveClass("hidden", "sm:flex");
-    expect(wrapper).not.toHaveClass("lg:flex");
+    expect(wrapper).toHaveAttribute("data-walkthrough-target", "support");
   });
 
   it("drops a pending search when the view is left before it runs (#3384)", async () => {

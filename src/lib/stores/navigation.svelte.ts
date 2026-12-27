@@ -18,7 +18,8 @@ export type ActiveTab =
   | "lyrics"
   | "stats"
   | "organize"
-  | "help";
+  | "help"
+  | "support";
 export type ActiveSubTab = "songs" | "albums" | "artists" | "genres";
 const SETTINGS_TABS = [
   "general",
@@ -382,6 +383,21 @@ class NavigationStore {
   // viewArtist() setting activeTab/activeSubTab/selectedArtistName) records
   // one history entry instead of one per field write.
   private history = $state<HistoryEntry[]>([]);
+  private _supportTarget = $state<"addons" | null>(null);
+
+  /** Returns `true` and clears the pending deep-link target when it matches `target`. */
+  consumeSupportTarget(target: "addons"): boolean {
+    if (this._supportTarget !== target) return false;
+    this._supportTarget = null;
+    return true;
+  }
+
+  /** Opens Supporting Luminous, at its add-ons when `target` says so. */
+  openSupport(target?: "addons") {
+    this._supportTarget = target ?? null;
+    this.activeTab = "support";
+  }
+
   private historyIndex = $state(-1);
   private isNavigatingHistory = false;
   private historyRecordScheduled = false;
