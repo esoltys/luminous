@@ -54,7 +54,6 @@ pub mod metadata_blocklist;
 pub mod mixes;
 pub mod models;
 pub mod musical;
-pub mod musicbrainz;
 pub mod native_labels;
 pub mod network_policy;
 pub mod now_playing;
@@ -154,7 +153,6 @@ pub struct AppState {
     /// the same name by `commands::settings::set_minimize_to_tray_enabled`.
     pub minimize_to_tray: Arc<std::sync::atomic::AtomicBool>,
     pub scrobbler: Arc<scrobbler::ScrobblerManager>,
-    pub musicbrainz: Arc<musicbrainz::MusicBrainzManager>,
     pub onedrive: Arc<onedrive::OneDriveManager>,
     pub onedrive_backup: Arc<onedrive::backup::BackupCoordinator>,
     pub onedrive_sync: Arc<onedrive::sync::SyncCoordinator>,
@@ -997,7 +995,6 @@ pub fn run() {
             let media_session = media_session::spawn(app.handle().clone(), media_hwnd);
 
             let watcher_paused = Arc::new(std::sync::atomic::AtomicU32::new(0));
-            let musicbrainz = Arc::new(musicbrainz::MusicBrainzManager::new(Arc::clone(&db)));
             let onedrive = Arc::new(onedrive::OneDriveManager::new());
             onedrive.set_app_handle(app.handle().clone());
             let onedrive_backup = Arc::new(onedrive::backup::BackupCoordinator::new());
@@ -1029,7 +1026,6 @@ pub fn run() {
                 media_session,
                 minimize_to_tray,
                 scrobbler,
-                musicbrainz,
                 onedrive,
                 onedrive_backup,
                 onedrive_sync,
@@ -1526,14 +1522,6 @@ pub fn run() {
             commands::scrobbler::finish_lastfm_login,
             commands::scrobbler::disconnect_lastfm,
             // MusicBrainz OAuth commands (#1388)
-            commands::musicbrainz::start_musicbrainz_login,
-            commands::musicbrainz::submit_musicbrainz_auth_code,
-            commands::musicbrainz::cancel_musicbrainz_login,
-            commands::musicbrainz::get_musicbrainz_auth_state,
-            commands::musicbrainz::get_musicbrainz_user_stats,
-            commands::musicbrainz::logout_musicbrainz,
-            commands::musicbrainz::get_musicbrainz_app_credentials,
-            commands::musicbrainz::set_musicbrainz_app_credentials,
             // Microsoft OneDrive commands (#2822, #2823)
             commands::onedrive::onedrive_status,
             commands::onedrive::onedrive_sign_in,

@@ -19,8 +19,6 @@ export const uk = {
     scanning: "Сканування",
     scanningPhaseTooltip: "Етап сканування: {phase} ({scanned}/{total})",
     scanningPhaseLabel: "Етап: {phase}",
-    musicbrainzLogin: "Увійти в MusicBrainz",
-    musicbrainzProfile: "Профіль MusicBrainz",
     connectIntegrations: "Підключити",
     connected: "Підключено",
     scrobblingPaused: "Скроблінг призупинено",
@@ -810,12 +808,6 @@ export const uk = {
     updateDownloadFailed: "Не вдалося завантажити. Перевірте з'єднання й спробуйте ще раз.",
     updateRestartFailed:
       "Не вдалося перезапустити для оновлення. Закрийте Luminous і відкрийте знову.",
-    musicbrainzLoginFailed:
-      "Не вдалося почати вхід у MusicBrainz. Перевірте з'єднання й спробуйте ще раз.",
-    musicbrainzVerifyFailed:
-      "Не вдалося перевірити код авторизації. Перевірте код і спробуйте ще раз.",
-    musicbrainzStatsFailed:
-      "Не вдалося завантажити статистику MusicBrainz. Перевірте з'єднання й спробуйте ще раз.",
     blockedMetadataTitle: "Заблоковані онлайн-метадані",
     blockedMetadataSubtitle:
       "Раніше відхилені онлайн-збіги. Розблокування дозволить знову автоматично пов'язувати їх.",
@@ -3033,7 +3025,7 @@ export const uk = {
   },
   musicbrainz: {
     integrationDesc:
-      "— це краудсорсингова музична база даних, що каталогізує релізи по всьому світу та надає вашим пісням універсальні ідентифікатори метаданих (MBID) для точних біографій виконавців, підбору обкладинок і безперебійного скроблінгу.",
+      "— безкоштовна музична база даних, яку веде спільнота. Luminous шукає в ній відомості про виконавців та альбоми за ідентифікаторами MusicBrainz з тегів ваших пісень.",
   },
   picard: {
     openInPicard: "Відкрити в Picard",
@@ -3560,19 +3552,7 @@ export const uk = {
     volumeSoftware: "Програмне",
   },
   auth: {
-    modalTitle: "Вхід у MusicBrainz",
-    modalSubtitle: "Підключіть обліковий запис, щоб керувати інтеграціями та скроблінгом",
     waitingForBrowser: "Очікування авторизації в браузері…",
-    browserPromptDesc:
-      "Увійдіть у MusicBrainz і підтвердьте доступ. Це вікно оновиться автоматично.",
-    enterCodeManually: "Або вставте код підтвердження:",
-    codePlaceholder: "Вставте код сюди…",
-    submitCode: "Надіслати",
-    privacyNotice:
-      "Luminous використовує це з’єднання лише для зв’язку з офіційними API MusicBrainz і ListenBrainz. Ваші облікові дані й токени залишаються виключно на вашому пристрої, а ваші особисті дані ніколи не відстежуються, не збираються й не передаються.",
-    loginWithMb: "Увійти через MusicBrainz",
-    noAccountPrompt: "Немає облікового запису?",
-    createAccountLink: "Створити обліковий запис",
     scrobbling: "Скроблінг",
     listenbrainzPromptDesc:
       "Автоматично скроблити історію прослуховування до ListenBrainz за допомогою вашого токена користувача.",
@@ -3580,8 +3560,6 @@ export const uk = {
     lastfmProfile: "Профіль слухача Last.fm",
     musicbrainzProfile: "Профіль редактора MusicBrainz",
     integrationSettings: "Налаштування інтеграцій",
-    aboutMusicBrainz: "Про MusicBrainz",
-    logout: "Вийти",
   },
   safeguard: {
     toastMessage: {
@@ -4258,6 +4236,7 @@ export const uk = {
     onlineServicesTitle: "Онлайн-сервіси",
     notConnected: "Не підключено",
     connectedAs: "Підключено як {name}",
+    noAccountNeeded: "Обліковий запис не потрібен",
     found: "Знайдено",
     notFound: "Не знайдено",
     version: "Версія {version}",

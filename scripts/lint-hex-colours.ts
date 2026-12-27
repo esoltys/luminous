@@ -32,10 +32,6 @@ const ALLOWED: Record<string, { colours: string[] | "any"; reason: string }> = {
     colours: ["#3b82f6", "#f59e0b", "#f9fafb"],
     reason: "frequency-band colours (bass, mids, highs), which mean the same in every theme",
   },
-  "lib/components/MusicBrainzLoginModal.svelte": {
-    colours: ["#ba478f", "#eb743b"],
-    reason: "the MusicBrainz logo's colours",
-  },
   "lib/components/integrations/IntegrationLogo.svelte": {
     colours: ["#ba478f", "#eb743b", "#5865f2"],
     reason: "the MusicBrainz and Discord logos' colours",

@@ -40,13 +40,9 @@ export function lastfmStatus(
   return off(t("settingsCards.notConnected"));
 }
 
-export function musicbrainzStatus(
-  t: Translate,
-  s: { isLoggedIn: boolean; username: string | null },
-): SettingsCardStatus {
-  return s.isLoggedIn && s.username
-    ? connectedAs(t, s.username)
-    : off(t("settingsCards.notConnected"));
+/** MusicBrainz is looked up without an account, so there is nothing to connect. */
+export function musicbrainzStatus(t: Translate): SettingsCardStatus {
+  return ok(t("settingsCards.noAccountNeeded"));
 }
 
 export function fanartStatus(

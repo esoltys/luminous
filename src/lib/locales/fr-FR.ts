@@ -25,8 +25,6 @@ export const frFR: DeepStringRecord<typeof en> = {
     scanning: "Analyse",
     scanningPhaseTooltip: "Phase d'analyse : {phase} ({scanned}/{total})",
     scanningPhaseLabel: "Phase : {phase}",
-    musicbrainzLogin: "Connexion à MusicBrainz",
-    musicbrainzProfile: "Profil MusicBrainz",
     connectIntegrations: "Connecter",
     connected: "Connecté",
     scrobblingPaused: "Scrobbling en pause",
@@ -742,12 +740,6 @@ export const frFR: DeepStringRecord<typeof en> = {
     updateDownloadFailed: "Échec du téléchargement. Vérifiez votre connexion, puis réessayez.",
     updateRestartFailed:
       "Échec du redémarrage pour la mise à jour. Quittez Luminous et rouvrez-le.",
-    musicbrainzLoginFailed:
-      "Échec du démarrage de la connexion à MusicBrainz. Vérifiez votre connexion, puis réessayez.",
-    musicbrainzVerifyFailed:
-      "Échec de la vérification du code d'autorisation. Vérifiez le code, puis réessayez.",
-    musicbrainzStatsFailed:
-      "Échec du chargement des statistiques MusicBrainz. Vérifiez votre connexion, puis réessayez.",
     blockedMetadataTitle: "Métadonnées en ligne bloquées",
     blockedMetadataSubtitle:
       "Correspondances en ligne précédemment rejetées. Débloquez-les pour permettre à nouveau leur association.",
@@ -2898,7 +2890,7 @@ export const frFR: DeepStringRecord<typeof en> = {
   },
   musicbrainz: {
     integrationDesc:
-      "est une base de données musicale collaborative qui répertorie les sorties à l'échelle mondiale, attribuant à vos chansons des identifiants universels (MBID) pour des biographies d'artistes précises, la correspondance des pochettes et un scrobbling fluide.",
+      "est une base de données musicale gratuite gérée par sa communauté. Luminous y cherche les informations sur les artistes et les albums à l'aide des identifiants MusicBrainz inscrits dans les tags de vos morceaux.",
   },
   picard: {
     openInPicard: "Ouvrir dans Picard",
@@ -3423,19 +3415,7 @@ export const frFR: DeepStringRecord<typeof en> = {
     volumeSoftware: "Logiciel",
   },
   auth: {
-    modalTitle: "Connexion à MusicBrainz",
-    modalSubtitle: "Connectez votre compte pour gérer les intégrations et le scrobbling",
     waitingForBrowser: "En attente d'autorisation dans le navigateur…",
-    browserPromptDesc:
-      "Connectez-vous à MusicBrainz et autorisez l'accès. Cette fenêtre se mettra à jour automatiquement.",
-    enterCodeManually: "Ou collez le code de vérification :",
-    codePlaceholder: "Collez le code ici…",
-    submitCode: "Valider",
-    privacyNotice:
-      "Luminous utilise uniquement cette connexion pour communiquer avec les API officielles de MusicBrainz et ListenBrainz. Vos identifiants et jetons restent strictement sur votre appareil, et vos données personnelles ne sont jamais suivies, collectées ou partagées.",
-    loginWithMb: "Se connecter avec MusicBrainz",
-    noAccountPrompt: "Vous n'avez pas de compte ?",
-    createAccountLink: "Créer un compte",
     scrobbling: "Scrobbling",
     listenbrainzPromptDesc:
       "Scrobblez automatiquement votre historique d'écoute vers ListenBrainz grâce à votre jeton utilisateur.",
@@ -3443,8 +3423,6 @@ export const frFR: DeepStringRecord<typeof en> = {
     lastfmProfile: "Profil d'auditeur Last.fm",
     musicbrainzProfile: "Profil d'éditeur MusicBrainz",
     integrationSettings: "Paramètres d'intégration",
-    aboutMusicBrainz: "À propos de MusicBrainz",
-    logout: "Se déconnecter",
   },
   safeguard: {
     toastMessage: {
@@ -4088,6 +4066,7 @@ export const frFR: DeepStringRecord<typeof en> = {
     onlineServicesTitle: "Services en ligne",
     notConnected: "Non connecté",
     connectedAs: "Connecté en tant que {name}",
+    noAccountNeeded: "Aucun compte requis",
     found: "Trouvé",
     notFound: "Introuvable",
     version: "Version {version}",

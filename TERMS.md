@@ -8,7 +8,7 @@
 
 ### Terms of Service
 
-**Last updated:** October 5, 2026
+**Last updated:** December 26, 2026
 
 Welcome to **Luminous Music Player** ("Luminous", "we", "us", or "our"). By downloading, installing, or using Luminous Music Player or connecting any integrations (including the Luminous Discord Application), you agree to be bound by these Terms of Service.
 
@@ -23,7 +23,6 @@ Luminous offers optional integrations with third-party platforms, including:
 - **Discord Rich Presence**: Displays your current playback activity (song title, artist, album, and duration) on your Discord profile via local desktop IPC.
 - **Scrobbler Services** (Last.fm, ListenBrainz, Maloja): Submits playback history to your personal accounts.
 - **Metadata & Lyrics Services** (LRCLIB, Lyrics.ovh, iTunes Search API, MusicBrainz): Fetches lyrics, artwork, and metadata.
-- **MusicBrainz Account Integration**: Allows linking your MusicBrainz account to identify your profile and assist with ListenBrainz scrobbling.
 
 These third-party services are operated by independent providers and are governed by their respective terms of service and privacy policies. We are not responsible for the availability, policies, or practices of third-party platforms.
 
@@ -48,7 +47,7 @@ For questions regarding these Terms, please open an issue or discussion on the o
 
 ### Conditions d'utilisation
 
-**Dernière mise à jour :** 5 octobre 2026
+**Dernière mise à jour :** 26 décembre 2026
 
 Bienvenue sur **Luminous Music Player** (« Luminous », « nous », « notre » ou « nos »). En téléchargeant, installant ou utilisant Luminous Music Player ou en connectant des intégrations (y compris l'application Discord Luminous), vous acceptez d'être lié par ces Conditions d'utilisation.
 
@@ -63,7 +62,6 @@ Luminous propose des intégrations facultatives avec des plateformes tierces, no
 - **Discord Rich Presence** : Affiche votre activité d'écoute actuelle (titre, artiste, album et durée) sur votre profil Discord via l'IPC local du bureau.
 - **Services de scrobbling** (Last.fm, ListenBrainz, Maloja) : Transmet l'historique de lecture à vos comptes personnels.
 - **Services de métadonnées et de paroles** (LRCLIB, Lyrics.ovh, API de recherche iTunes, MusicBrainz) : Récupère les paroles, les pochettes et les métadonnées.
-- **Intégration du compte MusicBrainz** : Permet d'associer votre compte MusicBrainz pour identifier votre profil et faciliter l'intégration du scrobbling ListenBrainz.
 
 Ces services tiers sont gérés par des fournisseurs indépendants et sont régis par leurs propres conditions d'utilisation et politiques de confidentialité. Nous ne sommes pas responsables de la disponibilité, des politiques ou des pratiques de ces plateformes tierces.
 
@@ -88,7 +86,7 @@ Pour toute question concernant ces Conditions, veuillez ouvrir un ticket ou une 
 
 ### Nutzungsbedingungen
 
-**Zuletzt aktualisiert:** 5. Oktober 2026
+**Zuletzt aktualisiert:** 26. Dezember 2026
 
 Willkommen bei **Luminous Music Player** („Luminous“, „wir“, „uns“ oder „unser“). Indem Sie Luminous Music Player herunterladen, installieren oder verwenden oder Integrationen verbinden (einschließlich der Luminous-Discord-Anwendung), erklären Sie sich an diese Nutzungsbedingungen gebunden.
 
@@ -103,7 +101,6 @@ Luminous bietet optionale Integrationen mit Plattformen Dritter, darunter:
 - **Discord Rich Presence**: Zeigt Ihre aktuelle Wiedergabe (Titel, Interpret, Album und Dauer) über die lokale Desktop-IPC in Ihrem Discord-Profil an.
 - **Scrobbler-Dienste** (Last.fm, ListenBrainz, Maloja): Übermitteln den Wiedergabeverlauf an Ihre persönlichen Konten.
 - **Metadaten- und Songtext-Dienste** (LRCLIB, Lyrics.ovh, iTunes Search API, MusicBrainz): Rufen Songtexte, Cover und Metadaten ab.
-- **MusicBrainz-Kontointegration**: Ermöglicht es, Ihr MusicBrainz-Konto zu verknüpfen, um Ihr Profil zu identifizieren und das Scrobbling bei ListenBrainz zu unterstützen.
 
 Diese Dienste Dritter werden von unabhängigen Anbietern betrieben und unterliegen deren eigenen Nutzungsbedingungen und Datenschutzerklärungen. Wir sind nicht verantwortlich für die Verfügbarkeit, die Richtlinien oder die Praktiken von Plattformen Dritter.
 
@@ -128,7 +125,7 @@ Bei Fragen zu diesen Bedingungen eröffnen Sie bitte ein Issue oder eine Diskuss
 
 ### Condiciones del servicio
 
-**Última actualización:** 5 de octubre de 2026
+**Última actualización:** 26 de diciembre de 2026
 
 Le damos la bienvenida a **Luminous Music Player** («Luminous», «nosotros» o «nuestro»). Al descargar, instalar o usar Luminous Music Player, o al conectar cualquier integración (incluida la aplicación de Discord de Luminous), usted acepta quedar sujeto a estas Condiciones del servicio.
 
@@ -143,7 +140,6 @@ Luminous ofrece integraciones opcionales con plataformas de terceros, entre ella
 - **Discord Rich Presence**: Muestra en su perfil de Discord su actividad de reproducción actual (título, artista, álbum y duración) mediante la IPC local del escritorio.
 - **Servicios de scrobbling** (Last.fm, ListenBrainz, Maloja): Envían el historial de reproducción a sus cuentas personales.
 - **Servicios de metadatos y letras** (LRCLIB, Lyrics.ovh, API de búsqueda de iTunes, MusicBrainz): Obtienen letras, carátulas y metadatos.
-- **Integración de la cuenta de MusicBrainz**: Permite vincular su cuenta de MusicBrainz para identificar su perfil y facilitar el scrobbling en ListenBrainz.
 
 Estos servicios de terceros son operados por proveedores independientes y se rigen por sus propias condiciones del servicio y políticas de privacidad. No somos responsables de la disponibilidad, las políticas ni las prácticas de las plataformas de terceros.
 
@@ -168,7 +164,7 @@ Si tiene preguntas sobre estas Condiciones, abra una incidencia (issue) o una di
 
 ### Termini di servizio
 
-**Ultimo aggiornamento:** 5 ottobre 2026
+**Ultimo aggiornamento:** 26 dicembre 2026
 
 Benvenuto in **Luminous Music Player** («Luminous», «noi» o «nostro»). Scaricando, installando o utilizzando Luminous Music Player, oppure collegando qualsiasi integrazione (inclusa l'applicazione Discord di Luminous), l'utente accetta di essere vincolato dai presenti Termini di servizio.
 
@@ -183,7 +179,6 @@ Luminous offre integrazioni facoltative con piattaforme di terze parti, tra cui:
 - **Discord Rich Presence**: Mostra nel profilo Discord l'attività di riproduzione corrente (titolo, artista, album e durata) tramite l'IPC locale del desktop.
 - **Servizi di scrobbling** (Last.fm, ListenBrainz, Maloja): Inviano la cronologia di riproduzione ai propri account personali.
 - **Servizi di metadati e testi** (LRCLIB, Lyrics.ovh, API di ricerca di iTunes, MusicBrainz): Recuperano testi, copertine e metadati.
-- **Integrazione dell'account MusicBrainz**: Consente di collegare il proprio account MusicBrainz per identificare il profilo e agevolare lo scrobbling su ListenBrainz.
 
 Questi servizi di terze parti sono gestiti da fornitori indipendenti e sono disciplinati dai rispettivi termini di servizio e informative sulla privacy. Non siamo responsabili della disponibilità, delle politiche o delle pratiche delle piattaforme di terze parti.
 
@@ -208,7 +203,7 @@ Per domande sui presenti Termini è possibile aprire una issue o una discussione
 
 ### Условия использования
 
-**Последнее обновление:** 5 октября 2026 г.
+**Последнее обновление:** 26 декабря 2026 г.
 
 Добро пожаловать в **Luminous Music Player** («Luminous», «мы», «нас» или «наш»). Скачивая, устанавливая или используя Luminous Music Player либо подключая любые интеграции (включая приложение Luminous для Discord), вы соглашаетесь с настоящими Условиями использования.
 
@@ -223,7 +218,6 @@ Luminous предлагает необязательные интеграции 
 - **Discord Rich Presence**: показывает в вашем профиле Discord текущее воспроизведение (название песни, исполнителя, альбом и длительность) через локальный IPC рабочего стола.
 - **Сервисы скробблинга** (Last.fm, ListenBrainz, Maloja): передают историю воспроизведения в ваши личные учётные записи.
 - **Сервисы метаданных и текстов песен** (LRCLIB, Lyrics.ovh, iTunes Search API, MusicBrainz): загружают тексты песен, обложки и метаданные.
-- **Интеграция с учётной записью MusicBrainz**: позволяет привязать вашу учётную запись MusicBrainz, чтобы определять ваш профиль и поддерживать скробблинг в ListenBrainz.
 
 Эти сторонние сервисы предоставляются независимыми поставщиками и регулируются их собственными условиями использования и политиками конфиденциальности. Мы не отвечаем за доступность, политику или практику сторонних платформ.
 
@@ -248,7 +242,7 @@ LUMINOUS ПРЕДОСТАВЛЯЕТСЯ «КАК ЕСТЬ», БЕЗ КАКИХ-�
 
 ### Умови використання
 
-**Останнє оновлення:** 5 жовтня 2026 р.
+**Останнє оновлення:** 26 грудня 2026 р.
 
 Ласкаво просимо до **Luminous Music Player** («Luminous», «ми», «нас» або «наш»). Завантажуючи, встановлюючи чи використовуючи Luminous Music Player або підключаючи будь-які інтеграції (зокрема застосунок Luminous для Discord), ви погоджуєтеся з цими Умовами використання.
 
@@ -263,7 +257,6 @@ Luminous пропонує необов’язкові інтеграції зі 
 - **Discord Rich Presence**: показує у вашому профілі Discord поточне відтворення (назву пісні, виконавця, альбом і тривалість) через локальний IPC робочого стола.
 - **Сервіси скроблінгу** (Last.fm, ListenBrainz, Maloja): передають історію відтворення до ваших особистих облікових записів.
 - **Сервіси метаданих і текстів пісень** (LRCLIB, Lyrics.ovh, iTunes Search API, MusicBrainz): завантажують тексти пісень, обкладинки та метадані.
-- **Інтеграція з обліковим записом MusicBrainz**: дає змогу прив’язати ваш обліковий запис MusicBrainz, щоб визначати ваш профіль і підтримувати скроблінг у ListenBrainz.
 
 Ці сторонні сервіси надають незалежні постачальники, і вони регулюються власними умовами використання та політиками конфіденційності. Ми не відповідаємо за доступність, політику чи практику сторонніх платформ.
 
@@ -288,7 +281,7 @@ LUMINOUS НАДАЄТЬСЯ «ЯК Є», БЕЗ БУДЬ-ЯКИХ ГАРАНТІ
 
 ### Termos de Serviço
 
-**Última atualização:** 5 de outubro de 2026
+**Última atualização:** 26 de dezembro de 2026
 
 Bem-vindo ao **Luminous Music Player** ("Luminous", "nós" ou "nosso"). Ao baixar, instalar ou utilizar o Luminous Music Player ou conectar quaisquer integrações (incluindo o aplicativo Luminous no Discord), você concorda em vincular-se a estes Termos de Serviço.
 
@@ -303,7 +296,6 @@ O Luminous oferece integrações opcionais com plataformas de terceiros, incluin
 - **Discord Rich Presence**: Exibe sua atividade atual de reprodução (título da música, artista, álbum e duração) no seu perfil do Discord por meio de IPC local no desktop.
 - **Serviços de Scrobbler** (Last.fm, ListenBrainz, Maloja): Envia o histórico de reprodução para suas contas pessoais.
 - **Serviços de Metadados e Letras** (LRCLIB, Lyrics.ovh, iTunes Search API, MusicBrainz): Obtém letras, capas e metadados.
-- **Integração com Conta MusicBrainz**: Permite vincular sua conta do MusicBrainz para identificar seu perfil e auxiliar no scrobbling para o ListenBrainz.
 
 Esses serviços de terceiros são operados por provedores independentes e regidos por seus respectivos termos de serviço e políticas de privacidade. Não nos responsabilizamos pela disponibilidade, pelas políticas ou pelas práticas de plataformas de terceiros.
 
@@ -328,7 +320,7 @@ Em caso de dúvidas sobre estes Termos, abra uma issue ou discussão no reposit�
 
 ### सेवा की शर्तें
 
-**अंतिम अद्यतन:** 5 अक्तूबर 2026
+**अंतिम अद्यतन:** 26 दिसंबर 2026
 
 **Luminous Music Player** ("Luminous", "हम", "हमें", या "हमारा") में आपका स्वागत है। Luminous Music Player को डाउनलोड, इंस्टॉल या उपयोग करके अथवा किसी भी एकीकरण (जिसमें Luminous Discord Application शामिल है) को कनेक्ट करके, आप इन सेवा की शर्तों से बाध्य होने के लिए सहमत होते हैं।
 
@@ -343,7 +335,6 @@ Luminous तृतीय-पक्ष प्लेटफ़ॉर्म के �
 - **Discord Rich Presence**: स्थानीय डेस्कटॉप IPC के माध्यम से आपकी Discord प्रोफ़ाइल पर आपकी वर्तमान प्लेबैक गतिविधि (गीत का शीर्षक, कलाकार, एल्बम और अवधि) प्रदर्शित करता है।
 - **स्क्रॉबलर सेवाएँ** (Last.fm, ListenBrainz, Maloja): आपके व्यक्तिगत खातों में प्लेबैक इतिहास सबमिट करती हैं।
 - **मेटाडेटा और बोल सेवाएँ** (LRCLIB, Lyrics.ovh, iTunes Search API, MusicBrainz): गीत के बोल, आर्टवर्क और मेटाडेटा प्राप्त करती हैं।
-- **MusicBrainz खाता एकीकरण**: आपकी प्रोफ़ाइल की पहचान करने और ListenBrainz स्क्रॉबलिंग में सहायता के लिए आपके MusicBrainz खाते को लिंक करने की अनुमति देता है।
 
 ये तृतीय-पक्ष सेवाएँ स्वतंत्र प्रदाताओं द्वारा संचालित की जाती हैं और उनकी संबंधित सेवा की शर्तों व गोपनीयता नीतियों द्वारा शासित होती हैं। हम तृतीय-पक्ष प्लेटफ़ॉर्म की उपलब्धता, नीतियों या प्रथाओं के लिए उत्तरदायी नहीं हैं।
 
@@ -368,7 +359,7 @@ LUMINOUS को "जैसा है" के आधार पर, किसी �
 
 ### 服务条款
 
-**最后更新日期：** 2026年10月5日
+**最后更新日期：** 2026年12月26日
 
 欢迎使用 **Luminous Music Player**（以下简称“Luminous”或“我们”）。下载、安装或使用 Luminous Music Player 或连接任何集成服务（包括 Luminous Discord 应用程序），即表示您同意受本服务条款的约束。
 
@@ -383,7 +374,6 @@ Luminous 提供与第三方平台的可选集成功能，包括：
 - **Discord Rich Presence**：通过本地桌面进程间通信 (IPC) 在您的 Discord 个人资料中显示当前播放活动（歌曲标题、艺术家、专辑和时长）。
 - **Scrobble 服务**（Last.fm、ListenBrainz、Maloja）：向您的个人账号提交播放历史记录。
 - **元数据与歌词服务**（LRCLIB、Lyrics.ovh、iTunes Search API、MusicBrainz）：获取歌词、封面图像和元数据。
-- **MusicBrainz 账号集成**：允许关联您的 MusicBrainz 账号以识别您的个人资料并协助完成 ListenBrainz Scrobble 同步。
 
 上述第三方服务由独立提供方运营，受其各自服务条款和隐私政策的约束。我们对第三方平台的可用性、政策或做法概不负责。
 
@@ -408,7 +398,7 @@ Luminous 按“现状”提供，不附带任何明示或暗示的担保，包�
 
 ### شروط الخدمة
 
-**آخر تحديث:** 5 أكتوبر 2026
+**آخر تحديث:** 26 ديسمبر 2026
 
 مرحبًا بكم في **Luminous Music Player** («Luminous» أو «نحن» أو «لنا»). من خلال تنزيل Luminous Music Player أو تثبيته أو استخدامه أو ربط أي تكاملات (بما في ذلك تطبيق Luminous على Discord)، فإنكم توافقون على الالتزام بشروط الخدمة هذه.
 
@@ -423,7 +413,6 @@ Luminous هو مشغل صوتيات مفتوح المصدر لسطح المكت�
 - **Discord Rich Presence**: يعرض نشاط التشغيل الحالي (عنوان الأغنية والفنان والألبوم والمدة) على ملفكم الشخصي في Discord عبر الاتصال المحلي بين العمليات على سطح المكتب (IPC).
 - **خدمات تسجيل الاستماع (Scrobbler)** (Last.fm وListenBrainz وMaloja): ترسل سجل التشغيل إلى حساباتكم الشخصية.
 - **خدمات البيانات الوصفية وكلمات الأغاني** (LRCLIB وLyrics.ovh وiTunes Search API وMusicBrainz): تجلب كلمات الأغاني وصور الأغلفة والبيانات الوصفية.
-- **تكامل حساب MusicBrainz**: يتيح ربط حسابكم في MusicBrainz للتعريف بملفكم الشخصي والمساعدة في تسجيل الاستماع عبر ListenBrainz.
 
 تُدار خدمات الأطراف الثالثة هذه من قِبل مزوّدين مستقلين وتخضع لشروط الخدمة وسياسات الخصوصية الخاصة بكل منهم. ولسنا مسؤولين عن توافر منصات الأطراف الثالثة أو سياساتها أو ممارساتها.
 

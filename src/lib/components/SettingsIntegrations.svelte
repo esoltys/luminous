@@ -13,7 +13,6 @@
   import { prefs } from "../stores/prefs.svelte";
   import { picardStore } from "../stores/picard.svelte";
   import { ffmpegStore } from "../stores/ffmpeg.svelte";
-  import { musicbrainzStore } from "../stores/musicbrainz.svelte";
   import { scrobblerStore } from "../stores/scrobbler.svelte";
   import { fanartKeyStore } from "../stores/fanartKey.svelte";
   import { onedriveStore } from "../stores/onedrive.svelte";
@@ -95,7 +94,7 @@
       online: true,
       title: "MusicBrainz",
       blurb: t("settingsCards.blurbMusicbrainz"),
-      status: onlineStatus(musicbrainzStatus(t, musicbrainzStore)),
+      status: onlineStatus(musicbrainzStatus(t)),
     },
     {
       id: "fanart",

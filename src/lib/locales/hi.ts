@@ -19,8 +19,6 @@ export const hi = {
     scanning: "स्कैन हो रहा है",
     scanningPhaseTooltip: "स्कैन चरण: {phase} ({scanned}/{total})",
     scanningPhaseLabel: "चरण: {phase}",
-    musicbrainzLogin: "MusicBrainz में लॉग इन करें",
-    musicbrainzProfile: "MusicBrainz प्रोफ़ाइल",
     connectIntegrations: "कनेक्ट करें",
     connected: "कनेक्टेड",
     scrobblingPaused: "स्क्रॉबलिंग रुकी हुई है",
@@ -711,10 +709,6 @@ export const hi = {
     updateServerNoResponse: "अपडेट सर्वर से कोई उत्तर नहीं मिला",
     updateDownloadFailed: "डाउनलोड विफल। अपना कनेक्शन जाँचें, फिर दोबारा कोशिश करें।",
     updateRestartFailed: "अपडेट के लिए पुनरारंभ करने में विफल। Luminous बंद करके दोबारा खोलें।",
-    musicbrainzLoginFailed: "MusicBrainz लॉगिन शुरू करने में विफल। अपना कनेक्शन जाँचें, फिर दोबारा कोशिश करें।",
-    musicbrainzVerifyFailed: "प्राधिकरण कोड सत्यापित करने में विफल। कोड जाँचें, फिर दोबारा कोशिश करें।",
-    musicbrainzStatsFailed:
-      "MusicBrainz सांख्यिकी लोड करने में विफल। अपना कनेक्शन जाँचें, फिर दोबारा कोशिश करें।",
     blockedMetadataTitle: "अवरुद्ध ऑनलाइन मेटाडेटा",
     blockedMetadataSubtitle:
       "वे ऑनलाइन मिलान जिन्हें आपने पहले अस्वीकार किया था। अनब्लॉक करने से इंजन उन्हें फिर से जोड़ सकेगा।",
@@ -2757,7 +2751,7 @@ export const hi = {
   },
   musicbrainz: {
     integrationDesc:
-      "एक जन-सहायता प्राप्त संगीत डेटाबेस है जो दुनिया भर की रिलीज़ सूचीबद्ध करता है, और सटीक कलाकार जीवनियों, कवर आर्ट मिलान तथा सहज स्क्रॉबलिंग के लिए आपके गीतों को सार्वभौमिक मेटाडेटा पहचानकर्ता (MBID) देता है।",
+      "समुदाय द्वारा चलाया जाने वाला एक निःशुल्क संगीत डेटाबेस है। Luminous आपके गीतों के टैग में मौजूद MusicBrainz ID से वहाँ कलाकार और एल्बम की जानकारी खोजता है।",
   },
   picard: {
     openInPicard: "Picard में खोलें",
@@ -3259,18 +3253,7 @@ export const hi = {
     volumeSoftware: "सॉफ़्टवेयर",
   },
   auth: {
-    modalTitle: "MusicBrainz में लॉग इन करें",
-    modalSubtitle: "एकीकरण और स्क्रॉबलिंग प्रबंधित करने के लिए अपना खाता कनेक्ट करें",
     waitingForBrowser: "ब्राउज़र में प्राधिकरण की प्रतीक्षा हो रही है…",
-    browserPromptDesc: "MusicBrainz में लॉग इन करें और पहुँच स्वीकृत करें। यह विंडो अपने आप अपडेट हो जाएगी।",
-    enterCodeManually: "या सत्यापन कोड पेस्ट करें:",
-    codePlaceholder: "कोड यहाँ पेस्ट करें…",
-    submitCode: "सबमिट करें",
-    privacyNotice:
-      "Luminous इस कनेक्शन का उपयोग केवल आधिकारिक MusicBrainz और ListenBrainz API से संवाद करने के लिए करता है। आपके क्रेडेंशियल और टोकन पूरी तरह आपके डिवाइस पर रहते हैं, और आपका व्यक्तिगत डेटा कभी ट्रैक, एकत्र या साझा नहीं किया जाता।",
-    loginWithMb: "MusicBrainz से लॉग इन करें",
-    noAccountPrompt: "खाता नहीं है?",
-    createAccountLink: "खाता बनाएँ",
     scrobbling: "स्क्रॉबलिंग",
     listenbrainzPromptDesc:
       "अपने उपयोगकर्ता टोकन से ListenBrainz पर अपना सुनने का इतिहास स्वचालित रूप से स्क्रॉबल करें।",
@@ -3278,8 +3261,6 @@ export const hi = {
     lastfmProfile: "Last.fm श्रोता प्रोफ़ाइल",
     musicbrainzProfile: "MusicBrainz संपादक प्रोफ़ाइल",
     integrationSettings: "एकीकरण सेटिंग्स",
-    aboutMusicBrainz: "MusicBrainz के बारे में",
-    logout: "लॉग आउट करें",
   },
   safeguard: {
     toastMessage: {
@@ -3907,6 +3888,7 @@ export const hi = {
     onlineServicesTitle: "ऑनलाइन सेवाएँ",
     notConnected: "कनेक्ट नहीं है",
     connectedAs: "{name} के रूप में कनेक्ट है",
+    noAccountNeeded: "खाते की ज़रूरत नहीं",
     found: "मिला",
     notFound: "नहीं मिला",
     version: "संस्करण {version}",

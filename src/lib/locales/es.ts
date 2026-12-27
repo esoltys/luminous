@@ -19,8 +19,6 @@ export const es = {
     scanning: "Analizando",
     scanningPhaseTooltip: "Fase del análisis: {phase} ({scanned}/{total})",
     scanningPhaseLabel: "Fase: {phase}",
-    musicbrainzLogin: "Iniciar sesión en MusicBrainz",
-    musicbrainzProfile: "Perfil de MusicBrainz",
     connectIntegrations: "Conectar",
     connected: "Conectado",
     scrobblingPaused: "Scrobbling en pausa",
@@ -735,12 +733,6 @@ export const es = {
     updateDownloadFailed: "Error en la descarga. Comprueba tu conexión y vuelve a intentarlo.",
     updateRestartFailed:
       "No se pudo reiniciar para actualizar. Cierra Luminous y vuelve a abrirlo.",
-    musicbrainzLoginFailed:
-      "No se pudo iniciar la sesión en MusicBrainz. Comprueba tu conexión y vuelve a intentarlo.",
-    musicbrainzVerifyFailed:
-      "No se pudo verificar el código de autorización. Comprueba el código y vuelve a intentarlo.",
-    musicbrainzStatsFailed:
-      "No se pudieron cargar las estadísticas de MusicBrainz. Comprueba tu conexión y vuelve a intentarlo.",
     blockedMetadataTitle: "Metadatos en línea bloqueados",
     blockedMetadataSubtitle:
       "Coincidencias en línea rechazadas anteriormente. Desbloquearlas permite que el motor las asocie de nuevo.",
@@ -2875,7 +2867,7 @@ export const es = {
   },
   musicbrainz: {
     integrationDesc:
-      "es una base de datos musical colaborativa que cataloga lanzamientos de todo el mundo, proporcionando a tus canciones identificadores universales (MBID) para biografías de artistas precisas, coincidencia de carátulas y scrobbling fluido.",
+      "es una base de datos musical gratuita que mantiene la comunidad. Luminous consulta allí los datos de artistas y álbumes con los ID de MusicBrainz de las etiquetas de tus canciones.",
   },
   picard: {
     openInPicard: "Abrir en Picard",
@@ -3401,19 +3393,7 @@ export const es = {
     volumeSoftware: "Software",
   },
   auth: {
-    modalTitle: "Iniciar sesión en MusicBrainz",
-    modalSubtitle: "Conecta tu cuenta para administrar las integraciones y el scrobbling",
     waitingForBrowser: "Esperando la autorización en el navegador…",
-    browserPromptDesc:
-      "Inicia sesión en MusicBrainz y aprueba el acceso. Esta ventana se actualizará automáticamente.",
-    enterCodeManually: "O pega el código de verificación:",
-    codePlaceholder: "Pega el código aquí…",
-    submitCode: "Enviar",
-    privacyNotice:
-      "Luminous solo usa esta conexión para comunicarse con las API oficiales de MusicBrainz y ListenBrainz. Tus credenciales y tokens permanecen únicamente en tu dispositivo, y tus datos personales nunca se rastrean, recopilan ni comparten.",
-    loginWithMb: "Iniciar sesión con MusicBrainz",
-    noAccountPrompt: "¿No tienes una cuenta?",
-    createAccountLink: "Crear una cuenta",
     scrobbling: "Scrobbling",
     listenbrainzPromptDesc:
       "Envía automáticamente tu historial de escucha a ListenBrainz con tu token de usuario.",
@@ -3421,8 +3401,6 @@ export const es = {
     lastfmProfile: "Perfil de oyente de Last.fm",
     musicbrainzProfile: "Perfil de editor de MusicBrainz",
     integrationSettings: "Configuración de integraciones",
-    aboutMusicBrainz: "Acerca de MusicBrainz",
-    logout: "Cerrar sesión",
   },
   safeguard: {
     toastMessage: {
@@ -4066,6 +4044,7 @@ export const es = {
     onlineServicesTitle: "Servicios en línea",
     notConnected: "No conectado",
     connectedAs: "Conectado como {name}",
+    noAccountNeeded: "No hace falta cuenta",
     found: "Encontrado",
     notFound: "No encontrado",
     version: "Versión {version}",

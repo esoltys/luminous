@@ -12,15 +12,14 @@
   import { i18n } from "../stores/i18n.svelte";
   import { updaterStore } from "../stores/updater.svelte";
   import { walkthroughStore } from "../stores/walkthrough.svelte";
-  import { musicbrainzStore } from "../stores/musicbrainz.svelte";
   import { prefs } from "../stores/prefs.svelte";
   import { scrobblerStore } from "../stores/scrobbler.svelte";
-  import MusicBrainzProfilePopover from "./MusicBrainzProfilePopover.svelte";
+  import ScrobblingPopover from "./ScrobblingPopover.svelte";
   import PinnedNavList from "./PinnedNavList.svelte";
   import SidebarSection from "./SidebarSection.svelte";
   import SidebarFilesSection from "./files/SidebarFilesSection.svelte";
   import AreaPatternLayer from "./AreaPatternLayer.svelte";
-  import { untrack, onMount, type Component } from "svelte";
+  import { untrack, type Component } from "svelte";
   import { fade, slide } from "../utils/motion";
   import { songDrag } from "../stores/songDrag.svelte";
   import {
@@ -62,11 +61,9 @@
     updaterStore.updateAvailable || updaterStore.installStatus === "ready-to-restart",
   );
   let showProfilePopover = $state(false);
-  let isConnected = $derived(
-    musicbrainzStore.isLoggedIn || !!scrobblerStore.lastfmUsername || !!scrobblerStore.username,
-  );
+  let isConnected = $derived(!!scrobblerStore.lastfmUsername || !!scrobblerStore.username);
   const scrobblingPaused = $derived(scrobblerStore.status === "paused");
-  // Undefined when scrobbling is off (MusicBrainz login only), so the dot and title only name a state that exists.
+  // Undefined when scrobbling is off (an account is connected but scrobbling is off), so the dot and title only name a state that exists.
   const statusLabel = $derived(
     scrobblerStore.status === "paused"
       ? i18n.t("sidebar.scrobblingPaused")
@@ -75,10 +72,6 @@
         : undefined,
   );
   let profileButtonEl = $state<HTMLButtonElement | null>(null);
-
-  onMount(() => {
-    musicbrainzStore.init();
-  });
 
   // Collapsing/expanding swaps icon sizes, padding, and text labels instantly,
   // which looks messy against the sidebar's own smooth width transition (see
@@ -523,7 +516,7 @@
                 class="absolute -bottom-0.5 -end-0.5 w-2 h-2 rounded-full border {scrobblingPaused
                   ? 'bg-transparent border-brand-text-primary'
                   : 'bg-brand-text-primary border-brand-sidebar'}"
-                data-testid="musicbrainz-status-dot"
+                data-testid="scrobbling-status-dot"
                 role={statusLabel ? "img" : undefined}
                 aria-label={statusLabel}
               ></span>
@@ -560,7 +553,7 @@
   </nav>
 
   {#if prefs.onlineEnabled}
-    <MusicBrainzProfilePopover
+    <ScrobblingPopover
       isOpen={showProfilePopover}
       anchorEl={profileButtonEl}
       onClose={() => (showProfilePopover = false)}

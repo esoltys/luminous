@@ -343,25 +343,6 @@ describe("SettingsIntegrations.svelte", () => {
     expect(screen.getByRole("button", { name: /discord connection/i })).toBeInTheDocument();
   });
 
-  it("closes only the MusicBrainz login modal on Escape, returning focus to Connect", async () => {
-    render(SettingsIntegrations);
-    await openCard("MusicBrainz");
-
-    const connect = await screen.findByRole("button", { name: "Log in with MusicBrainz" });
-    connect.focus(); // a real click focuses the button; fireEvent does not
-    await fireEvent.click(connect);
-    expect(await screen.findAllByRole("dialog")).toHaveLength(2);
-
-    await fireEvent.keyDown(document, { key: "Escape" });
-    await tick();
-
-    expect(screen.getAllByRole("dialog")).toHaveLength(1);
-    expect(screen.getByRole("button", { name: "Log in with MusicBrainz" })).toBeInTheDocument();
-    expect(document.activeElement).toBe(
-      screen.getByRole("button", { name: "Log in with MusicBrainz" }),
-    );
-  });
-
   it("hides Enable toggle until user token is validated, then enables scrobbling", async () => {
     scrobblerStore.username = null;
     scrobblerStore.enabled = false;

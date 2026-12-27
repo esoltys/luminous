@@ -19,8 +19,6 @@ export const ru = {
     scanning: "Сканирование",
     scanningPhaseTooltip: "Этап сканирования: {phase} ({scanned}/{total})",
     scanningPhaseLabel: "Этап: {phase}",
-    musicbrainzLogin: "Войти в MusicBrainz",
-    musicbrainzProfile: "Профиль MusicBrainz",
     connectIntegrations: "Подключить",
     connected: "Подключено",
     scrobblingPaused: "Скробблинг приостановлен",
@@ -814,12 +812,6 @@ export const ru = {
     updateDownloadFailed: "Не удалось скачать. Проверьте подключение и повторите попытку.",
     updateRestartFailed:
       "Не удалось перезапустить для обновления. Закройте Luminous и откройте снова.",
-    musicbrainzLoginFailed:
-      "Не удалось начать вход в MusicBrainz. Проверьте подключение и повторите попытку.",
-    musicbrainzVerifyFailed:
-      "Не удалось проверить код авторизации. Проверьте код и повторите попытку.",
-    musicbrainzStatsFailed:
-      "Не удалось загрузить статистику MusicBrainz. Проверьте подключение и повторите попытку.",
     blockedMetadataTitle: "Заблокированные онлайн-метаданные",
     blockedMetadataSubtitle:
       "Ранее отклонённые онлайн-совпадения. Разблокировка позволит снова автоматически сопоставлять их.",
@@ -3046,7 +3038,7 @@ export const ru = {
   },
   musicbrainz: {
     integrationDesc:
-      "— это краудсорсинговая музыкальная база данных, каталогизирующая релизы по всему миру и присваивающая вашим песням универсальные идентификаторы метаданных (MBID) для точных биографий исполнителей, подбора обложек и плавного скробблинга.",
+      "— бесплатная музыкальная база данных, которую ведёт сообщество. Luminous ищет в ней сведения об исполнителях и альбомах по идентификаторам MusicBrainz из тегов ваших песен.",
   },
   picard: {
     openInPicard: "Открыть в Picard",
@@ -3575,19 +3567,7 @@ export const ru = {
     volumeSoftware: "Программное",
   },
   auth: {
-    modalTitle: "Вход в MusicBrainz",
-    modalSubtitle: "Подключите учётную запись, чтобы управлять интеграциями и скробблингом",
     waitingForBrowser: "Ожидание авторизации в браузере…",
-    browserPromptDesc:
-      "Войдите в MusicBrainz и разрешите доступ. Это окно обновится автоматически.",
-    enterCodeManually: "Или вставьте код подтверждения:",
-    codePlaceholder: "Вставьте код сюда…",
-    submitCode: "Отправить",
-    privacyNotice:
-      "Luminous использует это подключение только для связи с официальными API MusicBrainz и ListenBrainz. Ваши учётные данные и токены остаются исключительно на вашем устройстве, а личные данные никогда не отслеживаются, не собираются и не передаются.",
-    loginWithMb: "Войти через MusicBrainz",
-    noAccountPrompt: "Нет учётной записи?",
-    createAccountLink: "Создать учётную запись",
     scrobbling: "Скробблинг",
     listenbrainzPromptDesc:
       "Автоматически скробблите историю прослушивания в ListenBrainz с помощью токена пользователя.",
@@ -3595,8 +3575,6 @@ export const ru = {
     lastfmProfile: "Профиль слушателя Last.fm",
     musicbrainzProfile: "Профиль редактора MusicBrainz",
     integrationSettings: "Параметры интеграции",
-    aboutMusicBrainz: "О MusicBrainz",
-    logout: "Выйти",
   },
   safeguard: {
     toastMessage: {
@@ -4273,6 +4251,7 @@ export const ru = {
     onlineServicesTitle: "Онлайн-сервисы",
     notConnected: "Не подключено",
     connectedAs: "Подключено как {name}",
+    noAccountNeeded: "Учётная запись не нужна",
     found: "Найдено",
     notFound: "Не найдено",
     version: "Версия {version}",
