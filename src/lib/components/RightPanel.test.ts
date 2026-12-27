@@ -252,8 +252,9 @@ describe("RightPanel.svelte", () => {
     await fireEvent.click(getPicardBtn);
     expect(openExternalUrlMock).toHaveBeenCalledWith("https://picard.musicbrainz.org");
 
-    const helpBtn = await findByText("Learn how to get metadata & bios");
-    expect(helpBtn).toBeInTheDocument();
+    const helpBtn = await findByRole("button", { name: "Learn how to get metadata & bios" });
+    // The link is part of the description, not a line of its own under the buttons.
+    expect(helpBtn.closest("p")).toHaveTextContent("Fill them in and they appear here.");
     await fireEvent.click(helpBtn);
     expect(openExternalUrlMock).toHaveBeenCalledWith(
       "https://esoltys.dev/luminous/guide/en/#metadata-enrichment",

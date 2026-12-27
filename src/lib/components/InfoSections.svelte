@@ -6,7 +6,6 @@
     ArrowSquareOutIcon as OpenInPicard,
     DownloadSimpleIcon as Download,
     FolderIcon as Folder,
-    QuestionIcon as HelpCircle,
     TagIcon as Tag,
   } from "phosphor-svelte";
   import { collectionStore } from "../stores/collection.svelte";
@@ -235,6 +234,14 @@
                 {},
                 "Luminous shows what is saved in the song's tags. Fill them in and they appear here.",
               )}
+          <LinkButton
+            tone="accent"
+            inline
+            onclick={() => openGuide(GUIDE_SECTIONS.metadataEnrichment)}
+            class="font-medium"
+          >
+            {i18n.t("playerBar.contextLearnEnrichment", {}, "Learn how to get metadata & bios")}
+          </LinkButton>
         </p>
       </div>
 
@@ -296,21 +303,6 @@
             {i18n.t("picard.remoteNotSupportedTooltip")}
           </p>
         {/if}
-      </div>
-
-      <div class="pt-1">
-        <LinkButton
-          tone="accent"
-          onclick={() => openGuide(GUIDE_SECTIONS.metadataEnrichment)}
-          class="gap-1.5 text-xs font-medium"
-        >
-          {#snippet icon()}
-            <HelpCircle class="w-4 h-4 shrink-0" />
-          {/snippet}
-          <span>
-            {i18n.t("playerBar.contextLearnEnrichment", {}, "Learn how to get metadata & bios")}
-          </span>
-        </LinkButton>
       </div>
     </div>
   {/if}
