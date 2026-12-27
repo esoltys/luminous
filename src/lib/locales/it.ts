@@ -3106,6 +3106,8 @@ export const it = {
     volumeDown: "Abbassa il volume",
     seekBack: "Indietro di 10 s",
     seekForward: "Avanti di 10 s",
+    toggleFavourite: "Aggiungi o rimuovi dai preferiti",
+    openLyrics: "Apri il testo",
     focusSearch: "Vai alla barra di ricerca",
     closeSearch: "Chiudi il menu di ricerca",
     goBack: "Indietro",

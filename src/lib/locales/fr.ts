@@ -3132,6 +3132,8 @@ export const fr: DeepStringRecord<typeof en> = {
     volumeDown: "Diminuer le volume",
     seekBack: "Reculer de 10 s",
     seekForward: "Avancer de 10 s",
+    toggleFavourite: "Ajouter ou retirer des favoris",
+    openLyrics: "Ouvrir les paroles",
     focusSearch: "Activer la barre de recherche",
     closeSearch: "Fermer le menu de recherche",
     goBack: "Retour",

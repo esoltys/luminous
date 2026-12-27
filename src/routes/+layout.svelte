@@ -7,6 +7,7 @@
     escapeFallbackAction,
     immersiveViewForShortcut,
     installKeylessKeydownGuard,
+    shouldSkipGlobalShortcut,
   } from "../lib/utils/globalShortcuts";
   import { windowLayoutStore } from "../lib/stores/windowLayout.svelte";
   import { openerStore } from "../lib/stores/opener.svelte";
@@ -200,6 +201,25 @@
           if (!e.shiftKey) break;
           e.preventDefault();
           windowLayoutStore.toggleMiniplayerMode();
+          break;
+        case "l":
+          // Ctrl+L without Shift is search (TopNavigation). Lyrics has no room in the
+          // playbar-only and narrow windows, which leave it out of the menu too.
+          if (!e.shiftKey) break;
+          e.preventDefault();
+          if (
+            !playerStore.currentSong ||
+            windowLayoutStore.isPlaybarOnlyMode ||
+            windowLayoutStore.isRightPanelAutoHidden
+          )
+            break;
+          windowLayoutStore.exitImmersiveMode();
+          navigationStore.activeTab = "lyrics";
+          break;
+        case "d":
+          if (e.shiftKey || shouldSkipGlobalShortcut(e)) break;
+          e.preventDefault();
+          void playerStore.toggleLovedCurrent();
           break;
         case "e":
           if (!e.shiftKey) break;

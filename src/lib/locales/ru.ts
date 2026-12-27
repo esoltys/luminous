@@ -3282,6 +3282,8 @@ export const ru = {
     volumeDown: "Тише",
     seekBack: "Перемотать на 10 с назад",
     seekForward: "Перемотать на 10 с вперёд",
+    toggleFavourite: "Добавить в избранное или убрать",
+    openLyrics: "Открыть текст песни",
     focusSearch: "Перейти в строку поиска",
     closeSearch: "Закрыть список поиска",
     goBack: "Назад",

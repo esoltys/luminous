@@ -19,6 +19,7 @@
         { keys: ["↓"], label: i18n.t("shortcuts.volumeDown") },
         { keys: ["Page Up"], label: i18n.t("shortcuts.seekBack") },
         { keys: ["Page Down"], label: i18n.t("shortcuts.seekForward") },
+        { keys: ["Ctrl", "D"], label: i18n.t("shortcuts.toggleFavourite") },
       ],
     },
     {
@@ -46,6 +47,7 @@
         { keys: ["Esc"], label: i18n.t("shortcuts.exitFullscreenOrImmersive") },
         { keys: ["["], label: i18n.t("shortcuts.previousVisualizer") },
         { keys: ["]"], label: i18n.t("shortcuts.nextVisualizer") },
+        { keys: ["Ctrl", "Shift", "L"], label: i18n.t("shortcuts.openLyrics") },
         { keys: ["Ctrl", "Shift", "E"], label: i18n.t("shortcuts.openEqualizer") },
         { keys: ["Ctrl", ","], label: i18n.t("shortcuts.openSettings") },
         { keys: ["Ctrl", "/"], label: i18n.t("shortcuts.showShortcuts") },

@@ -3081,6 +3081,8 @@ export const ptBR = {
     volumeDown: "Diminuir volume",
     seekBack: "Voltar 10 s",
     seekForward: "Avançar 10 s",
+    toggleFavourite: "Adicionar ou remover dos favoritos",
+    openLyrics: "Abrir a letra",
     focusSearch: "Focar a barra de pesquisa",
     closeSearch: "Fechar lista suspensa da pesquisa",
     goBack: "Voltar",

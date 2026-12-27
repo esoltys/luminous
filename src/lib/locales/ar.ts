@@ -3384,6 +3384,8 @@ export const ar = {
     volumeDown: "خفض الصوت",
     seekBack: "ترجيع 10 ثوانٍ",
     seekForward: "تقديم 10 ثوانٍ",
+    toggleFavourite: "إضافة إلى المفضلة أو إزالتها",
+    openLyrics: "فتح كلمات الأغنية",
     focusSearch: "التركيز على شريط البحث",
     closeSearch: "إغلاق القائمة المنسدلة للبحث",
     goBack: "الانتقال للخلف",

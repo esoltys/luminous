@@ -8,6 +8,9 @@ export const enUS: Messages = {
   home: {
     rewindSubtitle: "Favorites from this year you haven't played lately",
   },
+  shortcuts: {
+    toggleFavourite: "Add or remove favorite",
+  },
   settings: {
     luminousFootnote: "Colors shift to match whatever album art is playing now",
     luminousIdleFootnote:

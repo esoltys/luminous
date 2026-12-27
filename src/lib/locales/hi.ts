@@ -2982,6 +2982,8 @@ export const hi = {
     volumeDown: "वॉल्यूम घटाएँ",
     seekBack: "10 सेकंड पीछे जाएँ",
     seekForward: "10 सेकंड आगे जाएँ",
+    toggleFavourite: "पसंदीदा में जोड़ें या हटाएँ",
+    openLyrics: "बोल खोलें",
     focusSearch: "खोज बार पर फ़ोकस करें",
     closeSearch: "खोज ड्रॉपडाउन बंद करें",
     goBack: "पीछे जाएँ",
