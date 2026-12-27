@@ -51,7 +51,7 @@ describe("SettingsThemes.svelte", () => {
     const { findByText } = render(SettingsThemes);
     expect(await findByText("Dynamic themes")).toBeInTheDocument();
     expect(
-      await findByText(/^Nothing playing, so these are the default colors/),
+      await findByText(/^Nothing playing, so these are the default colours/),
     ).toBeInTheDocument();
     expect(
       await findByText("Switches between light and dark to match your OS"),
@@ -64,7 +64,7 @@ describe("SettingsThemes.svelte", () => {
     themeStore.artworkColors = null;
     const { queryByAltText, queryByText, getAllByTitle } = render(SettingsThemes);
     expect(queryByAltText("Album art")).not.toBeInTheDocument();
-    expect(queryByText(/^No album art to take colors from/)).toBeInTheDocument();
+    expect(queryByText(/^No album art to take colours from/)).toBeInTheDocument();
 
     themeStore.artworkColors = { ...FALLBACK, primary: "#123456" };
     await waitFor(() => expect(queryByAltText("Album art")).toBeInTheDocument());
