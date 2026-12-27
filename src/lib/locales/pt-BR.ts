@@ -48,6 +48,8 @@ export const ptBR = {
     },
     emptyFolder: "Esta pasta está vazia.",
     sourceGone: "Esta fonte não está mais disponível.",
+    sourceSettings: "Abrir configurações da fonte",
+    signIn: "Entrar",
     unreachable: "Não é possível acessar {name}.",
     retry: "Tentar novamente",
     playFolder: "Reproduzir pasta",

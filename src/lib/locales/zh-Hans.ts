@@ -47,6 +47,8 @@ export const zhHans = {
     },
     emptyFolder: "此文件夹为空。",
     sourceGone: "此来源已不可用。",
+    sourceSettings: "打开来源设置",
+    signIn: "登录",
     unreachable: "无法连接到 {name}。",
     retry: "重试",
     playFolder: "播放文件夹",

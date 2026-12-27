@@ -13,6 +13,7 @@
   import { onedriveMusicStore } from "../stores/onedriveMusic.svelte";
   import { syncKeyHashStore } from "../stores/syncKeyHash.svelte";
   import { listen } from "@tauri-apps/api/event";
+  import { navigationStore } from "../stores/navigation.svelte";
   import { onMount } from "svelte";
   import { hierarchySidecarStore } from "../stores/hierarchySidecar.svelte";
   import BackgroundTasksCard from "./BackgroundTasksCard.svelte";
@@ -115,14 +116,37 @@
     else (id === "webdav" ? webdav : subsonic).openAdd();
   }
 
+  const SOURCE_TARGETS = {
+    folders: "source-folder",
+    webdav: "source-webdav",
+    subsonic: "source-subsonic",
+    onedrive: "source-onedrive",
+  } as const;
+
+  /** Loads the servers, then opens whatever a link from elsewhere in the app asked for. */
+  function openLinkedSource() {
+    for (const [id, target] of Object.entries(SOURCE_TARGETS)) {
+      if (navigationStore.consumeSettingsTarget(target)) openId = id as SourceId;
+    }
+    for (const list of [webdav, subsonic]) {
+      void list.load().then(() => {
+        const server = list.servers.find((s) =>
+          navigationStore.consumeSettingsTarget(`password-${list.kind}-${s.id}`),
+        );
+        if (!server) return;
+        openId = list.kind;
+        list.openEdit(server);
+      });
+    }
+  }
+
   onMount(() => {
     loudnessStore.init();
     musicalAnalysisStore.init();
     syncKeyHashStore.init();
     void onedriveStore.init();
     void onedriveMusicStore.init();
-    webdav.load();
-    subsonic.load();
+    openLinkedSource();
     hierarchySidecarStore
       .refresh()
       .catch((e) => console.error("Failed to load the default library:", e));

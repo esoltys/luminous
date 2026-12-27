@@ -48,6 +48,8 @@ export const es = {
     },
     emptyFolder: "Esta carpeta está vacía.",
     sourceGone: "Esta fuente ya no está disponible.",
+    sourceSettings: "Abrir los ajustes de la fuente",
+    signIn: "Iniciar sesión",
     unreachable: "No se puede conectar con {name}.",
     retry: "Reintentar",
     playFolder: "Reproducir carpeta",

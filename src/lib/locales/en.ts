@@ -47,6 +47,8 @@ export const en = {
     },
     emptyFolder: "This folder is empty.",
     sourceGone: "This source is no longer available.",
+    sourceSettings: "Open source settings",
+    signIn: "Sign in",
     unreachable: "Can't reach {name}.",
     retry: "Retry",
     playFolder: "Play folder",

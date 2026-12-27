@@ -54,6 +54,8 @@ export const fr: DeepStringRecord<typeof en> = {
     },
     emptyFolder: "Ce dossier est vide.",
     sourceGone: "Cette source n'est plus disponible.",
+    sourceSettings: "Ouvrir les réglages de la source",
+    signIn: "Se connecter",
     unreachable: "Impossible de joindre {name}.",
     retry: "Réessayer",
     playFolder: "Lire le dossier",
