@@ -47,7 +47,7 @@
 
   <SettingsUpdatesCard />
 
-  <div class="grid grid-cols-1 @3xl:grid-cols-2 gap-4">
+  <div class="grid grid-cols-1 @xl:grid-cols-2 gap-4">
     <div
       class="bg-brand-sidebar/60 border border-brand-border hover:border-brand-accent/50 rounded-xl p-4 flex items-center gap-3 text-start transition-all group"
     >
