@@ -87,7 +87,7 @@
           {i18n.t(
             "settings.generalSubtitle",
             {},
-            "Configure application language and formatting preferences.",
+            "Choose your language, formatting and recommendations.",
           )}
         </p>
       </div>
@@ -142,6 +142,26 @@
       <option value="stars">{i18n.t("settings.ratingStyleStars")}</option>
       <option value="both">{i18n.t("settings.ratingStyleBoth")}</option>
     </Select>
+  </div>
+
+  <div class="flex items-center justify-between gap-4 py-4">
+    <div class="flex flex-col gap-0.5 min-w-0">
+      <span class="text-sm font-medium text-brand-text-primary">
+        {i18n.t("settings.discoverEnabledLabel", {}, "Discover artists")}
+      </span>
+      <p class="text-xs text-brand-text-secondary text-pretty">
+        {i18n.t(
+          "settings.discoverEnabledHint",
+          {},
+          "Recommend artists outside your library on home and in the info sidebar.",
+        )}
+      </p>
+    </div>
+    <Toggle
+      checked={prefs.discoverEnabled}
+      onchange={(v) => prefs.setDiscoverEnabled(v)}
+      label={i18n.t("settings.discoverEnabledLabel", {}, "Discover artists")}
+    />
   </div>
 </div>
 
@@ -270,24 +290,4 @@
       </div>
     {/if}
   {/each}
-
-  <div class="flex items-center justify-between gap-4 pt-4 mt-2 border-t border-brand-border">
-    <div class="flex flex-col gap-0.5 min-w-0">
-      <span class="text-sm font-medium text-brand-text-primary">
-        {i18n.t("settings.discoverEnabledLabel", {}, "Discover artists")}
-      </span>
-      <p class="text-xs text-brand-text-secondary text-pretty">
-        {i18n.t(
-          "settings.discoverEnabledHint",
-          {},
-          "Recommend artists outside your library on home and in the info sidebar.",
-        )}
-      </p>
-    </div>
-    <Toggle
-      checked={prefs.discoverEnabled}
-      onchange={(v) => prefs.setDiscoverEnabled(v)}
-      label={i18n.t("settings.discoverEnabledLabel", {}, "Discover artists")}
-    />
-  </div>
 </div>

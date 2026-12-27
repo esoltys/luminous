@@ -784,7 +784,7 @@ export const frFR: DeepStringRecord<typeof en> = {
     aboutLicenseSubtitle: "Licence MIT",
     aboutTrademarkPolicy: "Politique sur les marques",
     generalTitle: "Paramètres généraux",
-    generalSubtitle: "Configurer la langue de l'application et les préférences de format.",
+    generalSubtitle: "Choisissez la langue, les formats et les recommandations.",
     autoPlaylistsTitle: "Listes de lecture automatiques",
     autoPlaylistsSubtitle:
       "Choisissez les listes de lecture générées automatiquement que Luminous conserve. Désactiver un type supprime ses listes ; le réactiver les recrée.",

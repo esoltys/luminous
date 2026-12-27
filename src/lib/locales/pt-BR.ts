@@ -771,7 +771,7 @@ export const ptBR = {
     aboutLicenseSubtitle: "Licença MIT",
     aboutTrademarkPolicy: "Política de marcas registradas",
     generalTitle: "Configurações gerais",
-    generalSubtitle: "Configure o idioma do aplicativo e as preferências de formatação.",
+    generalSubtitle: "Escolha o idioma, os formatos e as recomendações.",
     autoPlaylistsTitle: "Playlists automáticas",
     autoPlaylistsSubtitle:
       "Escolha quais playlists geradas automaticamente o Luminous mantém. Desativar uma remove suas playlists; reativar reconstrói todas.",

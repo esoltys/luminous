@@ -52,6 +52,7 @@ describe("SettingsGeneral.svelte", () => {
       const { getByRole, getAllByRole } = render(SettingsGeneral);
       const labels = getAllByRole("switch").map((el) => el.getAttribute("aria-label"));
       expect(labels).toEqual([
+        "Discover artists",
         "Genre",
         "Decade",
         "Artist tags",
@@ -60,7 +61,6 @@ describe("SettingsGeneral.svelte", () => {
         "Language",
         "Country",
         "Moment mix",
-        "Discover artists",
       ]);
       expect(getByRole("switch", { name: "Genre" })).toBeChecked();
       expect(getByRole("switch", { name: "Detect tempo and key" })).not.toBeChecked();
