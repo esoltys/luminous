@@ -62,7 +62,7 @@
 }
 
 /* Bottom padding (pb-dock) that clears the floating PlayerBar dock (see PLAYER_DOCK_* in
-   constants.ts). --dock-content-inset is set on <main> by routes/+layout.svelte: the
+   constants.ts). --dock-content-inset is set on <main> by AppShell.svelte: the
    dock's reserve while it is showing; this :root default (1.5rem) applies otherwise. */
 :root {
   --dock-content-inset: 1.5rem;

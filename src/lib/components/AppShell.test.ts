@@ -98,6 +98,13 @@ describe("AppShell.svelte", () => {
     expect(pillRoot).toHaveClass("max-w-[1200px]", "pointer-events-auto");
   });
 
+  it("keeps the player bar on the Help page (#3396)", () => {
+    navigationStore.activeTab = "help";
+    render(AppShell, { props: { children: emptyChildren } });
+
+    expect(screen.getByTestId("player-dock-zone")).toBeInTheDocument();
+  });
+
   it("applies immersive-dock-hidden when the dock auto-hides in immersive mode", () => {
     render(AppShell, { props: { children: emptyChildren } });
 

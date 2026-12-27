@@ -83,7 +83,7 @@
 <svelte:window bind:online />
 
 <div class="@container h-full overflow-y-auto bg-brand-main">
-  <div class="mx-auto max-w-3xl p-4 @md:p-8">
+  <div class="mx-auto max-w-3xl p-4 pb-dock @md:p-8 @md:pb-dock">
     <h1 class="text-2xl font-bold text-brand-text-primary">{i18n.t("sidebar.help")}</h1>
     <!-- Always present, so screen readers announce the text when it appears. -->
     <div role="status">
