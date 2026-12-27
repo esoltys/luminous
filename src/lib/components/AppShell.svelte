@@ -91,9 +91,9 @@
       : windowLayoutStore.sidebarWidth,
   );
 
-  // The floating PlayerBar dock renders only with a song, and never on Help. The same
+  // The floating PlayerBar dock renders only with a song. The same
   // condition drives the `pb-dock` bottom padding (app.css) every view uses to clear it.
-  const dockVisible = $derived(!!playerStore.currentSong && navigationStore.activeTab !== "help");
+  const dockVisible = $derived(!!playerStore.currentSong);
   const dockCoversSidebar = $derived(
     dockVisible && doesPlayerDockCoverLeft(windowLayoutStore.viewportWidth, effectiveSidebarWidth),
   );
