@@ -1045,7 +1045,7 @@ export const it = {
     selectColorScheme: "Seleziona tema",
     colorSchemeLight: "Chiaro",
     colorSchemeDark: "Scuro",
-    colorSchemeSystem: "Sistema",
+    colorSchemeSystem: "Automatico",
     editTheme: "Modifica tema",
     editThemeShort: "Modifica",
     deleteTheme: "Elimina tema",

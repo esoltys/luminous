@@ -75,7 +75,7 @@ describe("SettingsThemes.svelte", () => {
     themeStore.artworkColors = null;
   });
 
-  it("renders a Light/Dark/System segmented control scoped to the System theme card", async () => {
+  it("renders a Light/Dark/Auto segmented control scoped to the System theme card", async () => {
     const { findByRole } = render(SettingsThemes);
     const group = await findByRole("group", { name: "Select theme" });
     expect(group).toBeInTheDocument();
@@ -83,26 +83,32 @@ describe("SettingsThemes.svelte", () => {
     const scoped = within(group);
     const lightBtn = scoped.getByRole("button", { name: /light/i });
     const darkBtn = scoped.getByRole("button", { name: /dark/i });
-    const systemBtn = scoped.getByRole("button", { name: "System" });
+    const systemBtn = scoped.getByRole("button", { name: "Auto" });
     expect(lightBtn).toBeInTheDocument();
     expect(darkBtn).toBeInTheDocument();
     expect(systemBtn).toBeInTheDocument();
     expect(systemBtn).toHaveAttribute("aria-pressed", "true");
   });
 
-  it("clicking a segmented control option pins colorSchemeMode without changing activeThemeId or reselecting the theme", async () => {
-    const setModeSpy = vi.spyOn(themeStore, "setColorSchemeMode");
-    const setThemeSpy = vi.spyOn(themeStore, "setTheme");
+  it("highlights no mode while another theme is active", async () => {
     themeStore.activeThemeId = "dynamic-artwork";
 
     const { findByRole } = render(SettingsThemes);
     const group = await findByRole("group", { name: "Select theme" });
-    const darkBtn = within(group).getByRole("button", { name: /dark/i });
-    await fireEvent.click(darkBtn);
+    for (const button of within(group).getAllByRole("button")) {
+      expect(button).toHaveAttribute("aria-pressed", "false");
+    }
+  });
 
-    expect(setModeSpy).toHaveBeenCalledWith("dark");
-    expect(setThemeSpy).not.toHaveBeenCalled();
-    expect(themeStore.activeThemeId).toBe("dynamic-artwork");
+  it("choosing a mode pins it and selects the System theme", async () => {
+    themeStore.activeThemeId = "dynamic-artwork";
+
+    const { findByRole } = render(SettingsThemes);
+    const group = await findByRole("group", { name: "Select theme" });
+    await fireEvent.click(within(group).getByRole("button", { name: /dark/i }));
+
+    expect(themeStore.colorSchemeMode).toBe("dark");
+    expect(themeStore.activeThemeId).toBe("system");
   });
 
   it("triggers file dialog and themeStore.importTheme on Import Theme click", async () => {

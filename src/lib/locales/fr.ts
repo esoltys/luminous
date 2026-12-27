@@ -1056,7 +1056,7 @@ export const fr: DeepStringRecord<typeof en> = {
     selectColorScheme: "Sélectionner le thème",
     colorSchemeLight: "Clair",
     colorSchemeDark: "Sombre",
-    colorSchemeSystem: "Système",
+    colorSchemeSystem: "Auto",
     editTheme: "Modifier le thème",
     editThemeShort: "Modifier",
     deleteTheme: "Supprimer le thème",

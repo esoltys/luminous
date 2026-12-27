@@ -1049,7 +1049,7 @@ export const de = {
     selectColorScheme: "Design auswählen",
     colorSchemeLight: "Hell",
     colorSchemeDark: "Dunkel",
-    colorSchemeSystem: "System",
+    colorSchemeSystem: "Automatisch",
     editTheme: "Design bearbeiten",
     editThemeShort: "Bearbeiten",
     deleteTheme: "Design löschen",

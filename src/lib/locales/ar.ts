@@ -1183,7 +1183,7 @@ export const ar = {
     selectColorScheme: "اختيار السمة",
     colorSchemeLight: "فاتح",
     colorSchemeDark: "داكن",
-    colorSchemeSystem: "النظام",
+    colorSchemeSystem: "تلقائي",
     editTheme: "تحرير السمة",
     editThemeShort: "تحرير",
     deleteTheme: "حذف السمة",

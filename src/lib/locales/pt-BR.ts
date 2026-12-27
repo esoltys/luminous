@@ -1035,7 +1035,7 @@ export const ptBR = {
     selectColorScheme: "Selecionar tema",
     colorSchemeLight: "Claro",
     colorSchemeDark: "Escuro",
-    colorSchemeSystem: "Sistema",
+    colorSchemeSystem: "Automático",
     editTheme: "Editar tema",
     editThemeShort: "Editar",
     deleteTheme: "Excluir tema",
