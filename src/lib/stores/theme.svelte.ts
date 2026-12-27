@@ -1078,21 +1078,28 @@ export class ThemeStore {
     if (theme.id === "system") {
       return this.effectiveColorScheme === "dark" ? LUMINOUS_DARK_COLORS : LUMINOUS_LIGHT_COLORS;
     }
-    if (theme.id === "dynamic-artwork") {
-      const artColors = this.artworkColors || getFallbackColors();
-      return {
-        ...theme.colors,
-        "bg-main": artColors.primary,
-        "bg-sidebar": artColors.sidebar,
-        "bg-playerbar": artColors.playerbar,
-        "color-accent": artColors.accent,
-        "color-accent-hover": artColors.accentHover,
-        "color-border": artColors.border,
-        ...getArtworkTextColors(artColors),
-      };
-    }
+    if (theme.id === "dynamic-artwork") return this.artworkThemeColors;
     const colors = completeColors(theme.colors);
     return theme.isCustom ? withReadableText(colors) : colors;
+  }
+
+  /**
+   * Dynamic Artwork's literal colors, taken from the playing cover (or the
+   * fallback palette) whether or not that theme is the active one.
+   */
+  get artworkThemeColors(): ThemeColors {
+    const theme = PREDEFINED_THEMES.find((t) => t.id === "dynamic-artwork")!;
+    const artColors = this.artworkColors || getFallbackColors();
+    return {
+      ...theme.colors,
+      "bg-main": artColors.primary,
+      "bg-sidebar": artColors.sidebar,
+      "bg-playerbar": artColors.playerbar,
+      "color-accent": artColors.accent,
+      "color-accent-hover": artColors.accentHover,
+      "color-border": artColors.border,
+      ...getArtworkTextColors(artColors),
+    };
   }
 
   async setTheme(themeId: string) {

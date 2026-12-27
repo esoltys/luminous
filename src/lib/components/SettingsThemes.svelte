@@ -11,10 +11,12 @@
   import { i18n } from "../stores/i18n.svelte";
   import { showError } from "../utils/actionError";
   import { toastStore } from "../stores/toast.svelte";
+  import { playerStore } from "../stores/player.svelte";
   import { onDestroy } from "svelte";
   import Button from "./Button.svelte";
   import SegmentedToggle from "./SegmentedToggle.svelte";
   import Input from "./Input.svelte";
+  import ThemePreview from "./ThemePreview.svelte";
   import AddonThemesSection from "./AddonThemesSection.svelte";
   import { open, save } from "@tauri-apps/plugin-dialog";
   import {
@@ -60,10 +62,23 @@
         : LUMINOUS_LIGHT_COLORS;
     }
     if (theme.id === "dynamic-artwork") {
-      return themeStore.resolvedColors;
+      return themeStore.artworkThemeColors;
     }
     return theme.colors;
   }
+
+  function getCaption(theme: Theme): string {
+    return theme.id === "system"
+      ? i18n.t("settings.systemFootnote", {}, "Switches between light and dark to match your OS")
+      : i18n.t(
+          "settings.luminousFootnote",
+          {},
+          "Colors shift to match whatever album art is playing now",
+        );
+  }
+
+  // The cover is shown only while the palette beside it was extracted from it.
+  let paletteSong = $derived(themeStore.artworkColors ? playerStore.currentSong : undefined);
 
   function loadActiveThemeColors() {
     if (editingTheme) {
@@ -236,58 +251,11 @@
                 class="w-full z-10"
               />
             {/if}
-            <!-- Miniature colors preview matching 1-6 Theme Builder archetype order -->
-            <div
-              class="flex gap-0.5 w-full h-8 rounded-lg overflow-hidden border border-brand-border/40 bg-black/10"
-            >
-              <div
-                class="flex-1"
-                style="background-color: {previewColors['bg-main']}"
-                title={i18n.t("settings.mainViewLabel")}
-              ></div>
-              <div
-                class="flex-1"
-                style="background-color: {previewColors['bg-sidebar']}"
-                title={i18n.t("settings.sidebarLabel")}
-              ></div>
-              <div
-                class="flex-1"
-                style="background-color: {previewColors['bg-playerbar']}"
-                title={i18n.t("settings.playerBarLabel")}
-              ></div>
-              <div
-                class="flex-1"
-                style="background-color: {previewColors['color-accent']}"
-                title={i18n.t("settings.accentLabel")}
-              ></div>
-              <div
-                class="flex-1"
-                style="background-color: {previewColors['color-accent-hover']}"
-                title={i18n.t("settings.accentHoverLabel")}
-              ></div>
-              <div
-                class="flex-1"
-                style="background-color: {previewColors['color-border']}"
-                title={i18n.t("settings.bordersLabel")}
-              ></div>
-            </div>
-            {#if theme.id === "dynamic-artwork"}
-              <span class="text-xs text-brand-text-secondary leading-relaxed">
-                {i18n.t(
-                  "settings.luminousFootnote",
-                  {},
-                  "Colors shift to match whatever album art is playing now",
-                )}
-              </span>
-            {:else if theme.id === "system"}
-              <span class="text-xs text-brand-text-secondary leading-relaxed">
-                {i18n.t(
-                  "settings.systemFootnote",
-                  {},
-                  "Switches between light and dark to match your OS",
-                )}
-              </span>
-            {/if}
+            <ThemePreview
+              colors={previewColors}
+              song={theme.id === "dynamic-artwork" ? paletteSong : undefined}
+              caption={getCaption(theme)}
+            />
           </div>
         {/each}
       </div>
@@ -316,41 +284,7 @@
                 {theme.isCustom ? theme.name : i18n.t("themes." + theme.id, {}, theme.name)}
               </span>
             </div>
-            <!-- Miniature colors preview matching 1-6 Theme Builder archetype order -->
-            <div
-              class="flex gap-0.5 w-full h-8 rounded-lg overflow-hidden border border-brand-border/40 bg-black/10"
-            >
-              <div
-                class="flex-1"
-                style="background-color: {previewColors['bg-main']}"
-                title={i18n.t("settings.mainViewLabel")}
-              ></div>
-              <div
-                class="flex-1"
-                style="background-color: {previewColors['bg-sidebar']}"
-                title={i18n.t("settings.sidebarLabel")}
-              ></div>
-              <div
-                class="flex-1"
-                style="background-color: {previewColors['bg-playerbar']}"
-                title={i18n.t("settings.playerBarLabel")}
-              ></div>
-              <div
-                class="flex-1"
-                style="background-color: {previewColors['color-accent']}"
-                title={i18n.t("settings.accentLabel")}
-              ></div>
-              <div
-                class="flex-1"
-                style="background-color: {previewColors['color-accent-hover']}"
-                title={i18n.t("settings.accentHoverLabel")}
-              ></div>
-              <div
-                class="flex-1"
-                style="background-color: {previewColors['color-border']}"
-                title={i18n.t("settings.bordersLabel")}
-              ></div>
-            </div>
+            <ThemePreview colors={previewColors} />
           </button>
         {/each}
       </div>
@@ -388,41 +322,7 @@
                   {theme.name}
                 </span>
               </div>
-              <!-- Miniature colors preview matching 1-6 Theme Builder archetype order -->
-              <div
-                class="flex gap-0.5 w-full h-8 rounded-lg overflow-hidden border border-brand-border/40 bg-black/10"
-              >
-                <div
-                  class="flex-1"
-                  style="background-color: {theme.colors['bg-main']}"
-                  title={i18n.t("settings.mainViewLabel")}
-                ></div>
-                <div
-                  class="flex-1"
-                  style="background-color: {theme.colors['bg-sidebar']}"
-                  title={i18n.t("settings.sidebarLabel")}
-                ></div>
-                <div
-                  class="flex-1"
-                  style="background-color: {theme.colors['bg-playerbar']}"
-                  title={i18n.t("settings.playerBarLabel")}
-                ></div>
-                <div
-                  class="flex-1"
-                  style="background-color: {theme.colors['color-accent']}"
-                  title={i18n.t("settings.accentLabel")}
-                ></div>
-                <div
-                  class="flex-1"
-                  style="background-color: {theme.colors['color-accent-hover']}"
-                  title={i18n.t("settings.accentHoverLabel")}
-                ></div>
-                <div
-                  class="flex-1"
-                  style="background-color: {theme.colors['color-border']}"
-                  title={i18n.t("settings.bordersLabel")}
-                ></div>
-              </div>
+              <ThemePreview colors={theme.colors} />
               <div class="flex items-center gap-1.5 w-full mt-auto">
                 <button
                   onclick={(e) => {
