@@ -882,6 +882,10 @@ export const ru = {
     ratingStyleHeart: "Сердечко (избранное)",
     ratingStyleStars: "5 звёзд",
     ratingStyleBoth: "Оба (сердечко и 5 звёзд)",
+    seekBar: "Полоса перемотки",
+    seekBarHint: "Показывать песню в виде волновой формы или частотных полос.",
+    seekBarWaveform: "Волновая форма",
+    seekBarBands: "Частотные полосы",
     ratingStyleHint:
       "Выберите «Сердечко», чтобы отмечать избранные песни, «5 звёзд» — для оценок с шагом в ползвезды, или «Оба», чтобы показывать сердечки и звёзды рядом. Альбомы всегда оцениваются по 5 звёздам.",
     weekStart: "Начало недели",
@@ -2001,7 +2005,6 @@ export const ru = {
     menuMiniplayer: "Мини-проигрыватель",
     menuFullscreen: "Полноэкранный режим",
     menuExitFullscreen: "Выйти из полноэкранного режима",
-    menuSeekbarBands: "Полоса перемотки: частотные полосы",
     menuPlaybackSpeed: "Скорость воспроизведения",
     playbackSpeedNormal: "Обычная",
     playbackSpeedSlower: "Медленнее",
@@ -2009,7 +2012,6 @@ export const ru = {
     playbackSpeedSlider: "Скорость воспроизведения",
     playbackSpeedReset:
       "Воспроизведение со скоростью {speed}. Нажмите, чтобы вернуть обычную скорость.",
-    menuSeekbarWaveform: "Полоса перемотки: волновая форма",
     ctrlKey: "Ctrl",
   },
   miniplayer: {

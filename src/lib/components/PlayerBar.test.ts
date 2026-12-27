@@ -754,17 +754,6 @@ describe("PlayerBar.svelte", () => {
     expect(openSpy).toHaveBeenCalledWith("equalizer");
   });
 
-  it("switches the seek bar mode from the song menu (#2042)", async () => {
-    playerStore.currentSong = mockSong;
-    const { prefs } = await import("../stores/prefs.svelte");
-    const toggleSpy = vi.spyOn(prefs, "toggleSeekBarMode").mockImplementation(() => {});
-
-    render(PlayerBar);
-    await chooseFromSongMenu(/^Seek bar:/);
-
-    expect(toggleSpy).toHaveBeenCalled();
-  });
-
   it("removes chrome and applies edge-to-edge styling in playbar-only mode (< 160px tall)", () => {
     playerStore.currentSong = mockSong;
     windowLayoutStore.viewportHeight = 140;

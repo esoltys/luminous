@@ -31,7 +31,7 @@ export function createViewController(wait: ScriptWaitApi): ScriptViewApi {
     },
 
     async setSeekbarMode(mode) {
-      if (prefs.seekBarMode !== mode) prefs.toggleSeekBarMode();
+      if (prefs.seekBarMode !== mode) prefs.setSeekBarMode(mode);
       await wait.settled();
     },
 

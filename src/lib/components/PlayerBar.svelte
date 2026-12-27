@@ -78,8 +78,6 @@
     SpeakerSimpleSlashIcon as VolumeX,
     ShuffleIcon as Shuffle,
     RepeatIcon as Repeat,
-    WaveformIcon as AudioWaveform,
-    PaletteIcon as Palette,
     PictureInPictureIcon as PictureInPicture,
     CornersOutIcon as CornersOut,
     CornersInIcon as CornersIn,
@@ -236,7 +234,7 @@
   const ctrlKey = $derived(i18n.t("playerBar.ctrlKey", {}, "Ctrl"));
 
   // The song menu behind the "more" button (#876, #2042). Besides the song actions it carries
-  // Lyrics, Song info, Mini-player and the seek bar mode, which the dock no longer shows.
+  // Lyrics, Song info and Mini-player, which the dock no longer shows.
   let contextMenuState = $state<{ x: number; y: number } | null>(null);
 
   /** Runs a dock-specific menu item's action, then closes the menu. */
@@ -326,8 +324,8 @@
   let coverFormat = $state<string | null>(null);
 </script>
 
-<!-- The "more" button opens the song menu. It is the dock's only route to Lyrics, Song info,
-     the Mini-player and the seek bar mode, so every width tier shows it: the right-hand
+<!-- The "more" button opens the song menu. It is the dock's only route to Lyrics, Song info
+     and the Mini-player, so every width tier shows it: the right-hand
      cluster in the full tier, the transport row in the compact tier. -->
 <!-- Shown only away from normal speed, so a speed that persists across restarts is never
      invisible; a click puts it back to normal. -->
@@ -835,9 +833,8 @@
     }}
   >
     {#snippet leading()}
-      <!-- Lyrics and the info panel are hidden below the right-panel breakpoint, the seek bar
-           below the compact one, and view-dependent items in playbar-only mode, so the menu
-           leaves out what the window can't show. -->
+      <!-- Lyrics and the info panel are hidden below the right-panel breakpoint, and view-dependent
+           items in playbar-only mode, so the menu leaves out what the window can't show. -->
       {#if !windowLayoutStore.isRightPanelAutoHidden && !windowLayoutStore.isPlaybarOnlyMode}
         <ContextMenuItem
           icon={Info}
@@ -896,15 +893,6 @@
         shortcut={`${ctrlKey}+Shift+F`}
         onclick={() => chooseMenuItem(() => windowLayoutStore.toggleFullscreenMode())}
       />
-      {#if !windowLayoutStore.isPlayerBarCompact}
-        <ContextMenuItem
-          icon={prefs.seekBarMode === "waveform" ? Palette : AudioWaveform}
-          label={prefs.seekBarMode === "waveform"
-            ? i18n.t("playerBar.menuSeekbarBands", {}, "Seek bar: frequency bands")
-            : i18n.t("playerBar.menuSeekbarWaveform", {}, "Seek bar: waveform")}
-          onclick={() => chooseMenuItem(() => prefs.toggleSeekBarMode())}
-        />
-      {/if}
     {/snippet}
   </SongContextMenu>
 {/if}
