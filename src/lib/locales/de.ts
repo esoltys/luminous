@@ -1558,10 +1558,10 @@ export const de = {
     contextMenuEditTags: "Tags bearbeiten",
     contextMenuPinHome: "An Start anheften",
     contextMenuUnpinHome: "Von Start lösen",
-    contextMenuMarkNotIncluded: "Nicht in Auto-Playlists einbeziehen",
-    contextMenuIncludeInPlaylists: "In Auto-Playlists einbeziehen",
-    markedNotIncluded: "{name} als ausgeschlossen markiert",
-    unmarkedNotIncluded: "{name} wieder in Wiedergabelisten einbezogen",
+    contextMenuMarkNotIncluded: "Aus Auto-Playlists und Mixen herauslassen",
+    contextMenuIncludeInPlaylists: "Wieder in Auto-Playlists und Mixe aufnehmen",
+    markedNotIncluded: "{name} wird in Auto-Playlists und Mixen ausgelassen",
+    unmarkedNotIncluded: "{name} ist wieder in Auto-Playlists und Mixen",
     notIncludedBadgeTooltip:
       "Nicht in automatischen Wiedergabelisten oder beim Nachfüllen der automatischen Wiedergabe enthalten",
     noFilterResults: "Keine Titel passen zu „{query}“",
@@ -2482,6 +2482,8 @@ export const de = {
     hateTooltip: "Nicht gemochter Titel",
     clearHateTooltip: "Abneigung zurücknehmen",
     hateAction: "Titel nicht mögen",
+    dislikedToast:
+      "{name} gefällt dir nicht. Auto-Playlists, Titelradio und Mixe überspringen den Titel.",
   },
   fileFailure: {
     fileMissing: "Die Datei fehlt. Durchsuche die Bibliothek erneut und versuche es noch einmal.",

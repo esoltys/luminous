@@ -1656,10 +1656,10 @@ export const uk = {
     contextMenuEditTags: "Редагувати теги",
     contextMenuPinHome: "Закріпити на головній",
     contextMenuUnpinHome: "Відкріпити від головної",
-    contextMenuMarkNotIncluded: "Не включати до автопідбірок",
-    contextMenuIncludeInPlaylists: "Включити до автопідбірок",
-    markedNotIncluded: "«{name}» позначено як виключену",
-    unmarkedNotIncluded: "«{name}» знову включено до списків відтворення",
+    contextMenuMarkNotIncluded: "Прибрати з автопідбірок і міксів",
+    contextMenuIncludeInPlaylists: "Повернути до автопідбірок і міксів",
+    markedNotIncluded: "«{name}» прибрано з автопідбірок і міксів",
+    unmarkedNotIncluded: "«{name}» повернуто до автопідбірок і міксів",
     notIncludedBadgeTooltip: "Не входить в автосписки та автопоповнення черги",
     noFilterResults: "Немає пісень за запитом «{query}»",
     editSmartPlaylistBtn: "Редагування розумного списку відтворення…",
@@ -2595,6 +2595,8 @@ export const uk = {
     hateTooltip: "Пісня, що не подобається",
     clearHateTooltip: "Скасувати «не подобається»",
     hateAction: "Не подобається",
+    dislikedToast:
+      "«{name}» Вам не подобається. Автопідбірки, радіо за піснею та мікси її пропускатимуть.",
   },
   fileFailure: {
     fileMissing: "Файл відсутній. Повторно проскануйте бібліотеку та спробуйте ще раз.",

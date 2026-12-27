@@ -258,6 +258,10 @@
     const newLoved = song.loved === -1 ? 0 : -1;
     try {
       song.loved = await invoke<number>("set_song_loved", { songId: song.id, loved: newLoved });
+      // Disliking also changes what gets picked for the listener, so say so.
+      if (song.loved === -1) {
+        toastStore.show(i18n.t("rating.dislikedToast", { name: songDisplayTitle(song) }));
+      }
     } catch (e) {
       console.error("Failed to update dislike:", e);
     }
@@ -382,8 +386,8 @@
     <ContextMenuItem
       icon={song.not_included ? Eye : EyeSlash}
       label={song.not_included
-        ? i18n.t("playlists.contextMenuIncludeInPlaylists", {}, "Include in auto-playlists")
-        : i18n.t("playlists.contextMenuMarkNotIncluded", {}, "Don't Include in Auto-Playlists")}
+        ? i18n.t("playlists.contextMenuIncludeInPlaylists")
+        : i18n.t("playlists.contextMenuMarkNotIncluded")}
       onclick={() => {
         handleToggleNotIncluded();
         onClose();

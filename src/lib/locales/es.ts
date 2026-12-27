@@ -1552,10 +1552,10 @@ export const es = {
     contextMenuEditTags: "Editar etiquetas",
     contextMenuPinHome: "Anclar a Inicio",
     contextMenuUnpinHome: "Desanclar de Inicio",
-    contextMenuMarkNotIncluded: "No incluir en listas automáticas",
-    contextMenuIncludeInPlaylists: "Incluir en listas automáticas",
-    markedNotIncluded: "Se marcó {name} como no incluida",
-    unmarkedNotIncluded: "Se volvió a incluir {name} en las listas de reproducción",
+    contextMenuMarkNotIncluded: "Dejar fuera de listas automáticas y mezclas",
+    contextMenuIncludeInPlaylists: "Volver a incluir en listas automáticas y mezclas",
+    markedNotIncluded: "{name} queda fuera de las listas automáticas y las mezclas",
+    unmarkedNotIncluded: "{name} vuelve a las listas automáticas y las mezclas",
     notIncludedBadgeTooltip:
       "No se incluye en las listas automáticas ni en el relleno de reproducción automática",
     noFilterResults: "Ninguna canción coincide con «{query}»",
@@ -2468,6 +2468,8 @@ export const es = {
     hateTooltip: "Canción que no te gusta",
     clearHateTooltip: "Quitar «no me gusta»",
     hateAction: "No me gusta esta canción",
+    dislikedToast:
+      "No te gusta {name}. Las listas automáticas, la radio de canción y las mezclas la saltarán.",
   },
   fileFailure: {
     fileMissing: "Falta el archivo. Vuelve a escanear la biblioteca e inténtalo de nuevo.",

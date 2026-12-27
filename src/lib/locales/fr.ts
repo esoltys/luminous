@@ -1567,10 +1567,10 @@ export const fr: DeepStringRecord<typeof en> = {
     contextMenuEditTags: "Modifier les étiquettes",
     contextMenuPinHome: "Épingler à l'accueil",
     contextMenuUnpinHome: "Détacher de l'accueil",
-    contextMenuMarkNotIncluded: "Ne pas inclure dans les listes automatiques",
-    contextMenuIncludeInPlaylists: "Inclure dans les listes automatiques",
-    markedNotIncluded: "{name} marqué(e) comme non inclus(e)",
-    unmarkedNotIncluded: "{name} de nouveau inclus(e) dans les listes de lecture",
+    contextMenuMarkNotIncluded: "Retirer des listes automatiques et des mix",
+    contextMenuIncludeInPlaylists: "Remettre dans les listes automatiques et les mix",
+    markedNotIncluded: "{name} retiré(e) des listes automatiques et des mix",
+    unmarkedNotIncluded: "{name} remis(e) dans les listes automatiques et les mix",
     notIncludedBadgeTooltip:
       "Non inclus dans les listes de lecture automatiques ni le remplissage automatique",
     noFilterResults: 'Aucune chanson ne correspond à "{query}"',
@@ -2588,6 +2588,8 @@ export const fr: DeepStringRecord<typeof en> = {
     hateTooltip: "Chanson non appréciée",
     clearHateTooltip: "Ne plus marquer comme non appréciée",
     hateAction: "Marquer comme chanson non appréciée",
+    dislikedToast:
+      "{name} marqué(e) comme non appréciée. Les listes automatiques, la radio de chanson et les mix l’ignoreront.",
   },
   fileFailure: {
     fileMissing: "Le fichier est introuvable. Réanalysez la bibliothèque, puis réessayez.",
