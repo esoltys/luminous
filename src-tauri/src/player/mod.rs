@@ -4,6 +4,7 @@
 //! Owns playback state, persistence, and scrobble point tracking.
 
 mod order;
+mod position_saver;
 
 use crate::{
     audio::AudioEngine,
@@ -16,6 +17,7 @@ use crate::{
 };
 use anyhow::{anyhow, Result};
 use order::{OrderTarget, OrderTargetKind, PlayOrder};
+pub use position_saver::PositionSaver;
 use std::sync::Arc;
 use tokio::sync::Mutex;
 
@@ -227,6 +229,7 @@ fn repeat_mode_from_key(key: &str) -> RepeatMode {
 
 pub struct Player {
     db: Arc<Database>,
+    position_saver: PositionSaver,
     audio: Arc<Mutex<AudioEngine>>,
 
     // Current playback context
@@ -469,6 +472,7 @@ impl Player {
         let scrobble_point_nanosec = restored_song.as_ref().and_then(Self::scrobble_point_for);
 
         let player = Self {
+            position_saver: PositionSaver::new(db.clone()),
             db,
             audio,
             current_song: restored_song.clone(),
@@ -776,8 +780,7 @@ impl Player {
             }
         }
         self.persist_current_song().await;
-        self.persist_position(if real_play { start_ns } else { 0 })
-            .await;
+        self.persist_position(if real_play { start_ns } else { 0 });
 
         if real_play {
             let audio = self.audio.lock().await;
@@ -901,28 +904,18 @@ impl Player {
         }
     }
 
-    /// Write the current playback position to `app_state` for restart
-    /// restore. Called on every seek/pause/track-change and, while a track
-    /// keeps playing, periodically by `lib.rs`'s position-tick loop —
-    /// intentionally cheap (one `INSERT OR REPLACE`) since it runs often.
-    ///
-    /// Runs on a blocking thread for the same reason as
-    /// `persist_current_song` above (#1097).
-    pub async fn persist_position(&self, position_nanosec: u64) {
-        let db = self.db.clone();
-        let result = tokio::task::spawn_blocking(move || {
-            if let Ok(conn) = db.pool.get() {
-                app_state_set(
-                    &conn,
-                    "last_position_nanosec",
-                    &position_nanosec.to_string(),
-                );
-            }
-        })
-        .await;
-        if let Err(e) = result {
-            log::warn!("persist_position task panicked: {e}");
-        }
+    /// Save the current playback position to `app_state` for restart restore.
+    /// Called on every seek/pause/track-change and, while a track keeps
+    /// playing, periodically by `lib.rs`'s position-tick loop. Never waits for
+    /// the database (see [`PositionSaver`]).
+    pub fn persist_position(&self, position_nanosec: u64) {
+        self.position_saver.save(position_nanosec);
+    }
+
+    /// The writer behind [`persist_position`](Self::persist_position), for
+    /// whoever must know the position is on disk, such as quitting.
+    pub fn position_saver(&self) -> PositionSaver {
+        self.position_saver.clone()
     }
 
     /// How long a live loudness-gain change ramps over when a track is
@@ -1056,10 +1049,14 @@ impl Player {
     }
 
     pub async fn pause(&self) -> Result<()> {
-        let pos = self.audio.lock().await.current_position_nanosec();
-        self.persist_position(pos).await;
         let fade_ms = self.fade_duration_ms().await;
-        self.audio.lock().await.pause(fade_ms)
+        // The audio stops first: saving the position is bookkeeping.
+        let (position, paused) = {
+            let audio = self.audio.lock().await;
+            (audio.current_position_nanosec(), audio.pause(fade_ms))
+        };
+        self.persist_position(position);
+        paused
     }
 
     pub async fn resume(&self) -> Result<()> {
@@ -1267,7 +1264,7 @@ impl Player {
         self.current_playlist_id = None;
         self.station_now_playing = None;
         self.persist_current_song().await;
-        self.persist_position(0).await;
+        self.persist_position(0);
         let fade_ms = self.fade_duration_ms().await;
         self.audio.lock().await.stop(fade_ms)
     }
@@ -1279,7 +1276,7 @@ impl Player {
     /// plain, non-CUE song, so this is a no-op for the common case).
     pub async fn seek_to(&self, position_nanosec: u64) -> Result<()> {
         let absolute_ns = position_nanosec + self.current_song_beginning_nanosec();
-        self.persist_position(absolute_ns).await;
+        self.persist_position(absolute_ns);
         self.audio.lock().await.seek_to(absolute_ns)
     }
 
@@ -1992,7 +1989,8 @@ mod tests {
 
         player.current_song = None;
         player.persist_current_song().await;
-        player.persist_position(0).await;
+        player.persist_position(0);
+        player.position_saver().flush();
 
         let conn = db_arc.pool.get().unwrap();
         let song_id_exists: Result<String, _> = conn.query_row(
@@ -2504,6 +2502,8 @@ mod tests {
             4,
             "manual skip must drain play_next before continuing the playlist"
         );
+
+        player.position_saver().flush();
 
         // The concrete regression: restart persistence must reflect the
         // queued track that's actually playing now, not the previous one.
