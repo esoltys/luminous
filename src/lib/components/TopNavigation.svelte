@@ -12,10 +12,13 @@
     FolderIcon,
     UserIcon as User,
     DiscIcon as Disc,
+    GearIcon as Settings,
+    QuestionIcon as HelpCircle,
     PlaylistIcon as ListMusic,
     MusicNotesIcon as Music,
     ClockCounterClockwiseIcon as History,
     SparkleIcon as Sparkles,
+    ArrowUpIcon as ArrowUp,
   } from "phosphor-svelte";
   import X from "./XIcon.svelte";
   import {
@@ -34,6 +37,7 @@
   import { themeStore } from "../stores/theme.svelte";
   import { i18n } from "../stores/i18n.svelte";
   import { picardStore } from "../stores/picard.svelte";
+  import { updaterStore } from "../stores/updater.svelte";
   import { filesStore } from "../stores/files.svelte";
   import { radioStore, mergeStationSuggestions } from "../stores/radio.svelte";
   import type { FolderSearchResult, RadioDirectoryStation, RecentSearchItem } from "../types";
@@ -57,6 +61,20 @@
   let searchContainerRef: HTMLDivElement | undefined;
   let searchDropdownRef: HTMLDivElement | undefined = $state();
   let isSearchFocused = $state(false);
+
+  // Fills the Settings or Help button while its page is showing.
+  const CURRENT_PAGE_CLASS =
+    "aria-[current=page]:bg-brand-accent! aria-[current=page]:text-brand-accent-contrast!";
+
+  const hasUpdate = $derived(
+    updaterStore.updateAvailable || updaterStore.installStatus === "ready-to-restart",
+  );
+  // The update marker is only drawn, so the button's name has to say it too.
+  const settingsLabel = $derived(
+    hasUpdate
+      ? `${i18n.t("sidebar.settings")} (${i18n.t("settings.updateAvailable")})`
+      : i18n.t("sidebar.settings"),
+  );
 
   const isFilesFilterMode = $derived(filesStore.isFilteringFolder);
   // An album or artist page shows its own matches, so a library-wide count
@@ -1169,12 +1187,43 @@
     </Button>
   </div>
 
-  <!-- The logo links to About. It stays visible at every width where TopNavigation
-       is shown (sm and up; below sm, Immersive Mode force-engages). ms-auto keeps
-       it pinned to the header's inline-end edge instead of drifting up against the
-       search box. No overflow clipping here: it would cut off the button's focus ring. -->
-  <div class="hidden sm:flex flex-shrink-0 ms-auto">
-    <AppLogo />
+  <!-- ms-auto pins the group to the header's inline-end edge instead of letting it
+       drift up against the search box. No overflow clipping here: it would cut off
+       the buttons' focus rings. -->
+  <div class="flex flex-shrink-0 items-center gap-2 ms-auto">
+    <!-- Settings and Help stay at every width; back/forward and the logo give way first. -->
+    <IconActionButton
+      variant="ghost"
+      title={settingsLabel}
+      aria-current={navigationStore.activeTab === "settings" ? "page" : undefined}
+      data-walkthrough-target="library-folders"
+      class="relative {CURRENT_PAGE_CLASS}"
+      onclick={() => (navigationStore.activeTab = "settings")}
+    >
+      {#snippet icon()}
+        <Settings class="w-5 h-5" />
+        {#if hasUpdate}
+          <span
+            class="absolute top-0.5 end-0.5 p-0.5 rounded-full bg-brand-accent text-brand-accent-contrast flex items-center justify-center"
+          >
+            <ArrowUp class="w-2.5 h-2.5 stroke-[2.5]" />
+          </span>
+        {/if}
+      {/snippet}
+    </IconActionButton>
+    <IconActionButton
+      variant="ghost"
+      title={i18n.t("sidebar.help")}
+      aria-current={navigationStore.activeTab === "help" ? "page" : undefined}
+      class={CURRENT_PAGE_CLASS}
+      onclick={() => (navigationStore.activeTab = "help")}
+    >
+      {#snippet icon()}<HelpCircle class="w-5 h-5" />{/snippet}
+    </IconActionButton>
+    <!-- The logo links to About. -->
+    <div class="hidden sm:flex">
+      <AppLogo />
+    </div>
   </div>
 </header>
 

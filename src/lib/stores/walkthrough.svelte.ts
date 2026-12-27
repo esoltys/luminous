@@ -128,7 +128,7 @@ const STEPS: WalkthroughStep[] = [
     targetSelector: '[data-walkthrough-target="library-folders"]',
     titleKey: "walkthrough.steps.libraryFolders.title",
     descriptionKey: "walkthrough.steps.libraryFolders.description",
-    placement: "right",
+    placement: "bottom",
     beforeStep: () => {
       navigationStore.openSettings("sources");
     },

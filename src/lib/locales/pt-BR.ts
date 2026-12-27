@@ -20,7 +20,6 @@ export const ptBR = {
     scanningPhaseTooltip: "Fase da verificação: {phase} ({scanned}/{total})",
     scanningPhaseLabel: "Fase: {phase}",
     connectIntegrations: "Conectar",
-    connected: "Conectado",
     scrobblingPaused: "Scrobbling pausado",
     scrobblingActive: "Scrobbling ativo",
     pinned: "Fixados",
@@ -3238,7 +3237,7 @@ export const ptBR = {
       sidebar: {
         title: "Navegue pela biblioteca",
         description:
-          "Alterne entre Início, Biblioteca, Playlists, Arquivos, Estatísticas, Configurações e Ajuda por aqui.",
+          "Alterne entre Início, Biblioteca, Playlists, Arquivos e Estatísticas por aqui.",
       },
       topNavigation: {
         title: "Encontre e abra músicas",

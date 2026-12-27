@@ -12,7 +12,6 @@ import { i18n } from "../stores/i18n.svelte";
 import { scrobblerStore } from "../stores/scrobbler.svelte";
 import { filesStore } from "../stores/files.svelte";
 import { prefs } from "../stores/prefs.svelte";
-import { updaterStore } from "../stores/updater.svelte";
 
 vi.mock("@tauri-apps/plugin-dialog", () => ({
   open: vi.fn().mockResolvedValue(null),
@@ -187,7 +186,7 @@ describe("Sidebar.svelte", () => {
       const dot = getByTestId("scrobbling-status-dot");
       expect(dot).toHaveClass("bg-brand-text-primary");
       expect(dot).toHaveAttribute("aria-label", "Scrobbling active");
-      expect(getByTitle("Connected – Scrobbling active")).toBeInTheDocument();
+      expect(getByTitle("Scrobbling active")).toBeInTheDocument();
     });
 
     it("shows a hollow dot, title suffix and label while scrobbling is paused", () => {
@@ -196,7 +195,7 @@ describe("Sidebar.svelte", () => {
       const dot = getByTestId("scrobbling-status-dot");
       expect(dot).toHaveClass("bg-transparent");
       expect(dot).toHaveAttribute("aria-label", "Scrobbling paused");
-      expect(getByTitle("Connected – Scrobbling paused")).toBeInTheDocument();
+      expect(getByTitle("Scrobbling paused")).toBeInTheDocument();
     });
 
     it("ignores a stale paused flag when scrobbling is disabled", () => {
@@ -205,7 +204,7 @@ describe("Sidebar.svelte", () => {
       scrobblerStore.paused = true;
       const { getByTestId, getByTitle } = render(Sidebar, { props: { width: 256 } });
       expect(getByTestId("scrobbling-status-dot")).toHaveClass("bg-brand-text-primary");
-      expect(getByTitle("Connected")).toBeInTheDocument();
+      expect(getByTitle(/Scrobbling/)).toBeInTheDocument();
     });
 
     it("shows Connect... when not connected and opens integrations settings on click", async () => {
@@ -224,35 +223,23 @@ describe("Sidebar.svelte", () => {
     });
   });
 
-  // Settings, Connect/Connected (when online), and Help all live inside the scrolling <nav>.
+  // Settings and Help moved to the top bar (#3347); Connect/Scrobbling stays here.
   describe("scrolling nav & integrations placement", () => {
     afterEach(() => {
       prefs.onlineEnabled = true;
-      updaterStore.updateAvailable = false;
     });
 
     it.each([256, 64])(
-      "renders Settings, Connect..., and Help inside the scrolling nav without a footer at width %i",
+      "keeps Connect inside the scrolling nav, without Settings or Help, at width %i",
       (width) => {
-        const { container, getByTitle } = render(Sidebar, { props: { width } });
+        const { container, getByTitle, queryByTitle } = render(Sidebar, { props: { width } });
         const nav = container.querySelector("nav")!;
         expect(nav).toHaveClass("overflow-y-auto");
         expect(nav).toHaveClass("scroll-layer");
         expect(container.querySelector('[data-testid="sidebar-footer"]')).toBeNull();
-
-        const settingsBtn = getByTitle("Settings");
-        const connectBtn = getByTitle("Connect");
-        const helpBtn = getByTitle("Help");
-        for (const btn of [settingsBtn, connectBtn, helpBtn]) {
-          expect(nav.contains(btn)).toBe(true);
-        }
-
-        const navButtons = Array.from<HTMLElement>(nav.querySelectorAll("button"));
-        const settingsIdx = navButtons.indexOf(settingsBtn);
-        const connectIdx = navButtons.indexOf(connectBtn);
-        const helpIdx = navButtons.indexOf(helpBtn);
-        expect(connectIdx).toBe(settingsIdx + 1);
-        expect(helpIdx).toBe(connectIdx + 1);
+        expect(nav.contains(getByTitle("Connect"))).toBe(true);
+        expect(queryByTitle("Settings")).toBeNull();
+        expect(queryByTitle("Help")).toBeNull();
       },
     );
 
@@ -261,11 +248,9 @@ describe("Sidebar.svelte", () => {
       expect(container.querySelector("nav")!.contains(getByTitle("Stats"))).toBe(true);
     });
 
-    it("still shows Settings and Help while Offline, and omits Connect...", () => {
+    it("omits Connect... while Offline", () => {
       prefs.onlineEnabled = false;
-      const { container, getByTitle, queryByTitle } = render(Sidebar, { props: { width: 256 } });
-      expect(getByTitle("Settings")).toBeInTheDocument();
-      expect(getByTitle("Help")).toBeInTheDocument();
+      const { container, queryByTitle } = render(Sidebar, { props: { width: 256 } });
       expect(queryByTitle("Connect")).toBeNull();
       expect(container.querySelector('[data-testid="sidebar-footer"]')).toBeNull();
     });
@@ -280,25 +265,6 @@ describe("Sidebar.svelte", () => {
         const tree = getByRole("button", { name }).parentElement!;
         expect(tree).toHaveClass("border-s-2");
       }
-    });
-
-    it("keeps the walkthrough target on Settings and switches tabs on click", async () => {
-      const { getByTitle } = render(Sidebar, { props: { width: 256 } });
-      const settings = getByTitle("Settings");
-      expect(settings).toHaveAttribute("data-walkthrough-target", "library-folders");
-
-      await fireEvent.click(settings);
-      expect(navigationStore.activeTab).toBe("settings");
-      await fireEvent.click(getByTitle("Help"));
-      expect(navigationStore.activeTab).toBe("help");
-    });
-
-    it.each([256, 64])("shows the update badge on Settings at width %i", (width) => {
-      updaterStore.updateAvailable = true;
-      const { getByTitle } = render(Sidebar, { props: { width } });
-      const settings = getByTitle(/^Settings \(/);
-      // The gear icon plus the arrow badge.
-      expect(settings.querySelectorAll("svg")).toHaveLength(2);
     });
   });
 });
@@ -462,15 +428,7 @@ describe("Sidebar.svelte - File Drag & Drop (#1888)", () => {
 
   it("uses a consistent text-sm font-medium scale across all expanded nav buttons and text-xs for section labels", () => {
     const { getByRole, getByText } = render(Sidebar, { props: { width: 256 } });
-    for (const name of [
-      /home/i,
-      /artists/i,
-      /songs/i,
-      /auto/i,
-      /organize/i,
-      /settings/i,
-      /help/i,
-    ]) {
+    for (const name of [/home/i, /artists/i, /songs/i, /auto/i, /organize/i, /stats/i]) {
       const btn = getByRole("button", { name });
       expect(btn).toHaveClass("text-sm", "font-medium");
       expect(btn).not.toHaveClass("text-xs", "font-semibold");

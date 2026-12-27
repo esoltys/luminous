@@ -20,7 +20,6 @@ export const zhHans = {
     scanningPhaseTooltip: "扫描阶段：{phase}（{scanned}/{total}）",
     scanningPhaseLabel: "阶段：{phase}",
     connectIntegrations: "连接",
-    connected: "已连接",
     scrobblingPaused: "已暂停 Scrobble",
     scrobblingActive: "Scrobble 已启用",
     pinned: "已固定",
@@ -2979,7 +2978,7 @@ export const zhHans = {
     steps: {
       sidebar: {
         title: "浏览您的媒体库",
-        description: "从这里在主页、媒体库、播放列表、文件、统计、设置和帮助之间快速切换。",
+        description: "从这里在主页、媒体库、播放列表、文件和统计之间快速切换。",
       },
       topNavigation: {
         title: "查找并打开音乐",

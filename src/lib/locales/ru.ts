@@ -20,7 +20,6 @@ export const ru = {
     scanningPhaseTooltip: "Этап сканирования: {phase} ({scanned}/{total})",
     scanningPhaseLabel: "Этап: {phase}",
     connectIntegrations: "Подключить",
-    connected: "Подключено",
     scrobblingPaused: "Скробблинг приостановлен",
     scrobblingActive: "Скробблинг включён",
     pinned: "Закреплённые",
@@ -3442,7 +3441,7 @@ export const ru = {
       sidebar: {
         title: "Навигация по библиотеке",
         description:
-          "Отсюда можно перейти на главную, в библиотеку, списки воспроизведения, файлы, статистику, параметры и справку.",
+          "Отсюда можно перейти на главную, в библиотеку, списки воспроизведения, файлы и статистику.",
       },
       topNavigation: {
         title: "Поиск и открытие музыки",

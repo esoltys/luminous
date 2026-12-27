@@ -20,7 +20,6 @@ export const hi = {
     scanningPhaseTooltip: "स्कैन चरण: {phase} ({scanned}/{total})",
     scanningPhaseLabel: "चरण: {phase}",
     connectIntegrations: "कनेक्ट करें",
-    connected: "कनेक्टेड",
     scrobblingPaused: "स्क्रॉबलिंग रुकी हुई है",
     scrobblingActive: "स्क्रॉबलिंग चालू है",
     pinned: "पिन किए गए",
@@ -3132,7 +3131,7 @@ export const hi = {
     steps: {
       sidebar: {
         title: "अपनी लाइब्रेरी नेविगेट करें",
-        description: "यहाँ से होम, अपनी लाइब्रेरी, प्लेलिस्ट, फ़ाइलें, सांख्यिकी, सेटिंग्स और सहायता के बीच जाएँ।",
+        description: "यहाँ से होम, अपनी लाइब्रेरी, प्लेलिस्ट, फ़ाइलें और सांख्यिकी के बीच जाएँ।",
       },
       topNavigation: {
         title: "संगीत खोजें और खोलें",
