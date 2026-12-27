@@ -31,14 +31,18 @@ class FilesStore {
   /** Monotonic token incremented to force refreshing the file browser listings (#1887). */
   reloadToken = $state(0);
   /** Instant filter query for the folder currently open in the Files view (#1886). */
-  filterQuery = $state("");
+  get filterQuery(): string {
+    return navigationStore.filesFilter;
+  }
+  set filterQuery(value: string) {
+    navigationStore.filesFilter = value;
+  }
   /** Number of entries matching `filterQuery` in the currently open folder. */
   filterMatchCount = $state(0);
   /** Total entries in the currently open folder. */
   filterTotalCount = $state(0);
   /** Display name of the currently open folder, for the search placeholder. */
   activeFolderTitle = $state("");
-  private lastLocationKey = "";
   get devices(): ConnectedDevice[] {
     return devicesStore.devices;
   }
@@ -84,16 +88,6 @@ class FilesStore {
       $effect(() => {
         void devicesStore.devices;
         this.leaveGoneSource();
-      });
-      $effect(() => {
-        const loc = navigationStore.filesLocation;
-        const key = loc
-          ? `${sourceKey(loc.source)}:${loc.source.kind === "device" ? (loc.source.storage ?? "") : ""}:${JSON.stringify(loc.path)}`
-          : "";
-        if (key !== this.lastLocationKey) {
-          this.lastLocationKey = key;
-          this.filterQuery = "";
-        }
       });
     });
     this.init();

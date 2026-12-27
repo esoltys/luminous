@@ -424,11 +424,6 @@
   // currently displayed sort — preserving the existing behavior.
   let rangeSelectionRows = $derived(songs.filter((s) => matchingIds.has(s.id)).map(libraryRow));
 
-  function goBack() {
-    navigationStore.selectedAlbumName = null;
-    navigationStore.activeSubTab = "albums";
-  }
-
   async function handlePlaySong(song: Song) {
     const list = shownSongs;
     const index = list.findIndex((s) => s.id === song.id);

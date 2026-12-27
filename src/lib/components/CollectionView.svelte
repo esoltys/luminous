@@ -463,16 +463,19 @@
 
 {#snippet songsEmptyState()}
   {#if filteredSongs.length === 0 && collectionStore.searchQuery}
-    <SearchEmptyState
-      icon={Music}
-      title={i18n.t("collection.noSongsTitle")}
-      matchQueryText={i18n.t("collection.noTracksMatchQuery")}
-      query={collectionStore.searchQuery}
-      onReset={() => {
-        collectionStore.searchQuery = "";
-        collectionStore.search("");
-      }}
-    />
+    <!-- Not while the matches are still loading, e.g. a query Back restored. -->
+    {#if !collectionStore.restoringSearch}
+      <SearchEmptyState
+        icon={Music}
+        title={i18n.t("collection.noSongsTitle")}
+        matchQueryText={i18n.t("collection.noTracksMatchQuery")}
+        query={collectionStore.searchQuery}
+        onReset={() => {
+          collectionStore.searchQuery = "";
+          collectionStore.search("");
+        }}
+      />
+    {/if}
   {:else}
     <!-- Library has no songs at all yet (no watched folders) — a distinct
          welcome moment, not a "your search/filters found nothing" state. -->

@@ -416,6 +416,7 @@ describe("leaving a detail page for search results (#3196)", () => {
 
 describe("history onto a detail page (#3196)", () => {
   it("drops a query typed after leaving it", async () => {
+    await collectionStore.search("");
     navigationStore.activeTab = "collection";
     navigationStore.activeSubTab = "albums";
     navigationStore.selectedAlbumName = "Abbey Road";
@@ -427,5 +428,58 @@ describe("history onto a detail page (#3196)", () => {
 
     expect(navigationStore.selectedAlbumName).toBe("Abbey Road");
     expect(collectionStore.searchQuery).toBe("");
+  });
+});
+
+describe("Back and Forward keep each view's search and filter (#3384)", () => {
+  const settle = () => Promise.resolve();
+
+  it("returns to the filtered album grid, and Forward to the unfiltered album", async () => {
+    navigationStore.activeTab = "collection";
+    navigationStore.activeSubTab = "albums";
+    navigationStore.selectedArtistName = null;
+    navigationStore.selectedAlbumName = null;
+    await settle();
+    await collectionStore.search("Stellaris");
+
+    navigationStore.viewAlbum("Stellaris Suite");
+    await settle();
+    expect(collectionStore.searchQuery).toBe("");
+
+    navigationStore.goBack();
+    expect(navigationStore.selectedAlbumName).toBeNull();
+    expect(collectionStore.searchQuery).toBe("Stellaris");
+
+    navigationStore.goForward();
+    expect(navigationStore.selectedAlbumName).toBe("Stellaris Suite");
+    expect(collectionStore.searchQuery).toBe("");
+  });
+
+  it("adds no history entry for typing", async () => {
+    navigationStore.viewArtist("Before Typing");
+    await settle();
+    navigationStore.viewArtist("Typing Here");
+    await settle();
+    await collectionStore.search("abc");
+
+    navigationStore.goBack();
+
+    expect(navigationStore.selectedArtistName).toBe("Before Typing");
+  });
+
+  it("restores the folder filter after opening a subfolder", async () => {
+    const source = { kind: "folder", id: 1 } as const;
+    navigationStore.viewFiles(source, ["Games"]);
+    await settle();
+    navigationStore.filesFilter = "stell";
+
+    navigationStore.viewFiles(source, ["Games", "Stellaris"]);
+    await settle();
+    expect(navigationStore.filesFilter).toBe("");
+
+    navigationStore.goBack();
+    expect(navigationStore.filesFilter).toBe("stell");
+    navigationStore.goForward();
+    expect(navigationStore.filesFilter).toBe("");
   });
 });

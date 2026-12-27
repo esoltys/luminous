@@ -5,7 +5,6 @@ import {
   type SettingsTab,
   type AutoPlaylistRef,
 } from "../stores/navigation.svelte";
-import { collectionStore } from "../stores/collection.svelte";
 import type { ScriptNavigationApi, ScriptWaitApi } from "./types";
 import { sameAlbum } from "../utils/albumKey";
 
@@ -17,8 +16,7 @@ import { sameAlbum } from "../utils/albumKey";
 export function createNavigationController(wait: ScriptWaitApi): ScriptNavigationApi {
   return {
     async to(tab: ActiveTab, subTab?: ActiveSubTab | "auto" | "custom"): Promise<void> {
-      collectionStore.searchQuery = "";
-      collectionStore.searchResults = [];
+      navigationStore.leaveSearch();
 
       navigationStore.activeTab = tab;
       if (subTab === "auto" || subTab === "custom") {

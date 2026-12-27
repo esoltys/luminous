@@ -104,6 +104,21 @@ interface NavigationView {
   filesLocation: FilesLocation | null;
 }
 
+/** A history entry: a view, plus the text filtering it when it was left. */
+interface HistoryEntry {
+  view: NavigationView;
+  search: string;
+  filesFilter: string;
+}
+
+/** Names the folder a Files location shows, whichever entry or device tab is up. */
+function folderKey(location: FilesLocation | null): string {
+  if (!location) return "";
+  const { source, path } = location;
+  const storage = source.kind === "device" ? (source.storage ?? "") : "";
+  return JSON.stringify([source.kind, source.id, storage, path]);
+}
+
 const MAX_HISTORY = 50;
 
 class NavigationStore {
@@ -317,13 +332,20 @@ class NavigationStore {
     return this._filesLocation;
   }
   set filesLocation(val) {
+    const folderChanged = folderKey(val) !== folderKey(this._filesLocation);
+    // Records the departing folder's filter, so this comes before clearing it.
+    this.scheduleRecordHistory();
     this._filesLocation = val;
+    if (folderChanged) this.filesFilter = "";
     if (typeof window !== "undefined") {
       if (val) localStorage.setItem("navigation_filesLocation", JSON.stringify(val));
       else localStorage.removeItem("navigation_filesLocation");
     }
-    this.scheduleRecordHistory();
   }
+
+  /** Instant filter text for the folder open in the Files view (#1886). Lives
+   * here, not in `filesStore`, so history can keep it per view. */
+  filesFilter = $state("");
 
   /** Opens the Files view at a folder of `source`, or the overview without one. */
   viewFiles(source?: FileSource, path: string[] = []) {
@@ -359,7 +381,7 @@ class NavigationStore {
   // so that a single user action touching several fields in sequence (e.g.
   // viewArtist() setting activeTab/activeSubTab/selectedArtistName) records
   // one history entry instead of one per field write.
-  private history = $state<NavigationView[]>([]);
+  private history = $state<HistoryEntry[]>([]);
   private historyIndex = $state(-1);
   private isNavigatingHistory = false;
   private historyRecordScheduled = false;
@@ -424,8 +446,19 @@ class NavigationStore {
     };
   }
 
+  /** Notes the text filtering the view being left on its history entry. */
+  private stampCurrentEntry() {
+    const current = this.history[this.historyIndex];
+    if (!current) return;
+    current.search = collectionStore.searchQuery;
+    current.filesFilter = this.filesFilter;
+  }
+
+  /** Called on every navigation. The first call of a batch stamps the departing
+   * entry, so it must come before anything clears the search or filter. */
   private scheduleRecordHistory() {
     if (this.isNavigatingHistory || this.historyRecordScheduled) return;
+    this.stampCurrentEntry();
     this.historyRecordScheduled = true;
     queueMicrotask(() => {
       this.historyRecordScheduled = false;
@@ -433,24 +466,33 @@ class NavigationStore {
     });
   }
 
-  private recordHistory() {
-    const snap = this.snapshotView();
-    const current = this.historyIndex >= 0 ? this.history[this.historyIndex] : undefined;
-    if (current && JSON.stringify(current) === JSON.stringify(snap)) return;
+  /** Clears the search for a move to another view, which starts unfiltered;
+   * Back brings it back. */
+  leaveSearch() {
+    this.scheduleRecordHistory();
+    collectionStore.searchQuery = "";
+    collectionStore.searchResults = [];
+  }
+
+  // The constructor passes `search` because it can't read `collectionStore`:
+  // that module imports this one, and may not have finished loading.
+  private recordHistory(search = collectionStore.searchQuery) {
+    const view = this.snapshotView();
+    const current = this.history[this.historyIndex];
+    // Typing alone adds no entry: only a different view does.
+    if (current && JSON.stringify(current.view) === JSON.stringify(view)) return;
 
     const truncated = this.history.slice(0, this.historyIndex + 1);
-    truncated.push(snap);
+    truncated.push({ view, search, filesFilter: this.filesFilter });
     if (truncated.length > MAX_HISTORY) truncated.shift();
     this.history = truncated;
     this.historyIndex = truncated.length - 1;
   }
 
-  private applyHistorySnapshot(snap: NavigationView) {
+  private applyHistoryEntry({ view: snap, search, filesFilter }: HistoryEntry) {
     this.isNavigatingHistory = true;
-    // The query filters album and artist pages and isn't part of history, so
-    // one typed elsewhere must not carry back onto them (#3196).
-    const opensDetail = snap.selectedAlbumName !== null || snap.selectedArtistName !== null;
-    if (snap.activeTab === "collection" && opensDetail) void collectionStore.search("");
+    // Before the view changes, so it renders already filtered.
+    if (search !== collectionStore.searchQuery) void collectionStore.restoreSearch(search);
     this.activeTab = snap.activeTab;
     this.activeSubTab = snap.activeSubTab;
     this.playlistsSubTab = snap.playlistsSubTab;
@@ -461,6 +503,7 @@ class NavigationStore {
     this.selectedAutoPlaylist = snap.selectedAutoPlaylist;
     this.selectedMixKey = snap.selectedMixKey ?? null;
     this.filesLocation = snap.filesLocation;
+    this.filesFilter = filesFilter;
     if (snap.selectedPlaylistId !== null) {
       playlistsStore.selectPlaylist(snap.selectedPlaylistId);
     }
@@ -469,14 +512,16 @@ class NavigationStore {
 
   goBack() {
     if (!this.canGoBack) return;
+    this.stampCurrentEntry();
     this.historyIndex--;
-    this.applyHistorySnapshot(this.history[this.historyIndex]);
+    this.applyHistoryEntry(this.history[this.historyIndex]);
   }
 
   goForward() {
     if (!this.canGoForward) return;
+    this.stampCurrentEntry();
     this.historyIndex++;
-    this.applyHistorySnapshot(this.history[this.historyIndex]);
+    this.applyHistoryEntry(this.history[this.historyIndex]);
   }
 
   constructor() {
@@ -551,7 +596,7 @@ class NavigationStore {
 
     // Seed history with the restored (or default) view so Back/Forward
     // have a starting point instead of an empty stack on boot.
-    this.recordHistory();
+    this.recordHistory("");
   }
 
   /**
@@ -608,8 +653,7 @@ class NavigationStore {
     specPrefix: string,
     selector: string,
   ) {
-    collectionStore.searchQuery = "";
-    collectionStore.searchResults = [];
+    this.leaveSearch();
     this.selectedArtistName = null;
     this.selectedAlbumName = null;
     const expectedSpec = `${specPrefix}${selector}`;
@@ -626,8 +670,7 @@ class NavigationStore {
 
   /** Opens a Mix detail view inside Home (#2295, #2296). */
   viewMix(mixKey: string) {
-    collectionStore.searchQuery = "";
-    collectionStore.searchResults = [];
+    this.leaveSearch();
     this.activeTab = "home";
     this.selectedMixKey = mixKey;
   }
@@ -662,6 +705,8 @@ class NavigationStore {
   /** Closes any album or artist page, which would otherwise cover the grid, and
    * searches. */
   private showResults(subTab: "songs" | "artists", query: string) {
+    // Records the departing view before its query is replaced.
+    this.scheduleRecordHistory();
     this.selectedArtistName = null;
     this.selectedAlbumName = null;
     this.activeTab = "collection";
@@ -670,8 +715,7 @@ class NavigationStore {
   }
 
   viewArtist(name: string) {
-    collectionStore.searchQuery = "";
-    collectionStore.searchResults = [];
+    this.leaveSearch();
     this.selectedAlbumName = null;
     this.activeTab = "collection";
     this.activeSubTab = "artists";
@@ -684,8 +728,7 @@ class NavigationStore {
    * cannot be resolved from the directory.
    */
   viewRadioCountry(stationuuid: string, fallbackCountry?: string | null) {
-    collectionStore.searchQuery = "";
-    collectionStore.searchResults = [];
+    this.leaveSearch();
     void radioStore.openDiscoverForStationCountry(stationuuid, fallbackCountry);
     this.activeTab = "radio";
   }
@@ -695,8 +738,7 @@ class NavigationStore {
    * view once the album's tracks load (#1280). Pass `targetAlbumKey` to target an
    * exact release when multiple albums share a title (#1932). */
   viewAlbum(name: string, focusSongId?: number, targetAlbumKey?: string) {
-    collectionStore.searchQuery = "";
-    collectionStore.searchResults = [];
+    this.leaveSearch();
     this.selectedArtistName = null;
     this.activeTab = "collection";
     this.activeSubTab = "albums";
@@ -725,8 +767,7 @@ class NavigationStore {
   }
 
   viewPlaylist(id: number) {
-    collectionStore.searchQuery = "";
-    collectionStore.searchResults = [];
+    this.leaveSearch();
     this.activeTab = "playlists";
     this.playlistsSubTab = "custom";
     this.selectedAutoPlaylist = null;
@@ -736,8 +777,7 @@ class NavigationStore {
 
   /** Opens Radio on My Radio, where saved stations and station lists live. */
   viewMyStations() {
-    collectionStore.searchQuery = "";
-    collectionStore.searchResults = [];
+    this.leaveSearch();
     radioStore.subView = "my_stations";
     this.activeTab = "radio";
   }
@@ -756,8 +796,7 @@ class NavigationStore {
   }
 
   viewAutoPlaylist(ref: AutoPlaylistRef) {
-    collectionStore.searchQuery = "";
-    collectionStore.searchResults = [];
+    this.leaveSearch();
     this.activeTab = "playlists";
     this.playlistsSubTab = "auto";
     this.selectedPlaylistId = null;
