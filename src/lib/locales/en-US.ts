@@ -9,6 +9,10 @@ export const enUS: Messages = {
     rewindSubtitle: "Favorites from this year you haven't played lately",
   },
   settings: {
+    luminousFootnote: "Colors shift to match whatever album art is playing now",
+    luminousIdleFootnote:
+      "Nothing playing, so these are the default colors. Play a song to match its album art.",
+    luminousNoArtFootnote: "No album art to take colors from, so these are the default colors",
     ratingStyleHeart: "Heart (favorite)",
     ratingStyleHint:
       "Choose heart to mark songs as favorites, 5-star for half-step ratings, or both to display hearts and star ratings side-by-side. Album ratings always use 5 stars.",
@@ -51,5 +55,8 @@ export const enUS: Messages = {
   settingsCards: {
     blurbListenbrainz:
       "Save your listening history, get music recommendations, and sync favorites.",
+  },
+  songTags: {
+    changeColorTooltip: "Change color",
   },
 };

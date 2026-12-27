@@ -9,7 +9,7 @@
     component: ThemePreview,
     args: {
       colors: LUMINOUS_DARK_COLORS,
-      caption: "Colors shift to match whatever album art is playing now",
+      caption: "Colours shift to match whatever album art is playing now",
     },
   });
 </script>

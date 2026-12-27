@@ -13,10 +13,6 @@ export const enGB: Messages = {
     minimizeToTrayLabel: "Minimise to tray",
     backgroundTaskLoudnessLabel: "Loudness normalisation",
     themesSubtitle: "Customise the visual appearance and colours of Luminous.",
-    luminousFootnote: "Colours shift to match whatever album art is playing now",
-    luminousIdleFootnote:
-      "Nothing playing, so these are the default colours. Play a song to match its album art.",
-    luminousNoArtFootnote: "No album art to take colours from, so these are the default colours",
     autoOrganizeLabel: "Auto-organise new files & tag updates",
   },
   playerBar: {

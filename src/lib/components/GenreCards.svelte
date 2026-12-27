@@ -357,8 +357,8 @@
             onclick={(e) => toggleColorPopover(e, group.name)}
             class="w-4 h-4 rounded-full border border-black/10 shrink-0"
             style="background-color: {genreColorHsl(group.color_index)}"
-            title={i18n.t("songTags.changeColorTooltip", {}, "Change color")}
-            aria-label={i18n.t("songTags.changeColorTooltip", {}, "Change color")}
+            title={i18n.t("songTags.changeColorTooltip", {}, "Change colour")}
+            aria-label={i18n.t("songTags.changeColorTooltip", {}, "Change colour")}
           ></button>
         </div>
         {#if renamingTag === group.name}
