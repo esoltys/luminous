@@ -738,7 +738,7 @@ impl BackupCoordinator {
         if enabled {
             // Compute sync_key audio hashes in the background whenever OneDrive
             // backup/sync is turned on so backups carry cross-machine identities.
-            write_app_state(&conn, "background_sync_key_hashing", Some("true"));
+            let _ = crate::ui_preferences::enable_background_sync_key_hashing(&conn);
         } else {
             write_app_state(&conn, KEY_LAST_ERROR, None);
         }
@@ -1256,7 +1256,7 @@ pub fn spawn_scheduler(
 ) {
     if let Ok(conn) = db.pool.get() {
         if read_app_state(&conn, KEY_ENABLED).as_deref() == Some("true") {
-            write_app_state(&conn, "background_sync_key_hashing", Some("true"));
+            let _ = crate::ui_preferences::enable_background_sync_key_hashing(&conn);
         }
     }
     tauri::async_runtime::spawn(async move {
