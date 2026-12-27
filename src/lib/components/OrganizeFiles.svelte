@@ -78,7 +78,7 @@
     songIds = [],
     initialScope = "selection",
     refreshKey = 0,
-    summaryReadyCount = $bindable(0),
+    summaryReadyCount = $bindable(null),
     summaryPendingSongIds = $bindable([]),
     summaryCanApply = $bindable(false),
     summaryIsApplying = $bindable(false),
@@ -90,7 +90,7 @@
     /** Bump this to force the preview to refetch (e.g. after an external prune). */
     refreshKey?: number;
     /** Mirrors readyCount/canApply/isApplying so the host page can render its own Apply control. */
-    summaryReadyCount?: number;
+    summaryReadyCount?: number | null;
     /** Ids of songs held back for attention that only this preview reports (see pendingSongIds). */
     summaryPendingSongIds?: number[];
     summaryCanApply?: boolean;
@@ -200,6 +200,8 @@
 
   let items = $state<OrganizePreviewItem[]>([]);
   let isLoading = $state(false);
+  /** False until the first preview settles: before that there is no count to report. */
+  let hasPreviewed = $state(false);
   let isApplying = $state(false);
   /** A preview or apply that failed outright. */
   let requestError = $state<{ failed: string; reason: string } | null>(null);
@@ -366,7 +368,7 @@
   let canApply = $derived(eligibleCount > 0 && !isLoading && !isApplying);
 
   $effect(() => {
-    summaryReadyCount = readyCount;
+    summaryReadyCount = hasPreviewed ? readyCount : null;
     summaryPendingSongIds = pendingSongIds;
     summaryCanApply = canApply;
     summaryIsApplying = isApplying;
@@ -608,6 +610,7 @@
       items = [];
     } finally {
       isLoading = false;
+      hasPreviewed = true;
     }
   }
 
