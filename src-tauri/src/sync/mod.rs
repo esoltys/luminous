@@ -6,6 +6,7 @@
 //! `sync_pending_ops` without blocking on the network.
 
 pub mod apply;
+pub(crate) mod deferred;
 pub mod export;
 mod outbox;
 mod pins;
@@ -33,10 +34,7 @@ pub(crate) use pins::{record_pinned_order_best_effort, resolve_pinned_sync_order
 pub use playlist_sync::{
     build_playlist_snapshot, record_playlist_deleted, record_playlist_snapshot,
 };
-pub(crate) use playlist_sync::{
-    build_smart_playlist_snapshot, delete_unapplied_playlist_songs, station_keys,
-    upsert_unapplied_playlist_songs,
-};
+pub(crate) use playlist_sync::{build_smart_playlist_snapshot, station_keys};
 pub(crate) use themes::{apply_custom_theme_change, parse_custom_themes};
 
 /// This build's database version, which decides the ops it may apply.

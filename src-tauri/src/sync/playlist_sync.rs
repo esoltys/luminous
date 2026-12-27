@@ -1,7 +1,9 @@
 //! Playlists as sync sees them: the snapshots sent to other PCs, and the songs
-//! still awaited from them (`sync_unapplied_playlist_songs`).
+//! still awaited from them ([`super::deferred`]).
 
-use super::{is_colliding_tag_key, record_best_effort, resolve_playlist_key_ids, should_record};
+use super::{
+    deferred, is_colliding_tag_key, record_best_effort, resolve_playlist_key_ids, should_record,
+};
 use anyhow::Result;
 use luminous_sync::{station_key, LocalChange};
 use rusqlite::{params, Connection, OptionalExtension};
@@ -45,57 +47,8 @@ pub(crate) fn station_keys(conn: &Connection, playlist_id: i64) -> Result<Vec<St
         .collect())
 }
 
-/// Loads the deferred remote `song_keys` for a playlist's `sync_id`, if any.
-pub(crate) fn load_unapplied_playlist_songs(
-    conn: &Connection,
-    playlist_sync_id: &str,
-) -> Result<Option<Vec<String>>> {
-    let json: Option<String> = conn
-        .query_row(
-            "SELECT song_keys_json
-             FROM sync_unapplied_playlist_songs
-             WHERE playlist_sync_id = ?1",
-            params![playlist_sync_id],
-            |r| r.get(0),
-        )
-        .optional()?;
-    json.map(|raw| serde_json::from_str::<Vec<String>>(&raw).map_err(Into::into))
-        .transpose()
-}
-
-/// Persists `song_keys` in `sync_unapplied_playlist_songs` for `playlist_sync_id`.
-pub(crate) fn upsert_unapplied_playlist_songs(
-    conn: &Connection,
-    playlist_sync_id: &str,
-    song_keys: &[String],
-    updated_at: i64,
-) -> Result<()> {
-    let keys_json = serde_json::to_string(song_keys)?;
-    conn.execute(
-        "INSERT INTO sync_unapplied_playlist_songs (playlist_sync_id, song_keys_json, updated_at)
-         VALUES (?1, ?2, ?3)
-         ON CONFLICT(playlist_sync_id) DO UPDATE SET
-            song_keys_json = excluded.song_keys_json,
-            updated_at = excluded.updated_at",
-        params![playlist_sync_id, keys_json, updated_at],
-    )?;
-    Ok(())
-}
-
-/// Removes any deferred `sync_unapplied_playlist_songs` row for `playlist_sync_id`.
-pub(crate) fn delete_unapplied_playlist_songs(
-    conn: &Connection,
-    playlist_sync_id: &str,
-) -> Result<()> {
-    conn.execute(
-        "DELETE FROM sync_unapplied_playlist_songs WHERE playlist_sync_id = ?1",
-        params![playlist_sync_id],
-    )?;
-    Ok(())
-}
-
 /// Merges local resolved playlist keys with any unresolved keys still waiting in
-/// `sync_unapplied_playlist_songs`.
+/// [`super::deferred`].
 ///
 /// Returns `(merged_keys, has_unresolved)`:
 /// - Keys in `pending_keys` that match an occurrence in `local_keys` act as
@@ -253,7 +206,7 @@ fn build_playlist_snapshot_inner(
     let mut had_pending_row = false;
     let mut has_unresolved = false;
     if let Some(sid) = sync_id.as_deref().filter(|s| !s.is_empty()) {
-        if let Some(pending_keys) = load_unapplied_playlist_songs(conn, sid)? {
+        if let Some(pending_keys) = deferred::playlist_keys(conn, sid)? {
             had_pending_row = true;
             (song_keys, has_unresolved) =
                 merge_playlist_keys_with_pending(conn, song_keys, pending_keys)?;
@@ -371,14 +324,14 @@ pub fn record_playlist_snapshot(conn: &Connection, playlist_id: i64) {
         Ok(built) => {
             if built.had_pending_row {
                 let res = if built.has_unresolved {
-                    upsert_unapplied_playlist_songs(
+                    deferred::set_playlist_keys(
                         conn,
                         &sync_id,
                         &built.snapshot.song_keys,
                         crate::clock::unix_now(),
                     )
                 } else {
-                    delete_unapplied_playlist_songs(conn, &sync_id)
+                    deferred::clear_playlist_keys(conn, &sync_id)
                 };
                 if let Err(e) = res {
                     log::warn!(

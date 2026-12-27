@@ -6,6 +6,7 @@
 //! and remote plays/ratings never trigger Last.fm, ListenBrainz, or Subsonic
 //! scrobbling.
 
+use super::deferred::{self, DeferPolicy};
 use super::pins::resolve_pinned_local_keys;
 use super::{
     resolve_playlist_key_ids, resolve_song_ids_for_sync_key,
@@ -193,61 +194,13 @@ pub fn apply_pending_for_sync_key(conn: &Connection, sync_key: &str) -> Result<A
         return Ok(applier.report);
     }
 
-    let pending: Vec<(i64, String)> = {
-        let mut stmt = conn.prepare(
-            "SELECT id, payload_json
-             FROM sync_unapplied_changes
-             WHERE sync_key = ?1
-             ORDER BY id ASC",
-        )?;
-        let rows = stmt.query_map(params![sync_key], |r| Ok((r.get(0)?, r.get(1)?)))?;
-        rows.collect::<rusqlite::Result<Vec<_>>>()?
-    };
-
-    for (row_id, payload_json) in pending {
-        match serde_json::from_str::<LocalChange>(&payload_json) {
-            Ok(change) => {
-                if let Err(e) = applier.apply(&change) {
-                    log::warn!("sync::apply_pending failed for {sync_key}: {e}");
-                    applier.report.skipped += 1;
-                } else {
-                    conn.execute(
-                        "DELETE FROM sync_unapplied_changes WHERE id = ?1",
-                        params![row_id],
-                    )?;
-                }
-            }
-            Err(e) => {
-                log::warn!("sync::apply_pending corrupt payload id={row_id}: {e}");
-                conn.execute(
-                    "DELETE FROM sync_unapplied_changes WHERE id = ?1",
-                    params![row_id],
-                )?;
-                applier.report.skipped += 1;
-            }
-        }
-    }
+    let skipped = deferred::drain(conn, sync_key, |change| applier.apply(change))?;
+    applier.report.skipped += skipped;
 
     let mut report = applier.report;
 
     // Reconcile any playlists waiting on this sync_key.
-    let waiting_playlists: Vec<(String, String)> = {
-        let mut stmt = conn.prepare(
-            "SELECT playlist_sync_id, song_keys_json
-             FROM sync_unapplied_playlist_songs
-             WHERE song_keys_json LIKE '%' || ?1 || '%'",
-        )?;
-        let rows = stmt.query_map(params![sync_key], |r| Ok((r.get(0)?, r.get(1)?)))?;
-        rows.collect::<rusqlite::Result<Vec<_>>>()?
-    };
-
-    for (playlist_sync_id, song_keys_json) in waiting_playlists {
-        let Ok(song_keys) = serde_json::from_str::<Vec<String>>(&song_keys_json) else {
-            continue;
-        };
-        if !song_keys.iter().any(|k| k == sync_key) {
-            continue;
-        }
+    for (playlist_sync_id, song_keys) in deferred::playlists_waiting_for(conn, sync_key)? {
         let local_id: Option<i64> = conn
             .query_row(
                 "SELECT id FROM playlists WHERE sync_id = ?1",
@@ -256,13 +209,13 @@ pub fn apply_pending_for_sync_key(conn: &Connection, sync_key: &str) -> Result<A
             )
             .optional()?;
         let Some(playlist_id) = local_id else {
-            super::delete_unapplied_playlist_songs(conn, &playlist_sync_id)?;
+            deferred::clear_playlist_keys(conn, &playlist_sync_id)?;
             continue;
         };
 
         let missing = rebuild_playlist_items(conn, playlist_id, &song_keys)?;
         if missing == 0 {
-            super::delete_unapplied_playlist_songs(conn, &playlist_sync_id)?;
+            deferred::clear_playlist_keys(conn, &playlist_sync_id)?;
         }
         report.applied += 1;
         report.push_playlist_id(playlist_id);
@@ -740,7 +693,7 @@ impl<'a> Applier<'a> {
         let song_ids = resolve_song_ids_for_sync_key(self.conn, sync_key)?;
         if song_ids.is_empty() {
             if self.defer_if_missing {
-                queue_unapplied_change(self.conn, sync_key, change_kind, change, policy)?;
+                deferred::queue(self.conn, sync_key, change_kind, change, policy)?;
                 self.report.queued_for_missing_song += 1;
             }
             return Ok(());
@@ -785,50 +738,6 @@ fn apply_pinned_order(
     crate::pins::reorder(conn, &final_order)?;
     report.events.insert(ApplyEvent::Pinned);
     report.applied += 1;
-    Ok(())
-}
-
-#[derive(Copy, Clone)]
-enum DeferPolicy {
-    ReplaceLatest,
-    AppendUnique,
-}
-
-fn queue_unapplied_change(
-    conn: &Connection,
-    sync_key: &str,
-    change_kind: &str,
-    change: &LocalChange,
-    policy: DeferPolicy,
-) -> Result<()> {
-    let payload_json = serde_json::to_string(change)?;
-    let now = crate::clock::unix_now();
-    match policy {
-        DeferPolicy::ReplaceLatest => {
-            conn.execute(
-                "DELETE FROM sync_unapplied_changes WHERE sync_key = ?1 AND change_kind = ?2",
-                params![sync_key, change_kind],
-            )?;
-        }
-        DeferPolicy::AppendUnique => {
-            let exists: bool = conn.query_row(
-                "SELECT EXISTS(
-                     SELECT 1 FROM sync_unapplied_changes
-                     WHERE sync_key = ?1 AND change_kind = ?2 AND payload_json = ?3
-                 )",
-                params![sync_key, change_kind, payload_json],
-                |r| r.get(0),
-            )?;
-            if exists {
-                return Ok(());
-            }
-        }
-    }
-    conn.execute(
-        "INSERT INTO sync_unapplied_changes (sync_key, change_kind, payload_json, updated_at)
-         VALUES (?1, ?2, ?3, ?4)",
-        params![sync_key, change_kind, payload_json, now],
-    )?;
     Ok(())
 }
 
@@ -901,9 +810,9 @@ fn apply_put_playlist(
 
     let missing_count = rebuild_playlist_items(conn, local_id, &song_keys)?;
     if missing_count > 0 {
-        super::upsert_unapplied_playlist_songs(conn, sync_id, &song_keys, now)?;
+        deferred::set_playlist_keys(conn, sync_id, &song_keys, now)?;
     } else {
-        super::delete_unapplied_playlist_songs(conn, sync_id)?;
+        deferred::clear_playlist_keys(conn, sync_id)?;
     }
 
     if snapshot.is_pinned {
@@ -1022,7 +931,7 @@ fn apply_delete_playlist(
 ) -> Result<bool> {
     let existing = synced::find(conn, sync_id)?;
 
-    super::delete_unapplied_playlist_songs(conn, sync_id)?;
+    deferred::clear_playlist_keys(conn, sync_id)?;
 
     let Some(local_id) = existing else {
         return Ok(false);

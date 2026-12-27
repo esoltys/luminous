@@ -569,32 +569,11 @@ pub fn store_sync_key_hints(
     Ok(stored)
 }
 
-/// Returns `tag:` keys whose hinted `aud:` key currently has waiting changes in
-/// `sync_unapplied_changes` or `sync_unapplied_playlist_songs`.
+/// Returns `tag:` keys whose hinted `aud:` key currently has waiting changes or
+/// playlists ([`crate::sync::deferred`]).
 fn waiting_hint_tag_keys(conn: &Connection) -> rusqlite::Result<BTreeSet<String>> {
-    let mut waiting_aud: BTreeSet<String> = BTreeSet::new();
-    {
-        let mut stmt = conn.prepare(
-            "SELECT DISTINCT sync_key FROM sync_unapplied_changes WHERE sync_key LIKE 'aud:%'",
-        )?;
-        let rows = stmt.query_map([], |r| r.get::<_, String>(0))?;
-        for key in rows {
-            waiting_aud.insert(key?);
-        }
-    }
-    {
-        let mut stmt = conn.prepare("SELECT song_keys_json FROM sync_unapplied_playlist_songs")?;
-        let rows = stmt.query_map([], |r| r.get::<_, String>(0))?;
-        for json in rows {
-            if let Ok(keys) = serde_json::from_str::<Vec<String>>(&json?) {
-                for key in keys {
-                    if key.starts_with("aud:") {
-                        waiting_aud.insert(key);
-                    }
-                }
-            }
-        }
-    }
+    let mut waiting_aud = crate::sync::deferred::waiting_keys(conn)?;
+    waiting_aud.retain(|key| key.starts_with("aud:"));
     if waiting_aud.is_empty() {
         return Ok(BTreeSet::new());
     }
