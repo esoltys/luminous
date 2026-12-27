@@ -64,8 +64,11 @@
     </p>
 
     <!-- Held back until the Music folder check answers, so the main button
-         never changes under the pointer. The height is reserved. -->
-    <div class="mt-6 flex w-full min-h-64 flex-col items-center gap-6">
+         never changes under the pointer; space is held meanwhile. -->
+    <div
+      class="mt-6 flex w-full flex-col items-center gap-6"
+      class:min-h-64={musicFolder === undefined}
+    >
       {#if musicFolder !== undefined}
         {#if musicFolder}
           <div class="flex w-full flex-col items-center gap-2">
