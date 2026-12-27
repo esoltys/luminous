@@ -458,7 +458,7 @@
 
   async function handleAddSongToPlaylist(songId: number) {
     const songObj = songs.find((s) => s.id === songId);
-    await playlistsStore.addSongsToActiveTarget([songId], songObj?.title || "Song");
+    await playlistsStore.addSongsToActiveTarget([songId], songObj?.title);
   }
 
   /** Bulk "Open in Picard" from the Missing Metadata playlist's overflow menu
@@ -474,7 +474,7 @@
     if (songs.length === 0) return;
     await playlistsStore.addSongsToActiveTarget(
       songs.map((s) => s.id),
-      displayName || "Playlist",
+      displayName,
     );
   }
 

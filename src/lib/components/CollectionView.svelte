@@ -435,7 +435,7 @@
 
   async function handleAddSongToPlaylist(songId: number) {
     const songObj = collectionStore.songs.find((s) => s.id === songId);
-    await playlistsStore.addSongsToActiveTarget([songId], songObj?.title || "Song");
+    await playlistsStore.addSongsToActiveTarget([songId], songObj?.title);
   }
 
   function songToRow(song: Song, index: number): SongTableRow {
