@@ -1012,7 +1012,7 @@ export const en = {
     selectColorScheme: "Select theme",
     colorSchemeLight: "Light",
     colorSchemeDark: "Dark",
-    colorSchemeSystem: "System",
+    colorSchemeSystem: "Auto",
     editTheme: "Edit theme",
     editThemeShort: "Edit",
     deleteTheme: "Delete theme",

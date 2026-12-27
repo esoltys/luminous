@@ -1125,7 +1125,7 @@ export const ru = {
     selectColorScheme: "Выбрать тему",
     colorSchemeLight: "Светлая",
     colorSchemeDark: "Тёмная",
-    colorSchemeSystem: "Системная",
+    colorSchemeSystem: "Авто",
     editTheme: "Изменить тему",
     editThemeShort: "Изменить",
     deleteTheme: "Удалить тему",

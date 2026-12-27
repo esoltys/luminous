@@ -40,6 +40,12 @@
     })),
   );
 
+  // A mode belongs to the System theme, so choosing one also selects that theme (#3330).
+  function chooseColorScheme(mode: (typeof COLOR_SCHEME_MODES)[number]) {
+    themeStore.setColorSchemeMode(mode);
+    if (themeStore.activeThemeId !== "system") themeStore.setTheme("system");
+  }
+
   let editingThemeId = $state<string | null>(null);
 
   let newThemeName = $state("");
@@ -245,8 +251,10 @@
               <SegmentedToggle
                 size="sm"
                 options={colorSchemeOptions}
-                value={themeStore.colorSchemeMode}
-                onchange={(mode) => themeStore.setColorSchemeMode(mode)}
+                value={themeStore.activeThemeId === theme.id
+                  ? themeStore.colorSchemeMode
+                  : undefined}
+                onchange={chooseColorScheme}
                 ariaLabel={i18n.t("settings.selectColorScheme", {}, "Select theme")}
                 class="w-full z-10"
               />

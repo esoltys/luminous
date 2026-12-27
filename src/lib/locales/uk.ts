@@ -1120,7 +1120,7 @@ export const uk = {
     selectColorScheme: "Вибрати тему",
     colorSchemeLight: "Світла",
     colorSchemeDark: "Темна",
-    colorSchemeSystem: "Системна",
+    colorSchemeSystem: "Авто",
     editTheme: "Змінити тему",
     editThemeShort: "Змінити",
     deleteTheme: "Видалити тему",

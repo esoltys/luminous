@@ -1004,7 +1004,7 @@ export const hi = {
     selectColorScheme: "थीम चुनें",
     colorSchemeLight: "हल्का",
     colorSchemeDark: "गहरा",
-    colorSchemeSystem: "सिस्टम",
+    colorSchemeSystem: "स्वचालित",
     editTheme: "थीम संपादित करें",
     editThemeShort: "संपादित करें",
     deleteTheme: "थीम हटाएँ",

@@ -941,7 +941,7 @@ export const zhHans = {
     selectColorScheme: "选择主题",
     colorSchemeLight: "浅色",
     colorSchemeDark: "深色",
-    colorSchemeSystem: "跟随系统",
+    colorSchemeSystem: "自动",
     editTheme: "编辑主题",
     editThemeShort: "编辑",
     deleteTheme: "删除主题",

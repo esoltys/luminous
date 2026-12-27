@@ -30,7 +30,8 @@
 
   interface Props {
     options: readonly Option<T>[];
-    value: T;
+    /** Leave undefined to select none. */
+    value: T | undefined;
     onchange: (value: T) => void;
     ariaLabel: string;
     disabled?: boolean;
