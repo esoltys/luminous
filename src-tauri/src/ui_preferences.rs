@@ -235,6 +235,17 @@ pub fn background_sync_key_hashing_enabled(conn: &rusqlite::Connection) -> bool 
     read_bool_pref(conn, "background_sync_key_hashing", false)
 }
 
+/// Turns background `sync_key` hashing on, for a sync or backup that needs the
+/// keys to match songs across PCs.
+pub fn enable_background_sync_key_hashing(conn: &rusqlite::Connection) -> rusqlite::Result<()> {
+    conn.execute(
+        "INSERT INTO app_state (key, value) VALUES ('background_sync_key_hashing', 'true')
+         ON CONFLICT(key) DO UPDATE SET value = 'true'",
+        [],
+    )?;
+    Ok(())
+}
+
 /// Reads every UI preference from `app_state`, falling back to the default
 /// for anything unset or out of domain. Also used backend-side where a
 /// command has to honour a preference (e.g. the fanart.tv image types).

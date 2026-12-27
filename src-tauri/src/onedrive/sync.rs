@@ -74,7 +74,9 @@ pub struct RemoteFolderEntry {
     pub id: String,
     pub name: String,
     pub size: u64,
-    pub etag: Option<String>,
+    /// When the item was last modified. It tells a changed file from one
+    /// already merged.
+    pub modified_marker: Option<String>,
     pub is_folder: bool,
 }
 
@@ -120,15 +122,12 @@ impl SyncAppFolderStore for GraphAppFolderStore<'_> {
                 .map_err(|e| format_graph_error(&e))?;
             Ok(items
                 .into_iter()
-                .map(|item| {
-                    let etag = item.last_modified_date_time.clone();
-                    RemoteFolderEntry {
-                        id: item.id,
-                        name: item.name,
-                        size: item.size,
-                        etag,
-                        is_folder: item.folder.is_some(),
-                    }
+                .map(|item| RemoteFolderEntry {
+                    id: item.id,
+                    name: item.name,
+                    size: item.size,
+                    modified_marker: item.last_modified_date_time,
+                    is_folder: item.folder.is_some(),
                 })
                 .collect())
         })
@@ -145,12 +144,11 @@ impl SyncAppFolderStore for GraphAppFolderStore<'_> {
                 .upload_approot_bytes(item_path, data)
                 .await
                 .map_err(|e| format_graph_error(&e))?;
-            let etag = item.last_modified_date_time.clone();
             Ok(RemoteFolderEntry {
                 id: item.id,
                 name: item.name,
                 size: item.size,
-                etag,
+                modified_marker: item.last_modified_date_time,
                 is_folder: item.folder.is_some(),
             })
         })
@@ -261,11 +259,7 @@ impl SyncCoordinator {
         let status = run_db(db, move |conn| {
             sync::set_onedrive_sync_enabled(conn, enabled)?;
             if enabled {
-                let _ = conn.execute(
-                    "INSERT INTO app_state (key, value) VALUES ('background_sync_key_hashing', 'true')
-                     ON CONFLICT(key) DO UPDATE SET value = 'true'",
-                    [],
-                );
+                let _ = crate::ui_preferences::enable_background_sync_key_hashing(conn);
             }
             let _ = sync::delete_meta(conn, KEY_LAST_ERROR);
             Ok(read_status_on_conn(conn, false, false))
@@ -434,6 +428,38 @@ struct SyncCycle<'a, S> {
     total_remote_bytes: u64,
 }
 
+/// One device's folder under the sync root, with everything in it.
+struct DeviceFolder {
+    name: String,
+    path: String,
+    files: Vec<RemoteFolderEntry>,
+}
+
+/// Lists every device's folder, and the size of the files loose in the sync root.
+async fn list_device_folders<S: SyncAppFolderStore>(
+    store: &S,
+) -> Result<(u64, Vec<DeviceFolder>), String> {
+    let mut loose_bytes = 0u64;
+    let mut folders = Vec::new();
+    for entry in store.list_children(SYNC_ROOT_DIR).await? {
+        if !entry.is_folder {
+            loose_bytes = loose_bytes.saturating_add(entry.size);
+            continue;
+        }
+        let path = format!("{SYNC_ROOT_DIR}/{}", entry.name);
+        if path == SYNC_COVERS_DIR {
+            continue;
+        }
+        let files = store.list_children(&path).await?;
+        folders.push(DeviceFolder {
+            name: entry.name,
+            path,
+            files,
+        });
+    }
+    Ok((loose_bytes, folders))
+}
+
 /// What pulling the other devices' folders found.
 #[derive(Default)]
 struct Pulled {
@@ -579,20 +605,13 @@ impl<'a, S: SyncAppFolderStore> SyncCycle<'a, S> {
         let seen = run_db(self.db, |conn| Ok(seen_files(conn)?)).await?;
         let mut pulled = Pulled::default();
 
-        for entry in store.list_children(SYNC_ROOT_DIR).await? {
-            if !entry.is_folder {
-                self.total_remote_bytes = self.total_remote_bytes.saturating_add(entry.size);
-                continue;
-            }
-            let folder_path = format!("{SYNC_ROOT_DIR}/{}", entry.name);
-            if folder_path == SYNC_COVERS_DIR {
-                continue;
-            }
-            let files = store.list_children(&folder_path).await?;
+        let (loose_bytes, folders) = list_device_folders(store).await?;
+        self.total_remote_bytes = self.total_remote_bytes.saturating_add(loose_bytes);
+        for DeviceFolder { name, path, files } in folders {
             for f in &files {
                 self.total_remote_bytes = self.total_remote_bytes.saturating_add(f.size);
             }
-            if folder_path == own_folder {
+            if path == own_folder {
                 continue;
             }
 
@@ -615,9 +634,12 @@ impl<'a, S: SyncAppFolderStore> SyncCycle<'a, S> {
             let mut holding_device = false;
             let mut snapshot_unread = false;
             for (is_ops, _, file) in parsed {
-                let etag = file.etag.clone().unwrap_or_else(|| file.size.to_string());
-                let marker = seen.get(&(entry.name.clone(), file.name.clone()));
-                match file_state(marker, &etag, build) {
+                let modified_marker = file
+                    .modified_marker
+                    .clone()
+                    .unwrap_or_else(|| file.size.to_string());
+                let seen_marker = seen.get(&(name.clone(), file.name.clone()));
+                match file_state(seen_marker, &modified_marker, build) {
                     FileState::Merged => {
                         // A later snapshot covers an earlier one that failed.
                         if !is_ops {
@@ -645,9 +667,9 @@ impl<'a, S: SyncAppFolderStore> SyncCycle<'a, S> {
                         );
                         holding_device = true;
                         pulled.files.push(PulledFile {
-                            device: entry.name.clone(),
+                            device: name.clone(),
                             name: file.name,
-                            etag,
+                            modified_marker,
                             held_by: Some(build),
                         });
                         continue;
@@ -683,9 +705,9 @@ impl<'a, S: SyncAppFolderStore> SyncCycle<'a, S> {
                 }
 
                 pulled.files.push(PulledFile {
-                    device: entry.name.clone(),
+                    device: name.clone(),
                     name: file.name,
-                    etag,
+                    modified_marker,
                     held_by: None,
                 });
             }
@@ -804,13 +826,9 @@ impl<'a, S: SyncAppFolderStore> SyncCycle<'a, S> {
         let build = self.coordinator.build;
         let mut devices = Vec::new();
         let mut download_failed = false;
-        for folder in store.list_children(SYNC_ROOT_DIR).await? {
-            let path = format!("{SYNC_ROOT_DIR}/{}", folder.name);
-            if !folder.is_folder || path == SYNC_COVERS_DIR {
-                continue;
-            }
+        for folder in list_device_folders(store).await?.1 {
             let mut history = DeviceHistory::default();
-            for file in store.list_children(&path).await? {
+            for file in folder.files {
                 if file.is_folder || parse_sync_file_kind(&file.name).is_none() {
                     continue;
                 }
@@ -1102,7 +1120,7 @@ async fn fetch_sync_file<S: SyncAppFolderStore>(
 struct PulledFile {
     device: String,
     name: String,
-    etag: String,
+    modified_marker: String,
     /// The build that had to leave the file for a later version; `None` once
     /// merged.
     held_by: Option<DbVersion>,
@@ -1115,16 +1133,16 @@ enum FileState {
     Held,
 }
 
-/// Stored in place of the etag for a file `build` had to leave. It matches no
-/// etag and no other build, so the file counts as new again after an update.
-fn held_marker(etag: &str, build: DbVersion) -> String {
-    format!("held:{build}:{etag}")
+/// Stored in place of the marker for a file `build` had to leave. It matches no
+/// marker and no other build, so the file counts as new again after an update.
+fn held_marker(modified_marker: &str, build: DbVersion) -> String {
+    format!("held:{build}:{modified_marker}")
 }
 
-fn file_state(marker: Option<&String>, etag: &str, build: DbVersion) -> FileState {
-    match marker {
-        Some(marker) if marker == etag => FileState::Merged,
-        Some(marker) if *marker == held_marker(etag, build) => FileState::Held,
+fn file_state(seen: Option<&String>, modified_marker: &str, build: DbVersion) -> FileState {
+    match seen {
+        Some(seen) if seen == modified_marker => FileState::Merged,
+        Some(seen) if *seen == held_marker(modified_marker, build) => FileState::Held,
         _ => FileState::New,
     }
 }
@@ -1141,8 +1159,8 @@ fn mark_files_seen(conn: &Connection, files: &[PulledFile]) -> anyhow::Result<()
     let tx = conn.unchecked_transaction()?;
     for file in files {
         let marker = match file.held_by {
-            Some(build) => held_marker(&file.etag, build),
-            None => file.etag.clone(),
+            Some(build) => held_marker(&file.modified_marker, build),
+            None => file.modified_marker.clone(),
         };
         tx.execute(
             "INSERT INTO sync_onedrive_seen_files (device_id, file_name, etag, seen_at)
@@ -1263,7 +1281,7 @@ mod tests {
                                     id: format!("{prefix}{dir}"),
                                     name: dir.to_string(),
                                     size: 0,
-                                    etag: None,
+                                    modified_marker: None,
                                     is_folder: true,
                                 });
                             }
@@ -1272,7 +1290,7 @@ mod tests {
                                 id: path.clone(),
                                 name: rest.to_string(),
                                 size: data.len() as u64,
-                                etag: Some(format!("len:{}", data.len())),
+                                modified_marker: Some(format!("len:{}", data.len())),
                                 is_folder: false,
                             });
                         }
@@ -1295,7 +1313,7 @@ mod tests {
                     id: norm,
                     name,
                     size: data.len() as u64,
-                    etag: Some(format!("len:{}", data.len())),
+                    modified_marker: Some(format!("len:{}", data.len())),
                     is_folder: false,
                 })
             })
