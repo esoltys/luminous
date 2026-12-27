@@ -2551,11 +2551,14 @@ export const es = {
     undo: "Deshacer",
     settingsTitle: "Notificaciones",
     settingsSubtitle:
-      "Elige qué notificaciones mostrar. Las de prioridad alta permanecen hasta que las cierras; las de prioridad baja se cierran solas. Los errores y las advertencias siempre se muestran.",
-    preferenceDefault: "Predeterminado",
+      "Elige qué notificaciones mostrar. Las de prioridad alta permanecen hasta que las cierras; las de prioridad baja se cierran solas. Los errores y las advertencias siempre se muestran. Con «Automático», cada notificación decide si permanece.",
+    preferenceDefault: "Automático",
     preferenceHigh: "Prioridad alta",
     preferenceLow: "Prioridad baja",
     preferenceOff: "Desactivadas",
+    howOftenCaption: "Frecuencia",
+    priorityCaption: "Prioridad",
+    priorityLabel: "Prioridad de {type}",
     typeConfirmations: "Confirmaciones de acciones",
     typeConfirmationsHint:
       "Respuesta a algo que acabas de hacer, como añadir canciones a una lista de reproducción",

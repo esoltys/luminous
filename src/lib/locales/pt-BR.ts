@@ -2530,11 +2530,14 @@ export const ptBR = {
     undo: "Desfazer",
     settingsTitle: "Notificações",
     settingsSubtitle:
-      "Escolha quais notificações exibir. As de alta prioridade ficam visíveis até você fechar; as de baixa prioridade fecham sozinhas. Erros e avisos sempre aparecem.",
-    preferenceDefault: "Padrão",
+      "Escolha quais notificações exibir. As de alta prioridade ficam visíveis até você fechar; as de baixa prioridade fecham sozinhas. Erros e avisos sempre aparecem. Com “Automático”, cada notificação decide se permanece.",
+    preferenceDefault: "Automático",
     preferenceHigh: "Alta prioridade",
     preferenceLow: "Baixa prioridade",
     preferenceOff: "Desativada",
+    howOftenCaption: "Frequência",
+    priorityCaption: "Prioridade",
+    priorityLabel: "Prioridade de {type}",
     typeConfirmations: "Confirmações de ação",
     typeConfirmationsHint:
       "Retorno de ações que você acabou de fazer, como adicionar músicas a uma playlist",
