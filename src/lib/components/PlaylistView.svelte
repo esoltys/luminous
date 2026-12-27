@@ -258,9 +258,22 @@
       : new Set<string>(),
   );
 
+  function isOnDisconnectedDrive(item: PlaylistItem): boolean {
+    return collectionStore.isPathOnDisconnectedDrive(item.song?.path);
+  }
+
+  /** The tracks every play and queue action draws from, in playlist order:
+   * the rows that aren't greyed out. */
+  let playableTracks = $derived(
+    playlistsStore.activePlaylistTracks.filter(
+      (item) => !isPlaylistItemUnavailable(item) && !isOnDisconnectedDrive(item),
+    ),
+  );
+  let playableUuids = $derived(new Set(playableTracks.map((item) => item.uuid)));
+
   function itemToRow(item: PlaylistItem): SongTableRow {
     const missing = isPlaylistItemUnavailable(item);
-    const disconnected = !missing && collectionStore.isPathOnDisconnectedDrive(item.song?.path);
+    const disconnected = !missing && isOnDisconnectedDrive(item);
     return {
       key: item.uuid,
       song: item.song,
@@ -312,20 +325,17 @@
       return;
     }
 
-    const orderedPlayable = stationTable
-      ? stationTable
-          .rows()
-          .filter((r) => r.song && !r.disabled)
-          .map((r) => ({ uuid: r.key, songId: r.song!.id }))
-      : sortedTracks
-          .filter((t) => t.song && !isPlaylistItemUnavailable(t))
-          .map((t) => ({ uuid: t.uuid, songId: t.song!.id }));
+    const displayed = stationTable
+      ? stationTable.rows().map((r) => r.key)
+      : sortedTracks.map((t) => t.uuid);
+    const songIdByUuid = new Map(playableTracks.map((t) => [t.uuid, t.song!.id]));
+    const orderedUuids = displayed.filter((key) => songIdByUuid.has(key));
 
-    const startIndex = orderedPlayable.findIndex((entry) => entry.uuid === uuid);
+    const startIndex = orderedUuids.indexOf(uuid);
     if (startIndex < 0) return;
 
     await playerStore.playSongs(
-      orderedPlayable.map((entry) => entry.songId),
+      orderedUuids.map((key) => songIdByUuid.get(key)!),
       startIndex,
       undefined,
       undefined,
@@ -418,10 +428,7 @@
 
   async function playSelected() {
     if (selectedUuids.size === 0 || !activePlaylist) return;
-    const selectedTracks = playlistsStore.activePlaylistTracks.filter(
-      (t) => selectedUuids.has(t.uuid) && t.song && !isPlaylistItemUnavailable(t),
-    );
-    const songIds = selectedTracks.map((t) => t.song!.id);
+    const songIds = playableTracks.filter((t) => selectedUuids.has(t.uuid)).map((t) => t.song!.id);
     if (songIds.length > 0) {
       await playerStore.playSongs(
         songIds,
@@ -454,20 +461,14 @@
   }
 
   async function handlePlayAll() {
-    if (!activePlaylist || playlistsStore.activePlaylistTracks.length === 0) return;
-    const availableTracks = playlistsStore.activePlaylistTracks.filter(
-      (t) => t.song && !isPlaylistItemUnavailable(t),
-    );
-    if (availableTracks.length === 0) return;
-    const songIds = availableTracks.map((t) => t.song!.id);
+    if (!activePlaylist || playableTracks.length === 0) return;
+    const songIds = playableTracks.map((t) => t.song!.id);
     await playInQueue(songIds, 0, { clearShuffle: true });
   }
 
   async function handleAddAllToQueue() {
-    if (!activePlaylist || playlistsStore.activePlaylistTracks.length === 0) return;
-    const available = playlistsStore.activePlaylistTracks
-      .filter((t) => t.song && !isPlaylistItemUnavailable(t))
-      .map((t) => t.song as Song);
+    if (!activePlaylist || playableTracks.length === 0) return;
+    const available = playableTracks.map((t) => t.song as Song);
     await addSongsToQueueWithToast(available, displayTitle);
   }
 
