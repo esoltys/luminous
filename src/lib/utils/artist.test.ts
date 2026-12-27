@@ -1,5 +1,11 @@
 import { describe, it, expect } from "vitest";
-import { classifyRelease, discStarts, getArtistAlbums, getArtistSongs } from "./artist";
+import {
+  albumHeadings,
+  classifyRelease,
+  getArtistAlbums,
+  getArtistSongs,
+  inAlbumOrder,
+} from "./artist";
 import type { AlbumItem, Song } from "../types";
 
 describe("artist utils", () => {
@@ -51,27 +57,75 @@ describe("artist utils", () => {
   });
 });
 
-describe("discStarts", () => {
-  it("has no headings for a single disc without a subtitle", () => {
-    expect(discStarts([{ disc: 1 }, { disc: 1 }, {}]).size).toBe(0);
+describe("inAlbumOrder", () => {
+  it("lists by format alphabetically, then disc, then track", () => {
+    const songs = inAlbumOrder([
+      { filetype: "MP3", disc: 1, track: 1 },
+      { filetype: "FLAC", disc: 2, track: 1 },
+      { filetype: "FLAC", track: 2 },
+      { filetype: "MP3", disc: 1, track: 2 },
+      { filetype: "FLAC", disc: 1, track: 1 },
+    ] as Song[]);
+    expect(songs.map((s) => `${s.filetype} ${s.disc ?? 1}-${s.track}`)).toEqual([
+      "FLAC 1-1",
+      "FLAC 1-2",
+      "FLAC 2-1",
+      "MP3 1-1",
+      "MP3 1-2",
+    ]);
+  });
+});
+
+describe("albumHeadings", () => {
+  const headings = (songs: Partial<Song>[]) => [...albumHeadings(songs as Song[]).entries()];
+
+  it("has none for one format on a single disc without a subtitle", () => {
+    expect(
+      headings([
+        { disc: 1, filetype: "FLAC" },
+        { disc: 1, filetype: "FLAC" },
+      ]),
+    ).toEqual([]);
   });
 
   it("heads each disc of a multi-disc release, with or without a subtitle", () => {
-    const starts = discStarts([
-      { disc: 1 },
-      { disc: 1 },
-      { disc: 2, disc_subtitle: null },
-      { disc: 2, disc_subtitle: "  BBC Sessions " },
-    ]);
-    expect([...starts.entries()]).toEqual([
-      [0, { disc: 1, subtitle: null }],
-      [2, { disc: 2, subtitle: "BBC Sessions" }],
+    expect(
+      headings([
+        { disc: 1 },
+        { disc: 1 },
+        { disc: 2 },
+        { disc: 2, disc_subtitle: "  BBC Sessions " },
+      ]),
+    ).toEqual([
+      [0, { format: null, disc: 1, subtitle: null }],
+      [2, { format: null, disc: 2, subtitle: "BBC Sessions" }],
     ]);
   });
 
   it("heads a single disc that has a subtitle", () => {
-    expect([...discStarts([{ disc: 1, disc_subtitle: "The Original Album" }]).values()]).toEqual([
-      { disc: 1, subtitle: "The Original Album" },
+    expect(headings([{ disc: 1, disc_subtitle: "The Original Album" }])).toEqual([
+      [0, { format: null, disc: 1, subtitle: "The Original Album" }],
+    ]);
+  });
+
+  it("heads each format of a single-disc album", () => {
+    expect(headings([{ filetype: "FLAC" }, { filetype: "FLAC" }, { filetype: "MP3" }])).toEqual([
+      [0, { format: "FLAC", disc: null, subtitle: null }],
+      [2, { format: "MP3", disc: null, subtitle: null }],
+    ]);
+  });
+
+  it("combines format and disc, even for a format that has only disc 1", () => {
+    expect(
+      headings([
+        { filetype: "FLAC", disc: 1 },
+        { filetype: "FLAC", disc: 2 },
+        { filetype: "MP3", disc: 1 },
+      ]),
+    ).toEqual([
+      [0, { format: "FLAC", disc: 1, subtitle: null }],
+      [1, { format: "FLAC", disc: 2, subtitle: null }],
+      [2, { format: "MP3", disc: 1, subtitle: null }],
     ]);
   });
 });

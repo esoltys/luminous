@@ -47,7 +47,7 @@
     formatDuration,
   } from "../utils/formatters";
   import { formatDateAdded } from "../utils/date";
-  import { formatTrackNumber } from "../utils/artist";
+  import { formatLabel, formatTrackNumber } from "../utils/artist";
   import { parseMultiValue } from "../utils/multiValue";
   import { SONG_COLUMN_GROUPS, SONG_TABLE_COLUMNS } from "../utils/songColumns";
   import { columnResize, RATING_COLUMN_WIDTH } from "../utils/columnResize";
@@ -953,7 +953,7 @@
         song,
       )} truncate pe-2 min-w-0 text-xs font-semibold code-caps flex items-center gap-1"
     >
-      <span>{song.filetype ? song.filetype.toUpperCase() : "—"}</span>
+      <span>{formatLabel(song.filetype)}</span>
       <!-- Verdict at a glance; the info sidebar's Format row carries the details (#2535). -->
       {#if isLosslessFileType(song.filetype) && verdict}
         {const label = $derived(provenanceVerdictLabel(verdict))}
