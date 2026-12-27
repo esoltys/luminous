@@ -153,8 +153,12 @@ type LoadOutcome =
 
 class StillSlot implements VisualizerInstance {
   private image = new Image();
+  readonly loaded: Promise<void>;
 
   constructor() {
+    this.loaded = new Promise((resolve) => {
+      this.image.onload = this.image.onerror = () => resolve();
+    });
     this.image.src = STILL;
   }
 
@@ -162,7 +166,7 @@ class StillSlot implements VisualizerInstance {
   push(): void {}
 
   step(): boolean {
-    return !this.image.complete;
+    return false;
   }
 
   render(ctx: CanvasRenderingContext2D, width: number, height: number): void {
