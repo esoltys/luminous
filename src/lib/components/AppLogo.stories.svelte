@@ -9,3 +9,4 @@
 </script>
 
 <Story name="Default" />
+<Story name="With marker" args={{ marker: true }} />

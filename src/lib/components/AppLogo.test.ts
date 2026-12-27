@@ -19,9 +19,17 @@ describe("AppLogo.svelte (#2472)", () => {
 
   it("says there is something new in its name, beside the dot", async () => {
     supporterContentStore.reset();
-    const { container, findByRole } = render(AppLogo);
+    const { container, findByRole } = render(AppLogo, { marker: true });
 
     expect(await findByRole("button", { name: "Supporting Luminous (new)" })).toBeInTheDocument();
     expect(container.querySelector("[data-new-marker]")).toBeInTheDocument();
+  });
+
+  it("carries no dot unless asked, as on the welcome screen", async () => {
+    supporterContentStore.reset();
+    const { container } = render(AppLogo, { size: "2xl" });
+    await supporterContentStore.load();
+
+    expect(container.querySelector("[data-new-marker]")).not.toBeInTheDocument();
   });
 });
