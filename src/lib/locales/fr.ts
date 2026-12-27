@@ -1694,6 +1694,7 @@ export const fr: DeepStringRecord<typeof en> = {
   },
   support: {
     title: "Soutenir Luminous",
+    new: "nouveau",
     addonsMoved:
       "Les modules ont déménagé. Cliquez sur l'icône Luminous en haut à droite pour les trouver.",
     addonsMovedOpen: "M'y amener",

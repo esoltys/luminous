@@ -1796,6 +1796,7 @@ export const ru = {
   },
   support: {
     title: "Поддержите Luminous",
+    new: "есть новое",
     addonsMoved:
       "Дополнения переехали. Чтобы найти их, нажмите значок Luminous в правом верхнем углу.",
     addonsMovedOpen: "Перейти",

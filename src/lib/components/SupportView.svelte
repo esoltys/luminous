@@ -7,13 +7,20 @@
   import { onMount } from "svelte";
   import { i18n } from "../stores/i18n.svelte";
   import { navigationStore } from "../stores/navigation.svelte";
+  import { supporterContentStore } from "../stores/supporterContent.svelte";
   import { retireAddonsMovedNotice } from "../utils/addonsMovedNotice";
   import AddonThemesSection from "./AddonThemesSection.svelte";
   import SupportCard from "./SupportCard.svelte";
 
   let addons = $state<HTMLElement>();
 
-  onMount(retireAddonsMovedNotice);
+  onMount(() => {
+    retireAddonsMovedNotice();
+    void supporterContentStore.load();
+  });
+
+  // Whatever arrives while the view is open has been seen too.
+  $effect(() => supporterContentStore.markSeen());
 
   $effect(() => {
     if (addons && navigationStore.consumeSupportTarget("addons")) {

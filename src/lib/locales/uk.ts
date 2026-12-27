@@ -1788,6 +1788,7 @@ export const uk = {
   },
   support: {
     title: "Підтримайте Luminous",
+    new: "є нове",
     addonsMoved:
       "Доповнення переїхали. Щоб знайти їх, натисніть значок Luminous у правому верхньому куті.",
     addonsMovedOpen: "Перейти",

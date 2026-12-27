@@ -1,6 +1,8 @@
 <script lang="ts">
+  import { onMount } from "svelte";
   import { i18n } from "../stores/i18n.svelte";
   import { navigationStore } from "../stores/navigation.svelte";
+  import { supporterContentStore } from "../stores/supporterContent.svelte";
 
   interface Props {
     size?: "lg" | "2xl";
@@ -13,6 +15,19 @@
     lg: { button: "w-16 h-16", mark: "w-12 h-12" },
     "2xl": { button: "w-28 h-28", mark: "w-20 h-20" },
   };
+
+  // The dot is only drawn, so the button's name has to say it too.
+  let label = $derived(
+    supporterContentStore.hasNew
+      ? `${i18n.t("support.title")} (${i18n.t("support.new")})`
+      : i18n.t("support.title"),
+  );
+
+  onMount(() => {
+    void supporterContentStore.load();
+  });
+
+  $effect(() => supporterContentStore.recordFirstVersions());
 </script>
 
 <button
@@ -20,9 +35,16 @@
   onclick={() => navigationStore.openSupport()}
   aria-current={navigationStore.activeTab === "support" ? "page" : undefined}
   class="{sizes[size]
-    .button} flex items-center justify-center rounded-full bg-transparent border-none p-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent aria-[current=page]:ring-2 aria-[current=page]:ring-brand-accent"
-  title={i18n.t("support.title")}
-  aria-label={i18n.t("support.title")}
+    .button} relative flex items-center justify-center rounded-full bg-transparent border-none p-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent aria-[current=page]:ring-2 aria-[current=page]:ring-brand-accent"
+  title={label}
+  aria-label={label}
 >
   <img src="app-icon.svg" alt="" class="{sizes[size].mark} select-none" draggable="false" />
+  {#if supporterContentStore.hasNew}
+    <span
+      class="absolute end-2 top-2 h-3 w-3 rounded-full bg-brand-accent ring-2 ring-brand-sidebar"
+      data-new-marker
+      aria-hidden="true"
+    ></span>
+  {/if}
 </button>

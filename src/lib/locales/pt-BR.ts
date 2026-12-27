@@ -1667,6 +1667,7 @@ export const ptBR = {
   },
   support: {
     title: "Apoie o Luminous",
+    new: "novidades",
     addonsMoved:
       "Os complementos mudaram de lugar. Clique no ícone do Luminous, no canto superior direito, para encontrá-los.",
     addonsMovedOpen: "Ir para lá",
