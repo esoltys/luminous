@@ -1,7 +1,7 @@
 //! `get_song_context` — the single command backing the Details pane's
 //! "Context & Bio" tab. Combines MusicBrainz/CritiqueBrainz/Wikipedia data,
 //! cached in the `context_enrichment`/`artist_context_enrichment` tables
-//! (see `db.rs` migration 28) with a 30-day TTL. Each source degrades
+//! (see database migration 28) with a 30-day TTL. Each source degrades
 //! independently on failure — see `context::ContextManager`'s doc comment.
 
 use crate::context::{

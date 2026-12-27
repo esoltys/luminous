@@ -1,0 +1,1198 @@
+//! Migrations 1 to 33.
+
+use super::Migration;
+use anyhow::Result;
+use rusqlite::params;
+
+pub(super) const LIST: &[Migration] = &[
+    Migration {
+        version: 1,
+        description: "initial schema",
+        apply: |conn| Ok(conn.execute_batch(MIGRATION_1)?),
+    },
+    Migration {
+        version: 2,
+        description: "equalizer settings",
+        apply: |conn| Ok(conn.execute_batch(MIGRATION_2)?),
+    },
+    Migration {
+        version: 3,
+        description: "unavailable flag for soft-deleted songs",
+        apply: |conn| Ok(conn.execute_batch(MIGRATION_3)?),
+    },
+    Migration {
+        version: 4,
+        description: "parametric equalizer mode",
+        apply: |conn| Ok(conn.execute_batch(MIGRATION_4)?),
+    },
+    Migration {
+        version: 5,
+        description: "loudness normalization (#77)",
+        apply: |conn| Ok(conn.execute_batch(MIGRATION_5)?),
+    },
+    Migration {
+        version: 6,
+        description: "playlist last-updated tracking",
+        apply: |conn| Ok(conn.execute_batch(MIGRATION_6)?),
+    },
+    Migration {
+        version: 7,
+        description: "VBR/CBR bitrate flag",
+        apply: |conn| Ok(conn.execute_batch(MIGRATION_7)?),
+    },
+    Migration {
+        version: 8,
+        description: "instrumental track flag (#12)",
+        apply: |conn| Ok(conn.execute_batch(MIGRATION_8)?),
+    },
+    Migration {
+        version: 9,
+        description: "auto_play flag for dynamic playlists (#26)",
+        apply: |conn| Ok(conn.execute_batch(MIGRATION_9)?),
+    },
+    Migration {
+        version: 10,
+        description: "play_history for context-aware Recently Played",
+        apply: |conn| Ok(conn.execute_batch(MIGRATION_10)?),
+    },
+    Migration {
+        version: 11,
+        description: "drop unused excluded_formats setting",
+        apply: |conn| Ok(conn.execute_batch(MIGRATION_11)?),
+    },
+    Migration {
+        version: 12,
+        description: "queue population mode for auto/dynamic playlists (#120)",
+        apply: |conn| Ok(conn.execute_batch(MIGRATION_12)?),
+    },
+    Migration {
+        version: 13,
+        description: "drop unused songs.mood column",
+        apply: |conn| Ok(conn.execute_batch(MIGRATION_13)?),
+    },
+    Migration {
+        version: 14,
+        description: "album_ratings table for independent album ratings (#242)",
+        apply: |conn| Ok(conn.execute_batch(MIGRATION_14)?),
+    },
+    Migration {
+        version: 15,
+        description: "waveforms style column for cache invalidation",
+        apply: |conn| Ok(conn.execute_batch(MIGRATION_15)?),
+    },
+    Migration {
+        version: 16,
+        description: "rename moodbars table to band_waveforms (#217, pre-1.0 rename)",
+        apply: |conn| Ok(conn.execute_batch(MIGRATION_16)?),
+    },
+    Migration {
+        version: 17,
+        description: "artist_profiles table for customizable artist website, tags, social links, bio (#473)",
+        apply: |conn| Ok(conn.execute_batch(MIGRATION_17)?),
+    },
+    Migration {
+        version: 18,
+        description: "tag_groups/tag_assignments for persisted Genres curation hierarchy (#545)",
+        apply: |conn| {
+            conn.execute_batch(TAG_HIERARCHY_TABLES_SQL)?;
+            seed_tag_hierarchy(conn)
+        },
+    },
+    Migration {
+        version: 19,
+        description: "discard old bare-genre-name auto-playlist rows, superseded by the curated tag: convention (#548)",
+        apply: |conn| Ok(conn.execute_batch(MIGRATION_19)?),
+    },
+    Migration {
+        version: 20,
+        description: "add genresort column to songs table (#151)",
+        apply: |conn| {
+            let has_genresort: bool = conn
+                .prepare("SELECT 1 FROM pragma_table_info('songs') WHERE name = 'genresort'")?
+                .exists([])?;
+            if !has_genresort {
+                conn.execute_batch(MIGRATION_20)?;
+            }
+            Ok(())
+        },
+    },
+    Migration {
+        version: 21,
+        description: "pinned_items table for user-curated Home shelf (#222)",
+        apply: |conn| Ok(conn.execute_batch(MIGRATION_21)?),
+    },
+    Migration {
+        version: 22,
+        description: "album_chart_history table for the weekly Top Albums chart (#662)",
+        apply: |conn| Ok(conn.execute_batch(MIGRATION_22)?),
+    },
+    Migration {
+        version: 23,
+        description: "not_included flag to exclude songs from auto/smart-playlist generation (#104)",
+        apply: |conn| {
+            let has_not_included: bool = conn
+                .prepare("SELECT 1 FROM pragma_table_info('songs') WHERE name = 'not_included'")?
+                .exists([])?;
+            if !has_not_included {
+                conn.execute_batch(MIGRATION_23)?;
+            }
+            Ok(())
+        },
+    },
+    Migration {
+        version: 24,
+        description: "release type/country/barcode/catalog number columns on songs table (#752)",
+        apply: |conn| {
+            let has_release_type: bool = conn
+                .prepare("SELECT 1 FROM pragma_table_info('songs') WHERE name = 'musicbrainz_release_type'")?
+                .exists([])?;
+            if !has_release_type {
+                conn.execute_batch(MIGRATION_24)?;
+            }
+            Ok(())
+        },
+    },
+    Migration {
+        version: 25,
+        description: "nickname, icon, and color metadata columns on directories table (#124)",
+        apply: |conn| {
+            let has_nickname: bool = conn
+                .prepare("SELECT 1 FROM pragma_table_info('directories') WHERE name = 'nickname'")?
+                .exists([])?;
+            if !has_nickname {
+                conn.execute_batch(MIGRATION_25)?;
+            }
+            Ok(())
+        },
+    },
+    Migration {
+        version: 26,
+        description: "scrobble_cache table for offline scrobbles (#83)",
+        apply: |conn| Ok(conn.execute_batch(MIGRATION_26)?),
+    },
+    Migration {
+        version: 27,
+        description: "play_history song_id index and stats_exclusions table for Personal Stats (#130)",
+        apply: |conn| Ok(conn.execute_batch(MIGRATION_27)?),
+    },
+    Migration {
+        version: 28,
+        description: "context_enrichment/artist_context_enrichment cache tables for the Details pane (#23)",
+        apply: |conn| Ok(conn.execute_batch(MIGRATION_28)?),
+    },
+    Migration {
+        version: 29,
+        description: "webdav_servers and webdav_cache tables for remote WebDAV library support (#682)",
+        apply: |conn| Ok(conn.execute_batch(MIGRATION_29)?),
+    },
+    Migration {
+        version: 30,
+        description: "drop acoustid_id/acoustid_fingerprint/fingerprint columns — AcoustID support removed (#847)",
+        apply: |conn| {
+            let has_acoustid_id: bool = conn
+                .prepare("SELECT 1 FROM pragma_table_info('songs') WHERE name = 'acoustid_id'")?
+                .exists([])?;
+            if has_acoustid_id {
+                conn.execute_batch(MIGRATION_30)?;
+            }
+            Ok(())
+        },
+    },
+    Migration {
+        version: 31,
+        description: "nickname, icon, and color metadata columns on webdav_servers table",
+        apply: |conn| {
+            let has_nickname: bool = conn
+                .prepare("SELECT 1 FROM pragma_table_info('webdav_servers') WHERE name = 'nickname'")?
+                .exists([])?;
+            if !has_nickname {
+                conn.execute_batch(MIGRATION_31)?;
+            }
+            Ok(())
+        },
+    },
+    Migration {
+        version: 32,
+        description: "duration_secs column on play_history for the daily listening heatmap (#890)",
+        apply: |conn| {
+            let has_duration_secs: bool = conn
+                .prepare("SELECT 1 FROM pragma_table_info('play_history') WHERE name = 'duration_secs'")?
+                .exists([])?;
+            if !has_duration_secs {
+                conn.execute_batch(MIGRATION_32)?;
+            }
+            Ok(())
+        },
+    },
+    Migration {
+        version: 33,
+        description: "dynamic range columns from foo_dr.txt DR Meter logs (#57)",
+        apply: |conn| {
+            let has_dynamic_range: bool = conn
+                .prepare("SELECT 1 FROM pragma_table_info('songs') WHERE name = 'dynamic_range'")?
+                .exists([])?;
+            if !has_dynamic_range {
+                conn.execute_batch(MIGRATION_33)?;
+            }
+            Ok(())
+        },
+    },
+];
+
+// ---------------------------------------------------------------------------
+// Migration 1: Full initial schema
+// ---------------------------------------------------------------------------
+
+const MIGRATION_1: &str = "
+CREATE TABLE IF NOT EXISTS songs (
+    id                                INTEGER PRIMARY KEY AUTOINCREMENT,
+    source                            INTEGER NOT NULL DEFAULT 0,
+    filetype                          INTEGER NOT NULL DEFAULT 0,
+    path                              TEXT UNIQUE,
+    url                               TEXT,
+    stream_url                        TEXT,
+    title                             TEXT,
+    titlesort                         TEXT,
+    artist                            TEXT,
+    artistsort                        TEXT,
+    album                             TEXT,
+    albumsort                         TEXT,
+    album_artist                      TEXT,
+    album_artist_sort                 TEXT,
+    composer                          TEXT,
+    composersort                      TEXT,
+    performer                         TEXT,
+    performersort                     TEXT,
+    grouping                          TEXT,
+    comment                           TEXT,
+    lyrics                            TEXT,
+    track                             INTEGER,
+    disc                              INTEGER,
+    year                              INTEGER,
+    originalyear                      INTEGER,
+    genre                             TEXT,
+    compilation                       BOOLEAN NOT NULL DEFAULT 0,
+    bpm                               REAL,
+    mood                              TEXT,
+    initial_key                       TEXT,
+    length_nanosec                    INTEGER,
+    beginning_nanosec                 INTEGER NOT NULL DEFAULT 0,
+    end_nanosec                       INTEGER NOT NULL DEFAULT 0,
+    bitrate                           INTEGER,
+    samplerate                        INTEGER,
+    bitdepth                          INTEGER,
+    channels                          INTEGER,
+    filesize                          INTEGER,
+    mtime                             INTEGER,
+    rating                            REAL NOT NULL DEFAULT -1,
+    playcount                         INTEGER NOT NULL DEFAULT 0,
+    skipcount                         INTEGER NOT NULL DEFAULT 0,
+    lastplayed                        INTEGER,
+    lastseen                          INTEGER,
+    art_embedded                      BOOLEAN NOT NULL DEFAULT 0,
+    art_automatic                     TEXT,
+    art_manual                        TEXT,
+    art_unset                         BOOLEAN NOT NULL DEFAULT 0,
+    cue_path                          TEXT,
+    acoustid_id                       TEXT,
+    acoustid_fingerprint              TEXT,
+    fingerprint                       TEXT,
+    musicbrainz_album_artist_id       TEXT,
+    musicbrainz_artist_id             TEXT,
+    musicbrainz_original_artist_id    TEXT,
+    musicbrainz_album_id              TEXT,
+    musicbrainz_original_album_id     TEXT,
+    musicbrainz_recording_id          TEXT,
+    musicbrainz_track_id              TEXT,
+    musicbrainz_disc_id               TEXT,
+    musicbrainz_release_group_id      TEXT,
+    musicbrainz_work_id               TEXT,
+    ebur128_integrated_loudness_lufs  REAL,
+    ebur128_loudness_range_lu         REAL,
+    artist_id                         TEXT,
+    album_id                          TEXT,
+    song_id                           TEXT,
+    added                             INTEGER DEFAULT (strftime('%s', 'now'))
+);
+
+CREATE INDEX IF NOT EXISTS idx_songs_artist   ON songs(artist);
+CREATE INDEX IF NOT EXISTS idx_songs_album    ON songs(album);
+CREATE INDEX IF NOT EXISTS idx_songs_genre    ON songs(genre);
+CREATE INDEX IF NOT EXISTS idx_songs_mtime    ON songs(mtime);
+CREATE INDEX IF NOT EXISTS idx_songs_source   ON songs(source);
+
+CREATE VIRTUAL TABLE IF NOT EXISTS songs_fts USING fts5(
+    title, artist, album, album_artist, composer, performer, genre,
+    content='songs',
+    content_rowid='id'
+);
+
+-- FTS triggers to keep songs_fts in sync
+CREATE TRIGGER IF NOT EXISTS songs_ai AFTER INSERT ON songs BEGIN
+    INSERT INTO songs_fts(rowid, title, artist, album, album_artist, composer, performer, genre)
+    VALUES (new.id, new.title, new.artist, new.album, new.album_artist,
+            new.composer, new.performer, new.genre);
+END;
+
+CREATE TRIGGER IF NOT EXISTS songs_ad AFTER DELETE ON songs BEGIN
+    INSERT INTO songs_fts(songs_fts, rowid, title, artist, album, album_artist, composer, performer, genre)
+    VALUES ('delete', old.id, old.title, old.artist, old.album, old.album_artist,
+            old.composer, old.performer, old.genre);
+END;
+
+CREATE TRIGGER IF NOT EXISTS songs_au AFTER UPDATE ON songs BEGIN
+    INSERT INTO songs_fts(songs_fts, rowid, title, artist, album, album_artist, composer, performer, genre)
+    VALUES ('delete', old.id, old.title, old.artist, old.album, old.album_artist,
+            old.composer, old.performer, old.genre);
+    INSERT INTO songs_fts(rowid, title, artist, album, album_artist, composer, performer, genre)
+    VALUES (new.id, new.title, new.artist, new.album, new.album_artist,
+            new.composer, new.performer, new.genre);
+END;
+
+CREATE TABLE IF NOT EXISTS directories (
+    id      INTEGER PRIMARY KEY AUTOINCREMENT,
+    path    TEXT UNIQUE NOT NULL,
+    -- Vestigial (#1874): never read or written; every folder is scanned
+    -- recursively. Kept (with its default) so older builds stay compatible.
+    subdirs BOOLEAN NOT NULL DEFAULT 1
+);
+
+CREATE TABLE IF NOT EXISTS subdirectories (
+    id           INTEGER PRIMARY KEY AUTOINCREMENT,
+    directory_id INTEGER NOT NULL REFERENCES directories(id) ON DELETE CASCADE,
+    path         TEXT NOT NULL,
+    mtime        INTEGER,
+    UNIQUE(directory_id, path)
+);
+
+CREATE TABLE IF NOT EXISTS playlists (
+    id              INTEGER PRIMARY KEY AUTOINCREMENT,
+    name            TEXT NOT NULL,
+    dynamic_enabled BOOLEAN NOT NULL DEFAULT 0,
+    dynamic_spec    TEXT,
+    last_played_row INTEGER,
+    created         INTEGER DEFAULT (strftime('%s', 'now'))
+);
+
+CREATE TABLE IF NOT EXISTS playlist_items (
+    id                  INTEGER PRIMARY KEY AUTOINCREMENT,
+    playlist_id         INTEGER NOT NULL REFERENCES playlists(id) ON DELETE CASCADE,
+    song_id             INTEGER REFERENCES songs(id) ON DELETE SET NULL,
+    position            INTEGER NOT NULL,
+    uuid                TEXT NOT NULL,
+    type                INTEGER NOT NULL DEFAULT 0,
+    url                 TEXT,
+    stream_url          TEXT,
+    additional_metadata TEXT
+);
+
+CREATE INDEX IF NOT EXISTS idx_playlist_items_playlist ON playlist_items(playlist_id, position);
+
+CREATE TABLE IF NOT EXISTS waveforms (
+    song_id  INTEGER PRIMARY KEY REFERENCES songs(id) ON DELETE CASCADE,
+    data     BLOB NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS moodbars (
+    song_id  INTEGER PRIMARY KEY REFERENCES songs(id) ON DELETE CASCADE,
+    data     BLOB NOT NULL,
+    style    INTEGER NOT NULL DEFAULT 0
+);
+
+CREATE TABLE IF NOT EXISTS radio_channels (
+    id            INTEGER PRIMARY KEY AUTOINCREMENT,
+    source        INTEGER NOT NULL,
+    name          TEXT,
+    url           TEXT,
+    thumbnail_url TEXT,
+    country       TEXT,
+    tags          TEXT,
+    codec         TEXT
+);
+";
+
+pub(super) const MIGRATION_2: &str = "
+CREATE TABLE IF NOT EXISTS equalizer_settings (
+    id INTEGER PRIMARY KEY CHECK (id = 1),
+    enabled INTEGER NOT NULL DEFAULT 0,
+    preamp REAL NOT NULL DEFAULT 0.0,
+    gains TEXT NOT NULL DEFAULT '0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0'
+);
+INSERT OR IGNORE INTO equalizer_settings (id, enabled, preamp, gains) VALUES (1, 0, 0.0, '0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0');
+
+CREATE TABLE IF NOT EXISTS app_state (
+    key TEXT PRIMARY KEY,
+    value TEXT
+);
+";
+
+// ---------------------------------------------------------------------------
+// Migration 3: soft-delete support for missing songs
+// ---------------------------------------------------------------------------
+
+const MIGRATION_3: &str = "
+ALTER TABLE songs ADD COLUMN unavailable BOOLEAN NOT NULL DEFAULT 0;
+";
+
+// ---------------------------------------------------------------------------
+// Migration 4: parametric equalizer mode
+//   mode:       'graphic10' | 'parametric20' (renamed 'parametric' by migration 53)
+//   parametric: JSON array of 20 {freq, gain_db, q} bands ('' = defaults);
+//               migration 53 adds explicit {kind, enabled} per band
+// ---------------------------------------------------------------------------
+
+pub(super) const MIGRATION_4: &str = "
+ALTER TABLE equalizer_settings ADD COLUMN mode TEXT NOT NULL DEFAULT 'graphic10';
+ALTER TABLE equalizer_settings ADD COLUMN parametric TEXT NOT NULL DEFAULT '';
+";
+
+// ---------------------------------------------------------------------------
+// Migration 5: loudness normalization (#77) — EBU R128 analysis with
+// ReplayGain 2.0 tag fallback. `replaygain_*_gain` are stored normalized to
+// the classic -18 LUFS ReplayGain reference level (R128_* Opus tags are
+// converted from their -23 LUFS reference at ingestion time).
+// ---------------------------------------------------------------------------
+
+const MIGRATION_5: &str = "
+ALTER TABLE songs ADD COLUMN replaygain_track_gain REAL;
+ALTER TABLE songs ADD COLUMN replaygain_album_gain REAL;
+
+CREATE TABLE IF NOT EXISTS loudness_settings (
+    id               INTEGER PRIMARY KEY CHECK (id = 1),
+    enabled          INTEGER NOT NULL DEFAULT 0,
+    target_lufs      REAL NOT NULL DEFAULT -18.0,
+    mode             TEXT NOT NULL DEFAULT 'track',
+    fallback_gain_db REAL NOT NULL DEFAULT -6.0
+);
+INSERT OR IGNORE INTO loudness_settings (id, enabled, target_lufs, mode, fallback_gain_db)
+    VALUES (1, 0, -18.0, 'track', -6.0);
+";
+
+// ---------------------------------------------------------------------------
+// Migration 6: playlist last-updated tracking. `updated` is bumped whenever a
+// playlist's contents or name change (or, for genre auto-playlists, whenever
+// they're regenerated) — `created` remains the original creation timestamp.
+// ---------------------------------------------------------------------------
+
+const MIGRATION_6: &str = "
+ALTER TABLE playlists ADD COLUMN updated INTEGER;
+UPDATE playlists SET updated = created WHERE updated IS NULL;
+";
+
+// ---------------------------------------------------------------------------
+// Migration 7: VBR/CBR bitrate flag
+// ---------------------------------------------------------------------------
+
+const MIGRATION_7: &str = "
+ALTER TABLE songs ADD COLUMN is_vbr BOOLEAN;
+";
+
+// ---------------------------------------------------------------------------
+// Migration 8: instrumental track flag (#12)
+// ---------------------------------------------------------------------------
+
+const MIGRATION_8: &str = "
+ALTER TABLE songs ADD COLUMN is_instrumental BOOLEAN NOT NULL DEFAULT 0;
+";
+
+// ---------------------------------------------------------------------------
+// Migration 9: auto_play flag for dynamic/auto playlists (#26)
+// ---------------------------------------------------------------------------
+
+const MIGRATION_9: &str = "
+ALTER TABLE playlists ADD COLUMN auto_play BOOLEAN NOT NULL DEFAULT 1;
+UPDATE playlists SET auto_play = 1 WHERE dynamic_enabled = 1;
+";
+
+// ---------------------------------------------------------------------------
+// Migration 10: play_history for context-aware Recently Played
+// ---------------------------------------------------------------------------
+
+const MIGRATION_10: &str = "
+CREATE TABLE IF NOT EXISTS play_history (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    context_type TEXT NOT NULL,
+    song_id INTEGER NOT NULL REFERENCES songs(id) ON DELETE CASCADE,
+    playlist_id INTEGER REFERENCES playlists(id) ON DELETE CASCADE,
+    played_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_play_history_played_at ON play_history(played_at DESC);
+";
+
+// ---------------------------------------------------------------------------
+// Migration 11: drop the excluded_formats app_state row — the File Formats
+// settings tab that wrote it was removed; all supported formats are always
+// included now (#109).
+// ---------------------------------------------------------------------------
+
+const MIGRATION_11: &str = "
+DELETE FROM app_state WHERE key = 'excluded_formats';
+";
+
+// ---------------------------------------------------------------------------
+// Migration 12: queue population mode (All/Favourites/Familiar/Discover/Deep
+// Cuts) for auto- and smart-playlists (#120)
+// ---------------------------------------------------------------------------
+
+const MIGRATION_12: &str = "
+ALTER TABLE playlists ADD COLUMN population_mode TEXT NOT NULL DEFAULT 'all';
+";
+
+// ---------------------------------------------------------------------------
+// Migration 13: drop songs.mood — never populated from file tags (no read or
+// write path existed) and unreachable from search/Smart Playlists; orphaned
+// column.
+// ---------------------------------------------------------------------------
+
+const MIGRATION_13: &str = "
+ALTER TABLE songs DROP COLUMN mood;
+";
+
+// ---------------------------------------------------------------------------
+// Migration 14: album_ratings — independent album-level ratings, separate
+// from song ratings. Keyed by album title, matching how CollectionScanner::
+// get_albums already groups albums (by title alone, not artist) (#242).
+// ---------------------------------------------------------------------------
+
+const MIGRATION_14: &str = "
+CREATE TABLE IF NOT EXISTS album_ratings (
+    album_key TEXT PRIMARY KEY,
+    rating REAL NOT NULL DEFAULT -1
+);
+";
+
+const MIGRATION_15: &str = "
+ALTER TABLE waveforms ADD COLUMN style INTEGER NOT NULL DEFAULT 0;
+";
+
+// Pre-1.0 rename: the table originally stored a single blended mood color per
+// point (#217 replaced that with independent low/mid/high band layers), so
+// "moodbars" no longer describes what it holds.
+const MIGRATION_16: &str = "
+ALTER TABLE moodbars RENAME TO band_waveforms;
+";
+
+// ---------------------------------------------------------------------------
+// Migration 17: artist_profiles — customizable artist website, tags,
+// social links, and bio (#473). Keyed by artist name matching effective_artist.
+// ---------------------------------------------------------------------------
+const MIGRATION_17: &str = "
+CREATE TABLE IF NOT EXISTS artist_profiles (
+    artist_key TEXT PRIMARY KEY,
+    website TEXT,
+    tags TEXT NOT NULL DEFAULT '[]',
+    social_links TEXT NOT NULL DEFAULT '[]',
+    bio TEXT
+);
+";
+
+// ---------------------------------------------------------------------------
+// Migration 19: discard old-convention genre auto-playlist rows (#548).
+// Genre auto-playlists used to key `dynamic_spec` on the bare, full raw
+// `songs.genre` string (e.g. "Rock", "Metal; Symphonic Metal") — one row per
+// distinct string. #548 replaces that with one row per curated tag
+// (`tag_groups`/`tag_assignments`, #545), keyed as `tag:<name>`. There's no
+// way to map an old bare-string row onto the new convention (it may combine
+// several curated tags, or not correspond to any curated tag at all), so
+// these rows are simply discarded rather than migrated in place —
+// `sync_all_auto_playlists`, run once at startup right after migrations
+// (see lib.rs's `setup()`), immediately rebuilds fresh `tag:` rows from the
+// curated hierarchy, so this is a convention change on regenerable system
+// rows, not a loss of user data. `decade:`/`bpmrange:` auto-playlists and
+// user-authored Smart Playlist rule specs (which always contain a
+// `field:value` rule, e.g. "artist:Miles Davis") are untouched.
+// ---------------------------------------------------------------------------
+const MIGRATION_19: &str = "
+DELETE FROM playlist_items WHERE playlist_id IN (
+    SELECT id FROM playlists
+    WHERE dynamic_enabled = 1
+      AND dynamic_spec NOT LIKE 'decade:%'
+      AND dynamic_spec NOT LIKE 'bpmrange:%'
+      AND dynamic_spec NOT LIKE '%:%'
+);
+DELETE FROM playlists
+WHERE dynamic_enabled = 1
+  AND dynamic_spec NOT LIKE 'decade:%'
+  AND dynamic_spec NOT LIKE 'bpmrange:%'
+  AND dynamic_spec NOT LIKE '%:%';
+";
+
+// ---------------------------------------------------------------------------
+// Migration 20: genresort column on songs table (#151)
+// ---------------------------------------------------------------------------
+const MIGRATION_20: &str = "
+ALTER TABLE songs ADD COLUMN genresort TEXT;
+";
+
+const MIGRATION_21: &str = "
+CREATE TABLE IF NOT EXISTS pinned_items (
+    item_type TEXT NOT NULL,
+    ref_key   TEXT NOT NULL,
+    position  INTEGER NOT NULL DEFAULT 0,
+    pinned_at INTEGER NOT NULL,
+    PRIMARY KEY (item_type, ref_key)
+);
+";
+
+// ---------------------------------------------------------------------------
+// Migration 22: album_chart_history — weekly snapshot of the Home "Top
+// Albums" chart ranking (#662). Written lazily (no scheduler): each call to
+// `CollectionScanner::get_top_albums` upserts the current UTC calendar
+// week's rows, then reads prior weeks from this table to derive movement,
+// peak rank, and weeks-on-chart. `album_key` matches the raw album title
+// convention already used by `album_ratings` (see `stats::set_album_rating`).
+// ---------------------------------------------------------------------------
+const MIGRATION_22: &str = "
+CREATE TABLE IF NOT EXISTS album_chart_history (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    period_start INTEGER NOT NULL,
+    album_key TEXT NOT NULL,
+    rank INTEGER NOT NULL,
+    play_count INTEGER NOT NULL,
+    UNIQUE(period_start, album_key)
+);
+CREATE INDEX IF NOT EXISTS idx_album_chart_history_album_key ON album_chart_history(album_key);
+CREATE INDEX IF NOT EXISTS idx_album_chart_history_period ON album_chart_history(period_start DESC);
+";
+
+// ---------------------------------------------------------------------------
+// Migration 23: not_included flag (#104)
+// ---------------------------------------------------------------------------
+
+const MIGRATION_23: &str = "
+ALTER TABLE songs ADD COLUMN not_included BOOLEAN NOT NULL DEFAULT 0;
+";
+
+// ---------------------------------------------------------------------------
+// Migration 24: release type/country/barcode/catalog number columns (#752).
+// Adjacent to the MusicBrainz IDs but not IDs themselves — descriptive
+// release metadata Picard writes alongside them.
+// ---------------------------------------------------------------------------
+const MIGRATION_24: &str = "
+ALTER TABLE songs ADD COLUMN musicbrainz_release_type TEXT;
+ALTER TABLE songs ADD COLUMN musicbrainz_release_country TEXT;
+ALTER TABLE songs ADD COLUMN barcode TEXT;
+ALTER TABLE songs ADD COLUMN catalog_number TEXT;
+";
+
+// ---------------------------------------------------------------------------
+// Migration 25: nickname, icon, and color columns on directories table (#124).
+// ---------------------------------------------------------------------------
+const MIGRATION_25: &str = "
+ALTER TABLE directories ADD COLUMN nickname TEXT;
+ALTER TABLE directories ADD COLUMN icon TEXT;
+ALTER TABLE directories ADD COLUMN color TEXT;
+";
+
+// ---------------------------------------------------------------------------
+// Migration 26: scrobble_cache table for offline scrobbles (#83).
+// ---------------------------------------------------------------------------
+const MIGRATION_26: &str = "
+CREATE TABLE IF NOT EXISTS scrobble_cache (
+    id                 INTEGER PRIMARY KEY AUTOINCREMENT,
+    service            TEXT NOT NULL DEFAULT 'listenbrainz',
+    artist             TEXT NOT NULL,
+    track              TEXT NOT NULL,
+    album              TEXT,
+    duration_ms        INTEGER,
+    track_number       INTEGER,
+    recording_mbid     TEXT,
+    release_mbid       TEXT,
+    artist_mbids       TEXT,
+    release_group_mbid TEXT,
+    track_mbid         TEXT,
+    listened_at        INTEGER NOT NULL,
+    attempts           INTEGER NOT NULL DEFAULT 0,
+    last_attempt       INTEGER,
+    last_error         TEXT,
+    created_at         INTEGER NOT NULL DEFAULT (strftime('%s', 'now'))
+);
+CREATE INDEX IF NOT EXISTS idx_scrobble_cache_created ON scrobble_cache(created_at);
+";
+
+// ---------------------------------------------------------------------------
+// Migration 27: play_history.song_id index (aggregation joins for Personal
+// Stats previously had no index to use) and stats_exclusions — a generic
+// per-entity-kind exclusion table for the "Don't include in stats" flag
+// (#130). One table instead of per-entity boolean columns because most of
+// these entities (album/artist/genre) are denormalized text on `songs`, not
+// rows with their own primary key — `entity_key` follows the same raw-string
+// keying convention as `album_ratings.album_key`/`artist_profiles.artist_key`.
+// ---------------------------------------------------------------------------
+const MIGRATION_27: &str = "
+CREATE INDEX IF NOT EXISTS idx_play_history_song_id ON play_history(song_id);
+CREATE TABLE IF NOT EXISTS stats_exclusions (
+    entity_type TEXT NOT NULL,
+    entity_key TEXT NOT NULL,
+    PRIMARY KEY (entity_type, entity_key)
+);
+";
+
+// ---------------------------------------------------------------------------
+// Migration 28: context_enrichment/artist_context_enrichment — cached results
+// from the Details pane's external lookups (MusicBrainz ratings/genres/tags,
+// CritiqueBrainz reviews, Wikipedia bio), keyed on the MusicBrainz release
+// group / artist IDs already stored on `songs` (see MIGRATION_1/24). `fetched_at`
+// (unix seconds) is the first TTL column in this schema — read-time code treats
+// a row older than 30 days as stale and refetches, rather than an explicit
+// expiry mechanism here.
+// ---------------------------------------------------------------------------
+const MIGRATION_28: &str = "
+CREATE TABLE IF NOT EXISTS context_enrichment (
+    release_group_id TEXT PRIMARY KEY,
+    mb_rating REAL,
+    mb_rating_votes INTEGER,
+    mb_tags TEXT NOT NULL DEFAULT '[]',
+    mb_release_country TEXT,
+    critiquebrainz_rating REAL,
+    critiquebrainz_review_count INTEGER,
+    critiquebrainz_review_links TEXT NOT NULL DEFAULT '[]',
+    fetched_at INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS artist_context_enrichment (
+    artist_id TEXT PRIMARY KEY,
+    wikidata_id TEXT,
+    wikipedia_extract TEXT,
+    wikipedia_page_url TEXT,
+    wikipedia_thumbnail_url TEXT,
+    fetched_at INTEGER NOT NULL
+);
+";
+
+// ---------------------------------------------------------------------------
+// Migration 29: webdav_servers and webdav_cache — remote WebDAV library
+// storage, sync states, and file metadata cache (#682).
+// ---------------------------------------------------------------------------
+const MIGRATION_29: &str = "
+CREATE TABLE IF NOT EXISTS webdav_servers (
+    id             INTEGER PRIMARY KEY AUTOINCREMENT,
+    name           TEXT NOT NULL,
+    url            TEXT NOT NULL,
+    username       TEXT,
+    password       TEXT,
+    remote_path    TEXT NOT NULL DEFAULT '/',
+    enabled        BOOLEAN NOT NULL DEFAULT 1,
+    sync_status    TEXT NOT NULL DEFAULT 'idle',
+    last_synced_at INTEGER,
+    created_at     INTEGER NOT NULL DEFAULT (strftime('%s', 'now'))
+);
+
+CREATE TABLE IF NOT EXISTS webdav_cache (
+    id             INTEGER PRIMARY KEY AUTOINCREMENT,
+    server_id      INTEGER NOT NULL REFERENCES webdav_servers(id) ON DELETE CASCADE,
+    remote_path    TEXT NOT NULL,
+    etag           TEXT,
+    size           INTEGER NOT NULL DEFAULT 0,
+    last_modified  TEXT,
+    song_id        INTEGER REFERENCES songs(id) ON DELETE SET NULL,
+    cached_at      INTEGER NOT NULL DEFAULT (strftime('%s', 'now')),
+    UNIQUE(server_id, remote_path)
+);
+CREATE INDEX IF NOT EXISTS idx_webdav_cache_server ON webdav_cache(server_id);
+";
+
+// ---------------------------------------------------------------------------
+// Migration 30: AcoustID support removed (#847) — drop the fingerprint-
+// lookup columns. `fingerprint` (distinct from `acoustid_fingerprint`) was
+// dead weight even before this: declared in the schema and the `Song`
+// model but never populated or read anywhere.
+// ---------------------------------------------------------------------------
+
+const MIGRATION_30: &str = "
+ALTER TABLE songs DROP COLUMN acoustid_id;
+ALTER TABLE songs DROP COLUMN acoustid_fingerprint;
+ALTER TABLE songs DROP COLUMN fingerprint;
+";
+
+// ---------------------------------------------------------------------------
+// Migration 31: nickname, icon, and color metadata columns on webdav_servers
+// — aligns WebDAV server badges with the watched-folder badges added in
+// MIGRATION_25.
+// ---------------------------------------------------------------------------
+const MIGRATION_31: &str = "
+ALTER TABLE webdav_servers ADD COLUMN nickname TEXT;
+ALTER TABLE webdav_servers ADD COLUMN icon TEXT;
+ALTER TABLE webdav_servers ADD COLUMN color TEXT;
+";
+
+// ---------------------------------------------------------------------------
+// Migration 32: duration_secs column on play_history — the daily listening
+// heatmap (#890) needs each play's length to sum minutes-listened per day,
+// which play_history didn't previously record (only that a play happened).
+// Existing rows default to 0 and are simply undercounted; there's no way to
+// recover their original duration retroactively.
+// ---------------------------------------------------------------------------
+const MIGRATION_32: &str = "
+ALTER TABLE play_history ADD COLUMN duration_secs INTEGER NOT NULL DEFAULT 0;
+";
+
+// ---------------------------------------------------------------------------
+// Migration 33: dynamic range columns from foo_dr.txt DR Meter logs (#57).
+// `dynamic_range`/`_peak`/`_rms` are per-track figures matched from the log's
+// table; `dynamic_range_album` is the log's album-wide "Official DR value"
+// (or "Weighted" variant), duplicated onto every song in the folder since
+// there's no dedicated albums table (album-level fields like `album_artist`
+// already follow this convention). `dr_log_mtime` is scanner bookkeeping
+// only (not exposed to the frontend) — the modification time of the
+// `foo_dr.txt` this song's row was last parsed from, so `collection.rs` can
+// skip re-parsing a folder whose log hasn't changed since the last scan.
+// ---------------------------------------------------------------------------
+const MIGRATION_33: &str = "
+ALTER TABLE songs ADD COLUMN dynamic_range INTEGER;
+ALTER TABLE songs ADD COLUMN dynamic_range_peak REAL;
+ALTER TABLE songs ADD COLUMN dynamic_range_rms REAL;
+ALTER TABLE songs ADD COLUMN dynamic_range_album INTEGER;
+ALTER TABLE songs ADD COLUMN dr_log_mtime INTEGER;
+";
+
+// ---------------------------------------------------------------------------
+// Migration 18: tag_groups/tag_assignments — a persisted, curatable Genres
+// hierarchy (#545) layered on top of the existing `songs.genre` string
+// column. `songs.genre` remains the source of truth for which songs carry
+// which tag; these tables only remember, per tag name, which primary genre
+// "card" it's been curated under, its display color, and manual ordering —
+// independent of any single song's own genre-list order (see tags.rs's
+// `get_genre_graph` doc comment on why that per-song order can't serve as a
+// stable hierarchy on its own).
+// ---------------------------------------------------------------------------
+/// Also used directly by `TagManager` (see `tags::ensure_hierarchy_tables`) to
+/// self-heal regardless of what the on-disk `schema_version` claims — cheap
+/// and idempotent (`CREATE TABLE IF NOT EXISTS`), so it's safe to re-run on
+/// every `TagManager::new()` rather than trusting the migration bookkeeping
+/// alone to have actually created these tables.
+pub const TAG_HIERARCHY_TABLES_SQL: &str = "
+CREATE TABLE IF NOT EXISTS tag_groups (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    name        TEXT NOT NULL UNIQUE COLLATE NOCASE,
+    color_index INTEGER NOT NULL DEFAULT 0,
+    sort_order  INTEGER NOT NULL DEFAULT 0
+);
+CREATE TABLE IF NOT EXISTS tag_assignments (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    tag_name    TEXT NOT NULL UNIQUE COLLATE NOCASE,
+    group_id    INTEGER NOT NULL REFERENCES tag_groups(id) ON DELETE CASCADE,
+    sort_order  INTEGER NOT NULL DEFAULT 0
+);
+";
+
+/// One-time seed for migration 18, run once right after the tables above are
+/// created: derives an initial hierarchy from the same root/child convention
+/// `TagManager::compute_graph` already uses (each song's first genre value is
+/// its main category, the rest are subgenres), so upgrading users land on a
+/// sensible starting point instead of an empty Genres page. Every root
+/// becomes a `tag_groups` row (ordered by song count, colored round-robin
+/// from the 10-hue palette the Genres UI uses); every child is assigned to
+/// whichever root it appeared under most often. Purely a starting point —
+/// from here on, `tag_groups`/`tag_assignments` are the persisted source of
+/// truth and are only reconciled (not recomputed) against library changes,
+/// see `tags::reconcile_hierarchy`. `INSERT OR IGNORE` throughout makes this
+/// safe to re-run if migration 18 is ever interrupted before its version
+/// marker is recorded.
+fn seed_tag_hierarchy(conn: &rusqlite::Connection) -> Result<()> {
+    use std::collections::HashMap;
+
+    let sql = format!(
+        "SELECT genre FROM songs
+         WHERE {lib_where} AND genre IS NOT NULL AND genre != ''",
+        lib_where = crate::models::library_song_where("")
+    );
+    let mut stmt = conn.prepare(&sql)?;
+    let lists: Vec<Vec<String>> = stmt
+        .query_map([], |row| row.get::<_, String>(0))?
+        .filter_map(|r| r.ok())
+        .map(|raw| {
+            raw.split("; ")
+                .map(|s| s.trim().to_string())
+                .filter(|s| !s.is_empty())
+                .collect::<Vec<_>>()
+        })
+        .filter(|values| !values.is_empty())
+        .collect();
+
+    // root_key (lowercase) -> (display name, song count)
+    let mut root_counts: HashMap<String, (String, i64)> = HashMap::new();
+    // child_key (lowercase) -> (display name, root_key -> count)
+    let mut child_roots: HashMap<String, (String, HashMap<String, i64>)> = HashMap::new();
+
+    for values in &lists {
+        let root = &values[0];
+        let root_key = root.to_lowercase();
+        root_counts
+            .entry(root_key.clone())
+            .or_insert_with(|| (root.clone(), 0))
+            .1 += 1;
+        for child in &values[1..] {
+            let child_key = child.to_lowercase();
+            let entry = child_roots
+                .entry(child_key)
+                .or_insert_with(|| (child.clone(), HashMap::new()));
+            *entry.1.entry(root_key.clone()).or_insert(0) += 1;
+        }
+    }
+
+    let mut roots: Vec<(String, String, i64)> = root_counts
+        .into_iter()
+        .map(|(key, (name, count))| (key, name, count))
+        .collect();
+    roots.sort_by(|a, b| {
+        b.2.cmp(&a.2)
+            .then_with(|| a.1.to_lowercase().cmp(&b.1.to_lowercase()))
+    });
+
+    let mut group_ids: HashMap<String, i64> = HashMap::new();
+    for (i, (root_key, name, _count)) in roots.iter().enumerate() {
+        conn.execute(
+            "INSERT OR IGNORE INTO tag_groups (name, color_index, sort_order) VALUES (?1, ?2, ?3)",
+            params![name, (i % 10) as i32, i as i32],
+        )?;
+        let id: i64 = conn.query_row(
+            "SELECT id FROM tag_groups WHERE name = ?1 COLLATE NOCASE",
+            params![name],
+            |row| row.get(0),
+        )?;
+        group_ids.insert(root_key.clone(), id);
+    }
+
+    let mut sort_order = 0i32;
+    let mut entries: Vec<(String, HashMap<String, i64>)> = child_roots.into_values().collect();
+    entries.sort_by(|a, b| {
+        a.0.to_lowercase()
+            .cmp(&b.0.to_lowercase())
+            .then_with(|| a.0.cmp(&b.0))
+    });
+    for (name, per_root) in entries {
+        let mut sorted_roots: Vec<(String, i64)> = per_root.into_iter().collect();
+        sorted_roots.sort_by(|a, b| b.1.cmp(&a.1).then_with(|| a.0.cmp(&b.0)));
+        let best_root_key = sorted_roots.first().map(|(root_key, _)| root_key);
+        let Some(group_id) = best_root_key.and_then(|k| group_ids.get(k)) else {
+            continue;
+        };
+        conn.execute(
+            "INSERT OR IGNORE INTO tag_assignments (tag_name, group_id, sort_order) VALUES (?1, ?2, ?3)",
+            params![name, group_id, sort_order],
+        )?;
+        sort_order += 1;
+    }
+
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::db::*;
+
+    #[test]
+    fn test_migration_19_discards_old_bare_genre_rows_but_keeps_others() {
+        let temp_dir_guard = tempfile::Builder::new()
+            .prefix("luminous_migration19_test_")
+            .tempdir()
+            .unwrap();
+        let temp_dir = temp_dir_guard.path().to_path_buf();
+        let db = Database::new(temp_dir.clone()).unwrap();
+        assert_eq!(db.schema_version, CURRENT_SCHEMA_VERSION);
+
+        // Simulate a pre-migration database: stamp an earlier version and
+        // seed rows in every convention migration 19 must tell apart.
+        // `schema_version` accumulates one row per version ever applied
+        // (`MAX(version)` is what's read back), so downgrading requires
+        // clearing every row at/above 19, not just upserting a row for 18 —
+        // that alone would leave the already-inserted 19 row as the max and
+        // migration 19 would look already-applied on reopen.
+        {
+            let conn = db.pool.get().unwrap();
+            conn.execute("DELETE FROM schema_version WHERE version >= 19", [])
+                .unwrap();
+            conn.execute(
+                "INSERT OR REPLACE INTO schema_version (version) VALUES (18)",
+                [],
+            )
+            .unwrap();
+            conn.execute(
+                "INSERT INTO playlists (name, dynamic_enabled, dynamic_spec) VALUES ('Rock', 1, 'Rock')",
+                [],
+            )
+            .unwrap();
+            let old_id = conn.last_insert_rowid();
+            conn.execute(
+                "INSERT INTO playlist_items (playlist_id, position, uuid, type) VALUES (?1, 0, 'u1', 0)",
+                params![old_id],
+            )
+            .unwrap();
+            conn.execute(
+                "INSERT INTO playlists (name, dynamic_enabled, dynamic_spec, is_system) VALUES ('1980s', 1, 'decade:1980s', 1)",
+                [],
+            )
+            .unwrap();
+            conn.execute(
+                "INSERT INTO playlists (name, dynamic_enabled, dynamic_spec, is_system) VALUES ('Down-Tempo BPM', 1, 'bpmrange:60-90', 1)",
+                [],
+            )
+            .unwrap();
+            conn.execute(
+                "INSERT INTO playlists (name, dynamic_enabled, dynamic_spec) VALUES ('Miles Mix', 1, 'artist:Miles Davis')",
+                [],
+            )
+            .unwrap();
+        }
+        drop(db);
+
+        // Reopening runs migrations forward, including the new migration 19.
+        let db = Database::new(temp_dir.clone()).unwrap();
+        assert_eq!(db.schema_version, CURRENT_SCHEMA_VERSION);
+
+        let conn = db.pool.get().unwrap();
+        let remaining_specs: Vec<String> = {
+            let mut stmt = conn
+                .prepare("SELECT dynamic_spec FROM playlists WHERE dynamic_enabled = 1 ORDER BY dynamic_spec")
+                .unwrap();
+            stmt.query_map([], |r| r.get(0))
+                .unwrap()
+                .filter_map(|r| r.ok())
+                .collect()
+        };
+        assert!(
+            !remaining_specs.contains(&"Rock".to_string()),
+            "old bare-genre-name row must be discarded"
+        );
+        assert!(remaining_specs.contains(&"decade:1980s".to_string()));
+        assert!(remaining_specs.contains(&"bpmrange:60-90".to_string()));
+        assert!(remaining_specs.contains(&"artist:Miles Davis".to_string()));
+
+        let orphaned_items: i64 = conn
+            .query_row(
+                "SELECT COUNT(*) FROM playlist_items WHERE uuid = 'u1'",
+                [],
+                |r| r.get(0),
+            )
+            .unwrap();
+        assert_eq!(
+            orphaned_items, 0,
+            "the discarded playlist's items must go with it"
+        );
+
+        drop(conn);
+        drop(db);
+        let _ = std::fs::remove_dir_all(temp_dir);
+    }
+
+    #[test]
+    fn test_migration_25_adds_directory_metadata_columns() {
+        let temp_dir_guard = tempfile::Builder::new()
+            .prefix("luminous_migration25_test_")
+            .tempdir()
+            .unwrap();
+        let temp_dir = temp_dir_guard.path().to_path_buf();
+        let db = Database::new(temp_dir.clone()).unwrap();
+        assert_eq!(db.schema_version, CURRENT_SCHEMA_VERSION);
+
+        let conn = db.pool.get().unwrap();
+        conn.execute(
+            "INSERT INTO directories (path, nickname, icon, color) VALUES (?1, ?2, ?3, ?4)",
+            params!["/test/music", "My Library", "hard-drive", "#3b82f6"],
+        )
+        .unwrap();
+
+        let (nickname, icon, color): (Option<String>, Option<String>, Option<String>) = conn
+            .query_row(
+                "SELECT nickname, icon, color FROM directories WHERE path = '/test/music'",
+                [],
+                |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
+            )
+            .unwrap();
+
+        assert_eq!(nickname.as_deref(), Some("My Library"));
+        assert_eq!(icon.as_deref(), Some("hard-drive"));
+        assert_eq!(color.as_deref(), Some("#3b82f6"));
+
+        let _ = std::fs::remove_dir_all(temp_dir);
+    }
+
+    #[test]
+    fn test_migration_28_context_enrichment_tables_round_trip() {
+        let temp_dir_guard = tempfile::Builder::new()
+            .prefix("luminous_migration28_test_")
+            .tempdir()
+            .unwrap();
+        let temp_dir = temp_dir_guard.path().to_path_buf();
+        let db = Database::new(temp_dir.clone()).unwrap();
+        assert_eq!(db.schema_version, CURRENT_SCHEMA_VERSION);
+
+        let conn = db.pool.get().unwrap();
+        conn.execute(
+            "INSERT INTO context_enrichment (release_group_id, mb_rating, mb_rating_votes, mb_tags, critiquebrainz_rating, critiquebrainz_review_count, critiquebrainz_review_links, fetched_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)",
+            params!["rg-123", 4.5_f64, 10_i64, r#"["black metal","norwegian"]"#, 3.8_f64, 2_i64, r#"[{"url":"https://critiquebrainz.org/review/x"}]"#, 1_700_000_000_i64],
+        )
+        .unwrap();
+        conn.execute(
+            "INSERT INTO artist_context_enrichment (artist_id, wikidata_id, wikipedia_extract, wikipedia_page_url, fetched_at) VALUES (?1, ?2, ?3, ?4, ?5)",
+            params!["artist-456", "Q12345", "An example artist bio.", "https://en.wikipedia.org/wiki/Example", 1_700_000_000_i64],
+        )
+        .unwrap();
+
+        let (mb_rating, mb_tags): (Option<f64>, String) = conn
+            .query_row(
+                "SELECT mb_rating, mb_tags FROM context_enrichment WHERE release_group_id = 'rg-123'",
+                [],
+                |r| Ok((r.get(0)?, r.get(1)?)),
+            )
+            .unwrap();
+        assert_eq!(mb_rating, Some(4.5));
+        assert_eq!(mb_tags, r#"["black metal","norwegian"]"#);
+
+        let wikidata_id: Option<String> = conn
+            .query_row(
+                "SELECT wikidata_id FROM artist_context_enrichment WHERE artist_id = 'artist-456'",
+                [],
+                |r| r.get(0),
+            )
+            .unwrap();
+        assert_eq!(wikidata_id.as_deref(), Some("Q12345"));
+
+        let _ = std::fs::remove_dir_all(temp_dir);
+    }
+
+    #[test]
+    fn test_migration_29_webdav_tables_round_trip() {
+        let temp_dir_guard = tempfile::Builder::new()
+            .prefix("luminous_migration29_test_")
+            .tempdir()
+            .unwrap();
+        let temp_dir = temp_dir_guard.path().to_path_buf();
+        let db = Database::new(temp_dir.clone()).unwrap();
+        assert_eq!(db.schema_version, CURRENT_SCHEMA_VERSION);
+
+        let conn = db.pool.get().unwrap();
+        conn.execute(
+            "INSERT INTO webdav_servers (name, url, username, remote_path) VALUES (?1, ?2, ?3, ?4)",
+            params![
+                "My NAS",
+                "http://nas.local:8080/remote.php/webdav",
+                "musicuser",
+                "/Music"
+            ],
+        )
+        .unwrap();
+
+        let server_id = conn.last_insert_rowid();
+
+        conn.execute(
+            "INSERT INTO webdav_cache (server_id, remote_path, etag, size, last_modified) VALUES (?1, ?2, ?3, ?4, ?5)",
+            params![server_id, "/Music/track.flac", "etag-12345", 10_485_760_i64, "Wed, 21 Oct 2025 07:28:00 GMT"],
+        )
+        .unwrap();
+
+        let (server_name, remote_path, size): (String, String, i64) = conn
+            .query_row(
+                "SELECT s.name, c.remote_path, c.size FROM webdav_servers s JOIN webdav_cache c ON s.id = c.server_id WHERE s.id = ?1",
+                params![server_id],
+                |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
+            )
+            .unwrap();
+
+        assert_eq!(server_name, "My NAS");
+        assert_eq!(remote_path, "/Music/track.flac");
+        assert_eq!(size, 10_485_760);
+
+        let _ = std::fs::remove_dir_all(temp_dir);
+    }
+}

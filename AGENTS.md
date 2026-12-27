@@ -87,7 +87,7 @@ pkexec apt-get install -y libasound2-dev libssl-dev pkg-config libayatana-appind
 
 - **Allocation-free audio thread**: the output callback in `crates/luminous-audio` (`OutputRenderer`) must never allocate (no `Vec::push`, `String`, or other heap ops). Pre-allocate buffers on init; use `parking_lot::Mutex` (no poisoning) over `std::sync::Mutex`. Enforced by `audio-callback-no-alloc` / `audio-no-std-mutex` — a pre-reserved or bounded push needs a justified `// ast-grep-ignore:` comment.
 - **Event-driven state**: the frontend always reacts to backend events (e.g. `playback-state`, `track-changed`) and never assumes state after an `invoke()`. This keeps the UI consistent with backend reality.
-- **Database migrations**: any schema change in `db.rs` must bump the migration version and stay backwards-compatible during rollout.
+- **Database migrations**: any schema change in `src-tauri/src/db/migrations/` must bump the migration version and stay backwards-compatible during rollout.
 - **Command pattern**: IPC handlers in `src-tauri/src/commands/*.rs` are `async`, return `Result<T, String>` (errors serialize to `String`), and access shared state via `AppState` (thread-safe through Arc + Mutex/parking_lot). Prefer *deep* commands that own a whole workflow (e.g. `apply_equalizer_config`, `add_songs_to_queue`) over per-field setters; persistence-only writes the UI can't act on (`set_app_setting`, `set_fade_settings`, EQ saves) are fire-and-forget — they log failures backend-side and never reject.
 - **Queue abstraction**: the built-in Queue is bootstrapped at startup and owned by `PlaylistManager::queue()` / `replace_queue()`. Branch on `Playlist.is_queue` (frontend: `playlistsStore.queuePlaylist` / `requireQueue()`); never match the playlist name (enforced by `queue-by-name-ts` / `queue-by-name-rs`).
 - **Artist profile keys are case-insensitive**: `artist_profiles.artist_key` is `COLLATE NOCASE` (migration 83, #2097), so "The War on Drugs" and "The War On Drugs" are one row for every reader and writer, including external tools such as the MCP server. The stored spelling is the library's (`canonical_artist_key` in `src-tauri/src/profiles.rs`) and the upserts rewrite a stale one. Write profiles through `profiles::set_artist_profile` / `profiles::set_artist_bio` / `profiles::set_artist_mbid`; don't `INSERT` into `artist_profiles` directly, and key in-memory maps by lowercased name (as `collection.svelte.ts` does).
@@ -132,8 +132,8 @@ Read [docs/UI_CONVENTIONS.md](docs/UI_CONVENTIONS.md) before any UI, animation, 
 
 **Database schema changes:**
 
-1. Edit the schema in `db.rs`.
-2. Increment the migration version.
+1. Add a migration to the end of the newest file in `src-tauri/src/db/migrations/` (start a new file when it grows large).
+2. Bump `CURRENT_SCHEMA_VERSION` in that folder's `mod.rs`.
 3. Keep queries backwards-compatible during rollout.
 
 **Before opening a PR:**
