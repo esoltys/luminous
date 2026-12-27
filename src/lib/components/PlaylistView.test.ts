@@ -951,6 +951,30 @@ describe("PlaylistView.svelte", () => {
       }
     });
 
+    it("leaves songs on a disconnected drive out of what it plays", async () => {
+      playlistsStore.activePlaylistTracks = [
+        { ...mockTracks[0], song: { ...mockTracks[0].song!, path: "/usb/track1.mp3" } },
+        ...mockTracks.slice(1),
+      ];
+      collectionStore.directories = [{ id: 1, path: "/usb", is_available: false }];
+      const playSongsSpy = vi.spyOn(playerStore, "playSongs").mockResolvedValue();
+      try {
+        const { getByText } = render(PlaylistView);
+        await fireEvent.dblClick(getByText("Track Two"));
+
+        expect(playSongsSpy).toHaveBeenCalledWith(
+          [102, 103],
+          0,
+          undefined,
+          undefined,
+          "My playlist",
+        );
+      } finally {
+        collectionStore.directories = [];
+        playSongsSpy.mockRestore();
+      }
+    });
+
     it("includes Add to queue and Add to device in overflow menu for custom playlists, not Queue", async () => {
       devicesStore.devices = [
         { id: "dev1", defaultName: "Walkman", profile: {} } as ConnectedDevice,
