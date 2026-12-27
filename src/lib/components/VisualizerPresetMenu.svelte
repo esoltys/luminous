@@ -25,7 +25,8 @@
 
   const thumbnails: (HTMLCanvasElement | null)[] = $state([]);
 
-  // Drawn once when the menu opens; thumbnails are still images, so nothing animates here.
+  // Drawn when the menu opens, and again for a thumbnail that had to load first. Thumbnails are
+  // still images, so nothing animates here.
   onMount(() => {
     const colors = themeStore.resolvedColors;
     visualizerStore.presets.forEach((preset, i) => {
@@ -33,10 +34,13 @@
       if (!target) return;
       const instance = preset.create("mini");
       instance.setTheme(colors);
-      instance.render(target.ctx, target.width, target.height, {
-        reducedMotion: true,
-        preview: true,
-      });
+      const draw = () =>
+        instance.render(target.ctx, target.width, target.height, {
+          reducedMotion: true,
+          preview: true,
+        });
+      draw();
+      void instance.loaded?.then(draw);
     });
   });
 

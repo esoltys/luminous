@@ -165,6 +165,7 @@
     pushCurrent();
     lastFrameTime = 0;
     requestFrame();
+    void instance.loaded?.then(requestFrame);
   }
 
   $effect.pre(() => {

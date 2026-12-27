@@ -62,6 +62,11 @@ export interface VisualizerInstance {
   setVariant?(name: string): void;
   /** Optional. Called once when the host drops this instance. */
   dispose?(): void;
+  /**
+   * Set by an instance that loads something before it can draw, such as a picture: resolves
+   * when the load ends, and the host then draws again.
+   */
+  readonly loaded?: Promise<void>;
   /** Called on creation and whenever the theme changes. */
   setTheme(colors: ThemeColors): void;
   /**
