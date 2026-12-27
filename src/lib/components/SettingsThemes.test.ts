@@ -1,19 +1,33 @@
 import "@testing-library/jest-dom";
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { fireEvent, render, within } from "@testing-library/svelte";
+import { fireEvent, render, waitFor, within } from "@testing-library/svelte";
 import SettingsThemes from "./SettingsThemes.svelte";
 import { themeStore, LUMINOUS_DARK_COLORS, type Theme } from "../stores/theme.svelte";
 import { open, save } from "@tauri-apps/plugin-dialog";
 import { addonsStore } from "../stores/addons.svelte";
-
-vi.mock("@tauri-apps/api/core", () => ({
-  invoke: vi.fn().mockResolvedValue([]),
-}));
+import { playerStore } from "../stores/player.svelte";
+import { sampleSong } from "../testing/storyData";
 
 vi.mock("@tauri-apps/plugin-dialog", () => ({
   open: vi.fn(),
   save: vi.fn(),
 }));
+
+const FALLBACK = {
+  vibrant: "#88c0d0",
+  lightVibrant: "#8fbcbb",
+  darkVibrant: "#5e81ac",
+  muted: "#4c566a",
+  lightMuted: "#d8dee9",
+  darkMuted: "#2e3440",
+  isLight: false,
+  primary: "#2e3440",
+  sidebar: "#242933",
+  playerbar: "#2b303c",
+  accent: "#88c0d0",
+  accentHover: "#8fbcbb",
+  border: "#3b4252",
+};
 
 describe("SettingsThemes.svelte", () => {
   beforeEach(() => {
@@ -37,11 +51,28 @@ describe("SettingsThemes.svelte", () => {
     const { findByText } = render(SettingsThemes);
     expect(await findByText("Dynamic themes")).toBeInTheDocument();
     expect(
-      await findByText("Colors shift to match whatever album art is playing now"),
+      await findByText(/^Nothing playing, so these are the default colors/),
     ).toBeInTheDocument();
     expect(
       await findByText("Switches between light and dark to match your OS"),
     ).toBeInTheDocument();
+  });
+
+  it("shows the cover only while the Luminous palette comes from it", async () => {
+    themeStore.activeThemeId = "system";
+    playerStore.currentSong = { ...sampleSong, art_manual: "https://example.test/cover.jpg" };
+    themeStore.artworkColors = null;
+    const { queryByAltText, queryByText, getAllByTitle } = render(SettingsThemes);
+    expect(queryByAltText("Album art")).not.toBeInTheDocument();
+    expect(queryByText(/^No album art to take colors from/)).toBeInTheDocument();
+
+    themeStore.artworkColors = { ...FALLBACK, primary: "#123456" };
+    await waitFor(() => expect(queryByAltText("Album art")).toBeInTheDocument());
+    // The Luminous card's swatches follow the art even with another theme active.
+    expect(getAllByTitle("Main background")[0]).toHaveStyle({ backgroundColor: "#123456" });
+
+    playerStore.currentSong = undefined;
+    themeStore.artworkColors = null;
   });
 
   it("renders a Light/Dark/System segmented control scoped to the System theme card", async () => {

@@ -940,6 +940,8 @@ export const zhHans = {
     addonError_reconfirm: "请联网一次以重新验证您的购买记录。",
     addonError_internal: "出现了一些问题，请重试。",
     luminousFootnote: "颜色会随当前播放专辑的封面自动变化",
+    luminousIdleFootnote: "当前未播放，因此显示默认颜色。播放歌曲即可匹配其专辑封面。",
+    luminousNoArtFootnote: "没有可提取颜色的专辑封面，因此显示默认颜色",
     systemFootnote: "根据您的操作系统设置自动切换浅色或深色外观",
     selectColorScheme: "选择主题",
     colorSchemeLight: "浅色",

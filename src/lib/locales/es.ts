@@ -1043,6 +1043,10 @@ export const es = {
     addonError_reconfirm: "Conéctate a internet una vez para volver a confirmar tu compra.",
     addonError_internal: "Algo salió mal. Inténtalo de nuevo.",
     luminousFootnote: "Los colores cambian para coincidir con la carátula del álbum que suena",
+    luminousIdleFootnote:
+      "No hay nada en reproducción, así que estos son los colores predeterminados. Reproduce una canción para igualar la carátula de su álbum.",
+    luminousNoArtFootnote:
+      "No hay carátula de la que tomar colores, así que estos son los colores predeterminados",
     systemFootnote: "Alterna entre claro y oscuro según tu sistema operativo",
     selectColorScheme: "Seleccionar tema",
     colorSchemeLight: "Claro",

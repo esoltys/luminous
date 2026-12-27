@@ -1049,6 +1049,10 @@ export const de = {
     addonError_reconfirm: "Einmal online gehen, um den Kauf erneut zu bestätigen.",
     addonError_internal: "Etwas ist schiefgelaufen. Erneut versuchen.",
     luminousFootnote: "Die Farben passen sich dem Cover des aktuell gespielten Albums an",
+    luminousIdleFootnote:
+      "Keine Wiedergabe, daher siehst du die Standardfarben. Spiele einen Titel ab, um die Farben an sein Albumcover anzupassen.",
+    luminousNoArtFootnote:
+      "Kein Albumcover, aus dem Farben übernommen werden können, daher siehst du die Standardfarben",
     systemFootnote: "Wechselt zwischen Hell und Dunkel passend zu deinem Betriebssystem",
     selectColorScheme: "Design auswählen",
     colorSchemeLight: "Hell",

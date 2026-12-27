@@ -694,7 +694,12 @@ export function buildExtractedColors(colorCounts: ColorCount[]): ExtractedColors
   };
 }
 
-export function extractColorsFromImage(imgUrl: string): Promise<ExtractedColors> {
+export async function extractColorsFromImage(imgUrl: string): Promise<ExtractedColors> {
+  return (await readImageColors(imgUrl)) ?? getFallbackColors();
+}
+
+/** The image's own colors, or null when it can't be loaded or read. */
+function readImageColors(imgUrl: string): Promise<ExtractedColors | null> {
   return new Promise((resolve) => {
     const img = new Image();
     img.crossOrigin = "anonymous";
@@ -703,7 +708,7 @@ export function extractColorsFromImage(imgUrl: string): Promise<ExtractedColors>
         const canvas = document.createElement("canvas");
         const ctx = canvas.getContext("2d");
         if (!ctx) {
-          resolve(getFallbackColors());
+          resolve(null);
           return;
         }
 
@@ -739,7 +744,7 @@ export function extractColorsFromImage(imgUrl: string): Promise<ExtractedColors>
         }
 
         if (colorBuckets.size === 0) {
-          resolve(getFallbackColors());
+          resolve(null);
           return;
         }
 
@@ -753,12 +758,12 @@ export function extractColorsFromImage(imgUrl: string): Promise<ExtractedColors>
         resolve(buildExtractedColors(colorCounts));
       } catch (e) {
         console.error("Failed to process image colors:", e);
-        resolve(getFallbackColors());
+        resolve(null);
       }
     };
 
     img.onerror = () => {
-      resolve(getFallbackColors());
+      resolve(null);
     };
 
     img.src = imgUrl;
@@ -1078,21 +1083,28 @@ export class ThemeStore {
     if (theme.id === "system") {
       return this.effectiveColorScheme === "dark" ? LUMINOUS_DARK_COLORS : LUMINOUS_LIGHT_COLORS;
     }
-    if (theme.id === "dynamic-artwork") {
-      const artColors = this.artworkColors || getFallbackColors();
-      return {
-        ...theme.colors,
-        "bg-main": artColors.primary,
-        "bg-sidebar": artColors.sidebar,
-        "bg-playerbar": artColors.playerbar,
-        "color-accent": artColors.accent,
-        "color-accent-hover": artColors.accentHover,
-        "color-border": artColors.border,
-        ...getArtworkTextColors(artColors),
-      };
-    }
+    if (theme.id === "dynamic-artwork") return this.artworkThemeColors;
     const colors = completeColors(theme.colors);
     return theme.isCustom ? withReadableText(colors) : colors;
+  }
+
+  /**
+   * Dynamic Artwork's literal colors, taken from the playing cover (or the
+   * fallback palette) whether or not that theme is the active one.
+   */
+  get artworkThemeColors(): ThemeColors {
+    const theme = PREDEFINED_THEMES.find((t) => t.id === "dynamic-artwork")!;
+    const artColors = this.artworkColors || getFallbackColors();
+    return {
+      ...theme.colors,
+      "bg-main": artColors.primary,
+      "bg-sidebar": artColors.sidebar,
+      "bg-playerbar": artColors.playerbar,
+      "color-accent": artColors.accent,
+      "color-accent-hover": artColors.accentHover,
+      "color-border": artColors.border,
+      ...getArtworkTextColors(artColors),
+    };
   }
 
   async setTheme(themeId: string) {
@@ -1225,8 +1237,9 @@ export class ThemeStore {
       }
 
       try {
-        const colors = await extractColorsFromImage(url);
-        this.applyArtworkColors(colors);
+        const colors = await readImageColors(url);
+        if (colors) this.applyArtworkColors(colors);
+        else this.resetArtworkColors();
       } catch (e) {
         console.error("Failed to extract artwork colors:", e);
         this.resetArtworkColors();

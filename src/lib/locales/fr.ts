@@ -1056,6 +1056,10 @@ export const fr: DeepStringRecord<typeof en> = {
     addonError_reconfirm: "Connectez-vous à Internet une fois pour reconfirmer votre achat.",
     addonError_internal: "Une erreur s'est produite. Réessayez.",
     luminousFootnote: "Les couleurs s'adaptent à la pochette d'album en cours d'écoute",
+    luminousIdleFootnote:
+      "Rien en cours de lecture : voici les couleurs par défaut. Lancez une chanson pour les accorder à sa pochette d'album.",
+    luminousNoArtFootnote:
+      "Aucune pochette d'album d'où tirer des couleurs : voici les couleurs par défaut",
     systemFootnote: "Bascule entre mode clair et sombre selon votre système",
     selectColorScheme: "Sélectionner le thème",
     colorSchemeLight: "Clair",
