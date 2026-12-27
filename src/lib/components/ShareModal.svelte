@@ -825,7 +825,11 @@
 
   // ---- Rendering ----
 
-  async function renderCard(scale: number): Promise<Blob | null> {
+  /** PNG pixels per card design pixel (a 1:1 card saves at 1620 x 1620). The preview and
+   *  Copy/Save render at this one size, so export can reuse the previewed image. */
+  const RENDER_SCALE = 1.5;
+
+  async function renderCard(): Promise<Blob | null> {
     if (entity.kind === "stats") {
       return rasterizeStatsShareCard(
         {
@@ -839,7 +843,7 @@
           sections: statsSections,
           clockBuckets: includeTimeOfDay ? statsClockBuckets : [],
         },
-        scale,
+        RENDER_SCALE,
       );
     }
     if (entity.kind === "lyrics") {
@@ -855,7 +859,7 @@
           title: cardTitle,
           subtitle: cardSubtitle,
         },
-        scale,
+        RENDER_SCALE,
       );
     }
     return rasterizeShareCard(
@@ -874,7 +878,7 @@
         tracks: trackCards,
         includeTrackList: effectiveIncludeTrackList,
       },
-      scale,
+      RENDER_SCALE,
     );
   }
 
@@ -902,7 +906,7 @@
 
     let cancelled = false;
     rendering = true;
-    renderCard(1.5)
+    renderCard()
       .then((blob) => {
         if (cancelled || !blob) return;
         lastBlob = blob;
@@ -919,8 +923,7 @@
   });
 
   async function getExportBlob(): Promise<Blob | null> {
-    if (lastBlob) return lastBlob;
-    return renderCard(3);
+    return lastBlob ?? renderCard();
   }
 
   let exportFilename = $derived.by(() => {
