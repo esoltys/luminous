@@ -6,15 +6,10 @@ import SettingsAbout from "./SettingsAbout.svelte";
 import { i18n } from "../stores/i18n.svelte";
 import { updaterStore } from "../stores/updater.svelte";
 import { openExternalUrl } from "../utils/openExternalUrl";
-import { reportProblem } from "../utils/reportProblem";
-import { sendFeedback } from "../utils/sendFeedback";
 
 vi.mock("../utils/openExternalUrl", () => ({
   openExternalUrl: vi.fn(),
 }));
-
-vi.mock("../utils/reportProblem", () => ({ reportProblem: vi.fn() }));
-vi.mock("../utils/sendFeedback", () => ({ sendFeedback: vi.fn() }));
 
 vi.mock("@tauri-apps/api/core", () => ({
   invoke: vi.fn().mockImplementation((cmd: string) => {
@@ -44,16 +39,11 @@ describe("SettingsAbout.svelte", () => {
     expect(queryByText(/consider supporting development/)).toBeNull();
   });
 
-  it("reports a problem through the same flow as Help", async () => {
-    const { getByRole } = render(SettingsAbout);
-    await fireEvent.click(getByRole("button", { name: /Report a problem/ }));
-    expect(reportProblem).toHaveBeenCalledOnce();
-  });
-
-  it("opens the feedback form through the same flow as Help", async () => {
-    const { getByRole } = render(SettingsAbout);
-    await fireEvent.click(getByRole("button", { name: /Send feedback/ }));
-    expect(sendFeedback).toHaveBeenCalledOnce();
+  it("leaves the links that are on Help to Help", () => {
+    const { queryByRole } = render(SettingsAbout);
+    const moved =
+      /Luminous homepage|Reddit community|GitHub repository|Report a problem|Send feedback/;
+    expect(queryByRole("button", { name: moved })).toBeNull();
   });
 
   it("renders the updated personal home tagline", () => {
@@ -61,13 +51,13 @@ describe("SettingsAbout.svelte", () => {
     expect(getByText("Your personal home for the music you already own.")).toBeInTheDocument();
   });
 
-  it("renders the Application & Updates card above the external links grid", async () => {
+  it("renders the Application & Updates card above the credits and licence cards", async () => {
     const { findByRole, getByRole } = render(SettingsAbout);
     const checkUpdatesBtn = await findByRole("button", { name: "Check for updates" });
-    const homepageBtn = getByRole("button", { name: /Luminous homepage/ });
+    const creditsBtn = getByRole("button", { name: "Credits & dependencies" });
 
     expect(
-      checkUpdatesBtn.compareDocumentPosition(homepageBtn) & Node.DOCUMENT_POSITION_FOLLOWING,
+      checkUpdatesBtn.compareDocumentPosition(creditsBtn) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
   });
 

@@ -1523,6 +1523,7 @@ export const zhHans = {
   help: {
     guideTitle: "用户指南",
     guideDesc: "在网上了解 Luminous 的各项功能。",
+    homepageDesc: "了解 Luminous 的功能和最新动态。",
     redditDesc: "提问并与其他听众交流技巧。",
     githubDesc: "浏览源代码，了解最新变化。",
     walkthroughTitle: "功能导览",

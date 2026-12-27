@@ -1,5 +1,5 @@
 /**
- * "Send feedback", the same from Help and from Settings > About: opens the
+ * "Send feedback", from Help: opens the
  * form that needs no account, with the version and system filled in.
  */
 import { invoke } from "@tauri-apps/api/core";

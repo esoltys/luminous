@@ -1687,6 +1687,7 @@ export const de = {
   help: {
     guideTitle: "Benutzerhandbuch",
     guideDesc: "Im Web nachlesen, wie alles in Luminous funktioniert.",
+    homepageDesc: "Sehen, was Luminous kann und was neu ist.",
     redditDesc: "Fragen stellen und Tipps mit anderen austauschen.",
     githubDesc: "Den Quellcode ansehen und Änderungen verfolgen.",
     walkthroughTitle: "Rundgang",

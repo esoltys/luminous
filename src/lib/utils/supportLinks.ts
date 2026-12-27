@@ -1,7 +1,6 @@
-/**
- * Where users go to report a problem or ask for help. Shared by the Help page
- * and Settings > About so the two entry points never point at different places.
- */
+/** The web addresses the app sends people to for help, news and support. */
+
+export const HOMEPAGE_URL = "https://esoltys.dev/luminous";
 
 /** Opens GitHub's bug report form directly, rather than the raw issue list. */
 export const REPORT_BUG_URL =

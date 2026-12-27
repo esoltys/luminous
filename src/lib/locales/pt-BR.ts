@@ -1668,6 +1668,7 @@ export const ptBR = {
   help: {
     guideTitle: "Guia do usuário",
     guideDesc: "Veja na web como tudo funciona no Luminous.",
+    homepageDesc: "Veja o que o Luminous faz e o que há de novo.",
     redditDesc: "Tire dúvidas e troque dicas com outros ouvintes.",
     githubDesc: "Explore o código-fonte e acompanhe o que está mudando.",
     walkthroughTitle: "Apresentação de recursos",

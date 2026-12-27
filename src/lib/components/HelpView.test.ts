@@ -19,9 +19,9 @@ describe("HelpView.svelte", () => {
   });
   afterEach(() => vi.restoreAllMocks());
 
-  it("offers six named directions, each described", () => {
+  it("offers seven named directions, each described", () => {
     const { getAllByRole, getByRole } = render(HelpView);
-    expect(getAllByRole("button")).toHaveLength(6);
+    expect(getAllByRole("button")).toHaveLength(7);
     expect(getByRole("button", { name: /^User guide/ })).toHaveAccessibleName(
       /on the web.*Opens in your browser/,
     );
@@ -30,6 +30,7 @@ describe("HelpView.svelte", () => {
 
   it.each([
     ["User guide", "https://esoltys.dev/luminous/guide/en/"],
+    ["Luminous homepage", "https://esoltys.dev/luminous"],
     ["Reddit community", "https://www.reddit.com/r/LuminousMusicPlayer/"],
     ["GitHub repository", "https://github.com/esoltys/luminous"],
   ])("opens %s in the browser", async (name, url) => {
