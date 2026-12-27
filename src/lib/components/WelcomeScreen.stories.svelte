@@ -4,7 +4,7 @@
   import WelcomeScreen from "./WelcomeScreen.svelte";
 
   const { Story } = defineMeta({
-    title: "Dialogs/WelcomeScreen",
+    title: "Views/WelcomeScreen",
     component: WelcomeScreen,
     args: { onDone: fn() },
     parameters: { layout: "fullscreen" },
