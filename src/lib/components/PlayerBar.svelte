@@ -833,7 +833,7 @@
       contextMenuState = null;
     }}
   >
-    {#snippet trailing()}
+    {#snippet leading()}
       <!-- Lyrics and the info panel are hidden below the right-panel breakpoint, the seek bar
            below the compact one, and view-dependent items in playbar-only mode, so the menu
            leaves out what the window can't show. -->
