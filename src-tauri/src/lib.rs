@@ -125,6 +125,9 @@ pub const APP_USER_AGENT: &str = concat!("LuminousMusicPlayer/", env!("CARGO_PKG
 /// Shared application state injected into every Tauri command.
 pub struct AppState {
     pub db: Arc<Database>,
+    /// The player's position writer, kept beside it so quitting can flush it
+    /// without waiting for the player lock.
+    pub position_saver: player::PositionSaver,
     pub audio: Arc<Mutex<AudioEngine>>,
     /// Kept beside the engine so switching a feed never waits for its lock.
     pub visualizer_feeds: luminous_audio::VisualizerFeeds,
@@ -600,7 +603,7 @@ fn spawn_position_tick_loop(
                 if tick_counter.is_multiple_of(4) {
                     // Four 250 ms ticks of audible playback.
                     p.note_station_listening(1);
-                    p.persist_position(pos).await;
+                    p.persist_position(pos);
                     let playback_snapshot = p.get_state().await;
                     crate::media_session::mirror_state(&app_handle, &playback_snapshot).await;
                 }
@@ -1011,7 +1014,9 @@ pub fn run() {
                 Arc::new(devices::sync::worker::SystemClock),
             ));
 
+            let position_saver = player.blocking_lock().position_saver();
             let state = AppState {
+                position_saver,
                 db,
                 audio,
                 visualizer_feeds,
@@ -1643,8 +1648,16 @@ pub fn run() {
             commands::window::start_window_drag,
             commands::window::start_window_resize,
         ]))
-        .run(tauri::generate_context!())
-        .expect("error while running Luminous");
+        .build(tauri::generate_context!())
+        .expect("error while running Luminous")
+        .run(|app, event| {
+            // The position is saved in the background; don't quit ahead of it.
+            if matches!(event, tauri::RunEvent::Exit) {
+                if let Some(state) = app.try_state::<AppState>() {
+                    state.position_saver.flush();
+                }
+            }
+        });
 }
 
 /// Filters CLI arguments (skipping `args[0]`, the executable path) to existing
