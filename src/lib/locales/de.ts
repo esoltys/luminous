@@ -1686,6 +1686,7 @@ export const de = {
   },
   support: {
     title: "Luminous unterstützen",
+    new: "neu",
     addonsMoved:
       "Die Add-ons sind umgezogen. Klicke oben rechts auf das Luminous-Symbol, um sie zu finden.",
     addonsMovedOpen: "Dorthin gehen",

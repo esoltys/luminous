@@ -1616,6 +1616,7 @@ export const hi = {
   },
   support: {
     title: "Luminous का समर्थन करें",
+    new: "नया",
     addonsMoved: "ऐड-ऑन नई जगह पर हैं। उन्हें देखने के लिए ऊपर दाएँ कोने में Luminous आइकन पर क्लिक करें।",
     addonsMovedOpen: "वहाँ ले चलें",
   },

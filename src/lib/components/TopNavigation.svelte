@@ -1227,7 +1227,7 @@
     </IconActionButton>
     <!-- The logo opens Supporting Luminous. -->
     <div class="hidden sm:flex" data-walkthrough-target="support">
-      <AppLogo />
+      <AppLogo marker />
     </div>
   </div>
 </header>

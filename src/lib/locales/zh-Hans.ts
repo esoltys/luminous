@@ -1522,6 +1522,7 @@ export const zhHans = {
   },
   support: {
     title: "支持 Luminous",
+    new: "有新内容",
     addonsMoved: "附加组件已搬家。点击右上角的 Luminous 图标即可找到它们。",
     addonsMovedOpen: "带我去",
   },

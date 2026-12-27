@@ -1633,6 +1633,7 @@ export const en = {
   },
   support: {
     title: "Supporting Luminous",
+    new: "new",
     addonsMoved:
       "Add-ons have moved. Click the Luminous icon in the top-right corner to find them.",
     addonsMovedOpen: "Take me there",

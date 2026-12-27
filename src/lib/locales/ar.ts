@@ -1874,6 +1874,7 @@ export const ar = {
   },
   support: {
     title: "ادعم Luminous",
+    new: "جديد",
     addonsMoved:
       "انتقلت الإضافات إلى مكان جديد. انقر على أيقونة Luminous في الزاوية العلوية اليمنى للعثور عليها.",
     addonsMovedOpen: "انتقل إليها",

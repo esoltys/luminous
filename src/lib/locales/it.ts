@@ -1678,6 +1678,7 @@ export const it = {
   },
   support: {
     title: "Sostieni Luminous",
+    new: "novità",
     addonsMoved:
       "I componenti aggiuntivi si sono spostati. Fai clic sull'icona di Luminous in alto a destra per trovarli.",
     addonsMovedOpen: "Portami lì",
