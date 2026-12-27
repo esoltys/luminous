@@ -3,6 +3,7 @@
   import type { Snippet } from "svelte";
   import type { CollectionViewMode } from "../stores/prefs.svelte";
   import { COLLECTION_GRID_CLASS } from "../utils/viewMode";
+  import ViewModeMenu from "./ViewModeMenu.svelte";
   import ViewModeToggle from "./ViewModeToggle.svelte";
 
   interface Props {
@@ -16,6 +17,8 @@
     /** When provided, a Cards/Compact/Rows toggle appears in the header. Omit it on
      * sections that share a mode with a sibling that owns the toggle. */
     onViewModeChange?: (mode: CollectionViewMode) => void;
+    /** Home's sections offer the layouts from one button, so the page isn't a column of toggles. */
+    viewControl?: "toggle" | "menu";
     /** Overrides the default grid track/gap classes for sections with wider text-only items. */
     gridClass?: string;
     /** Items for the current layout; each must fill its grid cell (`w-full`, and `h-full` to match the equalized `auto-rows-fr` row height). */
@@ -28,6 +31,7 @@
     onHeaderClick,
     viewMode = "cards",
     onViewModeChange,
+    viewControl = "toggle",
     gridClass,
     children,
   }: Props = $props();
@@ -58,7 +62,11 @@
       {/if}
       {#if onViewModeChange}
         <div class="ms-auto">
-          <ViewModeToggle mode={viewMode} onchange={onViewModeChange} />
+          {#if viewControl === "menu"}
+            <ViewModeMenu mode={viewMode} onchange={onViewModeChange} />
+          {:else}
+            <ViewModeToggle mode={viewMode} onchange={onViewModeChange} />
+          {/if}
         </div>
       {/if}
     </div>

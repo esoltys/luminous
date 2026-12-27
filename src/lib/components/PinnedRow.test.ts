@@ -108,7 +108,8 @@ describe("PinnedRow.svelte", () => {
     const setMode = vi.spyOn(prefs, "setPinnedViewMode").mockImplementation(() => {});
     const { getByRole } = render(PinnedRow);
 
-    await fireEvent.click(getByRole("button", { name: "Row view" }));
+    await fireEvent.click(getByRole("button", { expanded: false }));
+    await fireEvent.click(getByRole("menuitemradio", { name: "Row view" }));
 
     expect(setMode).toHaveBeenCalledWith("rows");
   });

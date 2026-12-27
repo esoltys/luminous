@@ -76,6 +76,27 @@ describe("CardSection", () => {
     expect(onViewModeChange).toHaveBeenCalledWith("rows");
   });
 
+  it("offers the layouts from a named menu when asked (#3340)", async () => {
+    const onViewModeChange = vi.fn();
+    const { getByRole, queryByRole } = render(CardSection, {
+      title: "Mixes",
+      viewMode: "compact",
+      viewControl: "menu",
+      onViewModeChange,
+      children: items,
+    });
+
+    await fireEvent.click(getByRole("button", { name: "Compact card view" }));
+    expect(getByRole("menuitemradio", { name: "Compact card view" })).toHaveAttribute(
+      "aria-checked",
+      "true",
+    );
+    await fireEvent.click(getByRole("menuitemradio", { name: "Row view" }));
+
+    expect(onViewModeChange).toHaveBeenCalledWith("rows");
+    expect(queryByRole("menu")).toBeNull();
+  });
+
   it("renders the title as a button when onHeaderClick is provided", async () => {
     const onHeaderClick = vi.fn();
     const { getByRole } = render(CardSection, { title: "Albums", onHeaderClick, children: items });

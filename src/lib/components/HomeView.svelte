@@ -395,6 +395,7 @@
 
           {#if showMixes}
             <CardSection
+              viewControl="menu"
               title={i18n.t("home.mixes")}
               viewMode={prefs.mixesViewMode}
               onViewModeChange={(mode) => prefs.setMixesViewMode(mode)}
@@ -544,6 +545,7 @@
 
           {#if showDiscover}
             <CardSection
+              viewControl="menu"
               title={i18n.t("discover.title", {}, "Discover artists")}
               viewMode={discoverViewMode}
               gridClass={discoverViewMode === "compact"

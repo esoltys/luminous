@@ -398,7 +398,11 @@ describe("HomeView.svelte", () => {
       expect(screen.queryByText("Artist One, Artist Two")).not.toBeInTheDocument();
     });
 
-    await fireEvent.click(screen.getByTitle("Card view"));
+    const chooseLayout = async (name: string) => {
+      await fireEvent.click(screen.getByRole("button", { expanded: false, name: /view$/ }));
+      await fireEvent.click(screen.getByRole("menuitemradio", { name }));
+    };
+    await chooseLayout("Card view");
     await waitFor(() => {
       expect(screen.getByText("Artist One, Artist Two")).toBeInTheDocument();
     });
@@ -411,8 +415,7 @@ describe("HomeView.svelte", () => {
     });
 
     // Compact/full view toggle on Mixes section
-    const rowsBtn = screen.getByTitle("Row view");
-    await fireEvent.click(rowsBtn);
+    await chooseLayout("Row view");
     await waitFor(() => {
       expect(screen.getByTestId("card-section-grid")).toHaveClass("gap-2");
     });
