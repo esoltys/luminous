@@ -1794,6 +1794,12 @@ export const ru = {
     heatmapLegendLess: "Меньше",
     heatmapLegendMore: "Больше",
   },
+  support: {
+    title: "Поддержите Luminous",
+    addonsMoved:
+      "Дополнения переехали. Чтобы найти их, нажмите значок Luminous в правом верхнем углу.",
+    addonsMovedOpen: "Перейти",
+  },
   help: {
     guideTitle: "Руководство пользователя",
     guideDesc: "Прочитать в интернете, как устроено всё в Luminous.",
@@ -3480,6 +3486,12 @@ export const ru = {
         title: "Сведения о песне",
         description:
           "Здесь видны биография исполнителя текущей песни, ссылки MusicBrainz и технические данные, например формат и битрейт.",
+      },
+      support: {
+        title: "Поддержите Luminous",
+        description: "Нажмите значок Luminous, чтобы узнать, как поддержать приложение.",
+        descriptionStore:
+          "Нажмите значок Luminous, чтобы поддержать приложение и найти дополнения.",
       },
       libraryFolders: {
         title: "Настройте Luminous под себя",

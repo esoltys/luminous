@@ -32,11 +32,9 @@ describe("SettingsAbout.svelte", () => {
     updaterStore.installFormat = { format: "unknown", human_name: "", supports_self_update: false };
   });
 
-  it("replaces the old support card with the landing page's support block", () => {
-    const { getByRole, queryByText } = render(SettingsAbout);
-
-    expect(getByRole("heading", { name: 'Remember "Shareware"?' })).toBeInTheDocument();
-    expect(queryByText(/consider supporting development/)).toBeNull();
+  it("leaves the support card to Supporting Luminous", () => {
+    const { queryByRole } = render(SettingsAbout);
+    expect(queryByRole("heading", { name: 'Remember "Shareware"?' })).toBeNull();
   });
 
   it("leaves the links that are on Help to Help", () => {

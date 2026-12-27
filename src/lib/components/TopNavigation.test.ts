@@ -410,13 +410,13 @@ describe("TopNavigation.svelte", () => {
     });
   });
 
-  it("shows the top-right AppLogo from the sm breakpoint upward (#2588)", () => {
+  it("shows the top-right AppLogo at every width, as the way to Supporting Luminous", () => {
     const { container } = render(TopNavigation);
     const logoImg = container.querySelector('img[src="app-icon.svg"]');
     const wrapper = logoImg?.closest("button")?.parentElement;
-    expect(wrapper).toBeTruthy();
-    expect(wrapper).toHaveClass("hidden", "sm:flex");
-    expect(wrapper).not.toHaveClass("lg:flex");
+    expect(wrapper).toHaveClass("flex");
+    expect(wrapper).not.toHaveClass("hidden");
+    expect(wrapper).toHaveAttribute("data-walkthrough-target", "support");
   });
 
   it("drops a pending search when the view is left before it runs (#3384)", async () => {

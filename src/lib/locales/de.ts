@@ -1684,6 +1684,12 @@ export const de = {
     heatmapLegendLess: "Weniger",
     heatmapLegendMore: "Mehr",
   },
+  support: {
+    title: "Luminous unterstützen",
+    addonsMoved:
+      "Die Add-ons sind umgezogen. Klicke oben rechts auf das Luminous-Symbol, um sie zu finden.",
+    addonsMovedOpen: "Dorthin gehen",
+  },
   help: {
     guideTitle: "Benutzerhandbuch",
     guideDesc: "Im Web nachlesen, wie alles in Luminous funktioniert.",
@@ -3319,6 +3325,12 @@ export const de = {
         title: "Titeldetails",
         description:
           "Sieh dir die Biografie des Interpreten, MusicBrainz-Links und technische Details wie Format und Bitrate des aktuellen Titels an.",
+      },
+      support: {
+        title: "Luminous unterstützen",
+        description: "Klicke auf das Luminous-Symbol, um die App zu unterstützen.",
+        descriptionStore:
+          "Klicke auf das Luminous-Symbol, um die App zu unterstützen und Add-ons zu finden.",
       },
       libraryFolders: {
         title: "Luminous zu deinem machen",

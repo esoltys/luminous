@@ -1786,6 +1786,12 @@ export const uk = {
     heatmapLegendLess: "Менше",
     heatmapLegendMore: "Більше",
   },
+  support: {
+    title: "Підтримайте Luminous",
+    addonsMoved:
+      "Доповнення переїхали. Щоб знайти їх, натисніть значок Luminous у правому верхньому куті.",
+    addonsMovedOpen: "Перейти",
+  },
   help: {
     guideTitle: "Посібник користувача",
     guideDesc: "Прочитати в інтернеті, як працює все в Luminous.",
@@ -3466,6 +3472,12 @@ export const uk = {
         title: "Відомості про пісню",
         description:
           "Тут можна побачити біографію виконавця поточної пісні, посилання MusicBrainz і технічні дані, як-от формат і бітрейт.",
+      },
+      support: {
+        title: "Підтримайте Luminous",
+        description: "Натисніть значок Luminous, щоб дізнатися, як підтримати застосунок.",
+        descriptionStore:
+          "Натисніть значок Luminous, щоб підтримати застосунок і знайти доповнення.",
       },
       libraryFolders: {
         title: "Налаштуйте Luminous під себе",

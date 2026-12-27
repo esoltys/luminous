@@ -36,14 +36,11 @@ describe("SettingsThemes.svelte", () => {
     themeStore.colorSchemeMode = "system";
   });
 
-  it("lists Add-on supporter themes above Predefined Themes", async () => {
+  it("leaves the add-ons to Supporting Luminous", async () => {
     addonsStore.applyEvent({ id: "mothman", state: "unowned" });
-    const { findByText } = render(SettingsThemes);
-    const addons = await findByText("Add-on supporter themes");
-    const predefined = await findByText("Predefined themes");
-    expect(
-      addons.compareDocumentPosition(predefined) & Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy();
+    const { findByText, queryByText } = render(SettingsThemes);
+    await findByText("Predefined themes");
+    expect(queryByText("Add-on supporter themes")).toBeNull();
     addonsStore.statuses = {};
   });
 

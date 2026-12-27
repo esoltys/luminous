@@ -1872,6 +1872,12 @@ export const ar = {
     heatmapLegendLess: "أقل",
     heatmapLegendMore: "أكثر",
   },
+  support: {
+    title: "ادعم Luminous",
+    addonsMoved:
+      "انتقلت الإضافات إلى مكان جديد. انقر على أيقونة Luminous في الزاوية العلوية اليمنى للعثور عليها.",
+    addonsMovedOpen: "انتقل إليها",
+  },
   help: {
     guideTitle: "دليل المستخدم",
     guideDesc: "اقرأ على الويب كيف يعمل كل شيء في Luminous.",
@@ -3576,6 +3582,11 @@ export const ar = {
         title: "تفاصيل الأغنية",
         description:
           "اطّلع على سيرة فنان الأغنية الحالية وروابط MusicBrainz والتفاصيل التقنية مثل التنسيق ومعدل البت.",
+      },
+      support: {
+        title: "ادعم Luminous",
+        description: "انقر على أيقونة Luminous لمعرفة طرق دعم التطبيق.",
+        descriptionStore: "انقر على أيقونة Luminous لدعم التطبيق والعثور على الإضافات.",
       },
       libraryFolders: {
         title: "اجعل Luminous يناسبك",

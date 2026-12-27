@@ -16,7 +16,7 @@
   import Button from "./Button.svelte";
   import SegmentedToggle from "./SegmentedToggle.svelte";
   import ThemePreview from "./ThemePreview.svelte";
-  import AddonThemesSection from "./AddonThemesSection.svelte";
+  import AddonsMovedNotice from "./AddonsMovedNotice.svelte";
   import { open, save } from "@tauri-apps/plugin-dialog";
   import {
     PaletteIcon as Palette,
@@ -185,7 +185,7 @@
       </div>
     </div>
 
-    <AddonThemesSection />
+    <AddonsMovedNotice />
 
     <div>
       <h4 class="label-heading text-brand-text-secondary mb-3">

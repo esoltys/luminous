@@ -1,7 +1,7 @@
 import "@testing-library/jest-dom";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, fireEvent } from "@testing-library/svelte";
-import SettingsSupportCard from "./SettingsSupportCard.svelte";
+import SupportCard from "./SupportCard.svelte";
 import { i18n } from "../stores/i18n.svelte";
 import { updaterStore } from "../stores/updater.svelte";
 import { openExternalUrl } from "../utils/openExternalUrl";
@@ -17,7 +17,7 @@ function setInstallFormat(format: string | null) {
   };
 }
 
-describe("SettingsSupportCard.svelte", () => {
+describe("SupportCard.svelte", () => {
   beforeEach(async () => {
     vi.clearAllMocks();
     await i18n.setLocale("en-CA");
@@ -25,7 +25,7 @@ describe("SettingsSupportCard.svelte", () => {
   });
 
   it("renders the heading and the pay-what-you-want pitch", () => {
-    const { getByRole, getByText } = render(SettingsSupportCard);
+    const { getByRole, getByText } = render(SupportCard);
 
     expect(getByRole("heading", { name: 'Remember "Shareware"?' })).toBeInTheDocument();
     expect(
@@ -38,7 +38,7 @@ describe("SettingsSupportCard.svelte", () => {
     ["Tip me on PayPal", "https://paypal.me/ericjamessoltys"],
     ["Sponsor on GitHub", "https://github.com/sponsors/esoltys"],
   ])("opens the right page from the %s button", async (name, url) => {
-    const { getByRole } = render(SettingsSupportCard);
+    const { getByRole } = render(SupportCard);
 
     await fireEvent.click(getByRole("button", { name }));
     expect(openExternalUrl).toHaveBeenCalledWith(url);
@@ -48,7 +48,7 @@ describe("SettingsSupportCard.svelte", () => {
     "shows the Store add-ons sentence in a %s build",
     (format) => {
       setInstallFormat(format);
-      const { getByText } = render(SettingsSupportCard);
+      const { getByText } = render(SupportCard);
       expect(
         getByText(/The Microsoft Store version of Luminous also offers cosmetic add-ons/),
       ).toBeInTheDocument();
@@ -57,19 +57,19 @@ describe("SettingsSupportCard.svelte", () => {
 
   it("leaves the Store add-ons sentence out of the Store build itself", () => {
     setInstallFormat("msix");
-    const { queryByText } = render(SettingsSupportCard);
+    const { queryByText } = render(SupportCard);
     expect(queryByText(/cosmetic add-ons/)).toBeNull();
   });
 
   it("holds the sentence back until the install format has been detected", () => {
     setInstallFormat(null);
-    const { queryByText } = render(SettingsSupportCard);
+    const { queryByText } = render(SupportCard);
     expect(queryByText(/cosmetic add-ons/)).toBeNull();
   });
 
   it("localizes the heading, pitch and buttons", async () => {
     await i18n.setLocale("fr-CA");
-    const { getByRole, getByText } = render(SettingsSupportCard);
+    const { getByRole, getByText } = render(SupportCard);
 
     expect(
       getByRole("heading", { name: /Vous vous souvenez du « shareware »/ }),

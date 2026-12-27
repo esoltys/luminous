@@ -3,7 +3,6 @@
   import { openExternalUrl } from "../utils/openExternalUrl";
   import { InfoIcon as Info, ShieldIcon as Shield } from "phosphor-svelte";
   import LinkButton from "./LinkButton.svelte";
-  import SettingsSupportCard from "./SettingsSupportCard.svelte";
   import SettingsUpdatesCard from "./SettingsUpdatesCard.svelte";
 </script>
 
@@ -42,8 +41,6 @@
       </p>
     </div>
   </div>
-
-  <SettingsSupportCard />
 
   <SettingsUpdatesCard />
 
