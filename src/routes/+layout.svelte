@@ -89,8 +89,8 @@
     i18n.init();
     prefs.init();
     // The very first launch shows WelcomeScreen instead of auto-popping the
-    // tour — its "Get Started" button is what starts the tour. Returning
-    // users who already passed the welcome gate auto-resume in "resume"
+    // tour, which follows once the library has songs. Users who already
+    // passed the welcome gate auto-resume in "resume"
     // mode, which only offers steps not yet seen (see walkthrough.svelte.ts)
     // — so a step that was unreachable on an earlier, emptier run (e.g. the
     // player-bar steps before anything ever played) gets offered once it

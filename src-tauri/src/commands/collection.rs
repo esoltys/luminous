@@ -14,7 +14,7 @@ use crate::{
 use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
-use tauri::{AppHandle, Emitter, State};
+use tauri::{AppHandle, Emitter, Manager, State};
 use tauri_plugin_opener::OpenerExt;
 
 #[tauri::command]
@@ -35,6 +35,19 @@ pub async fn add_directory(
     crate::collection::library_folders_changed(app.clone(), &state);
     link_default_library_if_unchosen(app).await;
     Ok(res)
+}
+
+/// The Music folder for the welcome screen's "Quick start", when adding it is
+/// safe and worthwhile (see [`crate::quick_start::offered_folder`]).
+#[tauri::command]
+pub async fn quick_start_folder(app: AppHandle) -> Result<Option<String>, String> {
+    let music = app.path().audio_dir().ok();
+    let home = app.path().home_dir().ok();
+    let folder =
+        tokio::task::spawn_blocking(move || crate::quick_start::offered_folder(music, home))
+            .await
+            .map_err(|e| e.to_string())?;
+    Ok(folder.map(|path| path.to_string_lossy().into_owned()))
 }
 
 /// A lone watched folder becomes the default library unless the user has

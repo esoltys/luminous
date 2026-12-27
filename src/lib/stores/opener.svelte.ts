@@ -197,24 +197,31 @@ export class OpenerStore {
     return outcome;
   }
 
-  private async pickAndOpen(options: Parameters<typeof open>[0], errorContext: string) {
+  /** Runs a picker and plays what was chosen. False when nothing was chosen
+   * or nothing chosen could be opened. */
+  private async pickAndOpen(
+    options: Parameters<typeof open>[0],
+    errorContext: string,
+  ): Promise<boolean> {
     try {
       const selected = await open(options);
       if (selected) {
         const paths = Array.isArray(selected) ? selected : [selected];
         if (paths.length > 0) {
-          await this.openAndPlay(paths);
+          const outcome = await this.openAndPlay(paths);
+          return outcome.played > 0 || (outcome.station_lists?.length ?? 0) > 0;
         }
       }
     } catch (err) {
       console.error(`Failed to open ${errorContext}:`, err);
     }
+    return false;
   }
 
-  async openFileDialog() {
+  async openFileDialog(): Promise<boolean> {
     try {
       const { audio, playlists } = await this.getSupportedExtensions();
-      await this.pickAndOpen(
+      return await this.pickAndOpen(
         {
           multiple: true,
           directory: false,
@@ -238,14 +245,15 @@ export class OpenerStore {
       );
     } catch (err) {
       console.error("Failed to load supported extensions:", err);
+      return false;
     }
   }
 
   /** Plays every audio file under the picked folder(s) (recursively) without
    * adding the folder to the watched library — the button counterpart to
    * dropping a folder on the window. */
-  async openFolderDialog() {
-    await this.pickAndOpen(
+  openFolderDialog(): Promise<boolean> {
+    return this.pickAndOpen(
       {
         multiple: true,
         directory: true,
