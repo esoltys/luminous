@@ -57,7 +57,7 @@ pub(crate) use query::MISSING_CORE_TAGS_SQL;
 pub(crate) use reconcile::resolve_case_insensitive_path;
 pub use safeguard::{MassRemovalIncident, MassRemovalRegistry, SafeguardVerdict};
 pub use scan_gate::ScanGate;
-pub use watcher::{library_folders_changed, SelfWriteTracker, WatcherPauseGuard};
+pub use watcher::{library_folders_changed, FolderWatch, SelfWriteTracker, WatcherPauseGuard};
 
 /// What started a library scan — recorded with its timings so repeated
 /// whole-library rescans (e.g. one per watcher event on a network share) are
@@ -1178,6 +1178,11 @@ impl CollectionScanner {
         silent: bool,
         trigger: ScanTrigger,
     ) -> Result<ScanReport> {
+        // A change made after a scan has passed its folder is only seen by the
+        // watcher, so no scan starts until the watches are in place.
+        if let Some(state) = app.try_state::<crate::AppState>() {
+            state.watcher.ready().await;
+        }
         let _watcher_pause_guard = app
             .try_state::<crate::AppState>()
             .map(|state| WatcherPauseGuard::new(Arc::clone(&state.watcher_paused)));

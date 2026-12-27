@@ -132,7 +132,7 @@ pub struct AppState {
     pub volume_before_mute: Arc<Mutex<f32>>,
     pub playlists: Arc<Mutex<PlaylistManager>>,
     pub cover_manager: Arc<CoverManager>,
-    pub watcher: Arc<parking_lot::Mutex<Option<notify::RecommendedWatcher>>>,
+    pub watcher: Arc<collection::FolderWatch>,
     /// Pause depth, not a bool — see `collection::WatcherPauseGuard`. A count
     /// (rather than a flag) lets overlapping self-inflicted writes (e.g. a
     /// scan and a tag-editor save close together) each hold their own pause
@@ -981,7 +981,7 @@ pub fn run() {
             let args: Vec<String> = std::env::args().collect();
             let startup_path = parse_open_file_args(&args).into_iter().next();
 
-            let watcher = Arc::new(parking_lot::Mutex::new(None));
+            let watcher = Arc::new(collection::FolderWatch::default());
 
             // SMTC needs an HWND on Windows to register for our window (#576).
             #[cfg(target_os = "windows")]

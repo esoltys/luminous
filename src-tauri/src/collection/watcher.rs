@@ -374,11 +374,124 @@ fn is_unchanged_on_disk(conn: &rusqlite::Connection, path: &Path) -> bool {
     .unwrap_or(false)
 }
 
+/// The library folder watcher, and whether it has been set up for the current
+/// set of folders. Setting one up walks every folder to add its watches, which
+/// takes seconds on a network share (#3372), so it happens off the calling
+/// thread: a newer setup supersedes one still walking, and library scans wait
+/// for the newest one ([`FolderWatch::ready`]).
+#[derive(Default)]
+pub struct FolderWatch {
+    slot: parking_lot::Mutex<WatchSlot>,
+    /// Highest setup number that has ended, installed or not.
+    settled: tokio::sync::watch::Sender<u64>,
+}
+
+#[derive(Default)]
+struct WatchSlot {
+    /// Number of the newest setup started.
+    latest: u64,
+    /// Stays in place while a newer setup walks, so changes in folders it
+    /// already watches aren't lost in between.
+    watcher: Option<notify::RecommendedWatcher>,
+}
+
+impl FolderWatch {
+    /// Starts a setup, superseding any still running.
+    fn begin(self: &Arc<Self>) -> WatchSetup {
+        let mut slot = self.slot.lock();
+        slot.latest += 1;
+        WatchSetup {
+            watch: Arc::clone(self),
+            number: slot.latest,
+        }
+    }
+
+    /// Waits until the newest setup has ended.
+    pub async fn ready(&self) {
+        let mut settled = self.settled.subscribe();
+        // The sender lives in `self`, so waiting can't fail.
+        let _ = settled.wait_for(|&n| n >= self.slot.lock().latest).await;
+    }
+}
+
+/// One watcher setup. Dropping it, however it ends, releases anything waiting
+/// in [`FolderWatch::ready`].
+struct WatchSetup {
+    watch: Arc<FolderWatch>,
+    number: u64,
+}
+
+impl WatchSetup {
+    /// Puts `watcher` in place, unless a newer setup has started since this
+    /// one: then it is dropped and `false` comes back.
+    fn install(self, watcher: notify::RecommendedWatcher) -> bool {
+        let mut slot = self.watch.slot.lock();
+        let current = slot.latest == self.number;
+        if current {
+            slot.watcher = Some(watcher);
+        }
+        current
+    }
+}
+
+impl Drop for WatchSetup {
+    fn drop(&mut self) {
+        self.watch
+            .settled
+            .send_modify(|n| *n = (*n).max(self.number));
+    }
+}
+
+/// Watches `dir` and everything under it. A folder renamed or removed while
+/// the walk is under way (Organize Files can run during it) ends the walk
+/// early, so a failed walk is retried.
+fn watch_folder(watcher: &mut notify::RecommendedWatcher, dir: &Path) {
+    const ATTEMPTS: u32 = 3;
+    for attempt in 1..=ATTEMPTS {
+        match watcher.watch(dir, notify::RecursiveMode::Recursive) {
+            Ok(()) => return,
+            Err(e) if attempt == ATTEMPTS => {
+                log::warn!("Can't watch all of {}: {e}", dir.display())
+            }
+            Err(_) => {}
+        }
+    }
+}
+
+/// How often a batch held back by a pause looks again.
+const PAUSE_POLL: std::time::Duration = std::time::Duration::from_millis(100);
+
+/// The start of the next batch of changes, or `None` once the watcher is gone.
+///
+/// A change reported while the watcher is paused is Luminous's own write and is
+/// discarded. `backlog`, the changes that arrived while the watches were still
+/// being set up, is held until the pause ends instead: a scan or an edit made
+/// in the meantime may not cover them.
+fn next_batch(
+    rx: &std::sync::mpsc::Receiver<WatcherMsg>,
+    backlog: &mut Vec<WatcherMsg>,
+    paused: &AtomicU32,
+) -> Option<Vec<WatcherMsg>> {
+    if !backlog.is_empty() {
+        while paused.load(Ordering::Relaxed) > 0 {
+            std::thread::sleep(PAUSE_POLL);
+        }
+        return Some(std::mem::take(backlog));
+    }
+    loop {
+        let msg = rx.recv().ok()?;
+        if paused.load(Ordering::Relaxed) == 0 {
+            return Some(vec![msg]);
+        }
+    }
+}
+
 /// Call at startup and after every change to the set of library folders
 /// (added, removed, relocated): re-points the file watcher at the current
 /// folders and refreshes the device list, since a drive holding a library
 /// folder is library storage and is never listed as a device. Without the
 /// refresh the list stays stale until the device poller's periodic rebuild.
+/// Returns without waiting for the watches to be in place.
 /// `start_watcher` is private so a new folder command can't restart watching
 /// without also refreshing devices.
 pub fn library_folders_changed(app: AppHandle, state: &crate::AppState) {
@@ -386,81 +499,78 @@ pub fn library_folders_changed(app: AppHandle, state: &crate::AppState) {
     state.devices.request_rebuild();
 }
 
-/// Start background directory watching using notify.
+/// Start background directory watching using notify. The watches are set up
+/// on the watcher's own thread, which then handles its events.
 fn start_watcher(app: AppHandle, state: &crate::AppState) {
-    let db = Arc::clone(&state.db);
+    let db_for_thread = Arc::clone(&state.db);
     let app_clone = app.clone();
-
-    let (tx, rx) = std::sync::mpsc::channel::<WatcherMsg>();
-
-    let watcher = notify::recommended_watcher(move |res: Result<notify::Event, notify::Error>| {
-        match res {
-            Ok(event) => {
-                if is_mutating_watcher_event(&event.kind) {
-                    let _ = tx.send(WatcherMsg::Event(event));
-                }
-            }
-            Err(e) => {
-                // The OS-level change buffer (e.g. Windows' ReadDirectoryChangesW)
-                // has a fixed size and can overflow during a large bulk move
-                // (splitting a library across folders). When that happens notify
-                // reports an error instead of the individual events, so we can't
-                // know what changed — fall back to a full rescan instead of
-                // silently going stale.
-                log::warn!("File watcher error (possible missed events): {e}");
-                let _ = tx.send(WatcherMsg::Overflow);
-            }
-        }
-    });
-
-    let mut watcher = match watcher {
-        Ok(w) => w,
-        Err(e) => {
-            log::error!("Failed to create file watcher: {e}");
-            return;
-        }
-    };
-
-    // Watch all monitored directories
-    if let Ok(conn) = db.pool.get() {
-        let mut stmt = match conn.prepare("SELECT path FROM directories") {
-            Ok(s) => s,
-            Err(_) => return,
-        };
-        let dirs = stmt.query_map([], |row| row.get::<_, String>(0));
-        if let Ok(dirs) = dirs {
-            for dir_path in dirs.flatten() {
-                let p = PathBuf::from(dir_path);
-                if p.exists() {
-                    let _ = watcher.watch(&p, notify::RecursiveMode::Recursive);
-                }
-            }
-        }
-    }
-
-    // Save the watcher inside AppState to keep it alive
-    {
-        let mut w_guard = state.watcher.lock();
-        *w_guard = Some(watcher);
-    }
-
-    // Spawn the background thread to handle watcher events
-    let db_for_thread = Arc::clone(&db);
+    let setup = state.watcher.begin();
     let watcher_paused = Arc::clone(&state.watcher_paused);
     let self_writes = Arc::clone(&state.self_writes);
     std::thread::Builder::new()
         .name("luminous-watcher".to_string())
         .spawn(move || {
+            let (tx, rx) = std::sync::mpsc::channel::<WatcherMsg>();
+
+            let watcher = notify::recommended_watcher(move |res: Result<notify::Event, notify::Error>| {
+                match res {
+                    Ok(event) => {
+                        if is_mutating_watcher_event(&event.kind) {
+                            let _ = tx.send(WatcherMsg::Event(event));
+                        }
+                    }
+                    Err(e) => {
+                        // The OS-level change buffer (e.g. Windows' ReadDirectoryChangesW)
+                        // has a fixed size and can overflow during a large bulk move
+                        // (splitting a library across folders). When that happens notify
+                        // reports an error instead of the individual events, so we can't
+                        // know what changed — fall back to a full rescan instead of
+                        // silently going stale.
+                        log::warn!("File watcher error (possible missed events): {e}");
+                        let _ = tx.send(WatcherMsg::Overflow);
+                    }
+                }
+            });
+
+            let mut watcher = match watcher {
+                Ok(w) => w,
+                Err(e) => {
+                    log::error!("Failed to create file watcher: {e}");
+                    return;
+                }
+            };
+
+            // Watch all monitored directories
+            if let Ok(conn) = db_for_thread.pool.get() {
+                let mut stmt = match conn.prepare("SELECT path FROM directories") {
+                    Ok(s) => s,
+                    Err(_) => return,
+                };
+                let dirs = stmt.query_map([], |row| row.get::<_, String>(0));
+                if let Ok(dirs) = dirs {
+                    for dir_path in dirs.flatten() {
+                        let p = PathBuf::from(dir_path);
+                        if p.exists() {
+                            watch_folder(&mut watcher, &p);
+                        }
+                    }
+                }
+            }
+
+            // Keep the watcher alive; events that arrived during the walk are queued
+            // in `rx`. A superseded one is dropped unheard, as its folders are out of
+            // date.
+            if !setup.install(watcher) {
+                return;
+            }
+
             let cover_manager = Some(CoverManager::new(
                 Arc::clone(&db_for_thread),
                 crate::paths::resolve_app_data_dir(&app_clone),
             ));
 
-            while let Ok(msg) = rx.recv() {
-                if watcher_paused.load(std::sync::atomic::Ordering::Relaxed) > 0 {
-                    continue;
-                }
-
+            let mut backlog: Vec<WatcherMsg> = rx.try_iter().collect();
+            while let Some(mut batch) = next_batch(&rx, &mut backlog, &watcher_paused) {
                 // Check if real-time folder watching is disabled in app settings
                 let realtime_enabled = if let Ok(conn) = db_for_thread.pool.get() {
                     conn.query_row(
@@ -503,7 +613,6 @@ fn start_watcher(app: AppHandle, state: &crate::AppState) {
                 // `max_batch_duration` bounds the worst case so a folder that's
                 // never quiet (e.g. continuously written to) still flushes
                 // periodically instead of buffering forever.
-                let mut batch = vec![msg];
                 let debounce = std::time::Duration::from_millis(2000);
                 let max_batch_duration = std::time::Duration::from_secs(20);
                 let batch_started_at = std::time::Instant::now();
@@ -993,6 +1102,68 @@ mod tests {
     use super::*;
     use crate::models::{Song, SongSource};
     use std::sync::Arc;
+
+    fn idle_watcher() -> notify::RecommendedWatcher {
+        notify::recommended_watcher(|_: notify::Result<notify::Event>| {}).unwrap()
+    }
+
+    #[test]
+    fn a_superseded_watcher_setup_installs_nothing() {
+        let watch = Arc::new(FolderWatch::default());
+        let older = watch.begin();
+        let newer = watch.begin();
+
+        assert!(newer.install(idle_watcher()));
+        assert!(!older.install(idle_watcher()));
+    }
+
+    #[test]
+    fn a_backlog_waits_out_a_pause_but_a_live_change_is_discarded() {
+        let (tx, rx) = std::sync::mpsc::channel();
+        let paused = Arc::new(AtomicU32::new(1));
+        let mut backlog = vec![WatcherMsg::Overflow];
+        let unpause = std::thread::spawn({
+            let paused = Arc::clone(&paused);
+            move || {
+                std::thread::sleep(PAUSE_POLL);
+                paused.store(0, Ordering::Relaxed);
+            }
+        });
+
+        let held = next_batch(&rx, &mut backlog, &paused).unwrap();
+        assert_eq!(held.len(), 1);
+        assert_eq!(paused.load(Ordering::Relaxed), 0);
+        unpause.join().unwrap();
+
+        paused.store(1, Ordering::Relaxed);
+        tx.send(WatcherMsg::Overflow).unwrap();
+        drop(tx);
+        assert!(next_batch(&rx, &mut backlog, &paused).is_none());
+    }
+
+    #[tokio::test]
+    async fn ready_waits_for_the_newest_watcher_setup() {
+        use std::time::Duration;
+        let watch = Arc::new(FolderWatch::default());
+        watch.ready().await; // nothing started yet
+
+        let older = watch.begin();
+        let waiter = tokio::spawn({
+            let watch = Arc::clone(&watch);
+            async move { watch.ready().await }
+        });
+        let newer = watch.begin();
+        older.install(idle_watcher());
+        tokio::time::sleep(Duration::from_millis(50)).await;
+        assert!(!waiter.is_finished());
+
+        // A setup that ends without installing still releases the waiter.
+        drop(newer);
+        tokio::time::timeout(Duration::from_secs(5), waiter)
+            .await
+            .expect("still waiting")
+            .unwrap();
+    }
 
     #[test]
     fn test_watcher_ignores_non_mutating_access_events() {
