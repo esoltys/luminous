@@ -66,8 +66,10 @@
     <!-- Held back until the Music folder check answers, so the main button
          never changes under the pointer; space is held meanwhile. -->
     <div
-      class="mt-6 flex w-full flex-col items-center gap-6"
-      class:min-h-64={musicFolder === undefined}
+      class={[
+        "mt-6 flex w-full flex-col items-center gap-6",
+        musicFolder === undefined && "min-h-64",
+      ]}
     >
       {#if musicFolder !== undefined}
         {#if musicFolder}
