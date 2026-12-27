@@ -6,6 +6,7 @@
     prefs,
     type AutoPlaylistFamily,
     type RatingStyle,
+    type SeekBarMode,
     type WeekStart,
   } from "../stores/prefs.svelte";
   import LanguageSelect from "./LanguageSelect.svelte";
@@ -141,6 +142,24 @@
       <option value="heart">{i18n.t("settings.ratingStyleHeart")}</option>
       <option value="stars">{i18n.t("settings.ratingStyleStars")}</option>
       <option value="both">{i18n.t("settings.ratingStyleBoth")}</option>
+    </Select>
+  </div>
+
+  <div class="flex items-center justify-between gap-4 py-4">
+    <div class="flex flex-col gap-0.5 min-w-0">
+      <label for="seek-bar-select" class="text-sm font-medium text-brand-text-primary">
+        {i18n.t("settings.seekBar")}
+      </label>
+      <p class="text-xs text-brand-text-secondary">{i18n.t("settings.seekBarHint")}</p>
+    </div>
+    <Select
+      id="seek-bar-select"
+      value={prefs.seekBarMode}
+      onchange={(e) => prefs.setSeekBarMode(e.currentTarget.value as SeekBarMode)}
+      class="shrink-0 bg-brand-main border border-brand-border hover:border-brand-accent/60 text-brand-text-primary text-xs rounded-full ps-3.5 pe-8 py-1.5 focus:outline-none focus:border-brand-accent transition-all font-medium"
+    >
+      <option value="waveform">{i18n.t("settings.seekBarWaveform")}</option>
+      <option value="bands">{i18n.t("settings.seekBarBands")}</option>
     </Select>
   </div>
 

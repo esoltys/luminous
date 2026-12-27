@@ -8,7 +8,7 @@ import {
 } from "../types";
 
 export type RatingStyle = "heart" | "stars" | "both";
-type SeekBarMode = "waveform" | "bands";
+export type SeekBarMode = "waveform" | "bands";
 export type CollectionViewMode = "cards" | "compact" | "rows";
 export type GenreSortField = "name" | "count";
 export type WeekStart = "sunday" | "monday";
@@ -333,8 +333,8 @@ class PrefsStore {
     }
   }
 
-  toggleSeekBarMode() {
-    this.seekBarMode = this.seekBarMode === "waveform" ? "bands" : "waveform";
+  setSeekBarMode(mode: SeekBarMode) {
+    this.seekBarMode = mode;
     this.save();
   }
 

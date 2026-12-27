@@ -878,6 +878,10 @@ export const uk = {
     ratingStyleHeart: "Серце (улюблене)",
     ratingStyleStars: "5 зірок",
     ratingStyleBoth: "Обидва (серце й 5 зірок)",
+    seekBar: "Смуга перемотування",
+    seekBarHint: "Показувати пісню як хвильову форму чи смуги частот.",
+    seekBarWaveform: "Хвильова форма",
+    seekBarBands: "Смуги частот",
     ratingStyleHint:
       "Серце позначає пісні як улюблені, 5 зірок дають оцінки з кроком в півзірки, а «Обидва» показує серця й зірки поруч. Альбоми завжди оцінюються п’ятьма зірками.",
     weekStart: "Початок тижня",
@@ -1992,7 +1996,6 @@ export const uk = {
     menuMiniplayer: "Міні-плеєр",
     menuFullscreen: "Повноекранний режим",
     menuExitFullscreen: "Вийти з повноекранного режиму",
-    menuSeekbarBands: "Смуга перемотування: смуги частот",
     menuPlaybackSpeed: "Швидкість відтворення",
     playbackSpeedNormal: "Звичайна",
     playbackSpeedSlower: "Повільніше",
@@ -2000,7 +2003,6 @@ export const uk = {
     playbackSpeedSlider: "Швидкість відтворення",
     playbackSpeedReset:
       "Відтворення зі швидкістю {speed}. Натисніть, щоб повернути звичайну швидкість.",
-    menuSeekbarWaveform: "Смуга перемотування: хвильова форма",
     ctrlKey: "Ctrl",
   },
   miniplayer: {

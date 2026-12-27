@@ -805,6 +805,10 @@ export const de = {
     ratingStyleHeart: "Herz (Favorit)",
     ratingStyleStars: "5 Sterne",
     ratingStyleBoth: "Beides (Herz und 5 Sterne)",
+    seekBar: "Suchleiste",
+    seekBarHint: "Zeige den Titel als Wellenform oder als Frequenzbänder.",
+    seekBarWaveform: "Wellenform",
+    seekBarBands: "Frequenzbänder",
     ratingStyleHint:
       "„Herz“ markiert Titel als Favoriten, „5 Sterne“ erlaubt Bewertungen in halben Schritten, „Beides“ zeigt Herzen und Sterne nebeneinander an. Albumbewertungen verwenden immer 5 Sterne.",
     weekStart: "Woche beginnt am",
@@ -1888,7 +1892,6 @@ export const de = {
     menuMiniplayer: "Miniplayer",
     menuFullscreen: "Vollbild",
     menuExitFullscreen: "Vollbild beenden",
-    menuSeekbarBands: "Suchleiste: Frequenzbänder",
     menuPlaybackSpeed: "Wiedergabegeschwindigkeit",
     playbackSpeedNormal: "Normal",
     playbackSpeedSlower: "Langsamer",
@@ -1896,7 +1899,6 @@ export const de = {
     playbackSpeedSlider: "Wiedergabegeschwindigkeit",
     playbackSpeedReset:
       "Wiedergabe mit {speed}. Klicken, um zur normalen Geschwindigkeit zurückzukehren.",
-    menuSeekbarWaveform: "Suchleiste: Wellenform",
     ctrlKey: "Strg",
   },
   miniplayer: {

@@ -42,6 +42,15 @@ describe("SettingsGeneral.svelte", () => {
     });
   });
 
+  it("sets the seek bar style (#3353)", async () => {
+    const setSpy = vi.spyOn(prefs, "setSeekBarMode").mockImplementation(() => {});
+    const { getByLabelText } = render(SettingsGeneral);
+
+    await fireEvent.change(getByLabelText("Seek bar"), { target: { value: "bands" } });
+
+    expect(setSpy).toHaveBeenCalledWith("bands");
+  });
+
   it("has no separate manual language picker", async () => {
     const { queryByLabelText } = render(SettingsGeneral);
     expect(queryByLabelText("User manual language")).toBeNull();
