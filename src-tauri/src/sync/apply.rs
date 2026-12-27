@@ -19,6 +19,7 @@ use luminous_sync::{
     RadioStationSnapshot, SmartPlaylistSnapshot,
 };
 use rusqlite::{params, Connection, OptionalExtension, Transaction, TransactionBehavior};
+use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use tauri::{Emitter, Manager};
@@ -44,6 +45,40 @@ impl Default for ApplyOptions {
     }
 }
 
+/// A change the frontend and dynamic playlists are told about once, however
+/// many applied changes caused it. Declared in the order they are emitted, with
+/// [`ApplyEvent::Library`] last so views reload after the rest.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub enum ApplyEvent {
+    Tags,
+    ArtistTags,
+    Pinned,
+    StatsExclusions,
+    Equalizer,
+    Settings,
+    Themes,
+    Loudness,
+    Sources,
+    Library,
+}
+
+impl ApplyEvent {
+    fn tauri_name(self) -> &'static str {
+        match self {
+            Self::Tags => "tags-changed",
+            Self::ArtistTags => "artist-tags-changed",
+            Self::Pinned => "pinned-items-changed",
+            Self::StatsExclusions => "stats-exclusions-changed",
+            Self::Equalizer => "equalizer-state-changed",
+            Self::Settings => "settings-changed",
+            Self::Themes => "themes-changed",
+            Self::Loudness => "loudness-changed",
+            Self::Sources => "music-sources-changed",
+            Self::Library => "library-changed",
+        }
+    }
+}
+
 /// Coalesced summary of changes applied to local SQLite and the Tauri events
 /// that should be emitted to keep open views and dynamic playlists in sync.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -55,16 +90,7 @@ pub struct ApplyReport {
     pub changed_playlist_ids: Vec<i64>,
     pub changed_artist_profiles: Vec<String>,
     pub changed_cover_targets: Vec<crate::custom_cover::CoverTarget>,
-    pub emit_library_changed: bool,
-    pub emit_tags_changed: bool,
-    pub emit_artist_tags_changed: bool,
-    pub emit_pinned_changed: bool,
-    pub emit_stats_exclusions_changed: bool,
-    pub emit_eq_changed: bool,
-    pub emit_settings_changed: bool,
-    pub emit_themes_changed: bool,
-    pub emit_loudness_changed: bool,
-    pub emit_sources_changed: bool,
+    pub events: BTreeSet<ApplyEvent>,
 }
 
 impl ApplyReport {
@@ -74,16 +100,7 @@ impl ApplyReport {
         self.applied += other.applied;
         self.queued_for_missing_song += other.queued_for_missing_song;
         self.skipped += other.skipped;
-        self.emit_library_changed |= other.emit_library_changed;
-        self.emit_tags_changed |= other.emit_tags_changed;
-        self.emit_artist_tags_changed |= other.emit_artist_tags_changed;
-        self.emit_pinned_changed |= other.emit_pinned_changed;
-        self.emit_stats_exclusions_changed |= other.emit_stats_exclusions_changed;
-        self.emit_eq_changed |= other.emit_eq_changed;
-        self.emit_settings_changed |= other.emit_settings_changed;
-        self.emit_themes_changed |= other.emit_themes_changed;
-        self.emit_loudness_changed |= other.emit_loudness_changed;
-        self.emit_sources_changed |= other.emit_sources_changed;
+        self.events.extend(other.events);
 
         for id in other.changed_song_ids {
             self.push_song_id(id);
@@ -249,7 +266,7 @@ pub fn apply_pending_for_sync_key(conn: &Connection, sync_key: &str) -> Result<A
         }
         report.applied += 1;
         report.push_playlist_id(playlist_id);
-        report.emit_library_changed = true;
+        report.events.insert(ApplyEvent::Library);
     }
 
     Ok(report)
@@ -354,38 +371,13 @@ pub async fn emit_events_and_refresh_gain(
         let _ = app.emit("cover-art-changed", target);
     }
 
-    if report.emit_tags_changed {
-        let _ = app.emit("tags-changed", ());
-    }
-    if report.emit_artist_tags_changed {
-        let _ = app.emit("artist-tags-changed", ());
-    }
-    if report.emit_pinned_changed {
-        let _ = app.emit("pinned-items-changed", ());
-    }
-    if report.emit_stats_exclusions_changed {
-        let _ = app.emit("stats-exclusions-changed", ());
-    }
-    if report.emit_eq_changed {
-        let _ = app.emit("equalizer-state-changed", ());
-    }
-    if report.emit_settings_changed {
-        let _ = app.emit("settings-changed", ());
-    }
-    if report.emit_themes_changed {
-        let _ = app.emit("themes-changed", ());
-    }
-    if report.emit_loudness_changed {
-        if let Some(state) = app.try_state::<crate::AppState>() {
-            state.player.lock().await.refresh_loudness_gain().await;
+    for &event in &report.events {
+        if event == ApplyEvent::Loudness {
+            if let Some(state) = app.try_state::<crate::AppState>() {
+                state.player.lock().await.refresh_loudness_gain().await;
+            }
         }
-        let _ = app.emit("loudness-changed", ());
-    }
-    if report.emit_sources_changed {
-        let _ = app.emit("music-sources-changed", ());
-    }
-    if report.emit_library_changed {
-        let _ = app.emit("library-changed", ());
+        let _ = app.emit(event.tauri_name(), ());
     }
 }
 
@@ -437,7 +429,7 @@ impl<'a> Applier<'a> {
                 let target = u8_to_rating(*rating);
                 crate::stats::set_album_rating(conn, album_key, target)?;
                 self.report.applied += 1;
-                self.report.emit_library_changed = true;
+                self.report.events.insert(ApplyEvent::Library);
             }
             LocalChange::SetTotalPlayCount {
                 sync_key,
@@ -575,8 +567,8 @@ impl<'a> Applier<'a> {
                 if changed {
                     let saved = crate::profiles::set_artist_profile(conn, &profile)?;
                     self.report.push_artist_profile(saved.artist_key);
-                    self.report.emit_artist_tags_changed = true;
-                    self.report.emit_library_changed = true;
+                    self.report.events.insert(ApplyEvent::ArtistTags);
+                    self.report.events.insert(ApplyEvent::Library);
                 }
                 self.report.applied += 1;
             }
@@ -624,7 +616,7 @@ impl<'a> Applier<'a> {
                             crate::pins::unpin(conn, kind, local_key)?;
                         }
                     }
-                    self.report.emit_pinned_changed = true;
+                    self.report.events.insert(ApplyEvent::Pinned);
                     self.report.applied += 1;
                 }
             }
@@ -633,7 +625,7 @@ impl<'a> Applier<'a> {
             }
             LocalChange::SetCustomTheme { theme_id, theme } => {
                 crate::sync::apply_custom_theme_change(conn, theme_id, theme.as_ref())?;
-                self.report.emit_themes_changed = true;
+                self.report.events.insert(ApplyEvent::Themes);
                 self.report.applied += 1;
             }
             LocalChange::SetLoudnessSettings { settings } => {
@@ -645,12 +637,12 @@ impl<'a> Applier<'a> {
                 }
                 .clamped();
                 crate::loudness::save_settings_on_conn(conn, &local)?;
-                self.report.emit_loudness_changed = true;
+                self.report.events.insert(ApplyEvent::Loudness);
                 self.report.applied += 1;
             }
             LocalChange::SetEqPreset { preset_id, preset } => {
                 crate::eq_store::apply_synced_preset(conn, preset_id, preset.as_ref())?;
-                self.report.emit_eq_changed = true;
+                self.report.events.insert(ApplyEvent::Equalizer);
                 self.report.applied += 1;
             }
             LocalChange::SetRadioStation {
@@ -664,13 +656,15 @@ impl<'a> Applier<'a> {
                     self.covers_dir,
                     &mut self.report,
                 )?;
-                self.report.emit_library_changed = true;
+                self.report.events.insert(ApplyEvent::Library);
                 self.report.applied += 1;
             }
             LocalChange::SetMusicSource { source_key, source } => {
                 if super::sources::apply_music_source(conn, source_key, source.as_ref())? {
-                    self.report.emit_sources_changed = true;
-                    self.report.emit_library_changed |= source.is_none();
+                    self.report.events.insert(ApplyEvent::Sources);
+                    if source.is_none() {
+                        self.report.events.insert(ApplyEvent::Library);
+                    }
                     self.report.applied += 1;
                 }
             }
@@ -700,7 +694,7 @@ impl<'a> Applier<'a> {
                             &song_id.to_string(),
                             *excluded,
                         )?;
-                        rep.emit_stats_exclusions_changed = true;
+                        rep.events.insert(ApplyEvent::StatsExclusions);
                         Ok(())
                     },
                 )?;
@@ -726,9 +720,9 @@ impl<'a> Applier<'a> {
                     key.as_str(),
                     "active_theme_id" | "color_scheme_mode" | "active_overlay_addon_id"
                 ) {
-                    self.report.emit_themes_changed = true;
+                    self.report.events.insert(ApplyEvent::Themes);
                 }
-                self.report.emit_settings_changed = true;
+                self.report.events.insert(ApplyEvent::Settings);
                 self.report.applied += 1;
             }
         }
@@ -789,7 +783,7 @@ fn apply_pinned_order(
         }
     }
     crate::pins::reorder(conn, &final_order)?;
-    report.emit_pinned_changed = true;
+    report.events.insert(ApplyEvent::Pinned);
     report.applied += 1;
     Ok(())
 }
@@ -924,9 +918,9 @@ fn apply_put_playlist(
         snapshot.custom_cover_hash.as_deref(),
         report,
     )?;
-    report.emit_pinned_changed = true;
+    report.events.insert(ApplyEvent::Pinned);
     report.push_playlist_id(local_id);
-    report.emit_library_changed = true;
+    report.events.insert(ApplyEvent::Library);
     Ok(true)
 }
 
@@ -1017,7 +1011,7 @@ fn apply_put_smart_playlist(
     )?;
 
     report.push_playlist_id(local_id);
-    report.emit_library_changed = true;
+    report.events.insert(ApplyEvent::Library);
     Ok(true)
 }
 
@@ -1036,9 +1030,9 @@ fn apply_delete_playlist(
 
     synced::delete(conn, local_id)?;
     let _ = crate::pins::unpin(conn, "playlist", &local_id.to_string());
-    report.emit_pinned_changed = true;
+    report.events.insert(ApplyEvent::Pinned);
     report.push_playlist_id(local_id);
-    report.emit_library_changed = true;
+    report.events.insert(ApplyEvent::Library);
     Ok(true)
 }
 
@@ -1071,7 +1065,7 @@ fn apply_artist_profile_field(
             profile.country = value.map(str::to_string);
             let saved = crate::profiles::set_artist_profile(conn, &profile)?;
             report.push_artist_profile(saved.artist_key);
-            report.emit_library_changed = true;
+            report.events.insert(ApplyEvent::Library);
         }
         ArtistProfileField::CustomCoverHash => {
             let Some(covers_dir) = covers_dir else {
@@ -1102,7 +1096,7 @@ fn apply_album_profile_field(
             let mut profile = crate::profiles::get_album_profile(conn, album_key)?;
             profile.description = value.map(str::to_string);
             crate::profiles::set_album_profile(conn, &profile)?;
-            report.emit_library_changed = true;
+            report.events.insert(ApplyEvent::Library);
         }
         AlbumProfileField::MusicBrainzId => {
             // No local column in v1.
@@ -1116,7 +1110,7 @@ fn apply_album_profile_field(
             };
             if crate::custom_cover::apply_synced(conn, covers_dir, &target, value)? {
                 report.push_cover_target(target);
-                report.emit_library_changed = true;
+                report.events.insert(ApplyEvent::Library);
             }
         }
     }
@@ -1276,8 +1270,8 @@ mod tests {
 
         let report = apply_changes_on_conn(&conn, &changes, &Default::default()).unwrap();
         assert_eq!(report.changed_song_ids, vec![song_id]);
-        assert!(report.emit_artist_tags_changed);
-        assert!(report.emit_library_changed);
+        assert!(report.events.contains(&ApplyEvent::ArtistTags));
+        assert!(report.events.contains(&ApplyEvent::Library));
         assert_eq!(report.changed_artist_profiles.len(), 1);
 
         let rating: f32 = conn
@@ -1720,10 +1714,10 @@ mod tests {
         ];
 
         let report = apply_changes_on_conn(&conn, &changes, &Default::default()).unwrap();
-        assert!(report.emit_pinned_changed);
-        assert!(report.emit_themes_changed);
-        assert!(report.emit_settings_changed);
-        assert!(report.emit_loudness_changed);
+        assert!(report.events.contains(&ApplyEvent::Pinned));
+        assert!(report.events.contains(&ApplyEvent::Themes));
+        assert!(report.events.contains(&ApplyEvent::Settings));
+        assert!(report.events.contains(&ApplyEvent::Loudness));
         assert_eq!(report.skipped, 1);
 
         let refs = crate::pins::pinned_refs(&conn).unwrap();
@@ -2691,7 +2685,7 @@ mod tests {
         .unwrap();
 
         assert_eq!((report.applied, report.skipped), (1, 0));
-        assert!(report.emit_library_changed);
+        assert!(report.events.contains(&ApplyEvent::Library));
         let (unavailable, linked): (bool, i64) = conn
             .query_row(
                 "SELECT unavailable,
