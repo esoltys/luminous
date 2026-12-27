@@ -6,7 +6,6 @@ use super::sources::{list_suggested_folders, SyncedFolderSuggestion};
 use anyhow::Result;
 use rusqlite::{params, Connection, OptionalExtension};
 use serde::{Deserialize, Serialize};
-use std::collections::BTreeSet;
 
 /// `app_state` key storing whether the user dismissed or finished the sync
 /// setup walkthrough. Setting it never disables sync.
@@ -63,7 +62,7 @@ pub fn read_setup_summary(conn: &Connection) -> Result<SyncSetupSummary> {
 
     let suggested_folders = list_suggested_folders(conn)?;
     let servers_needing_password = list_servers_needing_password(conn)?;
-    let waiting_songs_count = count_waiting_song_keys(conn)?;
+    let waiting_songs_count = super::deferred::waiting_keys(conn)?.len();
 
     let has_other_device_data = has_remote_seen_file
         || !suggested_folders.is_empty()
@@ -175,29 +174,6 @@ fn list_servers_needing_password(conn: &Connection) -> Result<Vec<ServerNeedingP
         }
     }
     Ok(out)
-}
-
-fn count_waiting_song_keys(conn: &Connection) -> Result<usize> {
-    let mut keys = BTreeSet::new();
-    {
-        let mut stmt = conn.prepare("SELECT DISTINCT sync_key FROM sync_unapplied_changes")?;
-        let rows = stmt.query_map([], |r| r.get::<_, String>(0))?;
-        for row in rows {
-            keys.insert(row?);
-        }
-    }
-    {
-        let mut stmt = conn.prepare("SELECT song_keys_json FROM sync_unapplied_playlist_songs")?;
-        let rows = stmt.query_map([], |r| r.get::<_, String>(0))?;
-        for row in rows {
-            if let Ok(list) = serde_json::from_str::<Vec<String>>(&row?) {
-                for key in list {
-                    keys.insert(key);
-                }
-            }
-        }
-    }
-    Ok(keys.len())
 }
 
 #[cfg(test)]
