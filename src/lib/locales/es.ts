@@ -20,7 +20,6 @@ export const es = {
     scanningPhaseTooltip: "Fase del análisis: {phase} ({scanned}/{total})",
     scanningPhaseLabel: "Fase: {phase}",
     connectIntegrations: "Conectar",
-    connected: "Conectado",
     scrobblingPaused: "Scrobbling en pausa",
     scrobblingActive: "Scrobbling activo",
     pinned: "Anclados",
@@ -3268,7 +3267,7 @@ export const es = {
       sidebar: {
         title: "Navega por tu biblioteca",
         description:
-          "Desde aquí puedes ir a Inicio, tu Biblioteca, Listas de reproducción, Archivos, Estadísticas, Configuración y Ayuda.",
+          "Desde aquí puedes ir a Inicio, tu Biblioteca, Listas de reproducción, Archivos y Estadísticas.",
       },
       topNavigation: {
         title: "Busca y abre música",

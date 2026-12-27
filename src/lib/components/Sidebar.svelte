@@ -10,7 +10,6 @@
   import { radioStore } from "../stores/radio.svelte";
   import { themeStore } from "../stores/theme.svelte";
   import { i18n } from "../stores/i18n.svelte";
-  import { updaterStore } from "../stores/updater.svelte";
   import { walkthroughStore } from "../stores/walkthrough.svelte";
   import { prefs } from "../stores/prefs.svelte";
   import { scrobblerStore } from "../stores/scrobbler.svelte";
@@ -25,7 +24,6 @@
   import {
     BooksIcon as Library,
     SparkleIcon as Sparkles,
-    GearIcon as Settings,
     ChartBarIcon as BarChart2,
     BroomIcon as Broom,
     HouseIcon as Home,
@@ -35,8 +33,6 @@
     DiscIcon as DiscAlbum,
     MusicNotesIcon as Music,
     TagIcon as Tag,
-    ArrowUpIcon as ArrowUp,
-    QuestionIcon as HelpCircle,
     LightningIcon as Lightning,
     LightningSlashIcon as LightningSlash,
   } from "phosphor-svelte";
@@ -57,9 +53,6 @@
   }: { width?: number; resizing?: boolean; reserveDockSpace?: boolean } = $props();
 
   let isCollapsed = $derived(width < SIDEBAR_MIN_WIDTH_PX);
-  let showUpdateBadge = $derived(
-    updaterStore.updateAvailable || updaterStore.installStatus === "ready-to-restart",
-  );
   let showProfilePopover = $state(false);
   let isConnected = $derived(!!scrobblerStore.lastfmUsername || !!scrobblerStore.username);
   const scrobblingPaused = $derived(scrobblerStore.status === "paused");
@@ -154,17 +147,9 @@
   $effect(() => () => clearTimeout(customExpandTimer));
 </script>
 
-<!-- One top-level entry: icon + label, or icon only when collapsed. `updateBadge` is the
-     "update available" marker (Settings only): it rides in the label row when expanded, on
-     the icon corner when collapsed, and is spelled out in the tooltip. -->
-{#snippet navButton(
-  tab: ActiveTab,
-  label: string,
-  Icon: Component<{ class?: string }>,
-  opts: { walkthroughTarget?: string; updateBadge?: boolean } = {},
-)}
+<!-- One top-level entry: icon + label, or icon only when collapsed. -->
+{#snippet navButton(tab: ActiveTab, label: string, Icon: Component<{ class?: string }>)}
   <button
-    data-walkthrough-target={opts.walkthroughTarget}
     onclick={() => {
       if (tab === "home") navigationStore.selectedMixKey = null;
       navigationStore.activeTab = tab;
@@ -175,31 +160,15 @@
       : 'text-brand-text-secondary hover:bg-brand-accent/10 hover:text-brand-accent-text-hover'} {sidebarTopItemLayoutClass(
       layoutCollapsed,
     )}"
-    title={opts.updateBadge
-      ? `${label} (${i18n.t("settings.updateAvailable", {}, "Update available")})`
-      : label}
+    title={label}
   >
     {#if layoutCollapsed}
       <Icon class="w-5 h-5" />
-      {#if opts.updateBadge}
-        <span
-          class="absolute top-0.5 end-0.5 p-0.5 rounded-full bg-current/20 border border-current/30 text-current flex items-center justify-center"
-        >
-          <ArrowUp class="w-2.5 h-2.5 stroke-[2.5]" />
-        </span>
-      {/if}
     {:else}
       <div class="w-7 h-7 flex items-center justify-center shrink-0">
         <Icon class="w-4 h-4" />
       </div>
       <span class="truncate whitespace-nowrap flex-1 text-start">{label}</span>
-      {#if opts.updateBadge}
-        <span
-          class="px-1.5 py-0.5 rounded-full bg-current/15 border border-current/25 text-current flex items-center gap-0.5 text-[10px] font-bold"
-        >
-          <ArrowUp class="w-3 h-3 stroke-[2.5]" />
-        </span>
-      {/if}
     {/if}
   </button>
 {/snippet}
@@ -490,10 +459,6 @@
       {@render navButton("stats", i18n.t("sidebar.stats"), BarChart2)}
     {/if}
 
-    {@render navButton("settings", i18n.t("sidebar.settings"), Settings, {
-      walkthroughTarget: "library-folders",
-      updateBadge: showUpdateBadge,
-    })}
     {#if prefs.onlineEnabled}
       {#if isConnected}
         <button
@@ -506,7 +471,7 @@
             : 'text-brand-text-secondary hover:bg-brand-accent/10 hover:text-brand-accent-text-hover'} {sidebarTopItemLayoutClass(
             layoutCollapsed,
           )}"
-          title={`${i18n.t("sidebar.connected", {}, "Connected")}${statusLabel ? ` – ${statusLabel}` : ""}`}
+          title={statusLabel ?? i18n.t("auth.scrobbling")}
         >
           <div class="shrink-0 flex items-center justify-center {layoutCollapsed ? '' : 'w-7 h-7'}">
             <!-- Inner wrapper anchors the status dot to the icon, not the w-7 slot. -->
@@ -524,7 +489,7 @@
           </div>
           {#if !layoutCollapsed}
             <span class="truncate text-start flex-1 min-w-0">
-              {i18n.t("sidebar.connected", {}, "Connected")}
+              {i18n.t("auth.scrobbling")}
             </span>
           {/if}
         </button>
@@ -549,7 +514,6 @@
         </button>
       {/if}
     {/if}
-    {@render navButton("help", i18n.t("sidebar.help"), HelpCircle)}
   </nav>
 
   {#if prefs.onlineEnabled}

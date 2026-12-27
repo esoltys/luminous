@@ -8,6 +8,7 @@ import { windowLayoutStore } from "../stores/windowLayout.svelte";
 import { navigationStore } from "../stores/navigation.svelte";
 import { filesStore } from "../stores/files.svelte";
 import { radioStore } from "../stores/radio.svelte";
+import { updaterStore } from "../stores/updater.svelte";
 import type { RadioDirectoryStation } from "../types";
 
 describe("TopNavigation.svelte", () => {
@@ -36,6 +37,43 @@ describe("TopNavigation.svelte", () => {
     filesStore.filterMatchCount = 0;
     filesStore.filterTotalCount = 0;
     filesStore.activeFolderTitle = "";
+  });
+
+  describe("Settings and Help", () => {
+    afterEach(() => {
+      updaterStore.updateAvailable = false;
+    });
+
+    it("opens each page and marks its button as current", async () => {
+      const { getByTitle } = render(TopNavigation);
+      const settings = getByTitle("Settings");
+      expect(settings).toHaveAttribute("data-walkthrough-target", "library-folders");
+
+      await fireEvent.click(settings);
+      expect(navigationStore.activeTab).toBe("settings");
+      expect(settings).toHaveAttribute("aria-current", "page");
+
+      await fireEvent.click(getByTitle("Help"));
+      expect(navigationStore.activeTab).toBe("help");
+      expect(settings).not.toHaveAttribute("aria-current");
+      expect(getByTitle("Help")).toHaveAttribute("aria-current", "page");
+    });
+
+    it("stays at every width, unlike back/forward and the logo", () => {
+      const { getByTitle } = render(TopNavigation);
+      for (const title of ["Settings", "Help"]) {
+        for (let el = getByTitle(title); el.parentElement; el = el.parentElement) {
+          expect(el).not.toHaveClass("hidden");
+        }
+      }
+    });
+
+    it("says an update is available on Settings", () => {
+      updaterStore.updateAvailable = true;
+      const { getByTitle } = render(TopNavigation);
+      // The gear icon plus the arrow badge.
+      expect(getByTitle(/^Settings \(/).querySelectorAll("svg")).toHaveLength(2);
+    });
   });
 
   it("toggles sidebar compact state when clicking the hamburger menu button", async () => {

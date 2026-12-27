@@ -26,7 +26,6 @@ export const frFR: DeepStringRecord<typeof en> = {
     scanningPhaseTooltip: "Phase d'analyse : {phase} ({scanned}/{total})",
     scanningPhaseLabel: "Phase : {phase}",
     connectIntegrations: "Connecter",
-    connected: "Connecté",
     scrobblingPaused: "Scrobbling en pause",
     scrobblingActive: "Scrobbling actif",
     pinned: "Épinglés",
@@ -3290,7 +3289,7 @@ export const frFR: DeepStringRecord<typeof en> = {
       sidebar: {
         title: "Naviguez dans votre bibliothèque",
         description:
-          "Passez d'Accueil à Bibliothèque, Listes de lecture, Fichiers, Statistiques, Paramètres et Aide depuis ici.",
+          "Passez d'Accueil à Bibliothèque, Listes de lecture, Fichiers et Statistiques depuis ici.",
       },
       topNavigation: {
         title: "Trouvez et ouvrez de la musique",

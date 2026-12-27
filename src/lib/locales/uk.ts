@@ -20,7 +20,6 @@ export const uk = {
     scanningPhaseTooltip: "Етап сканування: {phase} ({scanned}/{total})",
     scanningPhaseLabel: "Етап: {phase}",
     connectIntegrations: "Підключити",
-    connected: "Підключено",
     scrobblingPaused: "Скроблінг призупинено",
     scrobblingActive: "Скроблінг увімкнено",
     pinned: "Закріплені",
@@ -3427,7 +3426,7 @@ export const uk = {
       sidebar: {
         title: "Навігація бібліотекою",
         description:
-          "Звідси можна перейти на «Головну», до «Колекції», «Списків відтворення», «Файлів», «Статистики», «Налаштувань» і «Довідки».",
+          "Звідси можна перейти на «Головну», до «Колекції», «Списків відтворення», «Файлів» і «Статистики».",
       },
       topNavigation: {
         title: "Пошук і відкриття музики",

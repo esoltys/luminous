@@ -20,7 +20,6 @@ export const ar = {
     scanningPhaseTooltip: "مرحلة الفحص: {phase} ({scanned}/{total})",
     scanningPhaseLabel: "المرحلة: {phase}",
     connectIntegrations: "ربط",
-    connected: "متصل",
     scrobblingPaused: "تسجيل الاستماع متوقف مؤقتًا",
     scrobblingActive: "تسجيل الاستماع نشط",
     pinned: "مثبّت",
@@ -3540,8 +3539,7 @@ export const ar = {
     steps: {
       sidebar: {
         title: "تصفّح مكتبتك",
-        description:
-          "انتقل بين الرئيسية ومكتبتك وقوائم التشغيل والملفات والإحصائيات والإعدادات والمساعدة من هنا.",
+        description: "انتقل بين الرئيسية ومكتبتك وقوائم التشغيل والملفات والإحصائيات من هنا.",
       },
       topNavigation: {
         title: "ابحث عن الموسيقى وافتحها",

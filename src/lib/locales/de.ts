@@ -20,7 +20,6 @@ export const de = {
     scanningPhaseTooltip: "Phase der Suche: {phase} ({scanned}/{total})",
     scanningPhaseLabel: "Phase: {phase}",
     connectIntegrations: "Verbinden",
-    connected: "Verbunden",
     scrobblingPaused: "Scrobbling pausiert",
     scrobblingActive: "Scrobbling aktiv",
     pinned: "Angeheftet",
@@ -3280,7 +3279,7 @@ export const de = {
       sidebar: {
         title: "In der Mediathek navigieren",
         description:
-          "Von hier aus wechselst du zwischen Start, Mediathek, Wiedergabelisten, Dateien, Statistik, Einstellungen und Hilfe.",
+          "Von hier aus wechselst du zwischen Start, Mediathek, Wiedergabelisten, Dateien und Statistik.",
       },
       topNavigation: {
         title: "Musik finden und öffnen",
