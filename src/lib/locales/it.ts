@@ -2550,11 +2550,14 @@ export const it = {
     undo: "Annulla",
     settingsTitle: "Notifiche",
     settingsSubtitle:
-      "Scegli quali notifiche mostrare. Quelle con priorità alta restano finché non le chiudi; quelle con priorità bassa si chiudono da sole. Errori e avvisi vengono sempre mostrati.",
-    preferenceDefault: "Predefinito",
+      "Scegli quali notifiche mostrare. Quelle con priorità alta restano finché non le chiudi; quelle con priorità bassa si chiudono da sole. Errori e avvisi vengono sempre mostrati. Con «Automatico», ogni notifica decide se restare.",
+    preferenceDefault: "Automatico",
     preferenceHigh: "Priorità alta",
     preferenceLow: "Priorità bassa",
     preferenceOff: "Disattivate",
+    howOftenCaption: "Frequenza",
+    priorityCaption: "Priorità",
+    priorityLabel: "Priorità per {type}",
     typeConfirmations: "Conferme delle azioni",
     typeConfirmationsHint:
       "Riscontro su qualcosa che hai appena fatto, come aggiungere brani a una playlist",

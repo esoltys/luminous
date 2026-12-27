@@ -2670,11 +2670,14 @@ export const fr: DeepStringRecord<typeof en> = {
     undo: "Annuler",
     settingsTitle: "Notifications",
     settingsSubtitle:
-      "Choisissez les notifications à afficher. Les notifications prioritaires restent jusqu'à ce que vous les fermiez; les non prioritaires se ferment d'elles-mêmes. Les erreurs et les avertissements s'affichent toujours.",
-    preferenceDefault: "Par défaut",
+      "Choisissez les notifications à afficher. Les notifications prioritaires restent jusqu'à ce que vous les fermiez; les non prioritaires se ferment d'elles-mêmes. Les erreurs et les avertissements s'affichent toujours. Avec « Automatique », chaque notification décide si elle reste affichée.",
+    preferenceDefault: "Automatique",
     preferenceHigh: "Prioritaire",
     preferenceLow: "Non prioritaire",
     preferenceOff: "Désactivées",
+    howOftenCaption: "Fréquence",
+    priorityCaption: "Priorité",
+    priorityLabel: "Priorité pour {type}",
     typeConfirmations: "Confirmations d'action",
     typeConfirmationsHint:
       "Retour sur ce que vous venez de faire, comme l'ajout de pièces à une liste de lecture",

@@ -2563,11 +2563,14 @@ export const de = {
     undo: "Rückgängig",
     settingsTitle: "Benachrichtigungen",
     settingsSubtitle:
-      "Wähle, welche Benachrichtigungen angezeigt werden. Solche mit hoher Priorität bleiben, bis du sie schließt; solche mit niedriger Priorität schließen sich selbst. Fehler und Warnungen werden immer angezeigt.",
-    preferenceDefault: "Standard",
+      "Wähle, welche Benachrichtigungen angezeigt werden. Solche mit hoher Priorität bleiben, bis du sie schließt; solche mit niedriger Priorität schließen sich selbst. Fehler und Warnungen werden immer angezeigt. Bei „Automatisch“ entscheidet jede Benachrichtigung selbst, ob sie bleibt.",
+    preferenceDefault: "Automatisch",
     preferenceHigh: "Hohe Priorität",
     preferenceLow: "Niedrige Priorität",
     preferenceOff: "Aus",
+    howOftenCaption: "Wie oft",
+    priorityCaption: "Priorität",
+    priorityLabel: "Priorität für {type}",
     typeConfirmations: "Aktionsbestätigungen",
     typeConfirmationsHint:
       "Rückmeldung zu etwas, das du gerade getan hast, etwa Songs zu einer Wiedergabeliste hinzufügen",

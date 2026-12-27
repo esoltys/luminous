@@ -173,36 +173,47 @@
           {notificationTypeHint(type)}
         </p>
       </div>
-      <div class="flex flex-wrap items-center gap-2 shrink-0 ms-auto">
+      <div class="flex flex-wrap items-end gap-2 shrink-0 ms-auto">
         {#if BATCHABLE_TYPES.includes(type)}
+          <div class="flex flex-col gap-1">
+            <span class="text-xs text-brand-text-secondary" aria-hidden="true">
+              {i18n.t("notifications.howOftenCaption")}
+            </span>
+            <Select
+              id="notification-batch-wait-{type}"
+              ariaLabel={i18n.t("notifications.batchWaitLabel", {
+                type: notificationTypeLabel(type),
+              })}
+              value={String(toastStore.batchWaitFor(type))}
+              disabled={toastStore.preferenceFor(type) === "off"}
+              onchange={(e) =>
+                toastStore.setBatchWait(type, Number(e.currentTarget.value) as BatchWaitSeconds)}
+              class={SELECT_CLASS}
+            >
+              {#each BATCH_WAIT_OPTIONS_S as seconds (seconds)}
+                <option value={String(seconds)}>{batchWaitLabel(seconds)}</option>
+              {/each}
+            </Select>
+          </div>
+        {/if}
+        <div class="flex flex-col gap-1">
+          <span class="text-xs text-brand-text-secondary" aria-hidden="true">
+            {i18n.t("notifications.priorityCaption")}
+          </span>
           <Select
-            id="notification-batch-wait-{type}"
-            ariaLabel={i18n.t("notifications.batchWaitLabel", {
-              type: notificationTypeLabel(type),
-            })}
-            value={String(toastStore.batchWaitFor(type))}
-            disabled={toastStore.preferenceFor(type) === "off"}
+            id="notification-preference-{type}"
+            ariaLabel={i18n.t("notifications.priorityLabel", { type: notificationTypeLabel(type) })}
+            value={toastStore.preferenceFor(type)}
             onchange={(e) =>
-              toastStore.setBatchWait(type, Number(e.currentTarget.value) as BatchWaitSeconds)}
+              toastStore.setPreference(type, e.currentTarget.value as NotificationPreference)}
             class={SELECT_CLASS}
           >
-            {#each BATCH_WAIT_OPTIONS_S as seconds (seconds)}
-              <option value={String(seconds)}>{batchWaitLabel(seconds)}</option>
-            {/each}
+            <option value="default">{i18n.t("notifications.preferenceDefault")}</option>
+            <option value="high">{i18n.t("notifications.preferenceHigh")}</option>
+            <option value="low">{i18n.t("notifications.preferenceLow")}</option>
+            <option value="off">{i18n.t("notifications.preferenceOff")}</option>
           </Select>
-        {/if}
-        <Select
-          id="notification-preference-{type}"
-          value={toastStore.preferenceFor(type)}
-          onchange={(e) =>
-            toastStore.setPreference(type, e.currentTarget.value as NotificationPreference)}
-          class={SELECT_CLASS}
-        >
-          <option value="default">{i18n.t("notifications.preferenceDefault")}</option>
-          <option value="high">{i18n.t("notifications.preferenceHigh")}</option>
-          <option value="low">{i18n.t("notifications.preferenceLow")}</option>
-          <option value="off">{i18n.t("notifications.preferenceOff")}</option>
-        </Select>
+        </div>
       </div>
     </div>
   {/each}
