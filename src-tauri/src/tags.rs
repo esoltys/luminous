@@ -652,7 +652,7 @@ impl TagManager {
     // Persisted Genres curation hierarchy (#545): `tag_groups` (primary
     // genre cards) and `tag_assignments` (sub-genre chip -> card), layered
     // on top of the `songs.genre` values read above. See migration 18's
-    // doc comment in db.rs for why this can't just reuse the emergent,
+    // doc comment in db/migrations for why this can't just reuse the emergent,
     // per-song-order graph `get_genre_graph` computes.
     // -----------------------------------------------------------------
 

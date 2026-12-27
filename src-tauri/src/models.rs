@@ -969,7 +969,7 @@ impl Playlist {
 
     /// Returns true if `spec` matches the shape of a system-generated
     /// auto-playlist's `dynamic_spec` (as opposed to a multi-clause or quoted
-    /// user Smart Playlist). Mirrors the SQL predicate in `db.rs` migrations
+    /// user Smart Playlist). Mirrors the SQL predicate in database migrations
     /// 87 and 118.
     pub fn is_system_auto_spec(spec: &str) -> bool {
         let s = spec.trim();

@@ -1140,7 +1140,7 @@ impl CollectionScanner {
 
     /// Hard-deletes songs by ID and cleans up what referenced them: Queue items
     /// and remote cache rows go, user playlist items stay as unavailable
-    /// tracks (see `MIGRATION_82` in db.rs).
+    /// tracks (see `MIGRATION_82` in db/migrations).
     pub fn delete_songs_by_id(&self, ids: &[i64]) -> Result<usize> {
         if ids.is_empty() {
             return Ok(0);

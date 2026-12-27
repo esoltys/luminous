@@ -47,7 +47,7 @@ const RESERVED_PLAYLIST_NAMES: &[&str] = &[
 /// transient playback state, so a deleted song simply leaves it. User
 /// playlists keep such items as unavailable tracks that can be relinked, and
 /// dynamic playlists drop them already, via the `songs_bd_playlist_items`
-/// trigger (see `MIGRATION_82` in db.rs). The Queue is handled here rather
+/// trigger (see `MIGRATION_82` in db/migrations). The Queue is handled here rather
 /// than in that trigger because only `Playlist::is_queue_row` may identify it.
 pub fn prune_orphaned_queue_items(conn: &rusqlite::Connection) -> rusqlite::Result<usize> {
     let mut stmt = conn.prepare("SELECT id, name, dynamic_enabled FROM playlists")?;
@@ -300,7 +300,7 @@ pub fn start_reconcile(app: &tauri::AppHandle, _state: &crate::AppState) {
     tauri::async_runtime::spawn(reconcile_each_day(handle));
 
     // Rebuild curated-tag ("tag:") genre auto-playlists in the background once
-    // right after migrations run (see db.rs migration 19, #548), deferred so
+    // right after migrations run (see migration 19, #548), deferred so
     // startup setup, window render, and initial playback requests proceed
     // without lock contention (#1807).
     let auto_sync_handle = app.clone();

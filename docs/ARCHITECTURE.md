@@ -14,7 +14,7 @@ Moved out of `AGENTS.md`. Each crate in `crates/` is an engine with no Tauri or 
 
 # Shared database contract
 
-External tools (the Luminous MCP server) read and write columns of the app's SQLite database directly, so a column they rely on is documented here and changes only through a numbered migration in `db.rs`.
+External tools (the Luminous MCP server) read and write columns of the app's SQLite database directly, so a column they rely on is documented here and changes only through a numbered migration in `src-tauri/src/db/migrations/`.
 
 ## Compatibility tiers: `min_reader_version` and `min_writer_version`
 
@@ -26,7 +26,7 @@ External tools (the Luminous MCP server) read and write columns of the app's SQL
 | ro_compat | Data still reads correctly, but writing back what an older build believes it looks like would corrupt it (a change to how playlists or preferences are stored or interpreted). | `Break::Write` | `min_writer_version` | opens it read-only |
 | incompat | A table or column was dropped or renamed, or means something else. | `Break::Read` | `min_reader_version` and `min_writer_version` | refuses to show it and asks the user to update |
 
-For app authors: list a migration that is not purely additive in `BREAKING` in `db.rs` and the migration runner raises the floors when it applies it. Ask whether an older build, which has never heard of the change, could do harm by reading (`Break::Read`) or only by writing (`Break::Write`). The check lives in `Database::access()`: a build whose `CURRENT_SCHEMA_VERSION` is below a floor gets `DbAccess::ReadOnly` or `DbAccess::Blocked`, every connection then runs with `PRAGMA query_only`, and the startup code skips everything that exists only to write (scans, background reads, sync schedulers, reconcilers, sidecar files). Builds from before #3010 do not check these keys, so a marked migration protects only against builds that ship this check or later.
+For app authors: list a migration that is not purely additive in `BREAKING` in `src-tauri/src/db/migrations/mod.rs` and the migration runner raises the floors when it applies it. Ask whether an older build, which has never heard of the change, could do harm by reading (`Break::Read`) or only by writing (`Break::Write`). The check lives in `Database::access()`: a build whose `CURRENT_SCHEMA_VERSION` is below a floor gets `DbAccess::ReadOnly` or `DbAccess::Blocked`, every connection then runs with `PRAGMA query_only`, and the startup code skips everything that exists only to write (scans, background reads, sync schedulers, reconcilers, sidecar files). Builds from before #3010 do not check these keys, so a marked migration protects only against builds that ship this check or later.
 
 Sync holds other PCs to the same rule. Every queued op carries the `min_writer_version` its database had when the change was made, and a compacted snapshot carries the highest one merged into it. A PC on an older build:
 

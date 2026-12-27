@@ -1,6 +1,6 @@
 //! What a playlist item remembers about a track that isn't in the library: a
 //! song that was deleted (written by the `songs_bd_playlist_items` trigger,
-//! see `MIGRATION_82` in db.rs) or an imported track that matched nothing
+//! see `MIGRATION_82` in db/migrations) or an imported track that matched nothing
 //! (written by `import_playlist`). Stored as keys merged into
 //! `playlist_items.additional_metadata`, alongside unrelated keys such as the
 //! Queue's `autoContinue` marker. This module is the one Rust owner of those
