@@ -489,23 +489,23 @@ class NavigationStore {
     this.historyIndex = truncated.length - 1;
   }
 
-  private applyHistoryEntry({ view: snap, search, filesFilter }: HistoryEntry) {
+  private applyHistoryEntry({ view, search, filesFilter }: HistoryEntry) {
     this.isNavigatingHistory = true;
     // Before the view changes, so it renders already filtered.
     if (search !== collectionStore.searchQuery) void collectionStore.restoreSearch(search);
-    this.activeTab = snap.activeTab;
-    this.activeSubTab = snap.activeSubTab;
-    this.playlistsSubTab = snap.playlistsSubTab;
-    this.selectedArtistName = snap.selectedArtistName;
-    this.selectedAlbumKey = snap.selectedAlbumKey ?? null;
-    this.selectedAlbumName = snap.selectedAlbumName;
-    this.selectedPlaylistId = snap.selectedPlaylistId;
-    this.selectedAutoPlaylist = snap.selectedAutoPlaylist;
-    this.selectedMixKey = snap.selectedMixKey ?? null;
-    this.filesLocation = snap.filesLocation;
+    this.activeTab = view.activeTab;
+    this.activeSubTab = view.activeSubTab;
+    this.playlistsSubTab = view.playlistsSubTab;
+    this.selectedArtistName = view.selectedArtistName;
+    this.selectedAlbumKey = view.selectedAlbumKey ?? null;
+    this.selectedAlbumName = view.selectedAlbumName;
+    this.selectedPlaylistId = view.selectedPlaylistId;
+    this.selectedAutoPlaylist = view.selectedAutoPlaylist;
+    this.selectedMixKey = view.selectedMixKey ?? null;
+    this.filesLocation = view.filesLocation;
     this.filesFilter = filesFilter;
-    if (snap.selectedPlaylistId !== null) {
-      playlistsStore.selectPlaylist(snap.selectedPlaylistId);
+    if (view.selectedPlaylistId !== null) {
+      playlistsStore.selectPlaylist(view.selectedPlaylistId);
     }
     this.isNavigatingHistory = false;
   }
