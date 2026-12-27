@@ -599,10 +599,10 @@ export const en = {
     addPlaylistTooltipDefault: "Add to active playlist",
     editTagsTooltip: "Edit tags",
     editTagsMenuItem: "Edit tags…",
-    verifyAuthenticity: "Verify audio authenticity",
-    verifyAuthenticityCount: "Verify audio authenticity ({count})",
-    verifyingAuthenticity: "Verifying audio authenticity…",
-    verifyAuthenticityComplete: "Audio authenticity verification complete",
+    verifyAuthenticity: "Check audio quality",
+    verifyAuthenticityCount: "Check audio quality ({count})",
+    verifyingAuthenticity: "Checking audio quality…",
+    verifyAuthenticityComplete: "Audio quality check complete",
     noLosslessTracks: "No local lossless songs selected",
     variousArtists: "Various Artists",
     unknownSong: "Unknown song",
@@ -898,7 +898,7 @@ export const en = {
       "Updates for your {format} install are handled by your system package manager.",
     addFolder: "Add folder…",
     folderItemRecursive: "Watching folder for changes",
-    folderItemRecursiveWatchOff: "Recursive scanning (real-time watching off)",
+    folderItemRecursiveWatchOff: "Not watching for changes",
     folderItemStopWatch: "Stop watching this folder",
     folderItemEdit: "Edit folder details",
     folderCreatePlaylist: "Create smart playlist from folder",
@@ -952,7 +952,7 @@ export const en = {
     backgroundTaskLoudnessLabel: "Loudness normalization",
     backgroundTaskTempoKeyLabel: "Detect tempo and key",
     backgroundTaskTempoKeyDetail: "Fills in empty BPM and key tags",
-    backgroundTaskSyncKeyLabel: "Background sync key hashing",
+    backgroundTaskSyncKeyLabel: "Preparing songs for syncing",
     backgroundTaskSyncKeyDetail:
       "Matches songs across PCs to apply synced ratings, play history, and playlists",
     backgroundTaskProgress: "{completed} / {total} ({percent}%)",
@@ -1140,9 +1140,9 @@ export const en = {
       "Cleaned up missing songs: {count}; merged duplicates: {duplicates}",
     pruneCompleteMsgWithFoldersAndDuplicates:
       "Cleaned up missing songs: {count}; removed empty folders: {folders}; merged duplicates: {duplicates}",
-    watchRealtimeLabel: "Real-time folder watching",
+    watchRealtimeLabel: "Watch folders for changes",
     watchRealtimeHint:
-      "Watch monitored music directories automatically for file additions, modifications, or deletions.",
+      "Picks up songs you add, change or delete in your watched folders right away.",
     defaultLibraryLabel: "Default library",
     defaultLibraryHint:
       "Keep your genre and artist tag hierarchies in this folder, so they follow the library to a new location or another computer.",
@@ -1151,7 +1151,7 @@ export const en = {
     defaultLibraryUnavailable: "{path} isn't available.",
     defaultLibraryChangeFailed: "Couldn't change the default library.",
     scanOnStartupLabel: "Rescan library on startup",
-    scanOnStartupHint: "Run an incremental rescan automatically each time Luminous launches.",
+    scanOnStartupHint: "Checks for new, changed and removed songs each time Luminous starts.",
     suggestFoldersLabel: "Suggest folders to add to the library",
     suggestFoldersHint:
       "Show a card on home offering to add the folders of files you've opened to your library.",
@@ -1159,17 +1159,16 @@ export const en = {
     suggestFoldersResetTitle: "Reset ignored folders",
     suggestFoldersResetDone: "Ignored folders will be suggested again.",
     autoOrganizeLabel: "Auto-organize new files & tag updates",
-    autoOrganizeHint:
-      "Organize files automatically in the background using your active template when new songs arrive or tags are edited.",
+    autoOrganizeHint: "Moves and renames new or retagged files using your naming pattern.",
     saveArtworkToFoldersLabel: "Save artwork next to your music",
     saveArtworkToFoldersHint:
       "Save album covers, artist photos, band logos, and banners directly into your music folders as cover.jpg, artist.jpg, logo.png, and banner.jpg.",
-    verifyAudioBackgroundLabel: "Verify audio integrity and lossless provenance in the background",
+    verifyAudioBackgroundLabel: "Check audio quality in the background",
     verifyAudioBackgroundHint:
-      "Decode library files in the background to check for corruption and suspected lossy transcodes. Off by default to avoid continuous disk activity on large or external drives; manual album and track checks still work.",
-    backgroundSyncKeyLabel: "Compute sync keys in the background",
+      "Looks for damaged files, and for lossless files made from lossy ones, such as an MP3 saved as FLAC. It reads every file, so it can keep large or external drives busy. You can also check one album or song from its menu.",
+    backgroundSyncKeyLabel: "Prepare songs for syncing",
     backgroundSyncKeyHint:
-      "Hash audio streams in the background to compute cross-machine sync keys. Off by default until a sync service is enabled, to avoid extra disk or network reads on large libraries.",
+      "Reads each song so ratings, play history and playlists can be matched between your PCs. Turns on by itself when you set up sync.",
     saveArtworkToFoldersModalTitle: "Export artwork to music folders",
     saveArtworkToFoldersModalMessage:
       "Enabling this will export existing cached album covers (cover.jpg), artist photos (artist.jpg), band logos (logo.png), and banners (banner.jpg) directly into your local music folders. Shared folders and existing artwork will not be overwritten. Do you want to proceed?",

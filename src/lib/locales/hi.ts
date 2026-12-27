@@ -594,10 +594,10 @@ export const hi = {
     addPlaylistTooltipDefault: "सक्रिय प्लेलिस्ट में जोड़ें",
     editTagsTooltip: "टैग संपादित करें",
     editTagsMenuItem: "टैग संपादित करें…",
-    verifyAuthenticity: "ऑडियो प्रामाणिकता सत्यापित करें",
-    verifyAuthenticityCount: "ऑडियो प्रामाणिकता सत्यापित करें ({count})",
-    verifyingAuthenticity: "ऑडियो प्रामाणिकता सत्यापित हो रही है…",
-    verifyAuthenticityComplete: "ऑडियो प्रामाणिकता सत्यापन पूरा हुआ",
+    verifyAuthenticity: "ऑडियो गुणवत्ता जाँचें",
+    verifyAuthenticityCount: "ऑडियो गुणवत्ता जाँचें ({count})",
+    verifyingAuthenticity: "ऑडियो गुणवत्ता जाँची जा रही है…",
+    verifyAuthenticityComplete: "ऑडियो गुणवत्ता जाँच पूरी हुई",
     noLosslessTracks: "कोई स्थानीय लॉसलेस गीत चयनित नहीं है",
     variousArtists: "विभिन्न कलाकार",
     unknownSong: "अज्ञात गीत",
@@ -888,7 +888,7 @@ export const hi = {
       "आपके {format} इंस्टॉल के लिए अपडेट आपके सिस्टम पैकेज प्रबंधक द्वारा सँभाले जाते हैं।",
     addFolder: "फ़ोल्डर जोड़ें…",
     folderItemRecursive: "परिवर्तनों के लिए फ़ोल्डर की निगरानी जारी है",
-    folderItemRecursiveWatchOff: "पुनरावर्ती स्कैनिंग (रीयल-टाइम निगरानी बंद)",
+    folderItemRecursiveWatchOff: "बदलावों पर नज़र नहीं रखी जा रही",
     folderItemStopWatch: "इस फ़ोल्डर की निगरानी बंद करें",
     folderItemEdit: "फ़ोल्डर विवरण संपादित करें",
     folderCreatePlaylist: "फ़ोल्डर से स्मार्ट प्लेलिस्ट बनाएँ",
@@ -941,7 +941,7 @@ export const hi = {
     backgroundTaskLoudnessLabel: "लाउडनेस सामान्यीकरण",
     backgroundTaskTempoKeyLabel: "टेम्पो और कुंजी का पता लगाएँ",
     backgroundTaskTempoKeyDetail: "केवल खाली BPM और कुंजी टैग भरता है",
-    backgroundTaskSyncKeyLabel: "पृष्ठभूमि सिंक कुंजी हैशिंग",
+    backgroundTaskSyncKeyLabel: "सिंक के लिए गाने तैयार किए जा रहे हैं",
     backgroundTaskSyncKeyDetail:
       "सिंक की गई रेटिंग, प्ले इतिहास और प्लेलिस्ट लागू करने के लिए पीसी के बीच गानों का मिलान करता है",
     backgroundTaskProgress: "{completed} / {total} ({percent}%)",
@@ -1129,9 +1129,8 @@ export const hi = {
       "अनुपलब्ध गीत साफ़ किए गए: {count}; मर्ज किए गए डुप्लिकेट: {duplicates}",
     pruneCompleteMsgWithFoldersAndDuplicates:
       "अनुपलब्ध गीत साफ़ किए गए: {count}; हटाए गए खाली फ़ोल्डर: {folders}; मर्ज किए गए डुप्लिकेट: {duplicates}",
-    watchRealtimeLabel: "रीयल-टाइम फ़ोल्डर निगरानी",
-    watchRealtimeHint:
-      "फ़ाइल जुड़ने, बदलने या हटने के लिए निगरानी वाली संगीत निर्देशिकाओं पर स्वचालित रूप से नज़र रखें।",
+    watchRealtimeLabel: "फ़ोल्डरों में बदलावों पर नज़र रखें",
+    watchRealtimeHint: "निगरानी वाले फ़ोल्डरों में आपके जोड़े, बदले या हटाए गए गाने तुरंत पकड़ता है।",
     defaultLibraryLabel: "डिफ़ॉल्ट लाइब्रेरी",
     defaultLibraryHint:
       "अपनी शैली और कलाकार टैग पदानुक्रम इस फ़ोल्डर में रखें, ताकि वे नए स्थान या दूसरे कंप्यूटर पर लाइब्रेरी के साथ जाएँ।",
@@ -1140,7 +1139,7 @@ export const hi = {
     defaultLibraryUnavailable: "{path} उपलब्ध नहीं है।",
     defaultLibraryChangeFailed: "डिफ़ॉल्ट लाइब्रेरी बदली नहीं जा सकी।",
     scanOnStartupLabel: "स्टार्टअप पर लाइब्रेरी पुनः स्कैन करें",
-    scanOnStartupHint: "हर बार Luminous खुलने पर स्वचालित रूप से क्रमिक पुनः स्कैन चलाएँ।",
+    scanOnStartupHint: "हर बार Luminous शुरू होने पर नए, बदले और हटाए गए गानों की जाँच करता है।",
     suggestFoldersLabel: "लाइब्रेरी में जोड़ने के लिए फ़ोल्डर सुझाएँ",
     suggestFoldersHint:
       "होम पर एक कार्ड दिखाएँ जो आपके द्वारा खोली गई फ़ाइलों के फ़ोल्डर लाइब्रेरी में जोड़ने का विकल्प दे।",
@@ -1149,16 +1148,16 @@ export const hi = {
     suggestFoldersResetDone: "अनदेखे किए गए फ़ोल्डर फिर से सुझाए जाएँगे।",
     autoOrganizeLabel: "नई फ़ाइलें और टैग अपडेट स्वतः व्यवस्थित करें",
     autoOrganizeHint:
-      "नए गीत आने या टैग संपादित होने पर अपने सक्रिय टेम्पलेट का उपयोग करके पृष्ठभूमि में फ़ाइलों को स्वतः व्यवस्थित करें।",
+      "नई या दोबारा टैग की गई फ़ाइलों को आपके नामकरण पैटर्न के अनुसार ले जाता और उनका नाम बदलता है।",
     saveArtworkToFoldersLabel: "अपने संगीत के पास आर्टवर्क सहेजें",
     saveArtworkToFoldersHint:
       "एल्बम कवर, कलाकार फ़ोटो, बैंड लोगो और बैनर को सीधे अपने संगीत फ़ोल्डर में cover.jpg, artist.jpg, logo.png और banner.jpg के रूप में सहेजें।",
-    verifyAudioBackgroundLabel: "पृष्ठभूमि में ऑडियो अखंडता और लॉसलेस प्रामाणिकता सत्यापित करें",
+    verifyAudioBackgroundLabel: "पृष्ठभूमि में ऑडियो गुणवत्ता जाँचें",
     verifyAudioBackgroundHint:
-      "खराबी और संदिग्ध लॉसी ट्रांसकोड की जाँच के लिए पृष्ठभूमि में लाइब्रेरी फ़ाइलें डिकोड करें। बड़े या बाहरी ड्राइव पर लगातार डिस्क गतिविधि से बचने के लिए डिफ़ॉल्ट रूप से बंद है; मैन्युअल एल्बम और ट्रैक जाँच फिर भी काम करती हैं।",
-    backgroundSyncKeyLabel: "पृष्ठभूमि में सिंक कुंजियाँ गणना करें",
+      "खराब फ़ाइलें और लॉसी फ़ाइलों से बनी लॉसलेस फ़ाइलें खोजता है, जैसे FLAC के रूप में सहेजी गई MP3। यह हर फ़ाइल पढ़ता है, इसलिए बड़ी या बाहरी ड्राइव व्यस्त रह सकती हैं। आप किसी एल्बम या गाने को उसके मेनू से भी जाँच सकते हैं।",
+    backgroundSyncKeyLabel: "सिंक के लिए गाने तैयार करें",
     backgroundSyncKeyHint:
-      "क्रॉस-मशीन सिंक कुंजियाँ बनाने के लिए पृष्ठभूमि में ऑडियो स्ट्रीम हैश करता है। बड़े पुस्तकालयों में अतिरिक्त डिस्क या नेटवर्क पठन से बचने के लिए सिंक सेवा सक्षम होने तक डिफ़ॉल्ट रूप से बंद रहता है।",
+      "हर गाना पढ़ता है ताकि आपके पीसी के बीच रेटिंग, प्ले इतिहास और प्लेलिस्ट का मिलान हो सके। सिंक सेट करने पर अपने-आप चालू हो जाता है।",
     saveArtworkToFoldersModalTitle: "संगीत फ़ोल्डरों में आर्टवर्क निर्यात करें",
     saveArtworkToFoldersModalMessage:
       "इसे सक्षम करने से मौजूदा कैश्ड एल्बम कवर (cover.jpg), कलाकार फ़ोटो (artist.jpg), बैंड लोगो (logo.png), और बैनर (banner.jpg) सीधे आपके स्थानीय संगीत फ़ोल्डरों में निर्यात हो जाएँगे। साझा फ़ोल्डर और मौजूदा आर्टवर्क अधिलेखित नहीं किए जाएँगे। क्या आप आगे बढ़ना चाहते हैं?",

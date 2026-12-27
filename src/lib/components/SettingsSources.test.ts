@@ -551,9 +551,7 @@ describe("SettingsSources.svelte - Save artwork to folders", () => {
     const spy = vi.spyOn(prefs, "setVerifyAudioIntegrityAndProvenance");
 
     const { findByLabelText } = await renderScanningSettings();
-    const toggle = await findByLabelText(
-      "Verify audio integrity and lossless provenance in the background",
-    );
+    const toggle = await findByLabelText("Check audio quality in the background");
 
     expect(toggle).toHaveAttribute("aria-checked", "false");
     await fireEvent.click(toggle);
@@ -565,7 +563,7 @@ describe("SettingsSources.svelte - Save artwork to folders", () => {
     const spy = vi.spyOn(prefs, "setBackgroundSyncKeyHashing");
 
     const { findByLabelText } = await renderScanningSettings();
-    const toggle = await findByLabelText("Compute sync keys in the background");
+    const toggle = await findByLabelText("Prepare songs for syncing");
 
     expect(toggle).toHaveAttribute("aria-checked", "false");
     await fireEvent.click(toggle);
@@ -580,15 +578,15 @@ describe("SettingsSources.svelte - Save artwork to folders", () => {
     syncKeyHashStore.total = 10;
 
     const { findByText, findByRole, queryByText } = render(SettingsSources);
-    expect(await findByText("Background sync key hashing")).toBeInTheDocument();
-    const bar = await findByRole("progressbar", { name: "Background sync key hashing" });
+    expect(await findByText("Preparing songs for syncing")).toBeInTheDocument();
+    const bar = await findByRole("progressbar", { name: "Preparing songs for syncing" });
     expect(bar).toHaveAttribute("aria-valuenow", "7");
     expect(bar).toHaveAttribute("aria-valuemax", "10");
     expect(await findByText("7 / 10 (70%)")).toBeInTheDocument();
 
     prefs.backgroundSyncKeyHashing = false;
     await waitFor(() => {
-      expect(queryByText("Background sync key hashing")).not.toBeInTheDocument();
+      expect(queryByText("Preparing songs for syncing")).not.toBeInTheDocument();
     });
     syncKeyHashStore.remaining = 0;
     syncKeyHashStore.total = 0;
@@ -629,7 +627,7 @@ describe("SettingsSources.svelte - Save artwork to folders", () => {
       "aria-valuenow",
       "50",
     );
-    expect(getByRole("progressbar", { name: "Background sync key hashing" })).toHaveAttribute(
+    expect(getByRole("progressbar", { name: "Preparing songs for syncing" })).toHaveAttribute(
       "aria-valuenow",
       "30",
     );
@@ -736,11 +734,11 @@ describe("SettingsSources.svelte - Scanning card", () => {
   it("keeps the toggles off the page until the card is opened", async () => {
     const utils = render(SettingsSources);
     await utils.findByRole("button", { name: "Scanning settings…" });
-    expect(utils.queryByLabelText("Real-time folder watching")).not.toBeInTheDocument();
+    expect(utils.queryByLabelText("Watch folders for changes")).not.toBeInTheDocument();
 
     await openCard(utils, "Scanning");
 
-    expect(await utils.findByLabelText("Real-time folder watching")).toBeInTheDocument();
+    expect(await utils.findByLabelText("Watch folders for changes")).toBeInTheDocument();
     expect(utils.getByLabelText("Rescan library on startup")).toBeInTheDocument();
   });
 
@@ -752,6 +750,6 @@ describe("SettingsSources.svelte - Scanning card", () => {
     await fireEvent.click(await utils.findByRole("button", { name: /Rescan library/ }));
 
     expect(startScan).toHaveBeenCalledWith(false);
-    expect(utils.queryByLabelText("Real-time folder watching")).not.toBeInTheDocument();
+    expect(utils.queryByLabelText("Watch folders for changes")).not.toBeInTheDocument();
   });
 });

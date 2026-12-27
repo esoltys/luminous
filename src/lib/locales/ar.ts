@@ -755,10 +755,10 @@ export const ar = {
     addPlaylistTooltipDefault: "إضافة إلى قائمة التشغيل النشطة",
     editTagsTooltip: "تحرير الوسوم",
     editTagsMenuItem: "تحرير الوسوم…",
-    verifyAuthenticity: "التحقق من أصالة الصوت",
-    verifyAuthenticityCount: "التحقق من أصالة الصوت ({count})",
-    verifyingAuthenticity: "جارٍ التحقق من أصالة الصوت…",
-    verifyAuthenticityComplete: "اكتمل التحقق من أصالة الصوت",
+    verifyAuthenticity: "فحص جودة الصوت",
+    verifyAuthenticityCount: "فحص جودة الصوت ({count})",
+    verifyingAuthenticity: "جارٍ فحص جودة الصوت…",
+    verifyAuthenticityComplete: "اكتمل فحص جودة الصوت",
     noLosslessTracks: "لم تُحدد أي أغانٍ محلية غير مضغوطة الفقد",
     variousArtists: "فنانون متنوعون",
     unknownSong: "أغنية غير معروفة",
@@ -1055,7 +1055,7 @@ export const ar = {
     updateManagedByPackageManagerDesc: "تُدار تحديثات تثبيت {format} بواسطة مدير حزم النظام لديك.",
     addFolder: "إضافة مجلد…",
     folderItemRecursive: "مراقبة المجلد للتغييرات",
-    folderItemRecursiveWatchOff: "فحص متكرر للمجلدات الفرعية (المراقبة الفورية متوقفة)",
+    folderItemRecursiveWatchOff: "لا تتم مراقبة التغييرات",
     folderItemStopWatch: "إيقاف مراقبة هذا المجلد",
     folderItemEdit: "تحرير تفاصيل المجلد",
     folderCreatePlaylist: "إنشاء قائمة تشغيل ذكية من المجلد",
@@ -1113,7 +1113,7 @@ export const ar = {
     backgroundTaskLoudnessLabel: "تطبيع مستوى الصوت",
     backgroundTaskTempoKeyLabel: "اكتشاف الإيقاع والمفتاح الموسيقي",
     backgroundTaskTempoKeyDetail: "يملأ وسوم BPM والمفتاح الفارغة فقط",
-    backgroundTaskSyncKeyLabel: "تجزئة مفاتيح المزامنة في الخلفية",
+    backgroundTaskSyncKeyLabel: "جارٍ تجهيز الأغاني للمزامنة",
     backgroundTaskSyncKeyDetail:
       "يطابق الأغاني بين الأجهزة لتطبيق التقييمات وسجل التشغيل وقوائم التشغيل المتزامنة",
     backgroundTaskProgress: "{completed} / {total} ({percent}%)",
@@ -1317,8 +1317,8 @@ export const ar = {
       "الأغاني المفقودة التي تم تنظيفها: {count}؛ التكرارات المدمجة: {duplicates}",
     pruneCompleteMsgWithFoldersAndDuplicates:
       "الأغاني المفقودة التي تم تنظيفها: {count}؛ المجلدات الفارغة المحذوفة: {folders}؛ التكرارات المدمجة: {duplicates}",
-    watchRealtimeLabel: "مراقبة المجلدات في الوقت الفعلي",
-    watchRealtimeHint: "راقب مجلدات الموسيقى تلقائيًا لرصد إضافات الملفات أو تعديلاتها أو حذفها.",
+    watchRealtimeLabel: "مراقبة المجلدات لرصد التغييرات",
+    watchRealtimeHint: "يلتقط فورًا الأغاني التي تضيفها أو تغيّرها أو تحذفها في المجلدات المراقَبة.",
     defaultLibraryLabel: "المكتبة الافتراضية",
     defaultLibraryHint:
       "احتفظ بتسلسلات الأنواع ووسوم الفنانين داخل هذا المجلد لتنتقل مع المكتبة إلى موقع جديد أو كمبيوتر آخر.",
@@ -1327,7 +1327,7 @@ export const ar = {
     defaultLibraryUnavailable: "{path} غير متاح.",
     defaultLibraryChangeFailed: "تعذّر تغيير المكتبة الافتراضية.",
     scanOnStartupLabel: "إعادة فحص المكتبة عند بدء التشغيل",
-    scanOnStartupHint: "أجرِ إعادة فحص تزايدية تلقائيًا عند كل تشغيل لـ Luminous.",
+    scanOnStartupHint: "يبحث عن الأغاني الجديدة والمتغيرة والمحذوفة في كل مرة يبدأ فيها Luminous.",
     suggestFoldersLabel: "اقتراح مجلدات لإضافتها إلى المكتبة",
     suggestFoldersHint:
       "اعرض بطاقة في الصفحة الرئيسية تعرض إضافة مجلدات الملفات التي فتحتها إلى مكتبتك.",
@@ -1335,17 +1335,16 @@ export const ar = {
     suggestFoldersResetTitle: "إعادة تعيين المجلدات المتجاهلة",
     suggestFoldersResetDone: "ستُقترح المجلدات المتجاهلة مجددًا.",
     autoOrganizeLabel: "تنظيم الملفات الجديدة وتحديثات الوسوم تلقائيًا",
-    autoOrganizeHint:
-      "نظّم الملفات تلقائيًا في الخلفية باستخدام قالبك النشط عند وصول أغانٍ جديدة أو تحرير الوسوم.",
+    autoOrganizeHint: "ينقل الملفات الجديدة أو المعدَّلة وسومها ويعيد تسميتها وفق نمط التسمية لديك.",
     saveArtworkToFoldersLabel: "حفظ صور الأغلفة بجانب موسيقاك",
     saveArtworkToFoldersHint:
       "احفظ أغلفة الألبومات وصور الفنانين وشعارات الفرق واللافتات مباشرة في مجلدات موسيقاك باسم cover.jpg وartist.jpg وlogo.png وbanner.jpg.",
-    verifyAudioBackgroundLabel: "التحقق من سلامة الصوت وأصالة التنسيق غير مضغوط الفقد في الخلفية",
+    verifyAudioBackgroundLabel: "فحص جودة الصوت في الخلفية",
     verifyAudioBackgroundHint:
-      "فُكّ ترميز ملفات المكتبة في الخلفية للتحقق من التلف أو التحويلات المشبوهة من صيغ مضغوطة. متوقف افتراضيًا لتجنب النشاط المستمر على الأقراص الكبيرة أو الخارجية؛ وتبقى الفحوصات اليدوية للألبومات والمسارات تعمل.",
-    backgroundSyncKeyLabel: "حساب مفاتيح المزامنة في الخلفية",
+      "يبحث عن الملفات التالفة، وعن الملفات غير المضغوطة بفقدان المصنوعة من ملفات مضغوطة بفقدان، مثل ملف MP3 محفوظ بصيغة FLAC. يقرأ كل ملف، لذا قد يُبقي الأقراص الكبيرة أو الخارجية مشغولة. يمكنك أيضًا فحص ألبوم أو أغنية من قائمتها.",
+    backgroundSyncKeyLabel: "تجهيز الأغاني للمزامنة",
     backgroundSyncKeyHint:
-      "يحسب تجزئة البث الصوتي في الخلفية لإنشاء مفاتيح المزامنة عبر الأجهزة. معطل افتراضيًا حتى يتم تفعيل خدمة مزامنة، لتجنب قراءات القرص أو الشبكة الإضافية في المكتبات الكبيرة.",
+      "يقرأ كل أغنية حتى يمكن مطابقة التقييمات وسجل التشغيل وقوائم التشغيل بين أجهزتك. يُشغَّل تلقائيًا عند إعداد المزامنة.",
     saveArtworkToFoldersModalTitle: "تصدير صور الأغلفة إلى مجلدات الموسيقى",
     saveArtworkToFoldersModalMessage:
       "سيؤدي تفعيل هذا الخيار إلى تصدير أغلفة الألبومات المخزنة مؤقتًا (cover.jpg) وصور الفنانين (artist.jpg) وشعارات الفرق (logo.png) واللافتات (banner.jpg) مباشرة إلى مجلدات الموسيقى المحلية. لن يتم الكتابة فوق المجلدات المشتركة والصور الموجودة. هل تريد المتابعة؟",

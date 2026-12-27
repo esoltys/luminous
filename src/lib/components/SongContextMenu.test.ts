@@ -793,8 +793,8 @@ describe("SongContextMenu.svelte", () => {
     // Group 3 before Group 4 (Tags, Files & Verification)
     expect(indexOf("Share card")).toBeLessThan(indexOf("Edit tags…"));
     expect(indexOf("Edit tags…")).toBeLessThan(indexOf("Open in Picard"));
-    expect(indexOf("Open in Picard")).toBeLessThan(indexOf("Verify audio authenticity"));
-    expect(indexOf("Verify audio authenticity")).toBeLessThan(indexOf("Reject online lyrics"));
+    expect(indexOf("Open in Picard")).toBeLessThan(indexOf("Check audio quality"));
+    expect(indexOf("Check audio quality")).toBeLessThan(indexOf("Reject online lyrics"));
   });
 
   it("omits empty-group dividers when navigation and tag/file sections are hidden", () => {

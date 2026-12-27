@@ -59,11 +59,7 @@ export class ProvenanceStore {
     const taskId = `provenance-${Date.now()}`;
     const total = validIds.length;
 
-    const startLabel = i18n.t(
-      "collection.verifyingAuthenticity",
-      {},
-      "Verifying audio authenticity...",
-    );
+    const startLabel = i18n.t("collection.verifyingAuthenticity", {}, "Checking audio quality…");
 
     tasksStore.startTask({
       id: taskId,
@@ -91,14 +87,14 @@ export class ProvenanceStore {
       const completeLabel = i18n.t(
         "collection.verifyAuthenticityComplete",
         {},
-        "Audio authenticity verification complete",
+        "Audio quality check complete",
       );
 
       tasksStore.completeTask(taskId, completeLabel, TOAST_DURATION_MS);
       return count;
     } catch (err: any) {
       console.error("Provenance verification failed:", err);
-      tasksStore.failTask(taskId, err?.toString() || "Audio authenticity verification failed");
+      tasksStore.failTask(taskId, err?.toString() || "Audio quality check failed");
       throw err;
     } finally {
       unlisten?.();

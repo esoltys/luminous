@@ -388,7 +388,7 @@
   {#if localLosslessSongs.length > 0}
     <ContextMenuItem
       icon={ShieldCheck}
-      label={i18n.t("collection.verifyAuthenticity", {}, "Verify audio authenticity")}
+      label={i18n.t("collection.verifyAuthenticity", {}, "Check audio quality")}
       disabled={loading}
       onclick={() => {
         void handleVerifyAlbum();

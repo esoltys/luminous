@@ -18,8 +18,6 @@ export const enGB: Messages = {
       "Nothing playing, so these are the default colours. Play a song to match its album art.",
     luminousNoArtFootnote: "No album art to take colours from, so these are the default colours",
     autoOrganizeLabel: "Auto-organise new files & tag updates",
-    autoOrganizeHint:
-      "Organise files automatically in the background using your active template when new tracks arrive or tags are edited.",
   },
   playerBar: {
     visualizerTooltip: "Toggle audio visualiser",
