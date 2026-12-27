@@ -201,7 +201,7 @@
           "src": "assets/ar/screenshots/dark/share-card.webp",
           "name": "share-card",
           "width": 704,
-          "height": 652
+          "height": 767
         },
         {
           "src": "assets/ar/screenshots/dark/lyrics.webp",
@@ -225,19 +225,19 @@
           "src": "assets/ar/screenshots/dark/settings-general.webp",
           "name": "settings-general",
           "width": 800,
-          "height": 364
+          "height": 504
         },
         {
           "src": "assets/ar/screenshots/dark/settings-notifications.webp",
           "name": "settings-notifications",
           "width": 800,
-          "height": 577
+          "height": 649
         },
         {
           "src": "assets/ar/screenshots/dark/settings-auto-playlists.webp",
           "name": "settings-auto-playlists",
           "width": 800,
-          "height": 777
+          "height": 714
         },
         {
           "src": "assets/ar/screenshots/dark/settings-system.webp",
@@ -531,19 +531,19 @@
           "src": "assets/de/screenshots/dark/settings-general.webp",
           "name": "settings-general",
           "width": 800,
-          "height": 364
+          "height": 504
         },
         {
           "src": "assets/de/screenshots/dark/settings-notifications.webp",
           "name": "settings-notifications",
           "width": 800,
-          "height": 625
+          "height": 681
         },
         {
           "src": "assets/de/screenshots/dark/settings-auto-playlists.webp",
           "name": "settings-auto-playlists",
           "width": 800,
-          "height": 796
+          "height": 733
         },
         {
           "src": "assets/de/screenshots/dark/settings-system.webp",
@@ -837,19 +837,19 @@
           "src": "assets/en-CA/screenshots/dark/settings-general.webp",
           "name": "settings-general",
           "width": 800,
-          "height": 364
+          "height": 504
         },
         {
           "src": "assets/en-CA/screenshots/dark/settings-notifications.webp",
           "name": "settings-notifications",
           "width": 800,
-          "height": 593
+          "height": 653
         },
         {
           "src": "assets/en-CA/screenshots/dark/settings-auto-playlists.webp",
           "name": "settings-auto-playlists",
           "width": 800,
-          "height": 796
+          "height": 733
         },
         {
           "src": "assets/en-CA/screenshots/dark/settings-system.webp",
@@ -1143,19 +1143,19 @@
           "src": "assets/es/screenshots/dark/settings-general.webp",
           "name": "settings-general",
           "width": 800,
-          "height": 380
+          "height": 520
         },
         {
           "src": "assets/es/screenshots/dark/settings-notifications.webp",
           "name": "settings-notifications",
           "width": 800,
-          "height": 625
+          "height": 657
         },
         {
           "src": "assets/es/screenshots/dark/settings-auto-playlists.webp",
           "name": "settings-auto-playlists",
           "width": 800,
-          "height": 796
+          "height": 733
         },
         {
           "src": "assets/es/screenshots/dark/settings-system.webp",
@@ -1449,19 +1449,19 @@
           "src": "assets/fr-CA/screenshots/dark/settings-general.webp",
           "name": "settings-general",
           "width": 800,
-          "height": 380
+          "height": 520
         },
         {
           "src": "assets/fr-CA/screenshots/dark/settings-notifications.webp",
           "name": "settings-notifications",
           "width": 800,
-          "height": 609
+          "height": 677
         },
         {
           "src": "assets/fr-CA/screenshots/dark/settings-auto-playlists.webp",
           "name": "settings-auto-playlists",
           "width": 800,
-          "height": 812
+          "height": 749
         },
         {
           "src": "assets/fr-CA/screenshots/dark/settings-system.webp",
@@ -1581,7 +1581,7 @@
           "src": "assets/hi/screenshots/dark/song-context-menu.webp",
           "name": "song-context-menu",
           "width": 392,
-          "height": 537
+          "height": 553
         },
         {
           "src": "assets/hi/screenshots/dark/genres.webp",
@@ -1755,19 +1755,19 @@
           "src": "assets/hi/screenshots/dark/settings-general.webp",
           "name": "settings-general",
           "width": 800,
-          "height": 364
+          "height": 504
         },
         {
           "src": "assets/hi/screenshots/dark/settings-notifications.webp",
           "name": "settings-notifications",
           "width": 800,
-          "height": 593
+          "height": 653
         },
         {
           "src": "assets/hi/screenshots/dark/settings-auto-playlists.webp",
           "name": "settings-auto-playlists",
           "width": 800,
-          "height": 796
+          "height": 733
         },
         {
           "src": "assets/hi/screenshots/dark/settings-system.webp",
@@ -2061,19 +2061,19 @@
           "src": "assets/it/screenshots/dark/settings-general.webp",
           "name": "settings-general",
           "width": 800,
-          "height": 364
+          "height": 504
         },
         {
           "src": "assets/it/screenshots/dark/settings-notifications.webp",
           "name": "settings-notifications",
           "width": 800,
-          "height": 609
+          "height": 657
         },
         {
           "src": "assets/it/screenshots/dark/settings-auto-playlists.webp",
           "name": "settings-auto-playlists",
           "width": 800,
-          "height": 777
+          "height": 714
         },
         {
           "src": "assets/it/screenshots/dark/settings-system.webp",
@@ -2367,19 +2367,19 @@
           "src": "assets/pt-BR/screenshots/dark/settings-general.webp",
           "name": "settings-general",
           "width": 800,
-          "height": 380
+          "height": 520
         },
         {
           "src": "assets/pt-BR/screenshots/dark/settings-notifications.webp",
           "name": "settings-notifications",
           "width": 800,
-          "height": 625
+          "height": 661
         },
         {
           "src": "assets/pt-BR/screenshots/dark/settings-auto-playlists.webp",
           "name": "settings-auto-playlists",
           "width": 800,
-          "height": 796
+          "height": 733
         },
         {
           "src": "assets/pt-BR/screenshots/dark/settings-system.webp",
@@ -2673,19 +2673,19 @@
           "src": "assets/ru/screenshots/dark/settings-general.webp",
           "name": "settings-general",
           "width": 800,
-          "height": 380
+          "height": 520
         },
         {
           "src": "assets/ru/screenshots/dark/settings-notifications.webp",
           "name": "settings-notifications",
           "width": 800,
-          "height": 641
+          "height": 697
         },
         {
           "src": "assets/ru/screenshots/dark/settings-auto-playlists.webp",
           "name": "settings-auto-playlists",
           "width": 800,
-          "height": 812
+          "height": 749
         },
         {
           "src": "assets/ru/screenshots/dark/settings-system.webp",
@@ -2979,19 +2979,19 @@
           "src": "assets/uk/screenshots/dark/settings-general.webp",
           "name": "settings-general",
           "width": 800,
-          "height": 364
+          "height": 504
         },
         {
           "src": "assets/uk/screenshots/dark/settings-notifications.webp",
           "name": "settings-notifications",
           "width": 800,
-          "height": 625
+          "height": 681
         },
         {
           "src": "assets/uk/screenshots/dark/settings-auto-playlists.webp",
           "name": "settings-auto-playlists",
           "width": 800,
-          "height": 796
+          "height": 733
         },
         {
           "src": "assets/uk/screenshots/dark/settings-system.webp",
@@ -3285,19 +3285,19 @@
           "src": "assets/zh-Hans/screenshots/dark/settings-general.webp",
           "name": "settings-general",
           "width": 800,
-          "height": 364
+          "height": 504
         },
         {
           "src": "assets/zh-Hans/screenshots/dark/settings-notifications.webp",
           "name": "settings-notifications",
           "width": 800,
-          "height": 558
+          "height": 649
         },
         {
           "src": "assets/zh-Hans/screenshots/dark/settings-auto-playlists.webp",
           "name": "settings-auto-playlists",
           "width": 800,
-          "height": 777
+          "height": 714
         },
         {
           "src": "assets/zh-Hans/screenshots/dark/settings-system.webp",
