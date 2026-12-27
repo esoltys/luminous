@@ -1,5 +1,4 @@
 <script lang="ts">
-  import { collectionStore } from "../stores/collection.svelte";
   import { navigationStore } from "../stores/navigation.svelte";
   import { i18n } from "../stores/i18n.svelte";
 
@@ -16,11 +15,7 @@
 
   function goToTag(e: MouseEvent, tag: string) {
     e.stopPropagation();
-    collectionStore.searchQuery = `artist-tag:${tag}`;
-    navigationStore.selectedArtistName = null;
-    navigationStore.selectedAlbumName = null;
-    navigationStore.activeTab = "collection";
-    navigationStore.activeSubTab = "songs";
+    navigationStore.searchLibrary(`artist-tag:${tag}`);
   }
 </script>
 

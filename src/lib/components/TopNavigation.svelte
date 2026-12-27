@@ -102,9 +102,10 @@
   function searchWholeLibrary(query: string) {
     const q = query.trim();
     if (!q) return;
-    filesStore.clearFilter();
     isSearchFocused = false;
     navigationStore.searchLibrary(q);
+    // After leaving, so Back returns to the filtered folder.
+    filesStore.clearFilter();
   }
 
   function openSearchedFolder(folder: FolderSearchResult) {
@@ -120,7 +121,11 @@
   let searchDebounceTimer: ReturnType<typeof setTimeout> | undefined;
   function debouncedSearch(query: string) {
     clearTimeout(searchDebounceTimer);
-    searchDebounceTimer = setTimeout(() => collectionStore.search(query), SEARCH_DEBOUNCE_MS);
+    searchDebounceTimer = setTimeout(() => {
+      // Navigating replaces the query: what was typed on the departed view
+      // must not land on this one.
+      if (collectionStore.searchQuery === query) void collectionStore.search(query);
+    }, SEARCH_DEBOUNCE_MS);
   }
   // A search typed just before the bar unmounts must not land afterwards.
   $effect(() => () => clearTimeout(searchDebounceTimer));

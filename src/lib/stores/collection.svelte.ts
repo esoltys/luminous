@@ -275,6 +275,9 @@ class CollectionStore {
   folderSearchResults = $state<FolderSearchResult[]>([]);
   searchQuery = $state<string>("");
   searchLoading = $state<boolean>(false);
+  /** True while a query brought back by Back/Forward has no matches yet, so a
+   * view doesn't report "no results" in the meantime. */
+  restoringSearch = $state<boolean>(false);
 
   get recentSearches(): RecentSearchItem[] {
     return appSettingsStore.getJson<RecentSearchItem[]>("luminous_recent_searches", []);
@@ -1495,6 +1498,15 @@ class CollectionStore {
       this.folderSearchResults = [];
     } finally {
       this.searchLoading = false;
+    }
+  }
+
+  async restoreSearch(query: string) {
+    this.restoringSearch = true;
+    try {
+      await this.search(query);
+    } finally {
+      this.restoringSearch = false;
     }
   }
 

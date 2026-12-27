@@ -438,11 +438,6 @@
   // currently displayed sort — preserving the existing behavior.
   let rangeSelectionRows = $derived(songs.filter((s) => matchingIds.has(s.id)).map(libraryRow));
 
-  function goBack() {
-    navigationStore.selectedAlbumName = null;
-    navigationStore.activeSubTab = "albums";
-  }
-
   /** Plays the listed songs from `song`, in that copy, then one copy of each other. */
   async function handlePlaySong(song: Song) {
     const list = oneCopyPerSong(inPlayOrder(shownSongs), song);

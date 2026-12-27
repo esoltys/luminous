@@ -418,4 +418,19 @@ describe("TopNavigation.svelte", () => {
     expect(wrapper).toHaveClass("hidden", "sm:flex");
     expect(wrapper).not.toHaveClass("lg:flex");
   });
+
+  it("drops a pending search when the view is left before it runs (#3384)", async () => {
+    vi.useFakeTimers();
+    try {
+      const { getByPlaceholderText } = render(TopNavigation);
+      await fireEvent.input(getByPlaceholderText(/search/i), { target: { value: "stell" } });
+
+      navigationStore.viewAlbum("Stellaris Suite");
+      await vi.advanceTimersByTimeAsync(500);
+
+      expect(collectionStore.searchQuery).toBe("");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });
