@@ -428,7 +428,9 @@ struct SyncCycle<'a, S> {
     session: MergeSession,
     /// `sync/covers/`, listed once so upload, byte accounting and download
     /// reuse it.
-    remote_covers: HashMap<String, RemoteFolderEntry>,
+    /// `None` when the listing failed: no covers move this cycle, and the
+    /// storage used figure isn't complete.
+    remote_covers: Option<HashMap<String, RemoteFolderEntry>>,
     total_remote_bytes: u64,
 }
 
@@ -454,17 +456,22 @@ impl<'a, S: SyncAppFolderStore> SyncCycle<'a, S> {
         let state_path = app_data_dir.join(LOCAL_STATE_FILE);
         let state = load_local_state(&state_path, coordinator.build);
         let mut total_remote_bytes = 0u64;
-        let remote_covers = store
-            .list_children(SYNC_COVERS_DIR)
-            .await
-            .unwrap_or_default()
-            .into_iter()
-            .filter(|e| !e.is_folder)
-            .map(|e| {
-                total_remote_bytes = total_remote_bytes.saturating_add(e.size);
-                (e.name.clone(), e)
-            })
-            .collect();
+        let remote_covers = match store.list_children(SYNC_COVERS_DIR).await {
+            Ok(entries) => Some(
+                entries
+                    .into_iter()
+                    .filter(|e| !e.is_folder)
+                    .map(|e| {
+                        total_remote_bytes = total_remote_bytes.saturating_add(e.size);
+                        (e.name.clone(), e)
+                    })
+                    .collect(),
+            ),
+            Err(e) => {
+                log::warn!("OneDrive sync failed to list synced covers: {e}");
+                None
+            }
+        };
         Self {
             coordinator,
             app,
@@ -548,10 +555,12 @@ impl<'a, S: SyncAppFolderStore> SyncCycle<'a, S> {
         self.compact_own_folder().await?;
 
         let now_secs = now_epoch_secs();
-        let total_remote_bytes = self.total_remote_bytes;
+        let total_remote_bytes = self.remote_covers.map(|_| self.total_remote_bytes);
         run_db(db, move |conn| {
             let _ = sync::set_meta(conn, KEY_LAST_SYNC_AT, &now_secs.to_string());
-            let _ = sync::set_meta(conn, KEY_REMOTE_BYTES, &total_remote_bytes.to_string());
+            if let Some(bytes) = total_remote_bytes {
+                let _ = sync::set_meta(conn, KEY_REMOTE_BYTES, &bytes.to_string());
+            }
             let _ = sync::delete_meta(conn, KEY_LAST_ERROR);
             Ok(())
         })
@@ -858,6 +867,9 @@ impl<S: SyncAppFolderStore> SyncCycle<'_, S> {
     /// custom covers that are not yet present in `remote_covers`. Best-effort per
     /// file so a single oversized or transient cover error never blocks library sync.
     async fn upload_missing_covers(&mut self) {
+        let Some(remote_covers) = self.remote_covers.as_mut() else {
+            return;
+        };
         let (store, covers_dir) = (self.store, self.covers_dir.as_path());
         let local_names = match run_db(self.db, crate::custom_cover::synced_filenames).await {
             Ok(names) if !names.is_empty() => names,
@@ -871,7 +883,7 @@ impl<S: SyncAppFolderStore> SyncCycle<'_, S> {
         let mut names: Vec<String> = local_names.into_iter().collect();
         names.sort();
         for name in names {
-            if self.remote_covers.contains_key(&name) {
+            if remote_covers.contains_key(&name) {
                 continue;
             }
             let Ok(remote_path) = cover_file_path(&name) else {
@@ -899,7 +911,7 @@ impl<S: SyncAppFolderStore> SyncCycle<'_, S> {
             match store.upload_bytes(&remote_path, &bytes).await {
                 Ok(entry) => {
                     self.total_remote_bytes = self.total_remote_bytes.saturating_add(entry.size);
-                    self.remote_covers.insert(name, entry);
+                    remote_covers.insert(name, entry);
                 }
                 Err(e) => log::warn!("OneDrive sync failed to upload custom cover {name}: {e}"),
             }
@@ -909,8 +921,10 @@ impl<S: SyncAppFolderStore> SyncCycle<'_, S> {
     /// Downloads the custom covers that `changes` or the synced state refer to and
     /// this PC lacks, returning the filenames newly written to disk.
     async fn download_missing_covers(&self, changes: &[LocalChange]) -> BTreeSet<String> {
-        let (store, covers_dir, remote_covers) =
-            (self.store, self.covers_dir.as_path(), &self.remote_covers);
+        let Some(remote_covers) = &self.remote_covers else {
+            return BTreeSet::new();
+        };
+        let (store, covers_dir) = (self.store, self.covers_dir.as_path());
         let mut wanted = self.session.state().referenced_cover_hashes();
         wanted.extend(
             changes
@@ -1199,6 +1213,7 @@ mod tests {
     struct MockAppFolderStore {
         files: parking_lot::Mutex<BTreeMap<String, Vec<u8>>>,
         failing_downloads: parking_lot::Mutex<HashSet<String>>,
+        failing_listings: parking_lot::Mutex<HashSet<String>>,
     }
 
     impl MockAppFolderStore {
@@ -1218,6 +1233,10 @@ mod tests {
             found.remove(0)
         }
 
+        fn fail_next_listing(&self, folder: &str) {
+            self.failing_listings.lock().insert(folder.to_string());
+        }
+
         fn fail_next_download(&self, path: &str) {
             self.failing_downloads.lock().insert(path.to_string());
         }
@@ -1229,6 +1248,9 @@ mod tests {
             folder_path: &'a str,
         ) -> BoxFuture<'a, Result<Vec<RemoteFolderEntry>, String>> {
             Box::pin(async move {
+                if self.failing_listings.lock().remove(folder_path) {
+                    return Err("connection reset".to_string());
+                }
                 let prefix = format!("{}/", folder_path.trim_matches('/'));
                 let guard = self.files.lock();
                 let mut folders = std::collections::BTreeSet::new();
@@ -1802,6 +1824,47 @@ mod tests {
             sync_as(NEWER, &old_pc, &store, &old_dir).await;
             assert_eq!(rating_and_plays(&old_pc, old_song).1, 6);
         }
+    }
+
+    #[tokio::test]
+    async fn a_failed_cover_listing_uploads_nothing_and_keeps_the_storage_figure() {
+        let tmp = tempfile::tempdir().unwrap();
+        let (db, _) = seed_profile_with_song(tmp.path(), "pc", "aud:same_song");
+        let dir = tmp.path().join("a");
+        let image = tmp.path().join("artist.png");
+        image::RgbImage::from_pixel(8, 8, image::Rgb([20, 180, 90]))
+            .save(&image)
+            .unwrap();
+        let target = crate::custom_cover::CoverTarget::Artist {
+            key: "Artist A".to_string(),
+        };
+        let name = {
+            let conn = db.pool.get().unwrap();
+            crate::custom_cover::set(&conn, &dir.join("covers"), &target, &image).unwrap()
+        };
+        let cover_path = format!("{SYNC_COVERS_DIR}/{name}");
+        let store = MockAppFolderStore::default();
+        let coordinator = SyncCoordinator::new();
+        coordinator
+            .run_sync_with_store(None, &db, &store, &dir)
+            .await
+            .unwrap();
+        let used = |db: &Database| {
+            let conn = db.pool.get().unwrap();
+            sync::get_meta(&conn, KEY_REMOTE_BYTES).unwrap()
+        };
+        let before = used(&db);
+        // A different size, so an upload over it would show.
+        store.insert_raw(&cover_path, vec![0]);
+
+        store.fail_next_listing(SYNC_COVERS_DIR);
+        coordinator
+            .run_sync_with_store(None, &db, &store, &dir)
+            .await
+            .unwrap();
+
+        assert_eq!(store.files.lock()[&cover_path], [0]);
+        assert_eq!(used(&db), before);
     }
 
     /// Syncs `db`, then folds its folder into one snapshot.
