@@ -10,6 +10,7 @@
   import { themeStore } from "../stores/theme.svelte";
   import { formatAddonName, SWATCH_KEYS, type AddonCatalogEntry } from "../addons/catalog";
   import AddonActionButton from "./AddonActionButton.svelte";
+  import Toggle from "./Toggle.svelte";
 
   let { entry }: { entry: AddonCatalogEntry } = $props();
 
@@ -74,7 +75,11 @@
           </span>
         </div>
         {#if state === "owned"}
-          <span class="text-xs text-brand-text-secondary">{i18n.t("settings.addonOwned")}</span>
+          {#if isAdaptive}
+            <Toggle checked={isActive} />
+          {:else}
+            <span class="text-xs text-brand-text-secondary">{i18n.t("settings.addonOwned")}</span>
+          {/if}
         {/if}
         <!-- Same silhouette glow as the live overlay (overlay.css), in the add-on's accent. -->
         <img

@@ -4,6 +4,7 @@
   import { themeStore } from "../stores/theme.svelte";
   import { formatAddonName, type AddonBundleEntry } from "../addons/catalog";
   import AddonActionButton from "./AddonActionButton.svelte";
+  import Toggle from "./Toggle.svelte";
 
   let { bundle }: { bundle: AddonBundleEntry } = $props();
 
@@ -71,13 +72,18 @@
           height="44"
           class="w-11 h-11 shrink-0 object-contain"
         />
-        <div class="min-w-0">
+        <div class="min-w-0 grow">
           <div class="text-xs font-semibold text-brand-text-primary truncate">
             {formatAddonName(item.name, addonsStore.themes[item.id]?.version)}
           </div>
           <div class="text-[11px] text-brand-text-secondary line-clamp-2 leading-snug">
             {i18n.t(item.descriptionKey)}
           </div>
+          {#if itemOwned}
+            <div class="mt-1 flex justify-end">
+              <Toggle checked={isActive} />
+            </div>
+          {/if}
         </div>
       {/snippet}
       {#if itemOwned}

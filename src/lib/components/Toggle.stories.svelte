@@ -20,7 +20,7 @@
         {...props}
         onchange={(checked) => {
           set({ checked });
-          props.onchange(checked);
+          props.onchange?.(checked);
         }}
       />
     {/snippet}
@@ -32,3 +32,9 @@
 <Story name="Custom state text" args={{ onText: "Online", offText: "Offline" }} />
 <Story name="Without state text" args={{ showOnOffLabel: false }} />
 <Story name="Disabled" args={{ disabled: true }} />
+<!-- Shows the state inside a control that is itself the switch. -->
+<Story name="State only">
+  {#snippet template()}
+    <Toggle checked />
+  {/snippet}
+</Story>
