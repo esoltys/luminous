@@ -6,6 +6,7 @@ import { picardStore } from "../stores/picard.svelte";
 import { playlistsStore } from "../stores/playlists.svelte";
 import { statsExclusionsStore } from "../stores/statsExclusions.svelte";
 import { navigationStore } from "../stores/navigation.svelte";
+import { toastStore } from "../stores/toast.svelte";
 import { invoke } from "@tauri-apps/api/core";
 import type { Song, Playlist } from "../types";
 
@@ -116,6 +117,29 @@ describe("SongContextMenu.svelte", () => {
       });
       expect(invoke).not.toHaveBeenCalledWith("locate_song_in_files", expect.anything());
     });
+  });
+
+  it("says what disliking a song changes (#3337)", async () => {
+    vi.mocked(invoke).mockImplementation(async (cmd: string) =>
+      cmd === "set_song_loved" ? -1 : null,
+    );
+    const show = vi.spyOn(toastStore, "show");
+    render(SongContextMenu, {
+      x: 0,
+      y: 0,
+      song: { ...localSong },
+      onPlay: () => {},
+      onClose: () => {},
+    });
+
+    await fireEvent.click(await screen.findByText("Dislike song"));
+
+    await waitFor(() =>
+      expect(show).toHaveBeenCalledWith(
+        "Disliked Paranoid Android. Auto-playlists, song radio and mixes will skip it.",
+      ),
+    );
+    show.mockRestore();
   });
 
   it("enables Open in Picard for a local song", async () => {
@@ -780,8 +804,8 @@ describe("SongContextMenu.svelte", () => {
     // Group 1 (Playback & Destinations) before Group 2 (Rating & Curation)
     expect(indexOf("Start song radio")).toBeLessThan(indexOf("Add to favourites"));
     expect(indexOf("Add to playlist")).toBeLessThan(indexOf("Pin to home"));
-    expect(indexOf("Pin to home")).toBeLessThan(indexOf("Don't include in auto-playlists"));
-    expect(indexOf("Don't include in auto-playlists")).toBeLessThan(
+    expect(indexOf("Pin to home")).toBeLessThan(indexOf("Leave out of auto-playlists and mixes"));
+    expect(indexOf("Leave out of auto-playlists and mixes")).toBeLessThan(
       indexOf("Don't include in stats"),
     );
 

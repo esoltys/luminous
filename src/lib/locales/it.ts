@@ -1550,10 +1550,10 @@ export const it = {
     contextMenuEditTags: "Modifica tag",
     contextMenuPinHome: "Fissa nella Home",
     contextMenuUnpinHome: "Rimuovi dalla Home",
-    contextMenuMarkNotIncluded: "Non includere nelle playlist automatiche",
-    contextMenuIncludeInPlaylists: "Includi nelle playlist automatiche",
-    markedNotIncluded: "{name} escluso",
-    unmarkedNotIncluded: "{name} incluso di nuovo nelle playlist",
+    contextMenuMarkNotIncluded: "Escludi da playlist automatiche e mix",
+    contextMenuIncludeInPlaylists: "Rimetti in playlist automatiche e mix",
+    markedNotIncluded: "{name} escluso da playlist automatiche e mix",
+    unmarkedNotIncluded: "{name} di nuovo in playlist automatiche e mix",
     notIncludedBadgeTooltip:
       "Escluso dalle playlist automatiche e dal riempimento della riproduzione automatica",
     noFilterResults: "Nessun brano corrisponde a «{query}»",
@@ -2469,6 +2469,8 @@ export const it = {
     hateTooltip: "Brano non gradito",
     clearHateTooltip: "Annulla «non mi piace»",
     hateAction: "Non mi piace",
+    dislikedToast:
+      "Non ti piace {name}. Playlist automatiche, radio del brano e mix lo salteranno.",
   },
   fileFailure: {
     fileMissing: "Il file è mancante. Ripeti la scansione della libreria, poi riprova.",

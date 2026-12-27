@@ -1541,10 +1541,10 @@ export const ptBR = {
     contextMenuEditTags: "Editar tags",
     contextMenuPinHome: "Fixar em Início",
     contextMenuUnpinHome: "Desafixar de Início",
-    contextMenuMarkNotIncluded: "Não incluir em playlists automáticas",
-    contextMenuIncludeInPlaylists: "Incluir em playlists automáticas",
-    markedNotIncluded: "{name} marcada como Não incluída",
-    unmarkedNotIncluded: "{name} incluída nas playlists novamente",
+    contextMenuMarkNotIncluded: "Deixar fora das playlists automáticas e mixes",
+    contextMenuIncludeInPlaylists: "Devolver às playlists automáticas e mixes",
+    markedNotIncluded: "{name} ficou fora das playlists automáticas e mixes",
+    unmarkedNotIncluded: "{name} voltou às playlists automáticas e mixes",
     notIncludedBadgeTooltip: "Não incluída em playlists automáticas nem na reprodução automática",
     noFilterResults: "Nenhuma música corresponde a “{query}”",
     editSmartPlaylistBtn: "Editar playlist inteligente…",
@@ -2448,6 +2448,8 @@ export const ptBR = {
     hateTooltip: "Música marcada como não gostei",
     clearHateTooltip: "Remover marcação de não gostei",
     hateAction: "Não gostei da música",
+    dislikedToast:
+      "Você não gostou de {name}. Playlists automáticas, rádio da música e mixes vão pulá-la.",
   },
   fileFailure: {
     fileMissing: "O arquivo não foi encontrado. Verifique a biblioteca novamente e tente de novo.",
