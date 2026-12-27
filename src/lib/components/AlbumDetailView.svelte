@@ -167,8 +167,7 @@
   async function handleBulkAddToPlaylist() {
     if (selectedKeys.size === 0) return;
     const songIds = Array.from(selectedKeys, Number);
-    const label = songIds.length === 1 ? "1 song" : `${songIds.length} songs`;
-    await playlistsStore.addSongsToActiveTarget(songIds, label);
+    await playlistsStore.addSongsToActiveTarget(songIds);
   }
 
   function albumPlayContext(): PlayContext {
@@ -455,7 +454,7 @@
 
   async function handleAddSongToPlaylist(songId: number) {
     const songObj = songs.find((s) => s.id === songId);
-    await playlistsStore.addSongsToActiveTarget([songId], songObj?.title || "Song");
+    await playlistsStore.addSongsToActiveTarget([songId], songObj?.title);
   }
 
   async function handleAddAlbumToQueue() {

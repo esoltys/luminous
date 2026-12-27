@@ -128,13 +128,13 @@
   });
 
   async function handleDefaultAddAllToPlaylist() {
-    await withFailureToast("loadSongs", label || "Playlist", async () => {
+    await withFailureToast("loadSongs", label, async () => {
       const list =
         songs ?? (fullAutoPlaylist ? await fetchAutoPlaylistSongs(fullAutoPlaylist) : []);
       if (list.length === 0) return;
       await playlistsStore.addSongsToActiveTarget(
         list.map((s) => s.id),
-        label || "Playlist",
+        label,
       );
     });
   }

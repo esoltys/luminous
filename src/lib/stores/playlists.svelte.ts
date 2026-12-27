@@ -430,9 +430,11 @@ export class PlaylistsStore {
 
   /** Add songs to whatever the "Add to Playlist" quick-add target currently is —
    * the pinned custom playlist, or the Queue if nothing custom is pinned — and
-   * show the matching toast, or an error one if it fails. `queueLabel` names the songs/album/etc. being added,
-   * used only in the Queue toast; the playlist toast always names the playlist. */
-  async addSongsToActiveTarget(songIds: number[], queueLabel: string) {
+   * show the matching toast, or an error one if it fails. `name` is the title of the song, album, etc.
+   * being added; leave it out for a selection and the Queue toasts give the song count instead.
+   * The playlist toast always names the playlist. */
+  async addSongsToActiveTarget(songIds: number[], name?: string | null) {
+    const queueLabel = name || i18n.plural("playlists.songsCount", songIds.length);
     const targetPlaylist = this.activeCustomPlaylist;
     if (!targetPlaylist || targetPlaylist.is_queue) {
       await withFailureToast("queue", queueLabel, async () => {

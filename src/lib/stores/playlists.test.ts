@@ -7,6 +7,7 @@ import { ipcFixture } from "../testing/tauriFixtures";
 
 import { revealItemInDir } from "@tauri-apps/plugin-opener";
 import { PlaylistsStore, playlistsStore } from "./playlists.svelte";
+import { toastStore } from "./toast.svelte";
 
 vi.mock("@tauri-apps/plugin-opener", () => ({
   revealItemInDir: vi.fn().mockResolvedValue(undefined),
@@ -228,6 +229,16 @@ describe("PlaylistsStore", () => {
 
     expect(invoke).toHaveBeenCalledWith("add_songs_to_queue", { songIds: [10, 20] });
     expect(invoke).not.toHaveBeenCalledWith("add_to_playlist", expect.anything());
+  });
+
+  it("names the Queue toast by song count when addSongsToActiveTarget gets no name", async () => {
+    const show = vi.spyOn(toastStore, "show");
+    vi.spyOn(playlistsStore, "addSongsToQueue").mockResolvedValue(undefined);
+    playlistsStore.activePlaylistId = null;
+
+    await playlistsStore.addSongsToActiveTarget([10, 20]);
+
+    expect(show).toHaveBeenCalledWith("Added 2 songs to queue");
   });
 
   it("adds songs to the pinned custom playlist via addSongsToActiveTarget", async () => {

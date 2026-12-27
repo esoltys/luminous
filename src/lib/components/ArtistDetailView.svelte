@@ -200,8 +200,7 @@
   async function handleBulkAddSinglesToPlaylist() {
     if (selectedKeys.size === 0) return;
     const songIds = Array.from(selectedKeys, Number);
-    const label = songIds.length === 1 ? "1 song" : `${songIds.length} songs`;
-    await playlistsStore.addSongsToActiveTarget(songIds, label);
+    await playlistsStore.addSongsToActiveTarget(songIds);
   }
 
   function openTagEditor(song: { id: number; path?: string | null }) {
