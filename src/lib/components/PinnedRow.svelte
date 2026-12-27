@@ -226,6 +226,7 @@
 
 {#if visibleItems.length > 0}
   <CardSection
+    viewControl="menu"
     title={i18n.t("home.pinned")}
     viewMode={prefs.pinnedViewMode}
     onViewModeChange={(m) => prefs.setPinnedViewMode(m)}
