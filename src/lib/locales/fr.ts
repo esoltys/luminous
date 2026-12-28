@@ -3465,7 +3465,6 @@ export const fr: DeepStringRecord<typeof en> = {
       "Scrobblez automatiquement votre historique d'écoute vers ListenBrainz grâce à votre jeton utilisateur.",
     listenbrainzProfile: "Profil d'auditeur ListenBrainz",
     lastfmProfile: "Profil d'auditeur Last.fm",
-    musicbrainzProfile: "Profil d'éditeur MusicBrainz",
     integrationSettings: "Paramètres d'intégration",
   },
   safeguard: {

@@ -3616,7 +3616,6 @@ export const ru = {
       "Автоматически скробблите историю прослушивания в ListenBrainz с помощью токена пользователя.",
     listenbrainzProfile: "Профиль слушателя ListenBrainz",
     lastfmProfile: "Профиль слушателя Last.fm",
-    musicbrainzProfile: "Профиль редактора MusicBrainz",
     integrationSettings: "Параметры интеграции",
   },
   safeguard: {

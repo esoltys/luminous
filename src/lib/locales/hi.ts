@@ -3300,7 +3300,6 @@ export const hi = {
       "अपने उपयोगकर्ता टोकन से ListenBrainz पर अपना सुनने का इतिहास स्वचालित रूप से स्क्रॉबल करें।",
     listenbrainzProfile: "ListenBrainz श्रोता प्रोफ़ाइल",
     lastfmProfile: "Last.fm श्रोता प्रोफ़ाइल",
-    musicbrainzProfile: "MusicBrainz संपादक प्रोफ़ाइल",
     integrationSettings: "एकीकरण सेटिंग्स",
   },
   safeguard: {

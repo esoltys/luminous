@@ -3142,7 +3142,6 @@ export const zhHans = {
     listenbrainzPromptDesc: "使用您的用户令牌自动将聆听历史 Scrobble 到 ListenBrainz。",
     listenbrainzProfile: "ListenBrainz 听众资料",
     lastfmProfile: "Last.fm 听众资料",
-    musicbrainzProfile: "MusicBrainz 编辑者资料",
     integrationSettings: "集成设置",
   },
   safeguard: {

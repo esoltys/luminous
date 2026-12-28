@@ -3443,7 +3443,6 @@ export const es = {
       "Envía automáticamente tu historial de escucha a ListenBrainz con tu token de usuario.",
     listenbrainzProfile: "Perfil de oyente de ListenBrainz",
     lastfmProfile: "Perfil de oyente de Last.fm",
-    musicbrainzProfile: "Perfil de editor de MusicBrainz",
     integrationSettings: "Configuración de integraciones",
   },
   safeguard: {
