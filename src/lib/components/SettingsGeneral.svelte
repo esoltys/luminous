@@ -12,7 +12,7 @@
     type DateFormat,
   } from "../stores/prefs.svelte";
   import { localeWeekStart } from "../utils/localeFormats";
-  import { formatDayAs } from "../utils/formats";
+  import { formatDay } from "../utils/formats";
   import LanguageSelect from "./LanguageSelect.svelte";
   import Select from "./Select.svelte";
   import Toggle from "./Toggle.svelte";
@@ -208,11 +208,11 @@
     >
       <option value="default">
         {i18n.t("settings.formatDefault", {
-          value: new Intl.DateTimeFormat(prefs.formatLocale).format(today),
+          value: formatDay(today, "default"),
         })}
       </option>
       {#each ["iso", "dmy", "mdy"] as const as format (format)}
-        <option value={format}>{formatDayAs(today, format)}</option>
+        <option value={format}>{formatDay(today, format)}</option>
       {/each}
     </Select>
   </div>

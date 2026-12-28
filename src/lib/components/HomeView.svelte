@@ -1,5 +1,4 @@
 <script lang="ts">
-  import { formatLocale } from "../utils/formats";
   import { sameAlbum } from "$lib/utils/albumKey";
   import { onMount } from "svelte";
   import { invoke } from "@tauri-apps/api/core";
@@ -121,7 +120,7 @@
   const topAlbumsRange = $derived(
     topAlbumsPeriodStart === null
       ? undefined
-      : formatWeekRange(topAlbumsPeriodStart, formatLocale()),
+      : formatWeekRange(topAlbumsPeriodStart, prefs.formatLocale),
   );
 
   const timeOfDayGreeting = $derived.by((): string => {

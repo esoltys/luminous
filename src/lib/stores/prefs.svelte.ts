@@ -172,7 +172,9 @@ class PrefsStore {
     // A "default" week start moves with the language; the weekly charts read the saved day.
     this.stopWeekStartSync ??= $effect.root(() => {
       $effect(() => {
-        if (this.savedWeekStart !== null && this.savedWeekStart !== this.weekStart) {
+        // Until the language is loaded, "default" would resolve for the wrong one.
+        if (!i18n.loaded || this.savedWeekStart === null) return;
+        if (this.savedWeekStart !== this.weekStart) {
           untrack(() => void this.save());
         }
       });

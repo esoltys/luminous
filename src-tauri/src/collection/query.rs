@@ -16,7 +16,9 @@ use crate::models::{
     playable_library_song_where, AlbumItem, ArtistItem, CountrySummary, HomeItem, LibraryStats,
     Playlist, QueuePopulationMode, Song, Tag, TopAlbumItem, LISTENED_SOURCES_SQL,
 };
-use crate::weekly_chart::{chart_movement, chart_week, charted_week, week_start_day, ChartWeek};
+use crate::weekly_chart::{
+    chart_movement, chart_week, charted_week, week_start_day, week_start_name, ChartWeek,
+};
 use anyhow::Result;
 use rusqlite::{params, Connection, OptionalExtension, ToSql};
 use std::path::PathBuf;
@@ -1648,11 +1650,7 @@ fn chart_history_build_key(
     conn: &rusqlite::Connection,
     first_day: jiff::civil::Weekday,
 ) -> Result<String> {
-    let setting = match first_day {
-        jiff::civil::Weekday::Monday => "monday",
-        jiff::civil::Weekday::Saturday => "saturday",
-        _ => "sunday",
-    };
+    let setting = week_start_name(first_day);
     let excluded: Option<String> = conn.query_row(
         "SELECT group_concat(k, char(31)) FROM (
              SELECT DISTINCT lower(entity_key) AS k FROM stats_exclusions

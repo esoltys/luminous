@@ -19,6 +19,15 @@ pub(crate) fn week_start_day(conn: &rusqlite::Connection) -> Weekday {
     .unwrap_or(Weekday::Sunday)
 }
 
+/// `day` as the `week_start` setting spells it.
+pub(crate) fn week_start_name(day: Weekday) -> &'static str {
+    match day {
+        Weekday::Monday => "monday",
+        Weekday::Saturday => "saturday",
+        _ => "sunday",
+    }
+}
+
 /// The calendar week containing `now`, as seen in the user's time zone.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) struct ChartWeek {
