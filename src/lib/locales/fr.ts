@@ -3019,7 +3019,7 @@ export const fr: DeepStringRecord<typeof en> = {
     cancelAuthBtn: "Annuler",
     authFailed: "Échec de l'autorisation avec Last.fm. Reconnectez-vous.",
     credentialsHint:
-      "Last.fm exige votre propre clé d'API, et une clé nécessite un abonnement Last.fm Pro sur le compte qui la détient. Entrez la vôtre ci-dessous pour vous connecter.",
+      "Last.fm exige votre propre clé d'API. Entrez la vôtre ci-dessous pour vous connecter.",
     connectedWithoutKey:
       "Connecté, mais aucune clé d'API n'est définie : rien n'est envoyé à Last.fm. Entrez votre propre clé pour vous reconnecter.",
     createKeyLink: "Créer une clé d'API",

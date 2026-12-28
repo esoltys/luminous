@@ -2909,8 +2909,7 @@ export const en = {
     finishAuthBtn: "Finish login",
     cancelAuthBtn: "Cancel",
     authFailed: "Couldn't authorize with Last.fm. Try signing in again.",
-    credentialsHint:
-      "Last.fm requires your own API key, and a key needs a Last.fm pro subscription on the account that owns it. Enter yours below to connect.",
+    credentialsHint: "Last.fm requires your own API key. Enter yours below to connect.",
     connectedWithoutKey:
       "Connected, but no API key is set, so nothing is being sent to Last.fm. Enter your own key to reconnect.",
     createKeyLink: "Create an API key",

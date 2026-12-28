@@ -2968,8 +2968,7 @@ export const ptBR = {
     finishAuthBtn: "Concluir login",
     cancelAuthBtn: "Cancelar",
     authFailed: "Falha ao autorizar com o Last.fm. Tente entrar novamente.",
-    credentialsHint:
-      "O Last.fm exige sua própria chave de API, e a chave precisa de uma assinatura Last.fm Pro na conta proprietária. Insira a sua abaixo para conectar.",
+    credentialsHint: "O Last.fm exige sua própria chave de API. Insira a sua abaixo para conectar.",
     connectedWithoutKey:
       "Conectado, mas nenhuma chave de API está configurada, então nada está sendo enviado ao Last.fm. Insira sua própria chave para reconectar.",
     createKeyLink: "Criar uma chave de API",

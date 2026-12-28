@@ -23,9 +23,9 @@ const QUERY_ESCAPE: &AsciiSet = &NON_ALPHANUMERIC
 pub const LASTFM_API_BASE: &str = "https://ws.audioscrobbler.com/2.0/";
 pub const LASTFM_AUTH_BASE: &str = "https://www.last.fm/api/auth/";
 
-// There is deliberately no built-in API key: Last.fm requires a Pro subscription
-// on the account that owns a key (#2165), so every user supplies their own. The
-// caller decides where credentials come from; this module only signs requests.
+// There is deliberately no built-in API key (#2165): every user supplies their
+// own. The caller decides where credentials come from; this module only signs
+// requests.
 
 /// Credentials representing an authenticated Last.fm user session.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]

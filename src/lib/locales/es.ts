@@ -2996,7 +2996,7 @@ export const es = {
     cancelAuthBtn: "Cancelar",
     authFailed: "No se pudo autorizar con Last.fm. Vuelve a iniciar sesión.",
     credentialsHint:
-      "Last.fm requiere tu propia clave de API, y una clave necesita una suscripción a Last.fm Pro en la cuenta que la posee. Introduce la tuya a continuación para conectarte.",
+      "Last.fm requiere tu propia clave de API. Introduce la tuya a continuación para conectarte.",
     connectedWithoutKey:
       "Conectado, pero no hay ninguna clave de API configurada, así que no se envía nada a Last.fm. Introduce tu propia clave para volver a conectarte.",
     createKeyLink: "Crear una clave de API",

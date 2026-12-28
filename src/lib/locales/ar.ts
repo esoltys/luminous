@@ -3269,8 +3269,7 @@ export const ar = {
     finishAuthBtn: "إتمام تسجيل الدخول",
     cancelAuthBtn: "إلغاء الأمر",
     authFailed: "فشل التفويض مع Last.fm. حاول تسجيل الدخول مرة أخرى.",
-    credentialsHint:
-      "يتطلب Last.fm مفتاح API خاصًا بك، ويحتاج المفتاح إلى اشتراك Last.fm Pro في الحساب المالك له. أدخل بياناتك أدناه للاتصال.",
+    credentialsHint: "يتطلب Last.fm مفتاح API خاصًا بك. أدخل بياناتك أدناه للاتصال.",
     connectedWithoutKey:
       "متصل، ولكن لم يُعيّن مفتاح API، لذا لا يُرسل أي شيء إلى Last.fm. أدخل مفتاحك الخاص لإعادة الاتصال.",
     createKeyLink: "إنشاء مفتاح API",

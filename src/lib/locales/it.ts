@@ -2993,7 +2993,7 @@ export const it = {
     cancelAuthBtn: "Annulla",
     authFailed: "Autorizzazione con Last.fm non riuscita. Prova ad accedere di nuovo.",
     credentialsHint:
-      "Last.fm richiede la tua chiave API personale, e una chiave richiede un abbonamento Last.fm Pro sull'account che la possiede. Inserisci la tua qui sotto per connetterti.",
+      "Last.fm richiede la tua chiave API personale. Inserisci la tua qui sotto per connetterti.",
     connectedWithoutKey:
       "Connesso, ma non è impostata alcuna chiave API, quindi non viene inviato nulla a Last.fm. Inserisci la tua chiave per riconnetterti.",
     createKeyLink: "Crea una chiave API",

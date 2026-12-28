@@ -2724,8 +2724,7 @@ export const zhHans = {
     finishAuthBtn: "完成登录",
     cancelAuthBtn: "取消",
     authFailed: "Last.fm 授权失败。请重新登录。",
-    credentialsHint:
-      "Last.fm 需要您提供自己的 API 密钥，且拥有该密钥的账号需具备 Last.fm Pro 订阅。请在下方输入后连接。",
+    credentialsHint: "Last.fm 需要您提供自己的 API 密钥。请在下方输入后连接。",
     connectedWithoutKey:
       "已连接，但尚未设置 API 密钥，因此无法向 Last.fm 发送任何数据。请输入您自己的密钥以重新连接。",
     createKeyLink: "创建 API 密钥",
