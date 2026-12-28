@@ -327,9 +327,11 @@ class WalkthroughStore {
 
   /** Auto-resumes unseen available steps unless the tour is already
    * active, hasn't finished loading progress, or was dismissed during
-   * this session. */
+   * this session. Waits for the library to hold songs: a tour of an empty
+   * one has little to show (#3400). */
   resumeIfNeeded() {
     if (!this.initialized || this.isActive || this.dismissedThisSession) return;
+    if (collectionStore.stats.total_songs === 0) return;
     if (this.hasPendingSteps) {
       this.start("resume");
     }

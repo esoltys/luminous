@@ -135,6 +135,7 @@ const FIXTURES: Record<string, Fixture> = {
   get_provenance_verdicts: () => ({}),
   // Not analysed yet: the seek bar draws its plain track.
   get_waveform_data: () => null,
+  quick_start_folder: () => null,
   get_all_app_settings: () => ({}),
   // Persistence-only write: the real command is fire-and-forget too.
   set_app_setting: () => null,

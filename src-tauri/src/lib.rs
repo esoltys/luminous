@@ -68,6 +68,7 @@ pub mod playlist;
 pub mod problem_report;
 pub mod profiles;
 pub mod provenance;
+pub mod quick_start;
 pub mod radio;
 pub mod radio_directory;
 pub mod radio_listening;
@@ -1221,6 +1222,7 @@ pub fn run() {
             commands::collection::get_pending_mass_removals,
             commands::collection::resolve_mass_removal,
             commands::collection::add_directory,
+            commands::collection::quick_start_folder,
             commands::collection::remove_directory,
             commands::collection::relocate_directory,
             commands::collection::get_directories,
