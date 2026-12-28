@@ -964,9 +964,12 @@ pub fn remove_folder(conn: &Connection, id: i64) -> rusqlite::Result<()> {
 }
 
 fn remove_folder_rows(conn: &Connection, id: i64) -> rusqlite::Result<()> {
+    // Deleting first takes the write lock before anything is read: called
+    // outside a transaction, `remove_folder`'s savepoint is deferred (see
+    // `db::connection_manager`).
     let row: Option<(String, String)> = conn
         .query_row(
-            "SELECT drive_id, item_id FROM onedrive_sources WHERE id = ?1",
+            "DELETE FROM onedrive_sources WHERE id = ?1 RETURNING drive_id, item_id",
             [id],
             |r| Ok((r.get(0)?, r.get(1)?)),
         )
@@ -974,7 +977,6 @@ fn remove_folder_rows(conn: &Connection, id: i64) -> rusqlite::Result<()> {
     let Some((drive_id, item_id)) = row else {
         return Ok(());
     };
-    conn.execute("DELETE FROM onedrive_sources WHERE id = ?1", [id])?;
     crate::sync::sources::record_onedrive_removed(conn, &drive_id, &item_id);
     let tree = DriveTree::load(conn, &drive_id)?;
     let remaining = picked_folders(conn, &drive_id)?;

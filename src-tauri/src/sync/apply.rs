@@ -19,7 +19,7 @@ use luminous_sync::{
     station_key_id, AlbumProfileField, ArtistProfileField, LocalChange, PlaylistSnapshot,
     RadioStationSnapshot, SmartPlaylistSnapshot,
 };
-use rusqlite::{params, Connection, OptionalExtension, Transaction, TransactionBehavior};
+use rusqlite::{params, Connection, OptionalExtension};
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -264,9 +264,8 @@ pub async fn apply_changes_batched(
         let chunk: Vec<LocalChange> = ordered_changes[offset..end].to_vec();
         let options = options.clone();
         let batch_report = run_blocking(db, move |conn| {
-            // One commit per chunk, taking the write lock up front so a
-            // read-then-write inside it can't fail on a stale snapshot.
-            let tx = Transaction::new_unchecked(conn, TransactionBehavior::Immediate)?;
+            // One commit per chunk.
+            let tx = conn.unchecked_transaction()?;
             let report = apply_changes_on_conn(&tx, &chunk, &options)?;
             tx.commit()?;
             Ok(report)
