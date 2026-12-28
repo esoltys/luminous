@@ -16,6 +16,7 @@
   import { appSettingsStore } from "../lib/stores/appSettings.svelte";
   import { toastStore } from "../lib/stores/toast.svelte";
   import { scheduleOverdueSyncCheck } from "../lib/utils/overdueSyncs";
+  import { watchSettingsFileProblems } from "../lib/utils/settingsFileProblems";
   import { prefs } from "../lib/stores/prefs.svelte";
   import { tagsStore } from "../lib/stores/tags.svelte";
   import { hierarchySidecarStore } from "../lib/stores/hierarchySidecar.svelte";
@@ -117,6 +118,7 @@
     });
     updaterStore.init();
     const cancelOverdueSyncCheck = scheduleOverdueSyncCheck();
+    const stopSettingsFileProblems = watchSettingsFileProblems();
     picardStore.init();
     ffmpegStore.init();
     scrobblerStore.init();
@@ -298,6 +300,7 @@
 
     return () => {
       cancelOverdueSyncCheck();
+      stopSettingsFileProblems();
       window.removeEventListener("keydown", handleGlobalHotkeys);
       removeKeylessKeydownGuard();
       window.removeEventListener("focus", handleWindowFocus);

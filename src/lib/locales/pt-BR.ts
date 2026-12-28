@@ -3147,6 +3147,11 @@ export const ptBR = {
     setFailed: "Não foi possível definir a capa: {error}",
     resetFailed: "Não foi possível redefinir a capa: {error}",
   },
+  settingsFiles: {
+    unreadableLine:
+      "Não foi possível ler {file} (linha {line}). O Luminous está usando suas últimas configurações até o arquivo ser corrigido.",
+    unusable: "Não foi possível usar {file}. O Luminous está usando suas últimas configurações.",
+  },
   errors: {
     streamSignInRejected: "O servidor recusou o acesso. Verifique o login desta fonte.",
     streamNotFound: "A música não está mais no servidor. Verifique a fonte novamente.",

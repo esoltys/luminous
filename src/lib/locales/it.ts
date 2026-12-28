@@ -3172,6 +3172,11 @@ export const it = {
     setFailed: "Impossibile impostare la copertina: {error}",
     resetFailed: "Impossibile ripristinare la copertina: {error}",
   },
+  settingsFiles: {
+    unreadableLine:
+      "Impossibile leggere {file} (riga {line}). Luminous usa le ultime impostazioni finché il file non viene corretto.",
+    unusable: "Impossibile usare {file}. Luminous usa le ultime impostazioni.",
+  },
   errors: {
     streamSignInRejected: "Il server ha rifiutato l’accesso. Controlla l’accesso di questa fonte.",
     streamNotFound: "Il brano non è più sul server. Scansiona di nuovo la sorgente.",

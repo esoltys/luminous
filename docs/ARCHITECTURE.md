@@ -46,6 +46,10 @@ SELECT CAST(value AS INTEGER) FROM app_state WHERE key = 'min_reader_version';
 
 and, if that is greater than N, warns that the database has changed in a way the reader may not handle; otherwise it carries on, however much newer `schema_version` is. It starts at 85; a missing row means a database older than migration 111.
 
+## Settings files (#3407)
+
+The shared settings are also kept as `settings/app.json`, `appearance.json` and `views.json` in the app data folder. `app_state` is the working copy; `src-tauri/src/settings_files.rs` owns the files, the list of which setting goes where, and the rules for merging the two. A new syncable setting needs an entry there (a test fails without one).
+
 ## Custom cover art: `POST /covers/custom` (#2856)
 
 Custom covers (#2748) are files in the covers directory plus a filename in the database, and no tool should write either itself: the app downscales the image, names it by content hash, upserts the row, removes the old file and notifies the UI, and only the running app can do the last step. An external tool asks the desktop bridge instead (`127.0.0.1:21849`, or `LUMINOUS_BRIDGE_PORT`; the route is also served under `/api`):

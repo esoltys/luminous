@@ -3450,6 +3450,11 @@ export const ar = {
     setFailed: "تعذّر تعيين الغلاف: {error}",
     resetFailed: "تعذّر إعادة تعيين الغلاف: {error}",
   },
+  settingsFiles: {
+    unreadableLine:
+      "تتعذّر قراءة {file} (السطر {line}). يستخدم Luminous الإعدادات الأخيرة إلى أن يُصلَح الملف.",
+    unusable: "تتعذّر قراءة {file}. يستخدم Luminous الإعدادات الأخيرة.",
+  },
   errors: {
     streamSignInRejected: "رفض الخادم الوصول. تحقق من تسجيل الدخول لهذا المصدر.",
     streamNotFound: "لم تعد الأغنية على الخادم. أعد فحص المصدر.",
