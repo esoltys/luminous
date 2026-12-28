@@ -4,6 +4,7 @@
   the user stage one for restore, refusing snapshots from newer schemas.
 -->
 <script lang="ts">
+  import { formatDayAndTime } from "../../utils/formats";
   import { onMount } from "svelte";
   import {
     CircleNotchIcon as LoaderCircle,
@@ -24,11 +25,11 @@
 
   function formatDate(snap: BackupSnapshotInfo): string {
     if (snap.createdAtEpoch) {
-      return new Date(snap.createdAtEpoch * 1000).toLocaleString();
+      return formatDayAndTime(new Date(snap.createdAtEpoch * 1000));
     }
     if (snap.createdAtIso) {
       const parsed = Date.parse(snap.createdAtIso);
-      if (!Number.isNaN(parsed)) return new Date(parsed).toLocaleString();
+      if (!Number.isNaN(parsed)) return formatDayAndTime(new Date(parsed));
     }
     return snap.fileName;
   }

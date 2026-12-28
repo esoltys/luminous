@@ -56,12 +56,50 @@ describe("SettingsGeneral.svelte", () => {
     expect(queryByLabelText("User manual language")).toBeNull();
   });
 
+  describe("formats card (#3401)", () => {
+    beforeEach(() => {
+      prefs.dateFormat = "default";
+      prefs.timeFormat = "default";
+      prefs.weekStartChoice = "default";
+    });
+
+    it("shows what each default means", () => {
+      const { getByLabelText, getByRole } = render(SettingsGeneral);
+      const week = getByLabelText("Start the week with") as HTMLSelectElement;
+      expect(week.value).toBe("default");
+      expect(week.options[0].textContent?.trim()).toBe("Default (Sunday)");
+      expect(getByRole("switch", { name: "24-hour time" })).not.toBeChecked();
+    });
+
+    it("saves a choice, with the week day in effect", async () => {
+      const { getByLabelText, getByRole } = render(SettingsGeneral);
+      await fireEvent.change(getByLabelText("Date format"), { target: { value: "iso" } });
+      await fireEvent.change(getByLabelText("Start the week with"), {
+        target: { value: "saturday" },
+      });
+      await fireEvent.click(getByRole("switch", { name: "24-hour time" }));
+
+      expect(invoke).toHaveBeenLastCalledWith(
+        "set_ui_preferences",
+        expect.objectContaining({
+          prefs: expect.objectContaining({
+            date_format: "iso",
+            week_start: "saturday",
+            week_start_choice: "saturday",
+            time_format: "24",
+          }),
+        }),
+      );
+    });
+  });
+
   describe("auto-playlists card (#2131)", () => {
     it("lists a toggle per family, on by default, with tempo detection under BPM", () => {
       const { getByRole, getAllByRole } = render(SettingsGeneral);
       const labels = getAllByRole("switch").map((el) => el.getAttribute("aria-label"));
       expect(labels).toEqual([
         "Discover artists",
+        "24-hour time",
         "Genre",
         "Decade",
         "Artist tags",

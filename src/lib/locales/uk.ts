@@ -861,7 +861,7 @@ export const uk = {
     aboutLicenseSubtitle: "Ліцензія MIT",
     aboutTrademarkPolicy: "Політика щодо торговельних марок",
     generalTitle: "Загальні налаштування",
-    generalSubtitle: "Виберіть мову, формати та рекомендації.",
+    generalSubtitle: "Виберіть мову та рекомендації.",
     autoPlaylistsTitle: "Автоплейлисти",
     autoPlaylistsSubtitle:
       "Виберіть, які автоматично створювані плейлисти зберігає Luminous. Якщо вимкнути тип, його плейлисти видаляються; після повторного ввімкнення вони створюються заново.",
@@ -897,6 +897,14 @@ export const uk = {
     weekStart: "Початок тижня",
     weekStartSunday: "Неділя",
     weekStartMonday: "Понеділок",
+    formatsTitle: "Формати",
+    formatsSubtitle: "Виберіть, як показувати дати й час.",
+    dateFormat: "Формат дати",
+    dateFormatHint: "Застосовується всюди, де дату записано цифрами.",
+    formatDefault: "За замовчуванням ({value})",
+    weekStartSaturday: "Субота",
+    hour24: "24-годинний формат",
+    hour24Hint: "Показувати час як 18:30, а не 6:30 PM.",
     weekStartHint: "Вибрати, який день чарти й тижнева статистика вважають початком тижня.",
     minimizeToTrayLabel: "Згортати в область сповіщень",
     minimizeToTrayHint:

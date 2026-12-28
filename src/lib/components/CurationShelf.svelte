@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { formatNamedDayAndTime } from "../utils/formats";
   import { displayPath } from "../stores/displayPath.svelte";
   import { invoke } from "@tauri-apps/api/core";
   import { listen } from "@tauri-apps/api/event";
@@ -133,10 +134,7 @@
   );
 
   function formatLastScan(timestampSec: number): string {
-    return new Intl.DateTimeFormat(i18n.currentLocale, {
-      dateStyle: "medium",
-      timeStyle: "short",
-    }).format(new Date(timestampSec * 1000));
+    return formatNamedDayAndTime(new Date(timestampSec * 1000));
   }
 
   $effect(() => {

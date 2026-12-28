@@ -789,7 +789,7 @@ export const de = {
     aboutLicenseSubtitle: "MIT-Lizenz",
     aboutTrademarkPolicy: "Markenrichtlinie",
     generalTitle: "Allgemeine Einstellungen",
-    generalSubtitle: "Sprache, Formate und Empfehlungen festlegen.",
+    generalSubtitle: "Sprache und Empfehlungen festlegen.",
     autoPlaylistsTitle: "Auto-Playlists",
     autoPlaylistsSubtitle:
       "Lege fest, welche automatisch erzeugten Playlists Luminous führt. Wird eine Art ausgeschaltet, verschwinden ihre Playlists; beim Einschalten werden sie neu erstellt.",
@@ -824,6 +824,14 @@ export const de = {
     weekStart: "Woche beginnt am",
     weekStartSunday: "Sonntag",
     weekStartMonday: "Montag",
+    formatsTitle: "Formate",
+    formatsSubtitle: "Legen Sie fest, wie Datum und Uhrzeit angezeigt werden.",
+    dateFormat: "Datumsformat",
+    dateFormatHint: "Gilt überall, wo ein Datum in Zahlen steht.",
+    formatDefault: "Standard ({value})",
+    weekStartSaturday: "Samstag",
+    hour24: "24-Stunden-Format",
+    hour24Hint: "Zeigt Uhrzeiten als 18:30 statt 6:30 PM an.",
     weekStartHint:
       "Festlegen, welchen Tag Charts und Wochenstatistiken als Wochenbeginn behandeln.",
     minimizeToTrayLabel: "In den Infobereich minimieren",

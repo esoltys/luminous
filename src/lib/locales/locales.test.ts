@@ -99,6 +99,7 @@ function extractPlaceholders(str: string): string[] {
  * (e.g. loanwords, shared musical terminology, technical acronyms, brand names, or symbols).
  */
 const IDENTICAL_OK_FR = new Set([
+  "settings.formatsTitle", // "Formats"
   "settings.colorSchemeSystem",
   "files.kind.onedrive",
   "fades.crossfadeModeAutomix", // the feature name, or a shared term

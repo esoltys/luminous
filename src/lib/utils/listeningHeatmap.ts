@@ -62,7 +62,7 @@ export function bucketDailyMinutes(events: ListenEvent[]): Map<string, number> {
 
 /** Builds a `weeks`-wide grid of days ending today, reshaped into 7 rows
  * (one per day-of-week) x `weeks` columns. Row order follows the
- * "Start the week with" preference (`weekStart`, Sunday- or Monday-first —
+ * "Start the week with" preference (`weekStart`, Sunday-, Monday- or Saturday-first —
  * see `prefs.svelte.ts`) rather than a hardcoded Sun-Sat order, matching how
  * `formatChartWeekRange` already respects this setting elsewhere. */
 export function buildHeatmapGrid(
@@ -72,7 +72,8 @@ export function buildHeatmapGrid(
   today: Date = new Date(),
 ): HeatmapCell[][] {
   const todayStart = startOfDay(today);
-  const todayDow = weekStart === "sunday" ? todayStart.getDay() : (todayStart.getDay() + 6) % 7;
+  const firstDay = { sunday: 0, monday: 1, saturday: 6 }[weekStart];
+  const todayDow = (todayStart.getDay() - firstDay + 7) % 7;
   // Pad the grid out to full weeks: the last column ends on the
   // weekStart-aligned last day of the current week (today plus however many
   // days remain in it), so every column is a complete 7-day week.

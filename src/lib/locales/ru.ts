@@ -865,7 +865,7 @@ export const ru = {
     aboutLicenseSubtitle: "Лицензия MIT",
     aboutTrademarkPolicy: "Политика в отношении товарных знаков",
     generalTitle: "Общие параметры",
-    generalSubtitle: "Выберите язык, форматы и рекомендации.",
+    generalSubtitle: "Выберите язык и рекомендации.",
     autoPlaylistsTitle: "Автоплейлисты",
     autoPlaylistsSubtitle:
       "Выберите, какие автоматически создаваемые плейлисты хранит Luminous. Если отключить тип, его плейлисты удаляются; при повторном включении они создаются заново.",
@@ -901,6 +901,14 @@ export const ru = {
     weekStart: "Начало недели",
     weekStartSunday: "Воскресенье",
     weekStartMonday: "Понедельник",
+    formatsTitle: "Форматы",
+    formatsSubtitle: "Выберите, как отображаются даты и время.",
+    dateFormat: "Формат даты",
+    dateFormatHint: "Применяется везде, где дата записана цифрами.",
+    formatDefault: "По умолчанию ({value})",
+    weekStartSaturday: "Суббота",
+    hour24: "24-часовой формат",
+    hour24Hint: "Показывать время как 18:30, а не 6:30 PM.",
     weekStartHint:
       "Выберите день, с которого начинается неделя в чартах и еженедельной статистике.",
     minimizeToTrayLabel: "Сворачивать в область уведомлений",

@@ -793,7 +793,7 @@ export const fr: DeepStringRecord<typeof en> = {
     aboutLicenseSubtitle: "Licence MIT",
     aboutTrademarkPolicy: "Politique sur les marques",
     generalTitle: "Paramètres généraux",
-    generalSubtitle: "Choisissez la langue, les formats et les recommandations.",
+    generalSubtitle: "Choisissez la langue et les recommandations.",
     autoPlaylistsTitle: "Listes de lecture automatiques",
     autoPlaylistsSubtitle:
       "Choisissez les listes de lecture générées automatiquement que Luminous conserve. Désactiver un type supprime ses listes; le réactiver les recrée.",
@@ -830,6 +830,14 @@ export const fr: DeepStringRecord<typeof en> = {
     weekStart: "Commencer la semaine le",
     weekStartSunday: "Dimanche",
     weekStartMonday: "Lundi",
+    formatsTitle: "Formats",
+    formatsSubtitle: "Choisissez l’affichage des dates et des heures.",
+    dateFormat: "Format de date",
+    dateFormatHint: "Utilisé partout où une date est écrite en chiffres.",
+    formatDefault: "Par défaut ({value})",
+    weekStartSaturday: "Samedi",
+    hour24: "Format 24 heures",
+    hour24Hint: "Affiche les heures comme 18:30 plutôt que 6:30 p.m.",
     weekStartHint:
       "Choisissez le jour à partir duquel les classements et statistiques hebdomadaires calculent la semaine.",
     minimizeToTrayLabel: "Réduire dans la zone de notification",
