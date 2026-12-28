@@ -3412,7 +3412,6 @@ export const ptBR = {
       "Faça scrobbling do seu histórico automaticamente para o ListenBrainz com seu token de usuário.",
     listenbrainzProfile: "Perfil de ouvinte no ListenBrainz",
     lastfmProfile: "Perfil de ouvinte no Last.fm",
-    musicbrainzProfile: "Perfil de editor no MusicBrainz",
     integrationSettings: "Configurações de integração",
   },
   safeguard: {

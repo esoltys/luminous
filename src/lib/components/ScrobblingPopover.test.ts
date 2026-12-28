@@ -112,7 +112,7 @@ describe("ScrobblingPopover.svelte", () => {
     expect(setNowPlayingSpy).toHaveBeenCalledWith(false);
   });
 
-  it("opens ListenBrainz listener profile, Last.fm listener profile, and MusicBrainz editor profile links", async () => {
+  it("opens ListenBrainz and Last.fm listener profile links", async () => {
     scrobblerStore.lastfmUsername = "test_lastfm_user";
     const { getByText } = render(ScrobblingPopover, {
       isOpen: true,
@@ -127,10 +127,6 @@ describe("ScrobblingPopover.svelte", () => {
     const lbProfileBtn = getByText("ListenBrainz listener profile");
     await fireEvent.click(lbProfileBtn);
     expect(openExternalUrl).toHaveBeenCalledWith("https://listenbrainz.org/user/test_lb_user/");
-
-    const mbProfileBtn = getByText("MusicBrainz editor profile");
-    await fireEvent.click(mbProfileBtn);
-    expect(openExternalUrl).toHaveBeenCalledWith("https://musicbrainz.org/user/test_lb_user");
   });
 
   it("navigates to integration settings when clicked", async () => {

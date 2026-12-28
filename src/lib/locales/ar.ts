@@ -3709,7 +3709,6 @@ export const ar = {
       "سجّل سجل استماعك تلقائيًا إلى ListenBrainz باستخدام رمز المستخدم الخاص بك.",
     listenbrainzProfile: "ملف مستمع ListenBrainz",
     lastfmProfile: "ملف مستمع Last.fm",
-    musicbrainzProfile: "ملف محرر MusicBrainz",
     integrationSettings: "إعدادات التكاملات",
   },
   safeguard: {

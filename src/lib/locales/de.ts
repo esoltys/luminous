@@ -3455,7 +3455,6 @@ export const de = {
       "Deinen Wiedergabeverlauf mit deinem Benutzertoken automatisch an ListenBrainz scrobbeln.",
     listenbrainzProfile: "ListenBrainz-Hörerprofil",
     lastfmProfile: "Last.fm-Hörerprofil",
-    musicbrainzProfile: "MusicBrainz-Editorprofil",
     integrationSettings: "Integrationseinstellungen",
   },
   safeguard: {

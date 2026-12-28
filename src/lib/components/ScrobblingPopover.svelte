@@ -195,21 +195,6 @@
               </span>
               <ArrowUpRight class="w-3.5 h-3.5" />
             </button>
-
-            <!-- A ListenBrainz account is a MusicBrainz account, so the name serves both. -->
-            <button
-              type="button"
-              onclick={() =>
-                openExternalUrl(
-                  `https://musicbrainz.org/user/${encodeURIComponent(scrobblerStore.username!)}`,
-                )}
-              class="w-full flex items-center justify-between py-1 text-xs text-brand-text-secondary hover:text-brand-text-primary transition-colors cursor-pointer"
-            >
-              <span class="hover:underline">
-                {i18n.t("auth.musicbrainzProfile", {}, "MusicBrainz editor profile")}
-              </span>
-              <ArrowUpRight class="w-3.5 h-3.5" />
-            </button>
           {/if}
         </div>
       </div>

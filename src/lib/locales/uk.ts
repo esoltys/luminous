@@ -3602,7 +3602,6 @@ export const uk = {
       "Автоматично скроблити історію прослуховування до ListenBrainz за допомогою вашого токена користувача.",
     listenbrainzProfile: "Профіль слухача ListenBrainz",
     lastfmProfile: "Профіль слухача Last.fm",
-    musicbrainzProfile: "Профіль редактора MusicBrainz",
     integrationSettings: "Налаштування інтеграцій",
   },
   safeguard: {
