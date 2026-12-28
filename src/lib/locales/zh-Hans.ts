@@ -2892,6 +2892,11 @@ export const zhHans = {
     setFailed: "无法设置封面：{error}",
     resetFailed: "无法重置封面：{error}",
   },
+  settingsFiles: {
+    unreadableLine:
+      "无法读取 {file}（第 {line} 行）。在修复该文件之前，Luminous 使用您上次的设置。",
+    unusable: "无法使用 {file}。Luminous 使用您上次的设置。",
+  },
   errors: {
     streamSignInRejected: "服务器拒绝了访问。请检查此来源的登录信息。",
     streamNotFound: "服务器上已没有这首歌曲。请重新扫描该来源。",

@@ -78,6 +78,7 @@ pub mod remote_probe;
 pub mod remote_scheduler;
 pub mod restart_manager;
 pub mod scrobbler;
+pub mod settings_files;
 pub mod shader_presets;
 pub mod shell_open;
 pub mod similar_artists;
@@ -844,12 +845,28 @@ pub fn run() {
             diagnostics::install_panic_hook(app_data_dir.clone());
             webview_recovery::setup_webview_recovery(app.handle(), &app_data_dir);
 
-            let db = Arc::new(Database::new(app_data_dir).expect("failed to initialize database"));
+            let db = Arc::new(
+                Database::new(app_data_dir.clone()).expect("failed to initialize database"),
+            );
             // A database a newer build changed incompatibly (`db::Break`) is
             // never written to: SQLite refuses it, and nothing below that
             // exists only to write (scans, background reads, sync schedulers,
             // reconcilers, sidecar files) is started.
             let writable = db.access.is_full();
+
+            // Read the settings files before anything reads a setting.
+            if writable {
+                let files = Arc::new(settings_files::SettingsFiles::new(&app_data_dir));
+                match db.pool.get().map_err(anyhow::Error::from) {
+                    Ok(conn) => {
+                        if let Err(e) = files.sync(&conn) {
+                            log::error!("Couldn't read the settings files: {e:#}");
+                        }
+                    }
+                    Err(e) => log::error!("Couldn't read the settings files: {e:#}"),
+                }
+                app.manage(files);
+            }
 
             // Portable mode (#1403): watched folders on the executable's own
             // drive follow it to a new drive letter. Runs before the player,
@@ -1126,6 +1143,8 @@ pub fn run() {
                 managed_state
                     .devices
                     .spawn(app.handle().clone(), Arc::clone(&managed_state.db));
+
+                settings_files::spawn_saver(app.handle().clone(), Arc::clone(&managed_state.db));
 
                 // Start each enabled remote server's periodic auto-sync timer (WebDAV #1082, OpenSubsonic #1162).
                 managed_state.remote_auto_sync.start_all_from_db(
@@ -1493,6 +1512,7 @@ pub fn run() {
             commands::theme::export_theme,
             // Settings commands
             commands::settings::set_app_setting,
+            commands::settings::get_settings_file_problems,
             commands::settings::open_default_apps_settings,
             commands::settings::get_all_app_settings,
             commands::settings::get_ui_preferences,
@@ -1655,6 +1675,7 @@ pub fn run() {
         .run(|app, event| {
             // The position is saved in the background; don't quit ahead of it.
             if matches!(event, tauri::RunEvent::Exit) {
+                settings_files::save_on_exit(app);
                 if let Some(state) = app.try_state::<AppState>() {
                     state.position_saver.flush();
                 }

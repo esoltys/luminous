@@ -3180,6 +3180,11 @@ export const de = {
     setFailed: "Das Cover konnte nicht festgelegt werden: {error}",
     resetFailed: "Das Cover konnte nicht zurückgesetzt werden: {error}",
   },
+  settingsFiles: {
+    unreadableLine:
+      "{file} konnte nicht gelesen werden (Zeile {line}). Luminous verwendet die letzten Einstellungen, bis die Datei korrigiert ist.",
+    unusable: "{file} konnte nicht verwendet werden. Luminous verwendet die letzten Einstellungen.",
+  },
   errors: {
     streamSignInRejected:
       "Der Server hat den Zugriff verweigert. Prüfe die Anmeldung dieser Quelle.",

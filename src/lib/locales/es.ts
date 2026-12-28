@@ -3167,6 +3167,11 @@ export const es = {
     setFailed: "No se pudo establecer la carátula: {error}",
     resetFailed: "No se pudo restablecer la carátula: {error}",
   },
+  settingsFiles: {
+    unreadableLine:
+      "No se pudo leer {file} (línea {line}). Luminous usa tus últimos ajustes hasta que se corrija el archivo.",
+    unusable: "No se pudo usar {file}. Luminous usa tus últimos ajustes.",
+  },
   errors: {
     streamSignInRejected:
       "El servidor denegó el acceso. Revisa el inicio de sesión de esta fuente.",

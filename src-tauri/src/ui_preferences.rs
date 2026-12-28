@@ -283,7 +283,7 @@ pub(crate) fn is_default_setting(key: &str, value: &str) -> bool {
     default_setting(key).is_some_and(|default| default == value)
 }
 
-fn default_setting(key: &str) -> Option<String> {
+pub(crate) fn default_setting(key: &str) -> Option<String> {
     let mut prefs = UiPreferences::default();
     if let Some((_, slot, _)) = prefs.fields().into_iter().find(|f| f.0 == key) {
         return Some(slot.clone());

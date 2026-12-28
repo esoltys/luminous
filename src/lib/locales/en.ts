@@ -3078,6 +3078,11 @@ export const en = {
     setFailed: "Couldn't set the cover art: {error}",
     resetFailed: "Couldn't reset the cover art: {error}",
   },
+  settingsFiles: {
+    unreadableLine:
+      "Couldn't read {file} (line {line}). Luminous is using your last settings until the file is fixed.",
+    unusable: "Couldn't use {file}. Luminous is using your last settings.",
+  },
   errors: {
     streamSignInRejected: "The server refused access. Check this source's sign-in.",
     streamNotFound: "The song is no longer on the server. Rescan the source.",

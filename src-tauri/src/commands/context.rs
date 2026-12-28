@@ -73,22 +73,25 @@ pub async fn set_online_enabled(
     app: tauri::AppHandle,
 ) -> Result<(), String> {
     crate::db::run_blocking(&state.db, move |conn| {
-        conn.execute(
-            "INSERT OR REPLACE INTO app_state (key, value) VALUES (?1, ?2)",
-            rusqlite::params![ONLINE_ENABLED_KEY, if enabled { "true" } else { "false" }],
-        )?;
+        let value = if enabled { "true" } else { "false" };
+        crate::sync::persist_and_record_setting(conn, ONLINE_ENABLED_KEY, value)?;
         Ok(())
     })
     .await
     .map_err(|e| e.to_string())?;
+    apply_online_mode(enabled, &state, &app).await;
+    Ok(())
+}
+
+/// The side effects of the Online toggle, however its value changed.
+pub(crate) async fn apply_online_mode(enabled: bool, state: &AppState, app: &tauri::AppHandle) {
     state.scrobbler.set_online(enabled).await;
     if enabled {
         // Add-ons skipped their Store check while Offline.
         let addons = std::sync::Arc::clone(&state.addons);
         tauri::async_runtime::spawn(async move { addons.refresh_all().await });
     }
-    let _ = tauri::Emitter::emit(&app, "online-mode-changed", enabled);
-    Ok(())
+    let _ = tauri::Emitter::emit(app, "online-mode-changed", enabled);
 }
 
 #[tauri::command]

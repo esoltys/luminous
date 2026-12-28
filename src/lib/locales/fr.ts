@@ -3190,6 +3190,11 @@ export const fr: DeepStringRecord<typeof en> = {
     setFailed: "Impossible de définir la pochette : {error}",
     resetFailed: "Impossible de réinitialiser la pochette : {error}",
   },
+  settingsFiles: {
+    unreadableLine:
+      "Impossible de lire {file} (ligne {line}). Luminous utilise vos derniers paramètres jusqu'à ce que le fichier soit corrigé.",
+    unusable: "Impossible d'utiliser {file}. Luminous utilise vos derniers paramètres.",
+  },
   errors: {
     streamSignInRejected: "Le serveur a refusé l’accès. Vérifiez la connexion à cette source.",
     streamNotFound: "Le morceau n'est plus sur le serveur. Analysez à nouveau la source.",
