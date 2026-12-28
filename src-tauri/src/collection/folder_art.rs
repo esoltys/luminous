@@ -79,15 +79,19 @@ pub(super) fn adopt_folder_art(
         }
     }
 
+    // Resolving reads the folders' files, slow on a network share, so it is
+    // all done before the write lock is taken.
+    let resolved: Vec<_> = songs_by_dir
+        .values()
+        .filter_map(|songs| {
+            let art = CoverManager::resolve_discovered_folder_art(&songs[0].1, folder_art_by_dir)?;
+            Some((art.to_string_lossy(), songs))
+        })
+        .collect();
+
     let tx = conn.unchecked_transaction()?;
     let mut changed = 0;
-    for songs in songs_by_dir.values() {
-        // Every group has a song, and all share its folder.
-        let Some(art) = CoverManager::resolve_discovered_folder_art(&songs[0].1, folder_art_by_dir)
-        else {
-            continue;
-        };
-        let art = art.to_string_lossy();
+    for (art, songs) in resolved {
         for (id, _) in songs {
             changed += tx.execute(
                 "UPDATE songs SET art_automatic = ?1, art_unset = 0 WHERE id = ?2",
@@ -142,15 +146,21 @@ pub(super) fn replace_missing_folder_art(
         }
     }
 
+    // The files are read before the write lock is taken, as above.
+    let reread: Vec<_> = orphaned
+        .into_iter()
+        .filter_map(|(id, path)| {
+            let song = super::read_and_prepare_song(cover_manager, &path).ok()?;
+            Some((id, song.art_automatic))
+        })
+        .collect();
+
     let tx = conn.unchecked_transaction()?;
     let mut changed = 0;
-    for (id, path) in orphaned {
-        let Ok(song) = super::read_and_prepare_song(cover_manager, &path) else {
-            continue;
-        };
+    for (id, art) in reread {
         changed += tx.execute(
             "UPDATE songs SET art_automatic = ?1, art_unset = 0 WHERE id = ?2",
-            params![song.art_automatic, id],
+            params![art, id],
         )?;
     }
     tx.commit()?;
