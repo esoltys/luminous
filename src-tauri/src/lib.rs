@@ -78,6 +78,7 @@ pub mod remote_probe;
 pub mod remote_scheduler;
 pub mod restart_manager;
 pub mod scrobbler;
+pub mod secrets;
 pub mod shader_presets;
 pub mod shell_open;
 pub mod similar_artists;
@@ -850,6 +851,25 @@ pub fn run() {
             // exists only to write (scans, background reads, sync schedulers,
             // reconcilers, sidecar files) is started.
             let writable = db.access.is_full();
+
+            // Before anything reads a saved sign-in (#3406).
+            if crate::paths::resolve_app_data_dir_info(app).is_portable {
+                secrets::keep_in_database();
+            } else if writable {
+                let db = Arc::clone(&db);
+                let app_data_dir = crate::paths::resolve_app_data_dir(app.handle());
+                std::thread::spawn(move || {
+                    let migrated = db.pool.get().map_err(anyhow::Error::from).and_then(|conn| {
+                        if secrets::migrate(&conn)? {
+                            onedrive::backup::discard_staged_upload(&conn, &app_data_dir);
+                        }
+                        Ok(())
+                    });
+                    if let Err(e) = migrated {
+                        log::warn!("Couldn't finish moving saved sign-ins: {e}");
+                    }
+                });
+            }
 
             // Portable mode (#1403): watched folders on the executable's own
             // drive follow it to a new drive letter. Runs before the player,

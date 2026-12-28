@@ -294,6 +294,8 @@ pub fn load_ui_preferences(conn: &rusqlite::Connection) -> UiPreferences {
             *slot = v == "true";
         }
     }
+    prefs.fanart_api_key =
+        crate::secrets::read(conn, crate::secrets::Secret::FanartApiKey).unwrap_or_default();
     // Before there was a choice, every profile that saved any preference stored "sunday", so only
     // "monday" shows that the user picked a day (#3401).
     if read("week_start_choice").is_none() && prefs.week_start == "monday" {

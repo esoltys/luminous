@@ -3,6 +3,7 @@
 
 use super::device_id;
 use super::sources::{list_suggested_folders, SyncedFolderSuggestion};
+use crate::secrets::Secret;
 use anyhow::Result;
 use rusqlite::{params, Connection, OptionalExtension};
 use serde::{Deserialize, Serialize};
@@ -173,6 +174,15 @@ fn list_servers_needing_password(conn: &Connection) -> Result<Vec<ServerNeedingP
             out.push(row?);
         }
     }
+    // The queries only see the database; the password is usually elsewhere.
+    out.retain(|server| {
+        let secret = if server.kind == "webdav" {
+            Secret::WebDavPassword(server.id)
+        } else {
+            Secret::SubsonicSecret(server.id)
+        };
+        crate::secrets::read(conn, secret).is_none()
+    });
     Ok(out)
 }
 

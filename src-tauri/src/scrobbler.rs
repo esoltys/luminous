@@ -6,6 +6,7 @@
 
 use crate::db::Database;
 use crate::models::Song;
+use crate::secrets::{self, Secret};
 use anyhow::Result;
 pub use luminous_remote::lastfm::{
     LastFmClient, LastFmLovedTrack, LastFmScrobbleResponse, LastFmSession, LastFmTrack,
@@ -301,7 +302,6 @@ impl ScrobblerManager {
                             "listenbrainz_enabled" => {
                                 settings.listenbrainz_enabled = v == "true" || v == "1"
                             }
-                            "listenbrainz_token" => settings.listenbrainz_token = v,
                             "listenbrainz_username" => {
                                 settings.listenbrainz_username =
                                     if v.is_empty() { None } else { Some(v) }
@@ -310,12 +310,9 @@ impl ScrobblerManager {
                                 settings.critiquebrainz_user_id = v
                             }
                             "lastfm_enabled" => settings.lastfm_enabled = v == "true" || v == "1",
-                            "lastfm_session_key" => settings.lastfm_session_key = v,
                             "lastfm_username" => {
                                 settings.lastfm_username = if v.is_empty() { None } else { Some(v) }
                             }
-                            "lastfm_api_key" => settings.lastfm_api_key = v,
-                            "lastfm_api_secret" => settings.lastfm_api_secret = v,
                             "scrobbler_now_playing" => {
                                 settings.scrobble_now_playing = v != "false" && v != "0"
                             }
@@ -347,8 +344,21 @@ impl ScrobblerManager {
                     }
                 }
             }
+            for (secret, slot) in Self::secret_fields(&mut settings) {
+                *slot = secrets::read(&conn, secret).unwrap_or_default();
+            }
         }
         settings
+    }
+
+    /// The settings that are saved sign-ins rather than plain preferences.
+    fn secret_fields(settings: &mut ScrobblerSettings) -> [(Secret, &mut String); 4] {
+        [
+            (Secret::ListenBrainzToken, &mut settings.listenbrainz_token),
+            (Secret::LastfmSessionKey, &mut settings.lastfm_session_key),
+            (Secret::LastfmApiKey, &mut settings.lastfm_api_key),
+            (Secret::LastfmApiSecret, &mut settings.lastfm_api_secret),
+        ]
     }
 
     /// Persist scrobbler settings into `app_state`.
@@ -367,15 +377,25 @@ impl ScrobblerManager {
     }
 
     async fn persist_settings(&self, new_settings: ScrobblerSettings) -> Result<()> {
+        let mut previous = self.settings.lock().await.clone();
+        let mut next = new_settings.clone();
         if let Ok(conn) = self.db.pool.get() {
+            // Only changes are written: a sign-in the credential store couldn't
+            // hand over at launch reads as empty here and must survive a save.
+            for ((secret, old), (_, new)) in Self::secret_fields(&mut previous)
+                .into_iter()
+                .zip(Self::secret_fields(&mut next))
+            {
+                if old != new {
+                    if let Err(e) = secrets::write(&conn, secret, Some(new)) {
+                        log::warn!("Failed to save {secret:?}: {e}");
+                    }
+                }
+            }
             let pairs: &[(&str, String)] = &[
                 (
                     "listenbrainz_enabled",
                     new_settings.listenbrainz_enabled.to_string(),
-                ),
-                (
-                    "listenbrainz_token",
-                    new_settings.listenbrainz_token.clone(),
                 ),
                 (
                     "listenbrainz_username",
@@ -390,15 +410,9 @@ impl ScrobblerManager {
                 ),
                 ("lastfm_enabled", new_settings.lastfm_enabled.to_string()),
                 (
-                    "lastfm_session_key",
-                    new_settings.lastfm_session_key.clone(),
-                ),
-                (
                     "lastfm_username",
                     new_settings.lastfm_username.clone().unwrap_or_default(),
                 ),
-                ("lastfm_api_key", new_settings.lastfm_api_key.clone()),
-                ("lastfm_api_secret", new_settings.lastfm_api_secret.clone()),
                 (
                     "scrobbler_now_playing",
                     new_settings.scrobble_now_playing.to_string(),
