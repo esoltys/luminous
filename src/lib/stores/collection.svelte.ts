@@ -418,7 +418,8 @@ class CollectionStore {
             const doneLabel = `${libraryName}: ${i18n.t("tasks.libraryScanDone", {}, "Library refreshed")}`;
             tasksStore.completeTask(scanTaskId, doneLabel);
           }
-          const nowStr = new Date().toLocaleString();
+          // Epoch seconds, written out by `formatStoredScanTime` when shown.
+          const nowStr = String(Math.floor(Date.now() / 1000));
           this.lastScanTime = nowStr;
           this.refreshDirectories();
           const songCountBeforeRefresh = this.stats.total_songs;

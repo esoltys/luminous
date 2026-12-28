@@ -31,7 +31,15 @@ pub struct UiPreferences {
     pub artist_playlists_view_mode: String,
     pub genre_sort_field: String,
     pub genre_sort_asc: bool,
+    /// The day weeks begin on, in effect now. The frontend resolves `week_start_choice` for the
+    /// user's language and saves the result here, so the weekly charts need no locale data.
     pub week_start: String,
+    /// "default" (follow the language), "sunday", "monday" or "saturday" (#3401).
+    pub week_start_choice: String,
+    /// How numeric dates read: "default" (follow the language), "iso", "dmy" or "mdy" (#3401).
+    pub date_format: String,
+    /// "default" (follow the language), "12" or "24" hour clock (#3401).
+    pub time_format: String,
     /// Which fanart.tv artist image types "Retrieve Artist Image" and the
     /// artist view's automatic batch fetch (#1276). Unchecking one also hides
     /// an already-fetched image of that type; local files are always shown.
@@ -92,6 +100,9 @@ impl Default for UiPreferences {
             genre_sort_field: "name".into(),
             genre_sort_asc: true,
             week_start: "sunday".into(),
+            week_start_choice: "default".into(),
+            date_format: "default".into(),
+            time_format: "default".into(),
             fanart_fetch_photo: true,
             fanart_fetch_logo: true,
             fanart_fetch_background: true,
@@ -116,13 +127,16 @@ impl Default for UiPreferences {
 impl UiPreferences {
     /// Field ↔ app_state key mapping, shared by load and store so the two
     /// can't drift.
-    pub(crate) fn fields(&mut self) -> [(&'static str, &mut String, &'static [&'static str]); 17] {
+    pub(crate) fn fields(&mut self) -> [(&'static str, &mut String, &'static [&'static str]); 20] {
         const RATING: &[&str] = &["heart", "stars", "both"];
         const SEEKBAR: &[&str] = &["waveform", "bands"];
         const VIEW: &[&str] = &["cards", "compact", "rows"];
         const GENRE_VIEW: &[&str] = &["genre", "tags"];
         const GENRE_SORT: &[&str] = &["name", "count"];
-        const WEEK_START: &[&str] = &["sunday", "monday"];
+        const WEEK_START: &[&str] = &["sunday", "monday", "saturday"];
+        const WEEK_START_CHOICE: &[&str] = &["default", "sunday", "monday", "saturday"];
+        const DATE_FORMAT: &[&str] = &["default", "iso", "dmy", "mdy"];
+        const TIME_FORMAT: &[&str] = &["default", "12", "24"];
         const ANY: &[&str] = &[];
         [
             ("rating_style", &mut self.rating_style, RATING),
@@ -170,6 +184,13 @@ impl UiPreferences {
             ),
             ("genre_sort_field", &mut self.genre_sort_field, GENRE_SORT),
             ("week_start", &mut self.week_start, WEEK_START),
+            (
+                "week_start_choice",
+                &mut self.week_start_choice,
+                WEEK_START_CHOICE,
+            ),
+            ("date_format", &mut self.date_format, DATE_FORMAT),
+            ("time_format", &mut self.time_format, TIME_FORMAT),
         ]
     }
 
@@ -273,6 +294,11 @@ pub fn load_ui_preferences(conn: &rusqlite::Connection) -> UiPreferences {
             *slot = v == "true";
         }
     }
+    // Before there was a choice, every profile that saved any preference stored "sunday", so only
+    // "monday" shows that the user picked a day (#3401).
+    if read("week_start_choice").is_none() && prefs.week_start == "monday" {
+        prefs.week_start_choice = "monday".into();
+    }
     prefs
 }
 
@@ -354,4 +380,37 @@ pub(crate) fn apply_synced_setting(
         conn.execute(sql, [])?;
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn loaded_with(rows: &[(&str, &str)]) -> UiPreferences {
+        let conn = rusqlite::Connection::open_in_memory().unwrap();
+        conn.execute(
+            "CREATE TABLE app_state (key TEXT PRIMARY KEY, value TEXT)",
+            [],
+        )
+        .unwrap();
+        for (key, value) in rows {
+            conn.execute(
+                "INSERT INTO app_state (key, value) VALUES (?1, ?2)",
+                rusqlite::params![key, value],
+            )
+            .unwrap();
+        }
+        load_ui_preferences(&conn)
+    }
+
+    #[test]
+    fn a_week_start_saved_before_there_was_a_choice_counts_only_if_monday() {
+        let choice = |rows: &[(&str, &str)]| loaded_with(rows).week_start_choice;
+        assert_eq!(choice(&[("week_start", "monday")]), "monday");
+        assert_eq!(choice(&[("week_start", "sunday")]), "default");
+        assert_eq!(
+            choice(&[("week_start", "monday"), ("week_start_choice", "default")]),
+            "default"
+        );
+    }
 }

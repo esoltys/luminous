@@ -16,9 +16,7 @@ use crate::models::{
     playable_library_song_where, AlbumItem, ArtistItem, CountrySummary, HomeItem, LibraryStats,
     Playlist, QueuePopulationMode, Song, Tag, TopAlbumItem, LISTENED_SOURCES_SQL,
 };
-use crate::weekly_chart::{
-    chart_movement, chart_week, charted_week, week_starts_sunday, ChartWeek,
-};
+use crate::weekly_chart::{chart_movement, chart_week, charted_week, week_start_day, ChartWeek};
 use anyhow::Result;
 use rusqlite::{params, Connection, OptionalExtension, ToSql};
 use std::path::PathBuf;
@@ -1407,16 +1405,16 @@ impl CollectionScanner {
         tz: &jiff::tz::TimeZone,
     ) -> Result<Vec<TopAlbumItem>> {
         let conn = self.db.pool.get()?;
-        let start_sunday = week_starts_sunday(&conn);
-        let current = chart_week(now, start_sunday, tz);
-        bring_chart_history_up_to_date(&conn, start_sunday, current.starts_at, limit, tz)?;
+        let first_day = week_start_day(&conn);
+        let current = chart_week(now, first_day, tz);
+        bring_chart_history_up_to_date(&conn, first_day, current.starts_at, limit, tz)?;
         let (
             ChartWeek {
                 period_start,
                 starts_at,
             },
             ranked,
-        ) = charted_week(now, start_sunday, tz, |from, to| {
+        ) = charted_week(now, first_day, tz, |from, to| {
             rank_week_items(
                 &conn,
                 from,
@@ -1460,7 +1458,7 @@ impl CollectionScanner {
         // than reading its snapshot: a snapshot written under the other
         // week-start setting (or in UTC, before this was local) sits under a
         // different key than the week before `period_start`.
-        let previous_starts_at = chart_week(starts_at - 1, start_sunday, tz).starts_at;
+        let previous_starts_at = chart_week(starts_at - 1, first_day, tz).starts_at;
         let previous_ranks: std::collections::HashMap<String, i32> =
             rank_albums_between(&conn, previous_starts_at, starts_at, limit)?
                 .into_iter()
@@ -1646,8 +1644,15 @@ fn album_display_name(conn: &rusqlite::Connection, album: &str) -> Result<String
 /// week-start setting, plus the excluded albums when there are any (so
 /// excluding or re-including an album re-ranks the past weeks around it, and
 /// history built before exclusions applied still matches when none exist).
-fn chart_history_build_key(conn: &rusqlite::Connection, start_sunday: bool) -> Result<String> {
-    let setting = if start_sunday { "sunday" } else { "monday" };
+fn chart_history_build_key(
+    conn: &rusqlite::Connection,
+    first_day: jiff::civil::Weekday,
+) -> Result<String> {
+    let setting = match first_day {
+        jiff::civil::Weekday::Monday => "monday",
+        jiff::civil::Weekday::Saturday => "saturday",
+        _ => "sunday",
+    };
     let excluded: Option<String> = conn.query_row(
         "SELECT group_concat(k, char(31)) FROM (
              SELECT DISTINCT lower(entity_key) AS k FROM stats_exclusions
@@ -1712,7 +1717,7 @@ fn rank_albums_between(
 /// The table is purely derived, so re-ranking loses nothing.
 fn bring_chart_history_up_to_date(
     conn: &rusqlite::Connection,
-    start_sunday: bool,
+    first_day: jiff::civil::Weekday,
     current_starts_at: i64,
     limit: i64,
     tz: &jiff::tz::TimeZone,
@@ -1726,7 +1731,7 @@ fn bring_chart_history_up_to_date(
             )
             .optional()?)
     };
-    let build_key = chart_history_build_key(conn, start_sunday)?;
+    let build_key = chart_history_build_key(conn, first_day)?;
     let final_until: Option<i64> =
         read_state(CHART_HISTORY_FINAL_UNTIL_KEY)?.and_then(|v| v.parse().ok());
     let rebuild_all =
@@ -1750,11 +1755,11 @@ fn bring_chart_history_up_to_date(
         Some(final_until.unwrap_or(current_starts_at - 1))
     };
     if let Some(from) = from {
-        let mut week = chart_week(from, start_sunday, tz);
+        let mut week = chart_week(from, first_day, tz);
         while week.starts_at < current_starts_at {
             // Seven days plus a few hours lands inside the next week even
             // when a DST change makes this one 167 or 169 hours long.
-            let next = chart_week(week.starts_at + 7 * 86_400 + 4 * 3_600, start_sunday, tz);
+            let next = chart_week(week.starts_at + 7 * 86_400 + 4 * 3_600, first_day, tz);
             let ends_at = next.starts_at.min(current_starts_at);
             tx.execute(
                 "DELETE FROM album_chart_history WHERE period_start = ?1",

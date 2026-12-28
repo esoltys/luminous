@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { formatDay } from "../utils/formats";
   import { libraryRow } from "../utils/songTableRow";
   import { invoke } from "@tauri-apps/api/core";
   import { listen } from "@tauri-apps/api/event";
@@ -309,7 +310,7 @@
             <span>•</span>
             <span>
               {i18n.t("playlists.updatedOn", {
-                date: new Date(summary.updated * 1000).toLocaleDateString(),
+                date: formatDay(new Date(summary.updated * 1000)),
               })}
             </span>
           {/if}

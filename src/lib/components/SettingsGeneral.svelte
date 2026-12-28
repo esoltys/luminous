@@ -8,11 +8,20 @@
     type RatingStyle,
     type SeekBarMode,
     type WeekStart,
+    type WeekStartChoice,
+    type DateFormat,
   } from "../stores/prefs.svelte";
+  import { localeWeekStart } from "../utils/localeFormats";
+  import { formatDayAs } from "../utils/formats";
   import LanguageSelect from "./LanguageSelect.svelte";
   import Select from "./Select.svelte";
   import Toggle from "./Toggle.svelte";
-  import { GearIcon as Settings, SparkleIcon, BellIcon } from "phosphor-svelte";
+  import {
+    GearIcon as Settings,
+    SparkleIcon,
+    BellIcon,
+    CalendarBlankIcon as CalendarIcon,
+  } from "phosphor-svelte";
   import {
     toastStore,
     NOTIFICATION_TYPES,
@@ -74,6 +83,15 @@
       hint: "settings.autoPlaylistsDaypartHint",
     },
   ];
+
+  // Today, so each date format is shown by example.
+  const today = new Date();
+
+  function weekStartLabel(day: WeekStart): string {
+    if (day === "monday") return i18n.t("settings.weekStartMonday");
+    if (day === "saturday") return i18n.t("settings.weekStartSaturday");
+    return i18n.t("settings.weekStartSunday");
+  }
 </script>
 
 <div class="bg-brand-sidebar border border-brand-border rounded-xl p-6">
@@ -85,11 +103,7 @@
       <div class="space-y-1 min-w-0">
         <h3 class="font-bold text-sm text-brand-text-primary">{i18n.t("settings.generalTitle")}</h3>
         <p class="text-xs text-brand-text-secondary leading-relaxed">
-          {i18n.t(
-            "settings.generalSubtitle",
-            {},
-            "Choose your language, formatting and recommendations.",
-          )}
+          {i18n.t("settings.generalSubtitle", {}, "Choose your language and recommendations.")}
         </p>
       </div>
     </div>
@@ -106,24 +120,6 @@
       id="language-select"
       class="shrink-0 bg-brand-main border border-brand-border hover:border-brand-accent/60 text-brand-text-primary text-xs rounded-full ps-3.5 pe-8 py-1.5 focus:outline-none focus:border-brand-accent transition-all font-medium"
     />
-  </div>
-
-  <div class="flex items-center justify-between gap-4 py-4">
-    <div class="flex flex-col gap-0.5 min-w-0">
-      <label for="week-start-select" class="text-sm font-medium text-brand-text-primary">
-        {i18n.t("settings.weekStart")}
-      </label>
-      <p class="text-xs text-brand-text-secondary">{i18n.t("settings.weekStartHint")}</p>
-    </div>
-    <Select
-      id="week-start-select"
-      value={prefs.weekStart}
-      onchange={(e) => prefs.setWeekStart(e.currentTarget.value as WeekStart)}
-      class="shrink-0 bg-brand-main border border-brand-border hover:border-brand-accent/60 text-brand-text-primary text-xs rounded-full ps-3.5 pe-8 py-1.5 focus:outline-none focus:border-brand-accent transition-all font-medium"
-    >
-      <option value="sunday">{i18n.t("settings.weekStartSunday")}</option>
-      <option value="monday">{i18n.t("settings.weekStartMonday")}</option>
-    </Select>
   </div>
 
   <div class="flex items-center justify-between gap-4 py-4">
@@ -180,6 +176,80 @@
       checked={prefs.discoverEnabled}
       onchange={(v) => prefs.setDiscoverEnabled(v)}
       label={i18n.t("settings.discoverEnabledLabel", {}, "Discover artists")}
+    />
+  </div>
+</div>
+
+<div class="bg-brand-sidebar border border-brand-border rounded-xl p-6 mt-4">
+  <div class="pb-3 flex items-center gap-3">
+    <div class="p-2 rounded-xl bg-brand-accent/15 text-brand-accent-text shrink-0">
+      <CalendarIcon class="w-5 h-5" />
+    </div>
+    <div class="space-y-1 min-w-0">
+      <h3 class="font-bold text-sm text-brand-text-primary">{i18n.t("settings.formatsTitle")}</h3>
+      <p class="text-xs text-brand-text-secondary leading-relaxed text-pretty">
+        {i18n.t("settings.formatsSubtitle")}
+      </p>
+    </div>
+  </div>
+
+  <div class="flex items-center justify-between gap-4 py-4">
+    <div class="flex flex-col gap-0.5 min-w-0">
+      <label for="date-format-select" class="text-sm font-medium text-brand-text-primary">
+        {i18n.t("settings.dateFormat")}
+      </label>
+      <p class="text-xs text-brand-text-secondary">{i18n.t("settings.dateFormatHint")}</p>
+    </div>
+    <Select
+      id="date-format-select"
+      value={prefs.dateFormat}
+      onchange={(e) => prefs.setDateFormat(e.currentTarget.value as DateFormat)}
+      class={SELECT_CLASS}
+    >
+      <option value="default">
+        {i18n.t("settings.formatDefault", {
+          value: new Intl.DateTimeFormat(prefs.formatLocale).format(today),
+        })}
+      </option>
+      {#each ["iso", "dmy", "mdy"] as const as format (format)}
+        <option value={format}>{formatDayAs(today, format)}</option>
+      {/each}
+    </Select>
+  </div>
+
+  <div class="flex items-center justify-between gap-4 py-4">
+    <div class="flex flex-col gap-0.5 min-w-0">
+      <label for="week-start-select" class="text-sm font-medium text-brand-text-primary">
+        {i18n.t("settings.weekStart")}
+      </label>
+      <p class="text-xs text-brand-text-secondary">{i18n.t("settings.weekStartHint")}</p>
+    </div>
+    <Select
+      id="week-start-select"
+      value={prefs.weekStartChoice}
+      onchange={(e) => prefs.setWeekStart(e.currentTarget.value as WeekStartChoice)}
+      class={SELECT_CLASS}
+    >
+      <option value="default">
+        {i18n.t("settings.formatDefault", {
+          value: weekStartLabel(localeWeekStart(prefs.formatLocale)),
+        })}
+      </option>
+      {#each ["sunday", "monday", "saturday"] as const as day (day)}
+        <option value={day}>{weekStartLabel(day)}</option>
+      {/each}
+    </Select>
+  </div>
+
+  <div class="flex items-center justify-between gap-4 py-4">
+    <div class="flex flex-col gap-0.5 min-w-0">
+      <span class="text-sm font-medium text-brand-text-primary">{i18n.t("settings.hour24")}</span>
+      <p class="text-xs text-brand-text-secondary">{i18n.t("settings.hour24Hint")}</p>
+    </div>
+    <Toggle
+      checked={prefs.hour24}
+      onchange={(v) => prefs.setHour24(v)}
+      label={i18n.t("settings.hour24")}
     />
   </div>
 </div>

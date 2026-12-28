@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { formatLocale } from "../../utils/formats";
   import { onMount, tick } from "svelte";
   import { BroadcastIcon as Broadcast } from "phosphor-svelte";
   import { formatUpdatedAgo, radioStore } from "../../stores/radio.svelte";
@@ -178,7 +179,7 @@
   const topStationsRange = $derived(
     radioStore.topStations.periodStart === null
       ? undefined
-      : formatWeekRange(radioStore.topStations.periodStart, i18n.currentLocale),
+      : formatWeekRange(radioStore.topStations.periodStart, formatLocale()),
   );
 
   onMount(() => {

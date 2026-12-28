@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { formatLocale } from "../utils/formats";
   import { songDisplayTitle } from "../utils/songTitle";
   import { libraryRow } from "../utils/songTableRow";
   import { sameAlbum } from "$lib/utils/albumKey";
@@ -712,7 +713,7 @@
                 badge={i18n.t("artistDetail.newReleaseBadge", {}, "New release")}
                 label={release.release_name}
                 meta={release.release_date
-                  ? formatArtistDate(release.release_date, i18n.currentLocale, "short")
+                  ? formatArtistDate(release.release_date, formatLocale(), "short")
                   : undefined}
                 external
                 actionTitle={i18n.t(

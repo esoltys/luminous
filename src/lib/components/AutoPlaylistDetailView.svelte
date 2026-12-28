@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { formatDay } from "../utils/formats";
   import { libraryRow } from "../utils/songTableRow";
   import { isRemoteSource } from "../utils/remoteSource";
   import { invoke } from "@tauri-apps/api/core";
@@ -258,7 +259,7 @@
 
   let updatedLabel = $derived.by(() => {
     if (!hasBackingRow(kind) || updated === undefined) return null;
-    return new Date(updated * 1000).toLocaleDateString();
+    return formatDay(new Date(updated * 1000));
   });
 
   let totalDurationLabel = $derived.by(() => {
