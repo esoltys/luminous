@@ -110,7 +110,15 @@ const VIEW: Kind = Kind::OneOf(&["cards", "compact", "rows"]);
 
 const APP: &[Setting] = &[
     setting("language", Kind::Text),
-    setting("week_start", Kind::OneOf(&["sunday", "monday"])),
+    setting(
+        "week_start_choice",
+        Kind::OneOf(&["default", "sunday", "monday", "saturday"]),
+    ),
+    setting(
+        "date_format",
+        Kind::OneOf(&["default", "iso", "dmy", "mdy"]),
+    ),
+    setting("time_format", Kind::OneOf(&["default", "12", "24"])),
     with_default("context_enrichment_enabled", Kind::Bool, "true"),
     setting("discover_enabled", Kind::Bool),
     setting("fanart_fetch_photo", Kind::Bool),
