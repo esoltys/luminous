@@ -68,6 +68,12 @@ pub async fn set_ui_preferences(
 ) -> Result<(), String> {
     let result = crate::db::run_blocking(&state.db, move |conn| {
         for (key, slot, _) in prefs.fields() {
+            if key == "fanart_api_key" {
+                if let Err(e) = save_fanart_api_key(conn, slot) {
+                    log::error!("Failed to save the fanart.tv key: {e}");
+                }
+                continue;
+            }
             if let Err(e) = crate::sync::persist_and_record_setting(conn, key, slot.as_str()) {
                 log::error!("Failed to persist UI preference '{key}': {e}");
             }
@@ -85,6 +91,16 @@ pub async fn set_ui_preferences(
         log::error!("Failed to persist UI preferences: no DB connection ({e})");
     }
     Ok(())
+}
+
+/// Every preference is saved together, so the key is only written when it
+/// changed: one the credential store couldn't hand over reads as empty.
+fn save_fanart_api_key(conn: &rusqlite::Connection, key: &str) -> rusqlite::Result<()> {
+    use crate::secrets::{self, Secret};
+    if secrets::read(conn, Secret::FanartApiKey).unwrap_or_default() == key {
+        return Ok(());
+    }
+    secrets::write(conn, Secret::FanartApiKey, Some(key))
 }
 
 #[tauri::command]

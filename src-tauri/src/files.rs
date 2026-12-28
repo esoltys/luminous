@@ -1317,14 +1317,14 @@ struct WebDavServerRow {
 
 fn webdav_server(conn: &Connection, id: i64) -> Result<WebDavServerRow> {
     conn.query_row(
-        "SELECT url, username, password, remote_path FROM webdav_servers WHERE id = ?1",
+        "SELECT url, username, remote_path FROM webdav_servers WHERE id = ?1",
         params![id],
         |r| {
             Ok(WebDavServerRow {
                 url: r.get(0)?,
                 username: r.get(1)?,
-                password: r.get(2)?,
-                remote_path: r.get(3)?,
+                password: crate::secrets::read(conn, crate::secrets::Secret::WebDavPassword(id)),
+                remote_path: r.get(2)?,
             })
         },
     )

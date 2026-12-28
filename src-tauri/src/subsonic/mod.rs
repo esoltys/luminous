@@ -11,17 +11,20 @@ pub use luminous_remote::subsonic::*;
 pub mod report;
 pub mod sync;
 
+use crate::secrets::{self, Secret};
+
 /// A saved server's `(url, credentials)`. `Ok(None)` when no server has that id.
 pub fn load_auth(conn: &rusqlite::Connection, server_id: i64) -> Result<Option<(String, Auth)>> {
     use rusqlite::OptionalExtension;
-    let row: Option<(String, String, Option<String>, String)> = conn
+    let row: Option<(String, String, String)> = conn
         .query_row(
-            "SELECT url, username, password, auth_mode FROM subsonic_servers WHERE id = ?1",
+            "SELECT url, username, auth_mode FROM subsonic_servers WHERE id = ?1",
             rusqlite::params![server_id],
-            |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?)),
+            |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
         )
         .optional()?;
-    Ok(row.map(|(url, username, secret, mode)| {
+    Ok(row.map(|(url, username, mode)| {
+        let secret = secrets::read(conn, Secret::SubsonicSecret(server_id));
         let auth = Auth::new(
             AuthMode::from_db(&mode),
             &username,

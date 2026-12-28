@@ -1702,20 +1702,7 @@ pub struct FanartKeyStatus {
 
 #[tauri::command]
 pub async fn get_fanart_key_status(state: State<'_, AppState>) -> Result<FanartKeyStatus, String> {
-    let stored_custom_key = crate::db::run_blocking(&state.db, |conn| {
-        Ok(conn
-            .query_row(
-                "SELECT value FROM app_state WHERE key = 'fanart_api_key'",
-                [],
-                |row| row.get::<_, String>(0),
-            )
-            .ok())
-    })
-    .await
-    .ok()
-    .flatten()
-    .filter(|k| !k.trim().is_empty())
-    .is_some();
+    let stored_custom_key = stored_fanart_api_key(&state).await.is_some();
 
     let has_env_key = std::env::var("FANART_API_KEY")
         .ok()
@@ -1778,27 +1765,26 @@ pub struct ArtistImageRetrievalResult {
     pub profile: ArtistProfile,
 }
 
-/// Reads the settings-stored fanart.tv API key (`fanart_api_key` in the
-/// generic `app_state` KV table), falling back to the `FANART_API_KEY`
+/// Reads the settings-stored fanart.tv API key, falling back to the `FANART_API_KEY`
 /// environment variable when unset — same precedence AcoustID's API key
 /// used before it was removed (#847).
 async fn resolve_fanart_api_key(state: &State<'_, AppState>) -> Option<String> {
-    let stored: Option<String> = crate::db::run_blocking(&state.db, |conn| {
-        Ok(conn
-            .query_row(
-                "SELECT value FROM app_state WHERE key = 'fanart_api_key'",
-                [],
-                |row| row.get::<_, String>(0),
-            )
-            .ok())
+    stored_fanart_api_key(state)
+        .await
+        .or_else(crate::artist_image::resolve_fanart_env_or_compile_key)
+}
+
+async fn stored_fanart_api_key(state: &State<'_, AppState>) -> Option<String> {
+    crate::db::run_blocking(&state.db, |conn| {
+        Ok(crate::secrets::read(
+            conn,
+            crate::secrets::Secret::FanartApiKey,
+        ))
     })
     .await
     .ok()
-    .flatten();
-
-    stored
-        .filter(|k| !k.trim().is_empty())
-        .or_else(crate::artist_image::resolve_fanart_env_or_compile_key)
+    .flatten()
+    .filter(|k| !k.trim().is_empty())
 }
 
 /// Downloads one fetched artist image into the covers cache and returns its

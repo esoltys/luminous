@@ -196,6 +196,8 @@ xattr = "1"
 # pure-Rust client, replacing souvlaki's `use_zbus` backend.
 zbus = { version = "5", default-features = false, features = ["tokio"] }
 zvariant = "5"
+# Secret Service (or, in Flatpak, the secret portal) for saved sign-ins (#3406).
+oo7 = "0.7"
 
 [dev-dependencies]
 luminous-audio = { path = "../crates/luminous-audio", features = ["test-util"] }

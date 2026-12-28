@@ -16,24 +16,25 @@ pub use luminous_remote::webdav::*;
 /// credentials, so plain HTTP streams are untouched.
 pub fn resolve_auth_header(conn: &rusqlite::Connection, song_url: &str) -> Option<String> {
     let mut stmt = conn
-        .prepare("SELECT url, username, password FROM webdav_servers")
+        .prepare("SELECT id, url, username FROM webdav_servers")
         .ok()?;
     let servers = stmt
         .query_map([], |r| {
             Ok((
-                r.get::<_, String>(0)?,
-                r.get::<_, Option<String>>(1)?,
+                r.get::<_, i64>(0)?,
+                r.get::<_, String>(1)?,
                 r.get::<_, Option<String>>(2)?,
             ))
         })
         .ok()?;
-    let (_, user, pass) = servers
+    let (id, _, user) = servers
         .flatten()
-        .filter(|(url, ..)| crate::collection::song_matches_webdav_server(song_url, url))
-        .max_by_key(|(url, ..)| {
+        .filter(|(_, url, _)| crate::collection::song_matches_webdav_server(song_url, url))
+        .max_by_key(|(_, url, _)| {
             reqwest::Url::parse(url).map_or(0, |u| u.path().trim_end_matches('/').len())
         })?;
-    let (user, pass) = (user?, pass?);
+    let user = user?;
+    let pass = crate::secrets::read(conn, crate::secrets::Secret::WebDavPassword(id))?;
     use base64::Engine;
     let encoded = base64::engine::general_purpose::STANDARD.encode(format!("{user}:{pass}"));
     Some(format!("Basic {encoded}"))
@@ -104,10 +105,10 @@ mod tests {
     fn test_resolve_auth_header_uses_the_matching_servers_credentials() {
         let conn = rusqlite::Connection::open_in_memory().unwrap();
         conn.execute_batch(
-            "CREATE TABLE webdav_servers (url TEXT, username TEXT, password TEXT);
-             INSERT INTO webdav_servers VALUES ('http://nas/dav', 'a', 'b');
-             INSERT INTO webdav_servers VALUES ('http://nas/dav/kids', 'c', 'd');
-             INSERT INTO webdav_servers VALUES ('http://open/dav', NULL, NULL);",
+            "CREATE TABLE webdav_servers (id INTEGER PRIMARY KEY, url TEXT, username TEXT, password TEXT);
+             INSERT INTO webdav_servers (url, username, password) VALUES ('http://nas/dav', 'a', 'b');
+             INSERT INTO webdav_servers (url, username, password) VALUES ('http://nas/dav/kids', 'c', 'd');
+             INSERT INTO webdav_servers (url, username, password) VALUES ('http://open/dav', NULL, NULL);",
         )
         .unwrap();
         // base64("a:b") / base64("c:d")
