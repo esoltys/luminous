@@ -578,7 +578,8 @@ pub fn extract_and_strip_machine_state(
              'onedrive_machine_nickname',
              'default_library_path'
          );
-         DELETE FROM app_state WHERE key LIKE 'window_%';",
+         DELETE FROM app_state WHERE key LIKE 'window_%';
+         INSERT OR REPLACE INTO app_state (key, value) VALUES ('settings_files_seen', '1');",
     )
     .map_err(|e| format!("Failed to strip per-machine state from restore: {e}"))?;
 

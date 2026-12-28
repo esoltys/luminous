@@ -3047,6 +3047,11 @@ export const hi = {
     setFailed: "कवर आर्ट सेट नहीं हो सका: {error}",
     resetFailed: "कवर आर्ट रीसेट नहीं हो सका: {error}",
   },
+  settingsFiles: {
+    unreadableLine:
+      "{file} पढ़ी नहीं जा सकी (पंक्ति {line})। फ़ाइल ठीक होने तक Luminous आपकी पिछली सेटिंग्स का उपयोग कर रहा है।",
+    unusable: "{file} का उपयोग नहीं हो सका। Luminous आपकी पिछली सेटिंग्स का उपयोग कर रहा है।",
+  },
   errors: {
     streamSignInRejected: "सर्वर ने पहुँच अस्वीकार कर दी। इस स्रोत का साइन-इन जाँचें।",
     streamNotFound: "गाना अब सर्वर पर नहीं है। स्रोत को दोबारा स्कैन करें।",

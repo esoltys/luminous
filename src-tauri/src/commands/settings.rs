@@ -30,6 +30,15 @@ pub async fn set_app_setting(
     Ok(())
 }
 
+/// Settings files that couldn't be read. Empty where the files aren't in use.
+#[tauri::command]
+pub fn get_settings_file_problems(app: tauri::AppHandle) -> Vec<crate::settings_files::Problem> {
+    use tauri::Manager;
+    app.try_state::<std::sync::Arc<crate::settings_files::SettingsFiles>>()
+        .map(|files| files.problems())
+        .unwrap_or_default()
+}
+
 /// Progress of background `sync_key` audio-packet hashing (#2880),
 /// for the Settings → Sources activity card.
 #[tauri::command]
