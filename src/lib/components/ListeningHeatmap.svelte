@@ -175,7 +175,7 @@
       ? rows.map((row) => {
           const cell = row[row.length - 1];
           if (!cell) return "";
-          return dateFromKey(cell.date).toLocaleDateString(i18n.currentLocale, {
+          return dateFromKey(cell.date).toLocaleDateString(prefs.formatLocale, {
             weekday: "short",
           });
         })
@@ -188,7 +188,7 @@
       ? columns.map((column) => {
           const firstOfMonth = column.find((cell) => !cell.future && cell.date.endsWith("-01"));
           if (!firstOfMonth) return "";
-          return dateFromKey(firstOfMonth.date).toLocaleDateString(i18n.currentLocale, {
+          return dateFromKey(firstOfMonth.date).toLocaleDateString(prefs.formatLocale, {
             month: "short",
           });
         })
@@ -201,7 +201,7 @@
   let calendarDayLabels = $derived(
     mode === "calendar" && columns.length > 0
       ? columns[columns.length - 1].map((cell) =>
-          dateFromKey(cell.date).toLocaleDateString(i18n.currentLocale, { weekday: "short" }),
+          dateFromKey(cell.date).toLocaleDateString(prefs.formatLocale, { weekday: "short" }),
         )
       : [],
   );
@@ -235,7 +235,7 @@
   }
 
   function cellLabel(cell: HeatmapCell): string {
-    const date = dateFromKey(cell.date).toLocaleDateString(i18n.currentLocale, {
+    const date = dateFromKey(cell.date).toLocaleDateString(prefs.formatLocale, {
       weekday: "short",
       month: "short",
       day: "numeric",
@@ -325,7 +325,7 @@
               </div>
             </div>
             <span class="text-[10px] text-brand-text-secondary">
-              {dateFromKey(cell.date).toLocaleDateString(i18n.currentLocale, { weekday: "short" })}
+              {dateFromKey(cell.date).toLocaleDateString(prefs.formatLocale, { weekday: "short" })}
             </span>
           </button>
         {/each}

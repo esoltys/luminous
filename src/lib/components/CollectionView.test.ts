@@ -1,4 +1,5 @@
 import "@testing-library/jest-dom";
+import { formatDate } from "../utils/formatters";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, fireEvent } from "@testing-library/svelte";
 import CollectionView from "./CollectionView.svelte";
@@ -337,11 +338,11 @@ describe("CollectionView.svelte", () => {
     navigationStore.activeSubTab = "songs";
     collectionStore.visibleColumns.added = true;
     mockSongs[0].added = 1700000000;
-    // formatDateAdded falls back to Date.toLocaleDateString() for anything
+    // formatDateAdded falls back to the absolute date for anything
     // more than 6 days old, which renders in whatever locale the test
     // environment defaults to (not necessarily en-US) — compute the
     // expected string the same way rather than hardcoding one locale's format.
-    const expectedDate = new Date(1700000000 * 1000).toLocaleDateString();
+    const expectedDate = formatDate(1700000000);
     const { getByText } = render(CollectionView);
 
     const addedCell = getByText(expectedDate).closest("div");

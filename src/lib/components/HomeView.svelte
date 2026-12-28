@@ -120,7 +120,7 @@
   const topAlbumsRange = $derived(
     topAlbumsPeriodStart === null
       ? undefined
-      : formatWeekRange(topAlbumsPeriodStart, i18n.currentLocale),
+      : formatWeekRange(topAlbumsPeriodStart, prefs.formatLocale),
   );
 
   const timeOfDayGreeting = $derived.by((): string => {

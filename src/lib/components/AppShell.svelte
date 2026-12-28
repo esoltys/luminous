@@ -98,14 +98,6 @@
     dockVisible && doesPlayerDockCoverLeft(windowLayoutStore.viewportWidth, effectiveSidebarWidth),
   );
 
-  function handleWelcomeGetStarted() {
-    // Unconditional: this is an explicit user request to start the tour, not
-    // the auto-resume-on-launch path in +layout.svelte — it should never be
-    // suppressed by a hasCompleted flag left over from a previous run.
-    welcomeStore.markSeen();
-    walkthroughStore.start();
-  }
-
   // Immersive ambient background: a layered-ellipse SVG gradient tinted from
   // the current song's extracted artwork colors, seeded by song id so it's
   // stable while a track plays and only regenerates on track change. This
@@ -480,7 +472,7 @@
   {/if}
 
   {#if welcomeStore.initialized && !welcomeStore.hasSeen}
-    <WelcomeScreen onGetStarted={handleWelcomeGetStarted} />
+    <WelcomeScreen onDone={() => welcomeStore.markSeen()} />
   {/if}
 
   {#if updateModalStore.isOpen && welcomeStore.initialized && welcomeStore.hasSeen}

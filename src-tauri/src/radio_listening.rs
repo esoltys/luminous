@@ -8,7 +8,7 @@
 //! The chart needs no snapshot table: every week is ranked from the raw hours.
 
 use crate::radio_directory::{find_station, RadioDirectoryStation};
-use crate::weekly_chart::{chart_movement, chart_week, charted_week, week_starts_sunday};
+use crate::weekly_chart::{chart_movement, chart_week, charted_week, week_start_day};
 use anyhow::Result;
 use rusqlite::{params, Connection};
 use serde::Serialize;
@@ -93,13 +93,13 @@ fn top_stations_at(
     now: i64,
     tz: &jiff::tz::TimeZone,
 ) -> Result<TopStationsChart> {
-    let start_sunday = week_starts_sunday(conn);
+    let first_day = week_start_day(conn);
     let mut stations = HashMap::new();
     let mut rank = |from: i64, to: i64| -> Result<Vec<RadioDirectoryStation>> {
         rank_between(conn, from, to, limit, hide_unsupported, &mut stations)
     };
 
-    let (week, ranked) = charted_week(now, start_sunday, tz, &mut rank)?;
+    let (week, ranked) = charted_week(now, first_day, tz, &mut rank)?;
     if ranked.is_empty() {
         return Ok(TopStationsChart::default());
     }
@@ -113,7 +113,7 @@ fn top_stations_at(
     let mut later_start = week.starts_at;
     let mut weeks_back = 1;
     while later_start > first_hour {
-        let earlier = chart_week(later_start - 1, start_sunday, tz);
+        let earlier = chart_week(later_start - 1, first_day, tz);
         for (i, station) in rank(earlier.starts_at, later_start)?
             .into_iter()
             .enumerate()

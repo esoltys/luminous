@@ -1,4 +1,5 @@
 import "@testing-library/jest-dom";
+import { formatDate } from "../utils/formatters";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, fireEvent } from "@testing-library/svelte";
 import { tick } from "svelte";
@@ -166,7 +167,7 @@ describe("SongTable.svelte — Last Played column", () => {
   it("renders absolute date for a song played over 6 days ago", () => {
     const tenDaysAgoSec = Math.floor(Date.now() / 1000) - 10 * 24 * 3600;
     const song: Song = { ...baseSong, lastplayed: tenDaysAgoSec };
-    const expectedDate = new Date(tenDaysAgoSec * 1000).toLocaleDateString();
+    const expectedDate = formatDate(tenDaysAgoSec);
     const { getByText } = renderTable([{ key: "1", song }]);
 
     expect(getByText(expectedDate)).toBeInTheDocument();

@@ -271,6 +271,21 @@ describe("WalkthroughStore", () => {
     expect(windowLayoutStore.rightPanelVisible).toBe(false);
   });
 
+  it("waits for the library to hold songs before auto-resuming", () => {
+    walkthroughStore.initialized = true;
+    walkthroughStore.dismissedThisSession = false;
+    walkthroughStore.isActive = false;
+    walkthroughStore.seenStepIds = new Set();
+    collectionStore.stats.total_songs = 0;
+
+    walkthroughStore.resumeIfNeeded();
+    expect(walkthroughStore.isActive).toBe(false);
+
+    collectionStore.stats.total_songs = 1;
+    walkthroughStore.resumeIfNeeded();
+    expect(walkthroughStore.isActive).toBe(true);
+  });
+
   describe("skipping steps unavailable in the current app state", () => {
     it("skips collection-view when the library is empty", () => {
       collectionStore.stats.total_songs = 0;

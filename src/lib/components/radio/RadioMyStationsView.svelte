@@ -178,7 +178,7 @@
   const topStationsRange = $derived(
     radioStore.topStations.periodStart === null
       ? undefined
-      : formatWeekRange(radioStore.topStations.periodStart, i18n.currentLocale),
+      : formatWeekRange(radioStore.topStations.periodStart, prefs.formatLocale),
   );
 
   onMount(() => {

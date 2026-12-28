@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeEach, vi, afterEach } from "vitest";
+import { formatDate } from "./formatters";
 import { formatDateAdded, formatWeekRange } from "./date";
 import { i18n } from "../stores/i18n.svelte";
 
@@ -66,7 +67,7 @@ describe("formatDateAdded", () => {
   it("falls back to absolute date string after 6 days", () => {
     const tenDaysAgo = new Date("2026-09-03T12:00:00Z");
     const tenDaysAgoSec = Math.floor(tenDaysAgo.getTime() / 1000);
-    const expected = new Date(tenDaysAgoSec * 1000).toLocaleDateString();
+    const expected = formatDate(tenDaysAgoSec);
     expect(formatDateAdded(tenDaysAgoSec)).toBe(expected);
   });
 });
