@@ -323,6 +323,9 @@ fn apply_pending_restore(app_data_dir: &std::path::Path, db_path: &std::path::Pa
             })
             .unwrap_or_default();
 
+        // A backup carries no sign-ins; keep any this database itself holds.
+        let held_secrets = crate::secrets::hold_database_secrets(&dst);
+
         let backup = rusqlite::backup::Backup::new(&src, &mut dst)
             .context("failed to initialize SQLite restore backup")?;
         backup
@@ -336,6 +339,7 @@ fn apply_pending_restore(app_data_dir: &std::path::Path, db_path: &std::path::Pa
                 rusqlite::params![dir.path, dir.nickname, dir.icon, dir.color],
             );
         }
+        crate::secrets::restore_database_secrets(&dst, held_secrets);
         for (key, value) in preserved_audio {
             let _ = dst.execute(
                 "INSERT OR REPLACE INTO app_state (key, value) VALUES (?1, ?2)",

@@ -4,6 +4,7 @@
 //! as dismissible suggestions in `sync_suggested_folders`).
 
 use super::{device_id, record_best_effort};
+use crate::secrets::{self, Secret};
 use anyhow::Result;
 use luminous_remote::onedrive::normalize_drive_id;
 use luminous_sync::{
@@ -249,25 +250,39 @@ fn remove_music_source(conn: &Connection, source_key: &str) -> Result<bool> {
         let Some((url, path)) = rest.split_once('|') else {
             return Ok(false);
         };
-        let n = conn.execute(
-            "DELETE FROM webdav_servers
-             WHERE LOWER(RTRIM(TRIM(url), '/')) = ?1
-               AND CASE WHEN TRIM(remote_path) = '' THEN '/' ELSE TRIM(remote_path) END = ?2",
-            params![url, path],
-        )?;
-        return Ok(n > 0);
+        let ids = conn
+            .prepare(
+                "SELECT id FROM webdav_servers
+                 WHERE LOWER(RTRIM(TRIM(url), '/')) = ?1
+                   AND CASE WHEN TRIM(remote_path) = '' THEN '/' ELSE TRIM(remote_path) END = ?2",
+            )?
+            .query_map(params![url, path], |r| r.get::<_, i64>(0))?
+            .collect::<rusqlite::Result<Vec<_>>>()?;
+        for &id in &ids {
+            secrets::delete_row(conn, Secret::WebDavPassword(id), || {
+                conn.execute("DELETE FROM webdav_servers WHERE id = ?1", params![id])
+            })?;
+        }
+        return Ok(!ids.is_empty());
     }
 
     if let Some(rest) = source_key.strip_prefix("subsonic:") {
         let Some((url, username)) = rest.split_once('|') else {
             return Ok(false);
         };
-        let n = conn.execute(
-            "DELETE FROM subsonic_servers
-             WHERE LOWER(RTRIM(TRIM(url), '/')) = ?1 AND TRIM(username) = ?2",
-            params![url, username],
-        )?;
-        return Ok(n > 0);
+        let ids = conn
+            .prepare(
+                "SELECT id FROM subsonic_servers
+                 WHERE LOWER(RTRIM(TRIM(url), '/')) = ?1 AND TRIM(username) = ?2",
+            )?
+            .query_map(params![url, username], |r| r.get::<_, i64>(0))?
+            .collect::<rusqlite::Result<Vec<_>>>()?;
+        for &id in &ids {
+            secrets::delete_row(conn, Secret::SubsonicSecret(id), || {
+                conn.execute("DELETE FROM subsonic_servers WHERE id = ?1", params![id])
+            })?;
+        }
+        return Ok(!ids.is_empty());
     }
 
     if let Some(rest) = source_key.strip_prefix("onedrive:") {

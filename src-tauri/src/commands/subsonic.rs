@@ -7,6 +7,7 @@ use crate::covermanager::CoverManager;
 use crate::db::Database;
 use crate::models::{SongSource, SubsonicServer, SubsonicSyncStats};
 use crate::remote_scheduler::{RemoteKind, SyncGuard};
+use crate::secrets::{self, Secret};
 use crate::subsonic::sync;
 use crate::subsonic::{
     load_auth, Auth, AuthMode, ServerProbe, SubsonicApiError, SubsonicClient, URI_SCHEME,
@@ -56,7 +57,16 @@ fn load_server(conn: &rusqlite::Connection, id: i64) -> Result<SubsonicServer, S
         params![id],
         row_to_subsonic_server,
     )
+    .map(|server| with_saved_secret(conn, server))
     .map_err(|e| e.to_string())
+}
+
+/// Clears `needs_password` for a server whose secret is in the credential
+/// store, which the row alone can't tell.
+fn with_saved_secret(conn: &rusqlite::Connection, mut server: SubsonicServer) -> SubsonicServer {
+    server.needs_password =
+        server.needs_password && secrets::read(conn, Secret::SubsonicSecret(server.id)).is_none();
+    server
 }
 
 /// Stored `(url, credentials)` for a saved server.
@@ -103,7 +113,10 @@ pub async fn list_subsonic_servers(
             "SELECT {SUBSONIC_SERVER_COLUMNS} FROM subsonic_servers ORDER BY created_at ASC, id ASC"
         ))?;
         let rows = stmt.query_map([], row_to_subsonic_server)?;
-        Ok(rows.flatten().collect())
+        Ok(rows
+            .flatten()
+            .map(|server| with_saved_secret(conn, server))
+            .collect())
     })
     .await
     .map_err(|e| e.to_string())?;
@@ -264,29 +277,35 @@ pub async fn save_subsonic_server(
                 return Err(missing_secret(auth_mode).into());
             }
         }
-        conn.execute(
-            "UPDATE subsonic_servers
-             SET name = ?1, url = ?2, username = ?3, password = COALESCE(?4, password), enabled = ?5,
-                 nickname = ?6, icon = ?7, color = ?8, auto_sync_enabled = ?9,
-                 sync_interval_minutes = ?10, report_plays = ?11, auth_mode = ?12
-             WHERE id = ?13",
-            params![
-                name,
-                url,
-                username,
-                password,
-                enabled,
-                nickname,
-                icon,
-                color,
-                auto_sync_enabled,
-                sync_interval_minutes,
-                report_plays,
-                auth_mode.as_str(),
-                server_id
-            ],
+        secrets::update_row(
+            &conn,
+            Secret::SubsonicSecret(server_id),
+            password.as_deref(),
+            || {
+                conn.execute(
+                    "UPDATE subsonic_servers
+                     SET name = ?1, url = ?2, username = ?3, enabled = ?4,
+                         nickname = ?5, icon = ?6, color = ?7, auto_sync_enabled = ?8,
+                         sync_interval_minutes = ?9, report_plays = ?10, auth_mode = ?11
+                     WHERE id = ?12",
+                    params![
+                        name,
+                        url,
+                        username,
+                        enabled,
+                        nickname,
+                        icon,
+                        color,
+                        auto_sync_enabled,
+                        sync_interval_minutes,
+                        report_plays,
+                        auth_mode.as_str(),
+                        server_id
+                    ],
+                )
+            },
         )
-        .map_err(|e| e.to_string())?;
+        .map_err(|e: rusqlite::Error| e.to_string())?;
         if let Some((old_url, old_user)) = prev_key_parts {
             if luminous_sync::subsonic_source_key(&old_url, &old_user)
                 != luminous_sync::subsonic_source_key(&url, &username)
@@ -297,13 +316,12 @@ pub async fn save_subsonic_server(
         server_id
     } else {
         conn.execute(
-            "INSERT INTO subsonic_servers (name, url, username, password, enabled, nickname, icon, color, auto_sync_enabled, sync_interval_minutes, report_plays, auth_mode)
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12)",
+            "INSERT INTO subsonic_servers (name, url, username, enabled, nickname, icon, color, auto_sync_enabled, sync_interval_minutes, report_plays, auth_mode)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)",
             params![
                 name,
                 url,
                 username,
-                password,
                 enabled,
                 nickname,
                 icon,
@@ -315,7 +333,10 @@ pub async fn save_subsonic_server(
             ],
         )
         .map_err(|e| e.to_string())?;
-        conn.last_insert_rowid()
+        let new_id = conn.last_insert_rowid();
+        secrets::write(&conn, Secret::SubsonicSecret(new_id), password.as_deref())
+            .map_err(|e| e.to_string())?;
+        new_id
     };
 
     let mut saved = load_server(&conn, saved_id)?;
@@ -366,7 +387,9 @@ pub async fn delete_subsonic_server(
             "UPDATE songs SET unavailable = 1 WHERE source = ?1 AND substr(path, 1, length(?2)) = ?2",
             params![SongSource::SUBSONIC_ID, format!("{URI_SCHEME}{id}/")],
         )?;
-        tx.execute("DELETE FROM subsonic_servers WHERE id = ?1", params![id])?;
+        secrets::delete_row(&tx, Secret::SubsonicSecret(id), || {
+            tx.execute("DELETE FROM subsonic_servers WHERE id = ?1", params![id])
+        })?;
         if let Some((url, username)) = server_meta {
             crate::sync::sources::record_subsonic_removed(&tx, &url, &username);
         }

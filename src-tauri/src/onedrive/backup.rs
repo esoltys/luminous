@@ -357,6 +357,10 @@ pub fn create_snapshot_bytes(
         backup
             .run_to_completion(256, Duration::from_millis(5), None)
             .map_err(|e| format!("SQLite online backup failed: {e}"))?;
+        drop(backup);
+        // Saved passwords and sign-ins never leave the machine.
+        crate::secrets::strip(&dst)
+            .map_err(|e| format!("Failed to remove sign-ins from the snapshot: {e}"))?;
         (
             encode_custom_covers_archive(&src, &app_data_dir.join("covers")),
             read_machine_nickname(&src),
@@ -1051,6 +1055,13 @@ async fn prune_old_backups(graph: &GraphClient, retention_count: usize) -> Resul
     Ok(())
 }
 
+/// Drops a half-uploaded snapshot staged by a version that still put saved
+/// sign-ins in it, so it is neither resumed nor left on disk.
+pub fn discard_staged_upload(conn: &Connection, app_data_dir: &Path) {
+    let _ = std::fs::remove_file(app_data_dir.join(PENDING_BACKUP_FILE));
+    write_app_state(conn, KEY_PENDING_SESSION, None);
+}
+
 pub fn load_pending_suggestions(app_data_dir: &Path) -> Option<RestoreSuggestions> {
     let path = app_data_dir.join(PENDING_SUGGESTIONS_FILE);
     let raw = std::fs::read_to_string(path).ok()?;
@@ -1344,6 +1355,37 @@ mod tests {
         fn force_refresh(&self) -> BoxFuture<'_, Result<String, GraphError>> {
             Box::pin(async { Ok("test-tok".to_string()) })
         }
+    }
+
+    #[test]
+    fn a_snapshot_carries_no_saved_sign_ins() {
+        let dir = tempfile::tempdir().unwrap();
+        let db = Database::new(dir.path().to_path_buf()).unwrap();
+        db.pool
+            .get()
+            .unwrap()
+            .execute_batch(
+                "INSERT INTO subsonic_servers (name, url, username, password)
+                     VALUES ('s', 'https://x', 'u', 'NEEDLE-SERVER');
+                 INSERT OR REPLACE INTO app_state (key, value)
+                     VALUES ('lastfm_session_key', 'NEEDLE-SESSION');",
+            )
+            .unwrap();
+
+        let (_, envelope) = create_snapshot_bytes(&db, dir.path(), "1.0.0").unwrap();
+        let restored = dir.path().join("restored.db");
+        decode_and_verify_snapshot(&envelope, &restored).unwrap();
+        let bytes = std::fs::read(&restored).unwrap();
+        assert!(!bytes.windows(6).any(|w| w == b"NEEDLE"));
+
+        // The live database is untouched.
+        let password: String = db
+            .pool
+            .get()
+            .unwrap()
+            .query_row("SELECT password FROM subsonic_servers", [], |r| r.get(0))
+            .unwrap();
+        assert_eq!(password, "NEEDLE-SERVER");
     }
 
     #[test]

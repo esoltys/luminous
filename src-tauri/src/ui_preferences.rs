@@ -273,6 +273,8 @@ pub fn load_ui_preferences(conn: &rusqlite::Connection) -> UiPreferences {
             *slot = v == "true";
         }
     }
+    prefs.fanart_api_key =
+        crate::secrets::read(conn, crate::secrets::Secret::FanartApiKey).unwrap_or_default();
     prefs
 }
 

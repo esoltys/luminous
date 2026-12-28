@@ -4,6 +4,7 @@ use crate::covermanager::{best_folder_art, CoverManager};
 use crate::db::Database;
 use crate::models::{SongSource, WebDavServer, WebDavSyncStats};
 use crate::remote_scheduler::{RemoteKind, SyncGuard};
+use crate::secrets::{self, Secret};
 use crate::webdav::{detect_filetype_from_url, WebDavClient, WebDavProbeExt};
 use crate::AppState;
 use rusqlite::params;
@@ -91,6 +92,23 @@ pub(crate) const WEBDAV_NEEDS_PASSWORD_SQL: &str =
 
 const WEBDAV_SERVER_COLUMNS: &str = "id, name, url, username, remote_path, enabled, sync_status, last_synced_at, created_at, nickname, icon, color, auto_sync_enabled, sync_interval_minutes, (username IS NOT NULL AND TRIM(username) != '' AND (password IS NULL OR password = ''))";
 
+/// Clears `needs_password` for a server whose password is in the credential
+/// store, which the row alone can't tell.
+fn with_saved_password(conn: &rusqlite::Connection, mut server: WebDavServer) -> WebDavServer {
+    server.needs_password =
+        server.needs_password && secrets::read(conn, Secret::WebDavPassword(server.id)).is_none();
+    server
+}
+
+fn load_server(conn: &rusqlite::Connection, id: i64) -> rusqlite::Result<WebDavServer> {
+    conn.query_row(
+        &format!("SELECT {WEBDAV_SERVER_COLUMNS} FROM webdav_servers WHERE id = ?1"),
+        params![id],
+        row_to_webdav_server,
+    )
+    .map(|server| with_saved_password(conn, server))
+}
+
 fn row_to_webdav_server(row: &rusqlite::Row) -> rusqlite::Result<WebDavServer> {
     Ok(WebDavServer {
         id: row.get(0)?,
@@ -148,40 +166,33 @@ pub async fn save_webdav_server(
                 |r| Ok((r.get(0)?, r.get(1)?)),
             )
             .ok();
-        if let Some(pass) = password {
-            conn.execute(
-                "UPDATE webdav_servers
-                 SET name = ?1, url = ?2, username = ?3, password = ?4, remote_path = ?5, enabled = ?6,
-                     nickname = ?7, icon = ?8, color = ?9, auto_sync_enabled = ?10, sync_interval_minutes = ?11
-                 WHERE id = ?12",
-                params![
-                    name, url, username, pass, remote_path_val, enabled_val, nickname, icon, color,
-                    auto_sync_enabled_val, sync_interval_minutes_val, server_id
-                ],
-            )
-            .map_err(|e| e.to_string())?;
-        } else {
-            conn.execute(
-                "UPDATE webdav_servers
-                 SET name = ?1, url = ?2, username = ?3, remote_path = ?4, enabled = ?5,
-                     nickname = ?6, icon = ?7, color = ?8, auto_sync_enabled = ?9, sync_interval_minutes = ?10
-                 WHERE id = ?11",
-                params![
-                    name,
-                    url,
-                    username,
-                    remote_path_val,
-                    enabled_val,
-                    nickname,
-                    icon,
-                    color,
-                    auto_sync_enabled_val,
-                    sync_interval_minutes_val,
-                    server_id
-                ],
-            )
-            .map_err(|e| e.to_string())?;
-        }
+        secrets::update_row(
+            &conn,
+            Secret::WebDavPassword(server_id),
+            password.as_deref(),
+            || {
+                conn.execute(
+                    "UPDATE webdav_servers
+                     SET name = ?1, url = ?2, username = ?3, remote_path = ?4, enabled = ?5,
+                         nickname = ?6, icon = ?7, color = ?8, auto_sync_enabled = ?9, sync_interval_minutes = ?10
+                     WHERE id = ?11",
+                    params![
+                        name,
+                        url,
+                        username,
+                        remote_path_val,
+                        enabled_val,
+                        nickname,
+                        icon,
+                        color,
+                        auto_sync_enabled_val,
+                        sync_interval_minutes_val,
+                        server_id
+                    ],
+                )
+            },
+        )
+        .map_err(|e: rusqlite::Error| e.to_string())?;
 
         // A changed URL, credentials or remote path invalidates what the
         // folder etags were recorded against: the next sync lists everything.
@@ -200,30 +211,22 @@ pub async fn save_webdav_server(
             }
         }
 
-        conn.query_row(
-            &format!("SELECT {WEBDAV_SERVER_COLUMNS} FROM webdav_servers WHERE id = ?1"),
-            params![server_id],
-            row_to_webdav_server,
-        )
-        .map_err(|e| e.to_string())?
+        load_server(&conn, server_id).map_err(|e| e.to_string())?
     } else {
         conn.execute(
-            "INSERT INTO webdav_servers (name, url, username, password, remote_path, enabled, nickname, icon, color, auto_sync_enabled, sync_interval_minutes)
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)",
+            "INSERT INTO webdav_servers (name, url, username, remote_path, enabled, nickname, icon, color, auto_sync_enabled, sync_interval_minutes)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)",
             params![
-                name, url, username, password, remote_path_val, enabled_val, nickname, icon, color,
+                name, url, username, remote_path_val, enabled_val, nickname, icon, color,
                 auto_sync_enabled_val, sync_interval_minutes_val
             ],
         )
         .map_err(|e| e.to_string())?;
 
         let new_id = conn.last_insert_rowid();
-        conn.query_row(
-            &format!("SELECT {WEBDAV_SERVER_COLUMNS} FROM webdav_servers WHERE id = ?1"),
-            params![new_id],
-            row_to_webdav_server,
-        )
-        .map_err(|e| e.to_string())?
+        secrets::write(&conn, Secret::WebDavPassword(new_id), password.as_deref())
+            .map_err(|e| e.to_string())?;
+        load_server(&conn, new_id).map_err(|e| e.to_string())?
     };
 
     // Reschedule (or cancel) this server's auto-sync timer to reflect the
@@ -315,8 +318,10 @@ pub async fn delete_webdav_server(
 
         tx.execute("DELETE FROM webdav_cache WHERE server_id = ?1", params![id])
             .map_err(|e| e.to_string())?;
-        tx.execute("DELETE FROM webdav_servers WHERE id = ?1", params![id])
-            .map_err(|e| e.to_string())?;
+        secrets::delete_row(&tx, Secret::WebDavPassword(id), || {
+            tx.execute("DELETE FROM webdav_servers WHERE id = ?1", params![id])
+        })
+        .map_err(|e| e.to_string())?;
         if let Some((url, remote_path)) = server_meta {
             crate::sync::sources::record_webdav_removed(&tx, &url, &remote_path);
         }
@@ -355,13 +360,14 @@ pub async fn check_webdav_connection(id: i64, state: State<'_, AppState>) -> Res
     let db = state.db.clone();
     tokio::task::spawn_blocking(move || {
         let conn = db.pool.get().map_err(|e| e.to_string())?;
-        let (url, username, password): (String, Option<String>, Option<String>) = conn
+        let (url, username): (String, Option<String>) = conn
             .query_row(
-                "SELECT url, username, password FROM webdav_servers WHERE id = ?1",
+                "SELECT url, username FROM webdav_servers WHERE id = ?1",
                 params![id],
-                |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
+                |row| Ok((row.get(0)?, row.get(1)?)),
             )
             .map_err(|e| e.to_string())?;
+        let password = secrets::read(&conn, Secret::WebDavPassword(id));
         let client = WebDavClient::new(url, username, password, crate::APP_USER_AGENT)
             .map_err(|e| e.to_string())?;
         client.test_connection().map_err(|e| e.to_string())
@@ -420,13 +426,14 @@ pub async fn sync_webdav_server_inner(
         let conn = db.pool.get().map_err(|e| e.to_string())?;
 
         // Retrieve server credentials & config
-        let (server_name, url, username, password, remote_path): (String, String, Option<String>, Option<String>, String) = conn
+        let (server_name, url, username, remote_path): (String, String, Option<String>, String) = conn
             .query_row(
-                "SELECT name, url, username, password, remote_path FROM webdav_servers WHERE id = ?1",
+                "SELECT name, url, username, remote_path FROM webdav_servers WHERE id = ?1",
                 params![id],
-                |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?, row.get(4)?)),
+                |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?)),
             )
             .map_err(|e| e.to_string())?;
+        let password = secrets::read(&conn, Secret::WebDavPassword(id));
 
         let now_secs = std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)

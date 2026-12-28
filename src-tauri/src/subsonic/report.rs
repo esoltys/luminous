@@ -42,17 +42,18 @@ struct Server {
 /// The enabled server `server_id`, with a client for it. `None` when it
 /// was removed or disabled.
 fn load_server(conn: &Connection, server_id: i64) -> Result<Option<Server>> {
-    let row: Option<(String, String, Option<String>, String, bool)> = conn
+    let row: Option<(String, String, String, bool)> = conn
         .query_row(
-            "SELECT url, username, password, auth_mode, report_plays FROM subsonic_servers
+            "SELECT url, username, auth_mode, report_plays FROM subsonic_servers
              WHERE id = ?1 AND enabled = 1",
             params![server_id],
-            |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?)),
+            |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)),
         )
         .optional()?;
-    let Some((url, username, secret, mode, report_plays)) = row else {
+    let Some((url, username, mode, report_plays)) = row else {
         return Ok(None);
     };
+    let secret = crate::secrets::read(conn, crate::secrets::Secret::SubsonicSecret(server_id));
     let auth = Auth::new(
         AuthMode::from_db(&mode),
         &username,
