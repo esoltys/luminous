@@ -1,15 +1,31 @@
 //! Rules shared by the weekly charts (Top albums, Top stations): where a week
 //! begins, which week a chart shows, and how an entry's movement is named.
 
-/// Whether the user's `week_start` setting begins weeks on Sunday (the default).
-pub(crate) fn week_starts_sunday(conn: &rusqlite::Connection) -> bool {
+use jiff::civil::Weekday;
+
+/// The day weeks begin on: the `week_start` setting, which holds the day in effect (the frontend
+/// resolves a "default" choice for the user's language). Sunday when unset.
+pub(crate) fn week_start_day(conn: &rusqlite::Connection) -> Weekday {
     conn.query_row(
         "SELECT value FROM app_state WHERE key = 'week_start'",
         [],
         |row| row.get::<_, String>(0),
     )
-    .map(|v| v == "sunday")
-    .unwrap_or(true)
+    .map(|v| match v.as_str() {
+        "monday" => Weekday::Monday,
+        "saturday" => Weekday::Saturday,
+        _ => Weekday::Sunday,
+    })
+    .unwrap_or(Weekday::Sunday)
+}
+
+/// `day` as the `week_start` setting spells it.
+pub(crate) fn week_start_name(day: Weekday) -> &'static str {
+    match day {
+        Weekday::Monday => "monday",
+        Weekday::Saturday => "saturday",
+        _ => "sunday",
+    }
 }
 
 /// The calendar week containing `now`, as seen in the user's time zone.
@@ -25,27 +41,22 @@ pub(crate) struct ChartWeek {
     pub(crate) starts_at: i64,
 }
 
-/// Round `now` down to the most recent Sunday or Monday (per `start_sunday`)
+/// Round `now` down to the most recent `first_day`
 /// on the local calendar of `tz`. Using the UTC calendar instead rolls the
 /// chart into next week early (or late) by the zone's UTC offset.
-pub(crate) fn chart_week(now: i64, start_sunday: bool, tz: &jiff::tz::TimeZone) -> ChartWeek {
+pub(crate) fn chart_week(now: i64, first_day: Weekday, tz: &jiff::tz::TimeZone) -> ChartWeek {
     use jiff::{civil, Span, Timestamp};
     // An unrepresentable `now` falls back to the epoch's calendar day.
     let today = Timestamp::from_second(now)
         .map(|ts| tz.to_datetime(ts).date())
         .unwrap_or_else(|_| civil::date(1970, 1, 1));
-    let weekday = today.weekday();
-    let days_back = if start_sunday {
-        weekday.to_sunday_zero_offset()
-    } else {
-        weekday.to_monday_zero_offset()
-    };
-    let first_day = today
+    let days_back = today.weekday().since(first_day);
+    let first_date = today
         .checked_sub(Span::new().days(i64::from(days_back)))
         .unwrap_or(today);
     let period_start =
-        crate::clock::day_start_in_tz(first_day, &jiff::tz::TimeZone::UTC).unwrap_or(0);
-    let starts_at = crate::clock::day_start_in_tz(first_day, tz).unwrap_or(period_start);
+        crate::clock::day_start_in_tz(first_date, &jiff::tz::TimeZone::UTC).unwrap_or(0);
+    let starts_at = crate::clock::day_start_in_tz(first_date, tz).unwrap_or(period_start);
     ChartWeek {
         period_start,
         starts_at,
@@ -60,16 +71,16 @@ pub(crate) fn chart_week(now: i64, start_sunday: bool, tz: &jiff::tz::TimeZone) 
 /// last week with none.
 pub(crate) fn charted_week<T, E>(
     now: i64,
-    start_sunday: bool,
+    first_day: Weekday,
     tz: &jiff::tz::TimeZone,
     mut rank: impl FnMut(i64, i64) -> Result<Vec<T>, E>,
 ) -> Result<(ChartWeek, Vec<T>), E> {
-    let current = chart_week(now, start_sunday, tz);
+    let current = chart_week(now, first_day, tz);
     let ranked = rank(current.starts_at, i64::MAX)?;
     if !ranked.is_empty() {
         return Ok((current, ranked));
     }
-    let last = chart_week(current.starts_at - 1, start_sunday, tz);
+    let last = chart_week(current.starts_at - 1, first_day, tz);
     let ranked = rank(last.starts_at, current.starts_at)?;
     Ok((last, ranked))
 }
@@ -95,10 +106,25 @@ pub(crate) fn chart_movement(
 mod tests {
     use super::*;
 
+    fn day(start_sunday: bool) -> Weekday {
+        if start_sunday {
+            Weekday::Sunday
+        } else {
+            Weekday::Monday
+        }
+    }
+
     fn week_of(now: i64, start_sunday: bool, offset_hours: i32) -> (i64, i64) {
         let tz = jiff::tz::TimeZone::fixed(jiff::tz::offset(offset_hours as i8));
-        let w = chart_week(now, start_sunday, &tz);
+        let w = chart_week(now, day(start_sunday), &tz);
         (w.period_start, w.starts_at)
+    }
+
+    #[test]
+    fn test_chart_week_rounds_down_to_saturday() {
+        // Wed 2024-01-10 12:00:00 UTC -> Sat 2024-01-06.
+        let w = chart_week(1_704_888_000, Weekday::Saturday, &jiff::tz::TimeZone::UTC);
+        assert_eq!(w.starts_at, 1_704_499_200);
     }
 
     #[test]
@@ -161,14 +187,20 @@ mod tests {
             }
         };
 
-        let (week, items) =
-            charted_week(now, false, &utc, ranked_in(&[last_monday, monday])).unwrap();
+        let (week, items) = charted_week(
+            now,
+            Weekday::Monday,
+            &utc,
+            ranked_in(&[last_monday, monday]),
+        )
+        .unwrap();
         assert_eq!((week.starts_at, items), (monday, vec![monday]));
 
         // An empty running week falls back to last week, even if that's empty.
-        let (week, items) = charted_week(now, false, &utc, ranked_in(&[last_monday])).unwrap();
+        let (week, items) =
+            charted_week(now, Weekday::Monday, &utc, ranked_in(&[last_monday])).unwrap();
         assert_eq!((week.starts_at, items), (last_monday, vec![last_monday]));
-        let (week, items) = charted_week(now, false, &utc, ranked_in(&[])).unwrap();
+        let (week, items) = charted_week(now, Weekday::Monday, &utc, ranked_in(&[])).unwrap();
         assert_eq!((week.starts_at, items), (last_monday, vec![]));
     }
 

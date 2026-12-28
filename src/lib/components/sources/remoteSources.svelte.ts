@@ -1,3 +1,4 @@
+import { formatDayAndTime } from "../../utils/formats";
 import { invoke } from "@tauri-apps/api/core";
 import { confirm } from "@tauri-apps/plugin-dialog";
 import { collectionStore } from "../../stores/collection.svelte";
@@ -213,7 +214,7 @@ export class RemoteSourceList {
     if (this.isSyncing(server)) return i18n.t("settings.webdavStatusSyncing");
     if (server.lastSyncedAt) {
       return i18n.t("settings.webdavStatusSynced", {
-        time: new Date(server.lastSyncedAt * 1000).toLocaleString(),
+        time: formatDayAndTime(new Date(server.lastSyncedAt * 1000)),
       });
     }
     return i18n.t("settings.webdavStatusNeverSynced");

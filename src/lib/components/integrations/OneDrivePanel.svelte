@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { formatNamedDayAndTime } from "../../utils/formats";
   import { displayPath } from "../../stores/displayPath.svelte";
   import { onMount } from "svelte";
   import { open } from "@tauri-apps/plugin-dialog";
@@ -74,12 +75,9 @@
     }
   });
 
-  /** Date and time without seconds, in the user's locale. */
+  /** Date and time without seconds. */
   function formatWhen(epochSeconds: number): string {
-    return new Date(epochSeconds * 1000).toLocaleString(undefined, {
-      dateStyle: "medium",
-      timeStyle: "short",
-    });
+    return formatNamedDayAndTime(new Date(epochSeconds * 1000));
   }
 
   const lastBackupSummary = $derived.by(() => {

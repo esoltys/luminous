@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { prefs } from "../stores/prefs.svelte";
   import {
     TicketIcon as Ticket,
     CalendarIcon as Calendar,
@@ -110,7 +111,7 @@
       if (!isNaN(mNum) && mNum >= 1 && mNum <= 12) {
         // Localized short month
         const d = new Date(Date.UTC(2000, mNum - 1, 1));
-        month = new Intl.DateTimeFormat(i18n.currentLocale, {
+        month = new Intl.DateTimeFormat(prefs.formatLocale, {
           month: "short",
           timeZone: "UTC",
         })

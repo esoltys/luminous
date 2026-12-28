@@ -6,6 +6,7 @@
   rescan buttons and the disk-size tooltip keep their own actions.
 -->
 <script lang="ts">
+  import { formatStoredScanTime } from "../utils/formats";
   import { displayPath } from "../stores/displayPath.svelte";
   import { folderSuggestionsStore } from "../stores/folderSuggestions.svelte";
   import { collectionStore } from "../stores/collection.svelte";
@@ -145,7 +146,9 @@
         {#if collectionStore.lastScanTime}
           <span class="flex items-center gap-1.5">
             <Clock class="w-3.5 h-3.5 text-brand-accent-text shrink-0" />
-            {i18n.t("settings.lastScanned", { time: collectionStore.lastScanTime })}
+            {i18n.t("settings.lastScanned", {
+              time: formatStoredScanTime(collectionStore.lastScanTime),
+            })}
           </span>
         {/if}
       </div>

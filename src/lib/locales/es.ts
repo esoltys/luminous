@@ -786,7 +786,7 @@ export const es = {
     aboutLicenseSubtitle: "Licencia MIT",
     aboutTrademarkPolicy: "Política de marcas",
     generalTitle: "Configuración general",
-    generalSubtitle: "Elige el idioma, los formatos y las recomendaciones.",
+    generalSubtitle: "Elige el idioma y las recomendaciones.",
     autoPlaylistsTitle: "Listas automáticas",
     autoPlaylistsSubtitle:
       "Elige qué listas generadas automáticamente conserva Luminous. Al desactivar un tipo se eliminan sus listas; al volver a activarlo se crean de nuevo.",
@@ -821,6 +821,14 @@ export const es = {
     weekStart: "Comenzar la semana en",
     weekStartSunday: "Domingo",
     weekStartMonday: "Lunes",
+    formatsTitle: "Formatos",
+    formatsSubtitle: "Elige cómo se muestran las fechas y las horas.",
+    dateFormat: "Formato de fecha",
+    dateFormatHint: "Se usa donde una fecha se escribe en números.",
+    formatDefault: "Predeterminado ({value})",
+    weekStartSaturday: "Sábado",
+    hour24: "Formato de 24 horas",
+    hour24Hint: "Muestra las horas como 18:30 en vez de 6:30 p. m.",
     weekStartHint:
       "Elige qué día consideran los gráficos y las estadísticas semanales como el inicio de la semana.",
     minimizeToTrayLabel: "Minimizar a la bandeja",

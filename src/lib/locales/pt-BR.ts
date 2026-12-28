@@ -780,7 +780,7 @@ export const ptBR = {
     aboutLicenseSubtitle: "Licença MIT",
     aboutTrademarkPolicy: "Política de marcas registradas",
     generalTitle: "Configurações gerais",
-    generalSubtitle: "Escolha o idioma, os formatos e as recomendações.",
+    generalSubtitle: "Escolha o idioma e as recomendações.",
     autoPlaylistsTitle: "Playlists automáticas",
     autoPlaylistsSubtitle:
       "Escolha quais playlists geradas automaticamente o Luminous mantém. Desativar uma remove suas playlists; reativar reconstrói todas.",
@@ -815,6 +815,14 @@ export const ptBR = {
     weekStart: "Iniciar a semana em",
     weekStartSunday: "Domingo",
     weekStartMonday: "Segunda-feira",
+    formatsTitle: "Formatos",
+    formatsSubtitle: "Escolha como datas e horas são exibidas.",
+    dateFormat: "Formato de data",
+    dateFormatHint: "Usado onde a data aparece em números.",
+    formatDefault: "Padrão ({value})",
+    weekStartSaturday: "Sábado",
+    hour24: "Formato de 24 horas",
+    hour24Hint: "Mostra os horários como 18:30 em vez de 6:30 PM.",
     weekStartHint:
       "Escolha qual dia os gráficos e estatísticas semanais consideram como início da semana.",
     minimizeToTrayLabel: "Minimizar para a área de notificação",

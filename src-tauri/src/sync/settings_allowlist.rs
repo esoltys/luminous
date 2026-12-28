@@ -27,7 +27,10 @@ pub const SYNCABLE_SETTING_KEYS: &[&str] = &[
     "artist_playlists_view_mode",
     "genre_sort_field",
     "genre_sort_asc",
-    "week_start",
+    // The choice, not `week_start`: that holds the day this PC resolved it to.
+    "week_start_choice",
+    "date_format",
+    "time_format",
     "fanart_fetch_photo",
     "fanart_fetch_logo",
     "fanart_fetch_background",

@@ -1,3 +1,4 @@
+import { untrack } from "svelte";
 import { invoke } from "@tauri-apps/api/core";
 import { createEventScope, type EventScope } from "../utils/eventScope";
 import {
@@ -6,12 +7,22 @@ import {
   type AudioOutputConfig,
   type AudioPipelineInfo,
 } from "../types";
+import {
+  localeUses24Hour,
+  localeWeekStart,
+  resolveFormatLocale,
+  type WeekStart,
+} from "../utils/localeFormats";
+import { i18n } from "./i18n.svelte";
 
 export type RatingStyle = "heart" | "stars" | "both";
 export type SeekBarMode = "waveform" | "bands";
 export type CollectionViewMode = "cards" | "compact" | "rows";
 export type GenreSortField = "name" | "count";
-export type WeekStart = "sunday" | "monday";
+export type { WeekStart };
+export type WeekStartChoice = "default" | WeekStart;
+export type DateFormat = "default" | "iso" | "dmy" | "mdy";
+type TimeFormat = "default" | "12" | "24";
 /** The families of generated auto-playlists the user can switch off (#2131); the
  * backend's `auto_playlists_<family>` preferences, which it enforces in its sync. */
 export type AutoPlaylistFamily =
@@ -55,6 +66,9 @@ interface UiPreferences {
   genre_sort_field: GenreSortField;
   genre_sort_asc: boolean;
   week_start: WeekStart;
+  week_start_choice: WeekStartChoice;
+  date_format: DateFormat;
+  time_format: TimeFormat;
 }
 
 class PrefsStore {
@@ -110,7 +124,12 @@ class PrefsStore {
    * display-only, doesn't touch the persisted drag-reorder sort_order. */
   genreSortField = $state<GenreSortField>("name");
   genreSortAsc = $state<boolean>(true);
-  weekStart = $state<WeekStart>("sunday");
+  weekStartChoice = $state<WeekStartChoice>("default");
+  dateFormat = $state<DateFormat>("default");
+  timeFormat = $state<TimeFormat>("default");
+  /** The `week_start` the backend holds; `init` keeps it equal to `weekStart`. */
+  private savedWeekStart = $state<WeekStart | null>(null);
+  private stopWeekStartSync: (() => void) | null = null;
   /** Off by default — closing the window quits unless explicitly opted in. */
   minimizeToTray = $state<boolean>(false);
   /** Off by default; mirrors the OS's actual registration, queried fresh on init. */
@@ -128,8 +147,38 @@ class PrefsStore {
   /** The open output last reported, to reload the device list only when it moves. */
   private lastOutputKey: string | null = null;
 
+  /** The locale "default" format settings follow. */
+  get formatLocale(): string {
+    const system = typeof navigator === "undefined" ? [] : navigator.languages;
+    return resolveFormatLocale(i18n.currentLocale, system);
+  }
+
+  /** The day weeks begin on, in effect. */
+  get weekStart(): WeekStart {
+    return this.weekStartChoice === "default"
+      ? localeWeekStart(this.formatLocale)
+      : this.weekStartChoice;
+  }
+
+  /** Whether times are written on a 24-hour clock. */
+  get hour24(): boolean {
+    return this.timeFormat === "default"
+      ? localeUses24Hour(this.formatLocale)
+      : this.timeFormat === "24";
+  }
+
   async init() {
     await this.loadPreferences();
+    // A "default" week start moves with the language; the weekly charts read the saved day.
+    this.stopWeekStartSync ??= $effect.root(() => {
+      $effect(() => {
+        // Until the language is loaded, "default" would resolve for the wrong one.
+        if (!i18n.loaded || this.savedWeekStart === null) return;
+        if (this.savedWeekStart !== this.weekStart) {
+          untrack(() => void this.save());
+        }
+      });
+    });
     try {
       await Promise.all([
         this.events.listen<boolean>("online-mode-changed", (event) => {
@@ -189,7 +238,10 @@ class PrefsStore {
     this.artistPlaylistsViewMode = prefs.artist_playlists_view_mode;
     this.genreSortField = prefs.genre_sort_field;
     this.genreSortAsc = prefs.genre_sort_asc;
-    this.weekStart = prefs.week_start;
+    this.weekStartChoice = prefs.week_start_choice ?? "default";
+    this.dateFormat = prefs.date_format ?? "default";
+    this.timeFormat = prefs.time_format ?? "default";
+    this.savedWeekStart = prefs.week_start;
     try {
       this.onlineEnabled = await invoke<boolean>("is_context_enrichment_enabled");
     } catch (e) {
@@ -256,7 +308,11 @@ class PrefsStore {
       genre_sort_field: this.genreSortField,
       genre_sort_asc: this.genreSortAsc,
       week_start: this.weekStart,
+      week_start_choice: this.weekStartChoice,
+      date_format: this.dateFormat,
+      time_format: this.timeFormat,
     };
+    this.savedWeekStart = prefs.week_start;
     return invoke("set_ui_preferences", { prefs });
   }
 
@@ -402,8 +458,18 @@ class PrefsStore {
     this.save();
   }
 
-  setWeekStart(start: WeekStart) {
-    this.weekStart = start;
+  setWeekStart(choice: WeekStartChoice) {
+    this.weekStartChoice = choice;
+    this.save();
+  }
+
+  setDateFormat(format: DateFormat) {
+    this.dateFormat = format;
+    this.save();
+  }
+
+  setHour24(on: boolean) {
+    this.timeFormat = on ? "24" : "12";
     this.save();
   }
 

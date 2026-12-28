@@ -6,6 +6,7 @@
   which the card has already loaded.
 -->
 <script lang="ts">
+  import { formatStoredScanTime } from "../utils/formats";
   import { folderSuggestionsStore } from "../stores/folderSuggestions.svelte";
   import { focusSettingToggle } from "../utils/focusSetting";
   import { collectionStore } from "../stores/collection.svelte";
@@ -102,7 +103,7 @@
   status={{
     kind: collectionStore.lastScanTime ? "ok" : "off",
     text: collectionStore.lastScanTime
-      ? i18n.t("settings.lastScanned", { time: collectionStore.lastScanTime })
+      ? i18n.t("settings.lastScanned", { time: formatStoredScanTime(collectionStore.lastScanTime) })
       : "",
   }}
   {onClose}

@@ -1,6 +1,7 @@
 import type { PlayState } from "../types";
 import { i18n, formatNumber } from "../stores/i18n.svelte";
 import { songDisplayTitle, type TitledSong } from "./songTitle";
+import { formatDay } from "./formats";
 
 export { formatNumber };
 
@@ -26,7 +27,7 @@ export function formatHoursMinutes(totalMinutes: number): string {
 
 export function formatDate(timestamp?: number | null): string {
   if (!timestamp) return "—";
-  return new Date(timestamp * 1000).toLocaleDateString();
+  return formatDay(new Date(timestamp * 1000));
 }
 
 /** A tempo for display: whole beats per minute (98.91 shows as 99). `null` when there is none. */

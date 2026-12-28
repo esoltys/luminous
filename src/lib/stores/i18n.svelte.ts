@@ -40,6 +40,8 @@ const UPDATE_NOTIFICATION_KEY = "update_notification_template";
 
 class I18nStore {
   currentLocale = $state<Locale>(BASE_LOCALE);
+  /** Whether the saved language has been read, so `currentLocale` is no longer a placeholder. */
+  loaded = $state(false);
   // Bumped whenever a dynamically imported locale catalog finishes loading so reactive
   // `t()` / `plural()` readers re-evaluate even if `currentLocale` was already set.
   private catalogRevision = $state(0);
@@ -119,6 +121,7 @@ class I18nStore {
     } catch (e) {
       console.error("Failed to load language settings:", e);
     } finally {
+      this.loaded = true;
       if (epoch === this.localeEpoch) {
         this.publishLocale(templateReady);
       }
