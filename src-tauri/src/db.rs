@@ -200,6 +200,12 @@ fn build_pool(
 /// test's one-connection pool) must use this too, or queries calling those
 /// functions fail. `query_only` adds `PRAGMA query_only` so SQLite itself
 /// refuses every write on the connection (`DbAccess::ReadOnly` / `Blocked`).
+///
+/// Every transaction on a writable connection is `IMMEDIATE`: it takes the
+/// write lock as it begins, waiting up to `busy_timeout` for it. A deferred
+/// transaction that reads and then writes fails at once with "database is
+/// locked" if another connection committed in between (#3409). A `SAVEPOINT`
+/// opened outside a transaction is still deferred, so write first inside one.
 pub(crate) fn connection_manager(
     db_path: &std::path::Path,
     query_only: bool,
@@ -215,6 +221,8 @@ pub(crate) fn connection_manager(
         )?;
         if query_only {
             conn.execute_batch("PRAGMA query_only=ON;")?;
+        } else {
+            conn.set_transaction_behavior(rusqlite::TransactionBehavior::Immediate);
         }
         crate::models::register_sql_functions(conn)
     })
@@ -471,6 +479,34 @@ mod tests {
         fn handle_error(&self, error: rusqlite::Error) {
             self.0.lock().unwrap().push(error.to_string());
         }
+    }
+
+    /// A transaction that read before another connection committed could not
+    /// go on to write: "database is locked", without waiting (#3409).
+    #[test]
+    fn a_transaction_can_write_after_reading_while_another_writer_waits() {
+        let temp_dir = tempfile::tempdir().unwrap();
+        let db = Database::new(temp_dir.path().to_path_buf()).unwrap();
+        let write = |conn: &rusqlite::Connection, key: &str| {
+            conn.execute(
+                "INSERT OR REPLACE INTO app_state (key, value) VALUES (?1, '1')",
+                [key],
+            )
+        };
+
+        let conn = db.pool.get().unwrap();
+        let tx = conn.unchecked_transaction().unwrap();
+        tx.query_row("SELECT COUNT(*) FROM app_state", [], |r| r.get::<_, i64>(0))
+            .unwrap();
+
+        std::thread::scope(|s| {
+            let other = s.spawn(|| write(&db.pool.get().unwrap(), "other"));
+            // Long enough for the other writer to commit, if nothing holds it.
+            std::thread::sleep(std::time::Duration::from_millis(200));
+            write(&tx, "mine").unwrap();
+            tx.commit().unwrap();
+            other.join().unwrap().unwrap();
+        });
     }
 
     #[test]
