@@ -63,7 +63,7 @@ pub async fn list_webdav_servers(state: State<'_, AppState>) -> Result<Vec<WebDa
     let mut servers = Vec::new();
     for mut s in rows.flatten() {
         s.next_auto_sync_at = state.remote_auto_sync.next_run_at(RemoteKind::WebDav, s.id);
-        servers.push(s);
+        servers.push(with_saved_password(&conn, s));
     }
     Ok(servers)
 }
