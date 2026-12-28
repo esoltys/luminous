@@ -3010,7 +3010,7 @@ export const de = {
     cancelAuthBtn: "Abbrechen",
     authFailed: "Autorisierung bei Last.fm fehlgeschlagen. Melde dich erneut an.",
     credentialsHint:
-      "Last.fm erfordert deinen eigenen API-Schlüssel, und ein Schlüssel setzt ein Last.fm-Pro-Abonnement für das Konto voraus, dem er gehört. Gib deinen Schlüssel unten ein, um dich zu verbinden.",
+      "Last.fm erfordert deinen eigenen API-Schlüssel. Gib deinen Schlüssel unten ein, um dich zu verbinden.",
     connectedWithoutKey:
       "Verbunden, aber es ist kein API-Schlüssel hinterlegt, daher wird nichts an Last.fm gesendet. Gib deinen eigenen Schlüssel ein, um die Verbindung neu herzustellen.",
     createKeyLink: "API-Schlüssel erstellen",

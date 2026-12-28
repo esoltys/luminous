@@ -78,8 +78,7 @@ fn credential_pair(key: Option<&str>, secret: Option<&str>) -> Option<(String, S
 ///
 /// Precedence: the user's own key from Settings, then the `LASTFM_API_KEY` /
 /// `LASTFM_API_SECRET` environment variables, then the same pair baked in at
-/// build time (source builds and CI). There is no built-in default key, since
-/// Last.fm requires Pro on the account that owns a key (#2165).
+/// build time (source builds and CI). There is no built-in default key (#2165).
 pub fn resolve_lastfm_credentials(settings: &ScrobblerSettings) -> Option<(String, String)> {
     credential_pair(
         Some(&settings.lastfm_api_key),
