@@ -88,9 +88,8 @@ for the release notes and perf runs. Re-run it if the release slips into a new U
       for overflow or truncation. Before launching:
   - Tell the user a window is about to open and to leave it alone (in 4.0 it was closed,
     and the check had to restart).
-  - Run it on a COPY of the real data dir (`LUMINOUS_DATA_DIR` plus
-    `WEBVIEW2_USER_DATA_FOLDER`), never the real profile: migrations are one-way. The real
-    data is in `%APPDATA%\39231EricJamesSoltys.LuminousMusicPlayer`.
+  - Run it on a COPY of the real data dir (`LUMINOUS_DATA_DIR`), never the real profile:
+    migrations are one-way. The real data is in `%APPDATA%\39231EricJamesSoltys.LuminousMusicPlayer`.
   - Use `CARGO_TARGET_DIR=target`, and check port 1420 is free
     (`Get-NetTCPConnection -LocalPort 1420`): another worktree's leftover Vite makes
     `beforeDevCommand` fail. Check the process's command line before killing it.

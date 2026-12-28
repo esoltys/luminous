@@ -12,8 +12,15 @@ impl AppDataDirInfo {
     /// Whether this run keeps everything in its data folder: portable mode, or
     /// a folder redirected with `LUMINOUS_DATA_DIR`.
     pub fn is_self_contained(&self) -> bool {
-        self.is_portable || std::env::var_os("LUMINOUS_DATA_DIR").is_some()
+        self.is_portable || isolated_data_dir().is_some()
     }
+}
+
+/// The data folder this run was redirected to with `LUMINOUS_DATA_DIR`, which
+/// is only ever set for tests. Whatever a run would otherwise share with the
+/// real profile goes inside it.
+pub fn isolated_data_dir() -> Option<PathBuf> {
+    std::env::var_os("LUMINOUS_DATA_DIR").map(PathBuf::from)
 }
 
 /// Whether Luminous is running inside a Flatpak sandbox.
@@ -85,11 +92,9 @@ pub fn is_eligible_portable_dir(base_dir: &Path) -> bool {
 }
 
 /// Resolves the app data directory and reports whether portable mode is active.
-/// Honoring `LUMINOUS_DATA_DIR` so automated test runs (e.g. throwaway profiles or test-mode runs)
-/// never read or write a real user's library/database — only ever set this for tests.
+/// [`isolated_data_dir`] wins, so test runs never read or write a real user's library/database.
 pub fn resolve_app_data_dir_info<R: Runtime>(app: &impl Manager<R>) -> AppDataDirInfo {
-    if let Ok(dir) = std::env::var("LUMINOUS_DATA_DIR") {
-        let path = PathBuf::from(dir);
+    if let Some(path) = isolated_data_dir() {
         crate::test_guard::assert_safe_profile_path(&path);
         return AppDataDirInfo {
             path,
@@ -121,12 +126,36 @@ pub fn resolve_app_data_dir_info<R: Runtime>(app: &impl Manager<R>) -> AppDataDi
 /// joins its filename onto the config dir, and joining an absolute path
 /// replaces the base. `None` (a normal launch) keeps the plugin's default.
 pub fn isolated_window_state_file() -> Option<String> {
-    window_state_file_in(std::env::var_os("LUMINOUS_DATA_DIR").map(PathBuf::from))
+    window_state_file_in(isolated_data_dir())
 }
 
 fn window_state_file_in(data_dir: Option<PathBuf>) -> Option<String> {
     let path = data_dir?.join(tauri_plugin_window_state::DEFAULT_FILENAME);
     Some(path.to_string_lossy().into_owned())
+}
+
+/// Points WebView2's browser data (`localStorage`, cookies, caches) inside the
+/// data folder on a `LUMINOUS_DATA_DIR` run; it otherwise stays in the installed
+/// app's folder. WebView2 reads `WEBVIEW2_USER_DATA_FOLDER` when a webview is
+/// created, so call this before building the app. A value already set wins.
+#[cfg(target_os = "windows")]
+pub fn isolate_webview_data() {
+    const KEY: &str = "WEBVIEW2_USER_DATA_FOLDER";
+    let explicit = std::env::var_os(KEY).is_some();
+    if let Some(folder) = webview_data_dir_for(isolated_data_dir(), explicit) {
+        std::env::set_var(KEY, folder);
+    }
+}
+
+/// The folder [`isolate_webview_data`] sets, if any. Absolute, because WebView2
+/// resolves a relative one against the executable's folder.
+#[cfg(any(target_os = "windows", test))]
+fn webview_data_dir_for(data_dir: Option<PathBuf>, explicit: bool) -> Option<PathBuf> {
+    if explicit {
+        return None;
+    }
+    let folder = data_dir?.join("webview");
+    Some(std::path::absolute(&folder).unwrap_or(folder))
 }
 
 /// Resolves the app data directory. Convenience wrapper around [`resolve_app_data_dir_info`].
@@ -165,6 +194,25 @@ mod tests {
         // The plugin joins this onto the app config dir; an absolute path must win.
         assert_eq!(Path::new("C:/config").join(&file), Path::new(&file));
         assert_eq!(window_state_file_in(None), None);
+    }
+
+    #[test]
+    fn webview_data_goes_inside_an_isolated_data_dir() {
+        let temp_dir = tempfile::tempdir().unwrap();
+        let data_dir = temp_dir.path().to_path_buf();
+        assert_eq!(
+            webview_data_dir_for(Some(data_dir.clone()), false),
+            Some(data_dir.join("webview"))
+        );
+        assert_eq!(webview_data_dir_for(Some(data_dir), true), None);
+        assert_eq!(webview_data_dir_for(None, false), None);
+    }
+
+    #[test]
+    fn webview_data_dir_is_absolute_for_a_relative_data_dir() {
+        let folder = webview_data_dir_for(Some(PathBuf::from("profile")), false).unwrap();
+        assert!(folder.is_absolute());
+        assert!(folder.ends_with(Path::new("profile").join("webview")));
     }
 
     #[test]
