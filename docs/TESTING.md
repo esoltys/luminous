@@ -102,7 +102,7 @@ see `src-tauri/src/paths.rs`).
 > On Windows, `tauri.windows.conf.json` gives dev runs the Store package identifier, so a plain
 > `bun run tauri dev` opens the **installed app's real library** and applies any new migrations to
 > it, leaving its schema ahead of the released app. Agents and scripted checks must always set
-> `LUMINOUS_DATA_DIR` (and `WEBVIEW2_USER_DATA_FOLDER`) to a throwaway profile, as below.
+> `LUMINOUS_DATA_DIR` to a throwaway profile, as below.
 
 ## Testing clean / new app installs (`LUMINOUS_DATA_DIR`)
 
@@ -120,7 +120,7 @@ To test fresh install onboarding, default pins, and first-run experiences withou
   LUMINOUS_DATA_DIR=/tmp/luminous-test LUMINOUS_SKIP_FIRST_RUN=1 bun run tauri dev   # leave out the second variable to see the welcome screen
   ```
 
-This causes Luminous to initialize a brand new `luminous.db`, `covers/`, and `logs/` directory in that location while leaving your primary database completely untouched. To reset between test runs, simply remove that temporary folder or point to a new path.
+This causes Luminous to initialize a brand new `luminous.db`, `covers/`, and `logs/` directory in that location while leaving your primary database completely untouched. On Windows, WebView2's browser data (`localStorage` and caches) goes in its `webview` folder, unless you set `WEBVIEW2_USER_DATA_FOLDER` yourself. To reset between test runs, simply remove that temporary folder or point to a new path.
 
 ### Skipping the first-launch screens (`LUMINOUS_SKIP_FIRST_RUN`)
 
@@ -148,9 +148,6 @@ The guard activates automatically under `cfg(test)` and whenever `LUMINOUS_TEST=
 - **Profile Directory Protection**: `Database::new` and `resolve_app_data_dir` refuse to initialize or open any directory matching the default operating system profile path (such as `~/.local/share/org.luminous.music` on Linux or `%APPDATA%\org.luminous.music` on Windows). If a test process attempts to resolve or open the real profile, it fails fast (panicking under `cfg(test)` and returning an error under `LUMINOUS_TEST=1`).
 - **Music Library Protection**: Tag writers (`save_song_tags`, `save_file_tags`), lyrics saves, and folder cover artwork sidecar writers refuse write operations targeting files inside the user's real music directories (`~/Music`, `%USERPROFILE%\Music`) or repository fixtures.
 - **Allowed Locations**: Tests and scripts must use isolated directories (such as `tempfile::tempdir()` or a designated `LUMINOUS_DATA_DIR`), which operate without restriction.
-
-> [!NOTE]
-> On Windows, WebView2 persists `localStorage` (such as last-viewed tabs or navigation state) across sessions in its User Data Directory (`%LOCALAPPDATA%\com.luminous.app\EBWebView`). When testing a genuinely pristine first launch, you can clear `localStorage` via the DevTools console (`Ctrl+Shift+I` -> `localStorage.clear(); location.reload()`) in addition to setting `LUMINOUS_DATA_DIR`.
 
 ### Scripted throwaway profiles (`scripts/throwaway-profile.ts`)
 

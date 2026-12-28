@@ -764,6 +764,8 @@ pub fn run() {
     // native window occlusion calculation keeps the rendering context intact.
     #[cfg(target_os = "windows")]
     {
+        crate::paths::isolate_webview_data();
+
         let key = "WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS";
         let current = std::env::var(key).unwrap_or_default();
         let current = with_webview2_occlusion_disabled(&current);

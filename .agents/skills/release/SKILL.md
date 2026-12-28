@@ -144,7 +144,7 @@ Run sequentially **after** `verification-runner` completes:
    - Check port 1420 is free (`Get-NetTCPConnection -LocalPort 1420` — check command line before
      killing any leftover Vite).
    - Run `bun run tauri dev` with `CARGO_TARGET_DIR=target` on a **COPY** of the real data dir
-     (`LUMINOUS_DATA_DIR` + `WEBVIEW2_USER_DATA_FOLDER`; real data is in
+     (`LUMINOUS_DATA_DIR`; real data is in
      `%APPDATA%\39231EricJamesSoltys.LuminousMusicPlayer` — never touch the real profile).
      Set `LUMINOUS_SKIP_FIRST_RUN=1` too, so a fresh profile or the new version's what's-new modal
      doesn't cover the view; leave it unset when the release changes the welcome screen, the tour or

@@ -10,7 +10,7 @@ use tauri_plugin_opener::OpenerExt;
 /// `LUMINOUS_DATA_DIR` keeps its presets with it.
 fn folder(app: &AppHandle) -> Result<PathBuf, String> {
     const NAME: &str = "Visualizer Presets";
-    if std::env::var_os("LUMINOUS_DATA_DIR").is_some() {
+    if crate::paths::isolated_data_dir().is_some() {
         return Ok(crate::paths::resolve_app_data_dir(app).join(NAME));
     }
     let documents = app.path().document_dir().map_err(|e| e.to_string())?;
