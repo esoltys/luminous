@@ -2690,6 +2690,8 @@ mod tests {
             )
             .unwrap();
         assert_eq!(persisted_song_id, "2");
+        // The position is written in the background.
+        player.position_saver().flush();
         let persisted_position: String = conn
             .query_row(
                 "SELECT value FROM app_state WHERE key = 'last_position_nanosec'",
