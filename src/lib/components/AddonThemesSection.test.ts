@@ -259,9 +259,7 @@ describe("AddonThemesSection.svelte", () => {
     };
 
     const { container, findByRole } = render(AddonThemesSection);
-    const bundleEl = container.querySelector(
-      '[data-addon-bundle="holiday.2026.12"]',
-    ) as HTMLElement;
+    const bundleEl = container.querySelector('[data-addon-card="holiday.2026.12"]') as HTMLElement;
     expect(bundleEl).toBeInTheDocument();
     expect(bundleEl.querySelector(".h-8")).toBeNull();
 

@@ -8,13 +8,12 @@
   let {
     addonId,
     state,
-    busy,
   }: {
     addonId: string;
     state: AddonState;
-    busy: boolean;
   } = $props();
 
+  let busy = $derived(state === "purchasing" || state === "downloading");
   let price = $derived(addonsStore.prices[addonId]);
 
   function get() {
