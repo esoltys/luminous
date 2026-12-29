@@ -6,7 +6,7 @@
   The sentence pointing at the Microsoft Store add-ons is shown in every build except the Store build
   itself, which lists the add-ons below this card and would be describing the version the reader
   is running as another one. The card decides this itself from the detected install format, and
-  waits for the backend's answer rather than guess: "unknown" is also what macOS reports.
+  waits for the backend's answer rather than guess.
 -->
 <script lang="ts">
   import { i18n } from "../stores/i18n.svelte";
@@ -38,7 +38,7 @@
   <div class="flex flex-wrap items-center gap-2.5">
     <button onclick={() => openExternalUrl(KOFI_URL)} class={buttonClass}>
       <img
-        src="/kofi-logo.png"
+        src="kofi-logo.png"
         alt=""
         class="w-5 h-5 object-contain shrink-0 drop-shadow-[0_0_1.5px_rgba(255,255,255,0.85)] group-hover:scale-105 transition-transform"
       />

@@ -44,8 +44,16 @@
 {/snippet}
 
 <Story name="Default" />
-<Story name="Store build" beforeEach={installFormat("msix")} />
-<Story name="French (Canada)" beforeEach={inLocale("fr-CA")} />
+<Story
+  name="Store build"
+  beforeEach={installFormat("msix")}
+  parameters={{ docs: { story: { inline: false, height: "220px" } } }}
+/>
+<Story
+  name="French (Canada)"
+  beforeEach={inLocale("fr-CA")}
+  parameters={{ docs: { story: { inline: false, height: "220px" } } }}
+/>
 <Story name="Narrow">
   {#snippet template()}
     <div class="w-[20rem]">
