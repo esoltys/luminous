@@ -107,8 +107,11 @@ describe("website user guide", () => {
   it("lists a long section's headings, leaving out Tech Info", () => {
     const list = (file: string) =>
       read(file).match(/<nav class="on-this-page"[\s\S]*?<\/nav>/)?.[0];
+    const addOns = list("en/add-ons/index.html")!;
+    expect(addOns).toContain('<a href="#visualizer-engine">');
+    expect(addOns).not.toContain("tech-info");
     const playback = list("en/now-playing/index.html")!;
-    expect(playback).toContain('<a href="#visualizer-engine">');
+    expect(playback).toContain('<a href="#visualizers">');
     expect(playback).not.toContain("tech-info");
     // Two headings are not enough for a list.
     expect(list("en/files/index.html")).toBeUndefined();
