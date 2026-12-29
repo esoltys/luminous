@@ -1466,6 +1466,22 @@ impl CoverManager {
         Some(cover_path)
     }
 
+    fn find_existing_artist_sidecars(folders: &[PathBuf], kind: ArtistSidecarKind) -> Vec<PathBuf> {
+        let stems = kind.stems();
+        let mut found = Vec::new();
+        for dir in folders {
+            for stem in stems {
+                for ext in IMAGE_EXTENSIONS {
+                    let path = dir.join(format!("{stem}.{ext}"));
+                    if path.exists() {
+                        found.push(path);
+                    }
+                }
+            }
+        }
+        found
+    }
+
     /// All existing local sidecar files of `kind` across the artist's folders.
     /// Returns empty when `save_artwork_to_folders` is disabled.
     pub fn existing_artist_sidecars(
@@ -1482,19 +1498,7 @@ impl CoverManager {
         let Ok(folders) = crate::artist_folder::artist_folders(&conn, artist_name) else {
             return Vec::new();
         };
-        let stems = kind.stems();
-        let mut found = Vec::new();
-        for dir in folders {
-            for stem in stems {
-                for ext in IMAGE_EXTENSIONS {
-                    let path = dir.join(format!("{stem}.{ext}"));
-                    if path.exists() {
-                        found.push(path);
-                    }
-                }
-            }
-        }
-        found
+        Self::find_existing_artist_sidecars(&folders, kind)
     }
 
     /// Resolves `(target_dir, existing_files)` for writing an artist sidecar
@@ -1514,18 +1518,7 @@ impl CoverManager {
             return None;
         }
         let folders = crate::artist_folder::artist_folders(&conn, artist_name).ok()?;
-        let stems = kind.stems();
-        let mut existing = Vec::new();
-        for dir in &folders {
-            for stem in stems {
-                for ext in IMAGE_EXTENSIONS {
-                    let path = dir.join(format!("{stem}.{ext}"));
-                    if path.exists() {
-                        existing.push(path);
-                    }
-                }
-            }
-        }
+        let existing = Self::find_existing_artist_sidecars(&folders, kind);
         if !existing.is_empty() {
             if policy == SidecarOverwritePolicy::SkipIfExists {
                 return None;
