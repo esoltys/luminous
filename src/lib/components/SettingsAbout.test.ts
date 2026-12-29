@@ -4,7 +4,7 @@ import { render, fireEvent } from "@testing-library/svelte";
 import { flushSync } from "svelte";
 import SettingsAbout from "./SettingsAbout.svelte";
 import { i18n } from "../stores/i18n.svelte";
-import { updaterStore } from "../stores/updater.svelte";
+import { updaterStore, MICROSOFT_STORE_APP_URL } from "../stores/updater.svelte";
 import { openExternalUrl } from "../utils/openExternalUrl";
 
 vi.mock("../utils/openExternalUrl", () => ({
@@ -91,5 +91,31 @@ describe("SettingsAbout.svelte", () => {
     flushSync();
 
     expect(container.querySelector(".anim-check-pop")).toBeNull();
+  });
+
+  it("shows only What's new in the non-Store footer without Release notes", async () => {
+    const { findByRole, queryByRole } = render(SettingsAbout);
+    expect(await findByRole("button", { name: "What's new…" })).toBeInTheDocument();
+    expect(queryByRole("button", { name: "Release notes" })).toBeNull();
+  });
+
+  it("renders the Store review prompt, View in Store button, and automatic-updates footer", async () => {
+    updaterStore.installFormat = {
+      format: "msix",
+      human_name: "Microsoft Store",
+      supports_self_update: false,
+    };
+    const { findByRole, getByText, queryByRole } = render(SettingsAbout);
+    const storeBtn = await findByRole("button", { name: "View in Store" });
+    expect(
+      getByText("Enjoying Luminous? Leaving a review helps others find it."),
+    ).toBeInTheDocument();
+    const footerText = getByText("Updates are installed automatically.");
+    const whatsNewBtn = await findByRole("button", { name: "What's new…" });
+    expect(footerText.parentElement).toContainElement(whatsNewBtn);
+    expect(queryByRole("button", { name: "Release notes" })).toBeNull();
+
+    await fireEvent.click(storeBtn);
+    expect(openExternalUrl).toHaveBeenCalledWith(MICROSOFT_STORE_APP_URL);
   });
 });

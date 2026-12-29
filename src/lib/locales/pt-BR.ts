@@ -916,9 +916,10 @@ export const ptBR = {
     updateNotifyOnlyAppImageFooter: "apenas notificar, baixar o novo AppImage",
     updateNotifyOnlyPortableFooter: "apenas notificar, baixar o novo ZIP portátil",
     whatsNewLink: "Novidades…",
-    releaseNotesLink: "Notas de lançamento",
     updateManagedByStoreDesc: "As atualizações são instaladas automaticamente.",
-    updateViewInStore: "Ver na Microsoft Store",
+    updateReviewStorePrompt:
+      "Curtindo o Luminous? Deixar uma avaliação ajuda outras pessoas a encontrá-lo.",
+    updateViewInStore: "Ver na Store",
     updateManagedByPackageManagerTitle: "Gerenciado pelo gerenciador de pacotes",
     updateManagedByPackageManagerDesc:
       "As atualizações da sua instalação {format} são gerenciadas pelo gerenciador de pacotes do sistema.",
@@ -1005,7 +1006,7 @@ export const ptBR = {
     predefinedThemes: "Temas predefinidos",
     customThemes: "Temas personalizados",
     themesSubtitle: "Personalize a aparência visual e as cores do Luminous.",
-    addonThemes: "Complementos",
+    addonThemes: "Complementos da Microsoft Store",
     addonBadge: "Complemento",
     addonCheckPurchases: "Verificar compras",
     addonGet: "Obter",

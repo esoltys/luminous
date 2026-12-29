@@ -40,7 +40,7 @@ describe("SettingsThemes.svelte", () => {
     addonsStore.applyEvent({ id: "mothman", state: "unowned" });
     const { findByText, queryByText } = render(SettingsThemes);
     await findByText("Predefined themes");
-    expect(queryByText("Add-ons")).toBeNull();
+    expect(queryByText("Microsoft Store add-ons")).toBeNull();
     addonsStore.statuses = {};
   });
 

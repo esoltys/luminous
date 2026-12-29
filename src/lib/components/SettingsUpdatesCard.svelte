@@ -1,7 +1,7 @@
 <script lang="ts">
   import { i18n } from "../stores/i18n.svelte";
   import { prefs } from "../stores/prefs.svelte";
-  import { updaterStore, MICROSOFT_STORE_URL } from "../stores/updater.svelte";
+  import { updaterStore, MICROSOFT_STORE_APP_URL } from "../stores/updater.svelte";
   import { updateModalStore } from "../stores/updateModal.svelte";
   import { onMount } from "svelte";
   import { invoke } from "@tauri-apps/api/core";
@@ -201,25 +201,16 @@
   });
 </script>
 
-{#snippet releaseLinks()}
-  <div class="flex items-center gap-4 shrink-0">
-    {#if versionOnly}
-      <LinkButton
-        tone="accent"
-        onclick={() => updateModalStore.showForVersion(versionOnly, i18n.currentLocale)}
-        class="font-medium"
-      >
-        {i18n.t("settings.whatsNewLink", {}, "What's new…")}
-      </LinkButton>
-    {/if}
+{#snippet whatsNewLink()}
+  {#if versionOnly}
     <LinkButton
       tone="accent"
-      onclick={() => openExternalUrl(updaterStore.releaseUrl)}
-      class="font-medium"
+      onclick={() => updateModalStore.showForVersion(versionOnly, i18n.currentLocale)}
+      class="font-medium shrink-0"
     >
-      {i18n.t("settings.releaseNotesLink")}
+      {i18n.t("settings.whatsNewLink", {}, "What's new…")}
     </LinkButton>
-  </div>
+  {/if}
 {/snippet}
 
 {#if updaterStore.isExternallyManaged}
@@ -248,9 +239,90 @@
       </button>
     </div>
 
-    <div class="flex items-center gap-3">
-      <div class="min-w-0 space-y-1">
-        {#if updaterStore.externallyManagedFormat !== "msix"}
+    {#if updaterStore.externallyManagedFormat === "msix"}
+      <div class="flex flex-wrap items-center justify-between gap-4">
+        <p class="text-sm text-brand-text-secondary leading-relaxed">
+          {i18n.t(
+            "settings.updateReviewStorePrompt",
+            {},
+            "Enjoying Luminous? Leaving a review helps others find it.",
+          )}
+        </p>
+        <button
+          type="button"
+          onclick={() => openExternalUrl(MICROSOFT_STORE_APP_URL)}
+          class="inline-flex items-center gap-2.5 px-4 py-2 rounded-lg bg-[#2f2b33] hover:bg-[#3a353f] active:scale-[0.98] border border-white/15 text-white text-sm font-semibold transition-[background-color,border-color,transform] duration-100 shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent"
+        >
+          <svg
+            aria-hidden="true"
+            width="20"
+            height="20"
+            viewBox="10 11 22 22"
+            fill="none"
+            class="shrink-0"
+          >
+            <g clip-path="url(#ms-store-clip)">
+              <path
+                d="M10.3438 14.6667C10.3438 14.1604 10.7542 13.75 11.2604 13.75H30.7396C31.2458 13.75 31.6562 14.1604 31.6562 14.6667V28.5313C31.6562 30.6196 29.9633 32.3125 27.875 32.3125H14.125C12.0367 32.3125 10.3438 30.6196 10.3438 28.5313V14.6667Z"
+                fill="url(#ms-store-paint0)"
+              />
+              <path
+                d="M15.8438 14.4375V12.375C15.8438 11.9953 16.1516 11.6875 16.5313 11.6875H25.4688C25.8484 11.6875 26.1562 11.9953 26.1562 12.375V14.4375"
+                stroke="url(#ms-store-paint1)"
+                stroke-width="1.375"
+                stroke-linecap="round"
+              />
+              <rect x="16.5312" y="11" width="8.9375" height="1.375" fill="url(#ms-store-paint2)" />
+              <path d="M20.6565 18.5625H16.5315V22.6875H20.6565V18.5625Z" fill="#F25022" />
+              <path d="M25.4688 18.5625H21.3438V22.6875H25.4688V18.5625Z" fill="#7FBA00" />
+              <path d="M25.4688 23.375H21.3438V27.5H25.4688V23.375Z" fill="#FFB900" />
+              <path d="M20.6562 23.375H16.5312V27.5H20.6562V23.375Z" fill="#00A4EF" />
+            </g>
+            <defs>
+              <linearGradient
+                id="ms-store-paint0"
+                x1="15.1875"
+                y1="11.0078"
+                x2="19.6603"
+                y2="31.5495"
+                gradientUnits="userSpaceOnUse"
+              >
+                <stop offset="0.270833" stop-color="white" />
+                <stop offset="1" stop-color="#DFDFDF" />
+              </linearGradient>
+              <linearGradient
+                id="ms-store-paint1"
+                x1="21"
+                y1="11.6875"
+                x2="21.1934"
+                y2="14.6494"
+                gradientUnits="userSpaceOnUse"
+              >
+                <stop stop-color="#30DAFF" />
+                <stop offset="1" stop-color="#0094D4" />
+              </linearGradient>
+              <linearGradient
+                id="ms-store-paint2"
+                x1="20.5035"
+                y1="11"
+                x2="20.5035"
+                y2="12.375"
+                gradientUnits="userSpaceOnUse"
+              >
+                <stop stop-color="#22BCFF" />
+                <stop offset="1" stop-color="#0088F0" />
+              </linearGradient>
+              <clipPath id="ms-store-clip">
+                <rect width="22" height="22" fill="white" transform="translate(10 11)" />
+              </clipPath>
+            </defs>
+          </svg>
+          <span>{i18n.t("settings.updateViewInStore", {}, "View in Store")}</span>
+        </button>
+      </div>
+    {:else}
+      <div class="flex items-center gap-3">
+        <div class="min-w-0 space-y-1">
           <h4 class="font-bold text-sm text-brand-text-primary">
             {i18n.t(
               "settings.updateManagedByPackageManagerTitle",
@@ -258,49 +330,29 @@
               "Managed by your package manager",
             )}
           </h4>
-        {/if}
-        <p class="text-xs text-brand-text-secondary leading-relaxed">
-          {#if updaterStore.externallyManagedFormat === "msix"}
-            {i18n.t(
-              "settings.updateManagedByStoreDesc",
-              {},
-              "Updates are installed automatically.",
-            )}
-          {:else}
+          <p class="text-xs text-brand-text-secondary leading-relaxed">
             {i18n.t(
               "settings.updateManagedByPackageManagerDesc",
               { format: formatName },
               "Updates for your {format} install are handled by your system package manager.",
             )}
-          {/if}
-        </p>
-      </div>
-    </div>
-
-    {#if updaterStore.externallyManagedFormat === "msix"}
-      <div
-        class="flex items-center justify-between gap-4 pt-3 border-t border-brand-border/50 text-xs"
-      >
-        <button
-          onclick={() => openExternalUrl(MICROSOFT_STORE_URL)}
-          class="inline-block rounded-md overflow-hidden focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent"
-        >
-          <img
-            src="/microsoft-store-badge.svg"
-            alt={i18n.t("settings.updateViewInStore", {}, "View in Microsoft Store")}
-            class="h-11 w-auto"
-          />
-        </button>
-        {@render releaseLinks()}
-      </div>
-    {:else}
-      <div
-        class="flex items-center justify-between gap-4 pt-3 border-t border-brand-border/50 text-xs text-brand-text-secondary"
-      >
-        <span>{installedAsText}</span>
-        {@render releaseLinks()}
+          </p>
+        </div>
       </div>
     {/if}
+
+    <div
+      class="flex items-center justify-between gap-4 pt-3 border-t border-brand-border/50 text-xs text-brand-text-secondary"
+    >
+      <span>
+        {#if updaterStore.externallyManagedFormat === "msix"}
+          {i18n.t("settings.updateManagedByStoreDesc", {}, "Updates are installed automatically.")}
+        {:else}
+          {installedAsText}
+        {/if}
+      </span>
+      {@render whatsNewLink()}
+    </div>
   </div>
 {:else}
   <div class="bg-brand-sidebar border border-brand-border rounded-2xl p-6 space-y-5">
@@ -541,7 +593,7 @@
                 )
               : i18n.t("settings.updateNotifyOnlyFooter")}
       </span>
-      {@render releaseLinks()}
+      {@render whatsNewLink()}
     </div>
   </div>
 {/if}
