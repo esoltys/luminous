@@ -1803,6 +1803,13 @@ export const uk = {
     addonsMoved:
       "Доповнення переїхали. Щоб знайти їх, натисніть значок Luminous у правому верхньому куті.",
     addonsMovedOpen: "Перейти",
+    extrasHeading: "Музика та мерч",
+    extraBandcampCategory: "Музика",
+    extraBandcampDescription: "Послухайте або придбайте альбом Eric Soltys Luminous на Bandcamp.",
+    extraBandcampAction: "Відкрити на Bandcamp",
+    extraRedbubbleCategory: "Мерч",
+    extraRedbubbleDescription: "Придбайте футболку Lift Each Other Up на Redbubble.",
+    extraRedbubbleAction: "Відкрити на Redbubble",
   },
   help: {
     guideTitle: "Посібник користувача",

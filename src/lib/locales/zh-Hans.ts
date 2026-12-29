@@ -1536,6 +1536,13 @@ export const zhHans = {
     new: "有新内容",
     addonsMoved: "附加组件已搬家。点击右上角的 Luminous 图标即可找到它们。",
     addonsMovedOpen: "带我去",
+    extrasHeading: "音乐与周边",
+    extraBandcampCategory: "音乐",
+    extraBandcampDescription: "在 Bandcamp 上收听或购买 Eric Soltys 的专辑 Luminous。",
+    extraBandcampAction: "在 Bandcamp 上打开",
+    extraRedbubbleCategory: "周边",
+    extraRedbubbleDescription: "在 Redbubble 上购买 Lift Each Other Up T 恤。",
+    extraRedbubbleAction: "在 Redbubble 上查看",
   },
   help: {
     guideTitle: "用户指南",

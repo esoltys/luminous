@@ -31,16 +31,25 @@ describe("supporterContentStore", () => {
     expect(store.hasNew).toBe(false);
   });
 
-  it("marks the view for everyone until it is opened, add-ons or not", async () => {
+  it("marks the view and support extras for everyone until opened, add-ons or not", async () => {
     await store.load();
     expect(store.hasNew).toBe(true);
     store.markSeen();
     expect(store.hasNew).toBe(false);
-    expect(saved).toBe("view");
+    expect(saved).toBe("view,bandcamp-luminous,redbubble-lift-each-other-up");
+  });
+
+  it("comes back when a new support extra is not yet seen", async () => {
+    saved = "view,bandcamp-luminous";
+    await store.load();
+    expect(store.hasNew).toBe(true);
+    store.markSeen();
+    expect(store.hasNew).toBe(false);
+    expect(saved).toBe("view,bandcamp-luminous,redbubble-lift-each-other-up");
   });
 
   it("comes back for an add-on that wasn't there before", async () => {
-    saved = "view";
+    saved = "view,bandcamp-luminous,redbubble-lift-each-other-up";
     await store.load();
     addonsStore.applyEvent({ id: "mothman", state: "unowned" });
     expect(store.hasNew).toBe(true);
@@ -49,22 +58,22 @@ describe("supporterContentStore", () => {
   });
 
   it("does not count the version of an add-on just bought", async () => {
-    saved = "view,mothman";
+    saved = "view,bandcamp-luminous,redbubble-lift-each-other-up,mothman";
     await store.load();
     ownMothman("1.0.0");
     expect(store.hasNew).toBe(false);
     store.recordFirstVersions();
-    expect(saved).toBe("view,mothman,mothman@1.0.0");
+    expect(saved).toBe("view,bandcamp-luminous,redbubble-lift-each-other-up,mothman,mothman@1.0.0");
   });
 
   it("comes back for a new version of an owned add-on, until seen", async () => {
-    saved = "view,mothman,mothman@1.0.0";
+    saved = "view,bandcamp-luminous,redbubble-lift-each-other-up,mothman,mothman@1.0.0";
     await store.load();
     ownMothman("1.1.0");
     store.recordFirstVersions();
     expect(store.hasNew).toBe(true);
     store.markSeen();
     expect(store.hasNew).toBe(false);
-    expect(saved).toBe("view,mothman,mothman@1.1.0");
+    expect(saved).toBe("view,bandcamp-luminous,redbubble-lift-each-other-up,mothman,mothman@1.1.0");
   });
 });

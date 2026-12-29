@@ -1648,6 +1648,13 @@ export const en = {
     addonsMoved:
       "Add-ons have moved. Click the Luminous icon in the top-right corner to find them.",
     addonsMovedOpen: "Take me there",
+    extrasHeading: "Music & merch",
+    extraBandcampCategory: "Music",
+    extraBandcampDescription: "Listen to or buy Eric Soltys’s album Luminous on Bandcamp.",
+    extraBandcampAction: "Open on Bandcamp",
+    extraRedbubbleCategory: "Merch",
+    extraRedbubbleDescription: "Pick up the Lift Each Other Up t-shirt on Redbubble.",
+    extraRedbubbleAction: "View on Redbubble",
   },
   help: {
     guideTitle: "User guide",

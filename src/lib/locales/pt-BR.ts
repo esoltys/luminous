@@ -1682,6 +1682,13 @@ export const ptBR = {
     addonsMoved:
       "Os complementos mudaram de lugar. Clique no ícone do Luminous, no canto superior direito, para encontrá-los.",
     addonsMovedOpen: "Ir para lá",
+    extrasHeading: "Música e produtos",
+    extraBandcampCategory: "Música",
+    extraBandcampDescription: "Ouça ou compre o álbum Luminous de Eric Soltys no Bandcamp.",
+    extraBandcampAction: "Abrir no Bandcamp",
+    extraRedbubbleCategory: "Produtos",
+    extraRedbubbleDescription: "Garanta a camiseta Lift Each Other Up no Redbubble.",
+    extraRedbubbleAction: "Ver no Redbubble",
   },
   help: {
     guideTitle: "Guia do usuário",

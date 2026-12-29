@@ -1630,6 +1630,13 @@ export const hi = {
     new: "नया",
     addonsMoved: "ऐड-ऑन नई जगह पर हैं। उन्हें देखने के लिए ऊपर दाएँ कोने में Luminous आइकन पर क्लिक करें।",
     addonsMovedOpen: "वहाँ ले चलें",
+    extrasHeading: "संगीत और मर्चेंडाइज़",
+    extraBandcampCategory: "संगीत",
+    extraBandcampDescription: "Bandcamp पर Eric Soltys का एल्बम Luminous सुनें या खरीदें।",
+    extraBandcampAction: "Bandcamp पर खोलें",
+    extraRedbubbleCategory: "मर्च",
+    extraRedbubbleDescription: "Redbubble पर Lift Each Other Up टी-शर्ट प्राप्त करें।",
+    extraRedbubbleAction: "Redbubble पर देखें",
   },
   help: {
     guideTitle: "उपयोगकर्ता मार्गदर्शिका",

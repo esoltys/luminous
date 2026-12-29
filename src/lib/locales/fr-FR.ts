@@ -1709,6 +1709,13 @@ export const frFR: DeepStringRecord<typeof en> = {
     addonsMoved:
       "Les modules ont déménagé. Cliquez sur l'icône Luminous en haut à droite pour les trouver.",
     addonsMovedOpen: "M'y emmener",
+    extrasHeading: "Musique et produits dérivés",
+    extraBandcampCategory: "Musique",
+    extraBandcampDescription: "Écoutez ou achetez l’album Luminous d’Eric Soltys sur Bandcamp.",
+    extraBandcampAction: "Ouvrir sur Bandcamp",
+    extraRedbubbleCategory: "Produits dérivés",
+    extraRedbubbleDescription: "Offrez-vous le t-shirt Lift Each Other Up sur Redbubble.",
+    extraRedbubbleAction: "Voir sur Redbubble",
   },
   help: {
     guideTitle: "Guide d'utilisation",
