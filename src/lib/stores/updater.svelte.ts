@@ -24,7 +24,6 @@ interface DownloadProgress {
 
 const UPDATE_CHECK_INTERVAL_MS = 4 * 60 * 60 * 1000; // 4 hours
 const RELEASES_URL = "https://github.com/esoltys/luminous/releases/latest";
-export const MICROSOFT_STORE_URL = "https://apps.microsoft.com/detail/9PNQ2NFSQ7XW?cid=luminous";
 export const MICROSOFT_STORE_APP_URL =
   "ms-windows-store://pdp/?productid=9pnq2nfsq7xw&cid=luminous";
 
