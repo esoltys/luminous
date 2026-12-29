@@ -765,19 +765,14 @@ export const de = {
     aboutLicense: "MIT-Lizenz",
     copyVersionHint: "Klicken, um die Version in die Zwischenablage zu kopieren",
     copiedLabel: "Kopiert!",
-    aboutCreatedBy: "Entwickelt von Eric Soltys 🍁 in den BC Kootenays, Kanada",
     aboutGitHubRepo: "GitHub-Repository",
     aboutViewCredits: "Dank & Abhängigkeiten",
     aboutViewLicense: "MIT-Lizenz anzeigen",
     aboutHomepage: "Luminous-Website",
     aboutDiscussions: "Reddit-Community",
-    aboutInfluences: "Inspirationen und Dank",
-    aboutInfluencesText:
-      "Inspiriert von Open-Source- und Indie-Mediaplayern: Audacious, Strawberry Music Player, Elisa (KDE) und MusicBee.",
     aboutDedication: "❤️ für meine Mädels: Nicole, Brooke und Rachel",
     aboutCreatedByPrefix: "Entwickelt von ",
     aboutCreatedBySuffix: " in den BC Kootenays, Kanada",
-    aboutSupportTitle: "Erinnerst du dich an „Shareware“?",
     aboutSupportText:
       "Luminous ist kostenlos und Open Source, und der Player bleibt das auch. Früher nannte man das Shareware, heute zahlst du, was du möchtest, als Trinkgeld, um die Entwicklung von Luminous zu unterstützen.",
     aboutSupportStoreText:

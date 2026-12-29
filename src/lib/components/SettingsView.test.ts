@@ -6,7 +6,10 @@ import { mockIpc } from "../testing/mockIpc";
 
 mockIpc((cmd: string) => {
   if (cmd === "get_all_app_settings") {
-    return Promise.resolve({ active_settings_tab: "general" });
+    return Promise.resolve({ active_settings_tab: "about" });
+  }
+  if (cmd === "get_commit_hash") {
+    return Promise.resolve("048f421");
   }
 });
 
@@ -22,18 +25,27 @@ describe("SettingsView.svelte", () => {
   beforeEach(async () => {
     vi.clearAllMocks();
     const { navigationStore } = await import("../stores/navigation.svelte");
-    navigationStore.settingsSubTab = "general";
+    navigationStore.settingsSubTab = "about";
   });
 
-  it("defaults to the General tab and renders its content", async () => {
-    const { findByText } = render(SettingsView);
-    expect(await findByText("General settings")).toBeInTheDocument();
+  it("lists the About tab first, before General", async () => {
+    const { findAllByRole } = render(SettingsView);
+    const tabs = await findAllByRole("tab");
+    expect(tabs[0]).toHaveTextContent("About");
+    expect(tabs[1]).toHaveTextContent("General");
+  });
+
+  it("defaults to the About tab and renders its content", async () => {
+    const { findByText, findAllByRole } = render(SettingsView);
+    expect(await findByText("Credits & dependencies")).toBeInTheDocument();
+    const tabs = await findAllByRole("tab");
+    expect(tabs[0]).toHaveAttribute("aria-selected", "true");
   });
 
   it("does not read the saved tab from the backend on mount", async () => {
     const { invoke } = await import("@tauri-apps/api/core");
     const { findByText } = render(SettingsView);
-    await findByText("General settings");
+    await findByText("Credits & dependencies");
 
     expect(invoke).not.toHaveBeenCalledWith("get_all_app_settings");
   });
@@ -41,7 +53,7 @@ describe("SettingsView.svelte", () => {
   it("does not save the initial tab on mount", async () => {
     const { invoke } = await import("@tauri-apps/api/core");
     const { findByText } = render(SettingsView);
-    await findByText("General settings");
+    await findByText("Credits & dependencies");
 
     expect(invoke).not.toHaveBeenCalledWith("set_app_setting", expect.anything());
   });
@@ -49,7 +61,7 @@ describe("SettingsView.svelte", () => {
   it("persists the active tab via set_app_setting when switching tabs", async () => {
     const { invoke } = await import("@tauri-apps/api/core");
     const { findByText, getByText } = render(SettingsView);
-    await findByText("General settings");
+    await findByText("Credits & dependencies");
 
     await fireEvent.click(getByText("UI themes"));
 
@@ -62,7 +74,7 @@ describe("SettingsView.svelte", () => {
   it("persists active tab as integrations when clicking Integrations tab", async () => {
     const { invoke } = await import("@tauri-apps/api/core");
     const { findByText, getByText } = render(SettingsView);
-    await findByText("General settings");
+    await findByText("Credits & dependencies");
 
     await fireEvent.click(getByText("Integrations"));
 
@@ -75,7 +87,7 @@ describe("SettingsView.svelte", () => {
   it("persists active tab as system when clicking System tab", async () => {
     const { invoke } = await import("@tauri-apps/api/core");
     const { findByText, getByText } = render(SettingsView);
-    await findByText("General settings");
+    await findByText("Credits & dependencies");
 
     await fireEvent.click(getByText("System"));
 
@@ -88,7 +100,7 @@ describe("SettingsView.svelte", () => {
   it("persists active tab as sources when clicking Sources tab", async () => {
     const { invoke } = await import("@tauri-apps/api/core");
     const { findByText, getByText } = render(SettingsView);
-    await findByText("General settings");
+    await findByText("Credits & dependencies");
 
     await fireEvent.click(getByText("Sources"));
 

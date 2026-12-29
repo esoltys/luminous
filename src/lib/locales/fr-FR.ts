@@ -769,19 +769,14 @@ export const frFR: DeepStringRecord<typeof en> = {
     aboutLicense: "Licence MIT",
     copyVersionHint: "Cliquez pour copier la version dans le presse-papiers",
     copiedLabel: "Copié !",
-    aboutCreatedBy: "Créé par Eric Soltys 🍁 dans les Kootenays de la C.-B., Canada",
     aboutGitHubRepo: "Dépôt GitHub",
     aboutViewCredits: "Crédits et dépendances",
     aboutViewLicense: "Voir la licence MIT",
     aboutHomepage: "Page d'accueil de Luminous",
     aboutDiscussions: "Communauté Reddit",
-    aboutInfluences: "Influences et remerciements",
-    aboutInfluencesText:
-      "Inspiré par des lecteurs multimédias indépendants à code source ouvert : Audacious, Strawberry Music Player, Elisa (KDE) et MusicBee.",
     aboutDedication: "❤️ pour mes filles : Nicole, Brooke et Rachel",
     aboutCreatedByPrefix: "Créé par ",
     aboutCreatedBySuffix: " dans les Kootenays de la C.-B., Canada",
-    aboutSupportTitle: "Vous vous souvenez du « shareware » ou partagiciel ?",
     aboutSupportText:
       "Luminous est gratuit et open source, et le lecteur le restera toujours. Autrefois, on appelait ça un partagiciel ; aujourd’hui, vous payez ce que vous voulez avec un pourboire pour soutenir le développement de Luminous.",
     aboutSupportStoreText:

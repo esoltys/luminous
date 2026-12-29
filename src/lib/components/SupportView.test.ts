@@ -32,11 +32,26 @@ afterEach(() => {
 });
 
 describe("SupportView.svelte", () => {
-  it("shows the shareware card first, then the add-ons", () => {
+  it("shows the About hero card with dedication (and no maple leaf) before the support card and add-ons", () => {
     addonsStore.applyEvent({ id: "mothman", state: "unowned" });
-    const { getByRole } = render(SupportView);
-    const card = getByRole("heading", { name: 'Remember "Shareware"?' });
+    const { getByRole, getByText, getByAltText } = render(SupportView);
+    const about = getByRole("heading", { level: 1, name: /Luminous Music Player/ });
+    const creator = getByRole("button", { name: "Eric Soltys" });
+    const dedication = getByText("❤️ to My Girls: Nicole, Brooke, and Rachel");
+    const avatar = getByAltText("Eric Soltys");
+    const card = getByRole("heading", { level: 2, name: "Supporting Luminous" });
     const addons = getByRole("heading", { name: "Add-on supporter themes" });
+
+    expect(about.compareDocumentPosition(creator) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(creator.textContent).not.toContain("🍁");
+    expect(
+      creator.compareDocumentPosition(dedication) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(
+      dedication.compareDocumentPosition(avatar) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(avatar).toHaveAttribute("src", "eric-soltys.jpg");
+    expect(avatar.compareDocumentPosition(card) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(card.compareDocumentPosition(addons) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 

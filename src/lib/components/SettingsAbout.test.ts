@@ -34,7 +34,7 @@ describe("SettingsAbout.svelte", () => {
 
   it("leaves the support card to Supporting Luminous", () => {
     const { queryByRole } = render(SettingsAbout);
-    expect(queryByRole("heading", { name: 'Remember "Shareware"?' })).toBeNull();
+    expect(queryByRole("heading", { name: "Supporting Luminous" })).toBeNull();
   });
 
   it("leaves the links that are on Help to Help", () => {
@@ -44,9 +44,12 @@ describe("SettingsAbout.svelte", () => {
     expect(queryByRole("button", { name: moved })).toBeNull();
   });
 
-  it("renders the updated personal home tagline", () => {
-    const { getByText } = render(SettingsAbout);
-    expect(getByText("Your personal home for the music you already own.")).toBeInTheDocument();
+  it("leaves the About header, influences, and dedication out of Settings About", () => {
+    const { queryByText, queryByRole } = render(SettingsAbout);
+    expect(queryByRole("heading", { name: /Luminous Music Player/ })).toBeNull();
+    expect(queryByText("Your personal home for the music you already own.")).toBeNull();
+    expect(queryByText("Influences & acknowledgments")).toBeNull();
+    expect(queryByText(/to My Girls/)).toBeNull();
   });
 
   it("renders the Application & Updates card above the credits and licence cards", async () => {

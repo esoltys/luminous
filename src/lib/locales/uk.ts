@@ -837,19 +837,14 @@ export const uk = {
     aboutLicense: "Ліцензія MIT",
     copyVersionHint: "Натисніть, щоб скопіювати версію до буфера обміну",
     copiedLabel: "Скопійовано!",
-    aboutCreatedBy: "Створив Ерік Солтис 🍁 у Британській Колумбії (Кутенеї), Канада",
     aboutGitHubRepo: "Репозиторій GitHub",
     aboutViewCredits: "Автори та залежності",
     aboutViewLicense: "Ліцензія MIT",
     aboutHomepage: "Сайт Luminous",
     aboutDiscussions: "Спільнота на Reddit",
-    aboutInfluences: "Джерела натхнення та подяки",
-    aboutInfluencesText:
-      "Натхненно відкритими та незалежними медіаплеєрами: Audacious, Strawberry Music Player, Elisa (KDE) і MusicBee.",
     aboutDedication: "❤️ моїм дівчатам: Ніколь, Брук і Рейчел",
     aboutCreatedByPrefix: "Створив ",
     aboutCreatedBySuffix: " у Британській Колумбії (Кутенеї), Канада",
-    aboutSupportTitle: "Пам’ятаєте «Shareware»?",
     aboutSupportText:
       "Luminous безкоштовний і відкритий, і плеєр таким залишиться завжди. Колись це називалося Shareware, а сьогодні Ви платите скільки хочете — чайовими, щоб підтримати розробку Luminous.",
     aboutSupportStoreText:
