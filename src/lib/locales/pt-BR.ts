@@ -3867,8 +3867,8 @@ export const ptBR = {
     newRadioPlaylistEllipsis: "Nova playlist de rádio…",
   },
   visualizers: {
-    voxel: "Espectro em voxels",
-    voxelIso: "Cascata em voxels",
+    voxel: "Espectro",
+    voxelIso: "Cascata",
     spectrogram: "Espectrograma",
     vectorscope: "Vetorscópio",
     salmonRun: "Subida do salmão",

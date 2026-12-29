@@ -3912,8 +3912,8 @@ export const de = {
     newRadioPlaylistEllipsis: "Neue Sender-Wiedergabeliste…",
   },
   visualizers: {
-    voxel: "Voxel-Spektrum",
-    voxelIso: "Voxel-Wasserfall",
+    voxel: "Spektrum",
+    voxelIso: "Wasserfall",
     spectrogram: "Spektrogramm",
     vectorscope: "Vektorskop",
     salmonRun: "Lachswanderung",

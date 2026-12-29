@@ -3900,8 +3900,8 @@ export const es = {
     newRadioPlaylistEllipsis: "Nueva lista de emisoras…",
   },
   visualizers: {
-    voxel: "Espectro de vóxeles",
-    voxelIso: "Cascada de vóxeles",
+    voxel: "Espectro",
+    voxelIso: "Cascada",
     spectrogram: "Espectrograma",
     vectorscope: "Vectorscopio",
     salmonRun: "Remonte del salmón",

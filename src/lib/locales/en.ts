@@ -3793,8 +3793,8 @@ export const en = {
     newRadioPlaylistEllipsis: "New radio playlist…",
   },
   visualizers: {
-    voxel: "Voxel spectrum",
-    voxelIso: "Voxel waterfall",
+    voxel: "Spectrum",
+    voxelIso: "Waterfall",
     spectrogram: "Spectrogram",
     vectorscope: "Vectorscope",
     salmonRun: "Salmon run",

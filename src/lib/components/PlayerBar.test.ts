@@ -1034,7 +1034,7 @@ describe("PlayerBar.svelte", () => {
     const { getByTestId } = render(PlayerBar);
     expect(getByTestId("visualizer-next")).toHaveAttribute(
       "aria-label",
-      "Next visualizer: Voxel waterfall",
+      "Next visualizer: Waterfall",
     );
     await fireEvent.contextMenu(getByTestId("player-bar-visualizer"));
     const options = screen.getAllByRole("menuitemradio");
@@ -1046,7 +1046,7 @@ describe("PlayerBar.svelte", () => {
       "vu-meter",
       "salmon-run",
     ]);
-    expect(options[1]).toHaveTextContent("Voxel waterfall");
+    expect(options[1]).toHaveTextContent("Waterfall");
     expect(options[2]).toHaveTextContent("Spectrogram");
     expect(options[3]).toHaveTextContent("Vectorscope");
     expect(options[4]).toHaveTextContent("VU meter");

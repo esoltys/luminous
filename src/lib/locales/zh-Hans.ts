@@ -3556,8 +3556,8 @@ export const zhHans = {
     newRadioPlaylistEllipsis: "新建电台播放列表…",
   },
   visualizers: {
-    voxel: "体素频谱",
-    voxelIso: "体素瀑布图",
+    voxel: "频谱",
+    voxelIso: "瀑布图",
     spectrogram: "频谱图",
     vectorscope: "矢量示波器",
     salmonRun: "鲑鱼洄游",
