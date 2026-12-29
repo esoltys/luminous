@@ -6,20 +6,17 @@
 -->
 <script lang="ts">
   import { ArrowSquareOutIcon as External } from "phosphor-svelte";
-  import { siBandcamp, siRedbubble, type SimpleIcon } from "simple-icons";
   import { i18n } from "../stores/i18n.svelte";
-  import { SUPPORT_EXTRAS, type SupportExtraPlatform } from "../support/catalog";
+  import { SUPPORT_EXTRAS } from "../support/catalog";
   import { openExternalUrl } from "../utils/openExternalUrl";
   import Button from "./Button.svelte";
+  import SocialIcon from "./SocialIcon.svelte";
 
-  const BRAND_ICONS: Record<SupportExtraPlatform, SimpleIcon> = {
-    bandcamp: siBandcamp,
-    redbubble: siRedbubble,
-  };
+  const headingId = $props.id();
 </script>
 
-<section aria-labelledby="support-extras-heading" class="space-y-3">
-  <h2 id="support-extras-heading" class="label-heading text-brand-text-secondary">
+<section aria-labelledby={headingId} class="space-y-3">
+  <h2 id={headingId} class="label-heading text-brand-text-secondary">
     {i18n.t("support.extrasHeading")}
   </h2>
   <div class="grid grid-cols-1 @xl:grid-cols-2 items-stretch gap-4">
@@ -29,16 +26,7 @@
         data-support-extra={item.id}
       >
         <div class="flex items-center gap-2">
-          <svg
-            width="16"
-            height="16"
-            viewBox="0 0 24 24"
-            fill="currentColor"
-            class="w-4 h-4 shrink-0 text-brand-accent-text"
-            aria-hidden="true"
-          >
-            <path d={BRAND_ICONS[item.platform].path} />
-          </svg>
+          <SocialIcon platform={item.platform} size={16} class="shrink-0 text-brand-accent-text" />
           <span
             class="label-small px-2 py-0.5 rounded-full bg-brand-accent/15 text-brand-accent-text"
           >
@@ -47,6 +35,7 @@
         </div>
 
         <div class="flex items-start gap-3.5 flex-1">
+          <!-- bg-white matches the baked-in white studio backdrop of product JPEGs on dark themes. -->
           <div
             class="w-24 h-24 shrink-0 rounded-xl overflow-hidden border border-brand-border {item.lightBackdrop
               ? 'bg-white p-1'

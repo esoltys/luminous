@@ -1,6 +1,6 @@
 import { BANDCAMP_ALBUM_URL, REDBUBBLE_SHIRT_URL } from "../utils/supportLinks";
 
-export type SupportExtraPlatform = "bandcamp" | "redbubble";
+type SupportExtraPlatform = "bandcamp" | "redbubble";
 
 /**
  * Cross-platform creator music and merch shown in Supporting Luminous (#3439).

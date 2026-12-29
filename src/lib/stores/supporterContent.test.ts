@@ -1,7 +1,10 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { invoke } from "@tauri-apps/api/core";
 import { supporterContentStore as store } from "./supporterContent.svelte";
+import { SUPPORT_EXTRAS } from "../support/catalog";
 import { addonsStore } from "./addons.svelte";
+
+const EXTRAS_SEEN = SUPPORT_EXTRAS.map((extra) => extra.id).join(",");
 import { ipcFixture } from "../testing/tauriFixtures";
 
 let saved: string | undefined;
@@ -36,20 +39,20 @@ describe("supporterContentStore", () => {
     expect(store.hasNew).toBe(true);
     store.markSeen();
     expect(store.hasNew).toBe(false);
-    expect(saved).toBe("view,bandcamp-luminous,redbubble-lift-each-other-up");
+    expect(saved).toBe(`view,${EXTRAS_SEEN}`);
   });
 
   it("comes back when a new support extra is not yet seen", async () => {
-    saved = "view,bandcamp-luminous";
+    saved = `view,${SUPPORT_EXTRAS[0].id}`;
     await store.load();
     expect(store.hasNew).toBe(true);
     store.markSeen();
     expect(store.hasNew).toBe(false);
-    expect(saved).toBe("view,bandcamp-luminous,redbubble-lift-each-other-up");
+    expect(saved).toBe(`view,${EXTRAS_SEEN}`);
   });
 
   it("comes back for an add-on that wasn't there before", async () => {
-    saved = "view,bandcamp-luminous,redbubble-lift-each-other-up";
+    saved = `view,${EXTRAS_SEEN}`;
     await store.load();
     addonsStore.applyEvent({ id: "mothman", state: "unowned" });
     expect(store.hasNew).toBe(true);
@@ -58,22 +61,22 @@ describe("supporterContentStore", () => {
   });
 
   it("does not count the version of an add-on just bought", async () => {
-    saved = "view,bandcamp-luminous,redbubble-lift-each-other-up,mothman";
+    saved = `view,${EXTRAS_SEEN},mothman`;
     await store.load();
     ownMothman("1.0.0");
     expect(store.hasNew).toBe(false);
     store.recordFirstVersions();
-    expect(saved).toBe("view,bandcamp-luminous,redbubble-lift-each-other-up,mothman,mothman@1.0.0");
+    expect(saved).toBe(`view,${EXTRAS_SEEN},mothman,mothman@1.0.0`);
   });
 
   it("comes back for a new version of an owned add-on, until seen", async () => {
-    saved = "view,bandcamp-luminous,redbubble-lift-each-other-up,mothman,mothman@1.0.0";
+    saved = `view,${EXTRAS_SEEN},mothman,mothman@1.0.0`;
     await store.load();
     ownMothman("1.1.0");
     store.recordFirstVersions();
     expect(store.hasNew).toBe(true);
     store.markSeen();
     expect(store.hasNew).toBe(false);
-    expect(saved).toBe("view,bandcamp-luminous,redbubble-lift-each-other-up,mothman,mothman@1.1.0");
+    expect(saved).toBe(`view,${EXTRAS_SEEN},mothman,mothman@1.1.0`);
   });
 });
