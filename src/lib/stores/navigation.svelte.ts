@@ -191,7 +191,7 @@ class NavigationStore {
   private _settingsSubTab = $state<SettingsTab>(
     (typeof window !== "undefined" &&
       (localStorage.getItem("navigation_settingsSubTab") as SettingsTab)) ||
-      "general",
+      "about",
   );
   get settingsSubTab() {
     return this._settingsSubTab;
