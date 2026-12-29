@@ -3298,7 +3298,8 @@ export const it = {
     steps: {
       sidebar: {
         title: "Naviga nella tua libreria",
-        description: "Passa da qui a Home, Libreria, Playlist, File e Statistiche.",
+        description:
+          "Passa da qui a Home, Libreria, Playlist, Radio, File e Statistiche, oppure sincronizza con i dispositivi.",
       },
       topNavigation: {
         title: "Trova e apri la musica",

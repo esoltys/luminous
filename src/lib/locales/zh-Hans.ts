@@ -3012,7 +3012,7 @@ export const zhHans = {
     steps: {
       sidebar: {
         title: "浏览您的媒体库",
-        description: "从这里在主页、媒体库、播放列表、文件和统计之间快速切换。",
+        description: "从这里在主页、媒体库、播放列表、电台、文件和统计之间切换，或同步到设备。",
       },
       topNavigation: {
         title: "查找并打开音乐",

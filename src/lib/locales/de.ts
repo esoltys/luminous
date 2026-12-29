@@ -3316,7 +3316,7 @@ export const de = {
       sidebar: {
         title: "In der Mediathek navigieren",
         description:
-          "Von hier aus wechselst du zwischen Start, Mediathek, Wiedergabelisten, Dateien und Statistik.",
+          "Von hier aus wechselst du zwischen Start, Mediathek, Wiedergabelisten, Radio, Dateien und Statistik oder synchronisierst mit Geräten.",
       },
       topNavigation: {
         title: "Musik finden und öffnen",

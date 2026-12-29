@@ -3326,7 +3326,7 @@ export const frFR: DeepStringRecord<typeof en> = {
       sidebar: {
         title: "Naviguez dans votre bibliothèque",
         description:
-          "Passez d'Accueil à Bibliothèque, Listes de lecture, Fichiers et Statistiques depuis ici.",
+          "Passez d'Accueil à Bibliothèque, Listes de lecture, Radio, Fichiers et Statistiques, ou synchronisez vers des appareils depuis ici.",
       },
       topNavigation: {
         title: "Trouvez et ouvrez de la musique",

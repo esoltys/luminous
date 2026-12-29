@@ -3304,7 +3304,7 @@ export const es = {
       sidebar: {
         title: "Navega por tu biblioteca",
         description:
-          "Desde aquí puedes ir a Inicio, tu Biblioteca, Listas de reproducción, Archivos y Estadísticas.",
+          "Desde aquí puedes ir a Inicio, tu Biblioteca, Listas de reproducción, Radio, Archivos y Estadísticas, o sincronizar con dispositivos.",
       },
       topNavigation: {
         title: "Busca y abre música",

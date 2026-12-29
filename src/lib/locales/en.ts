@@ -3207,7 +3207,8 @@ export const en = {
     steps: {
       sidebar: {
         title: "Navigate your library",
-        description: "Jump between home, your library, playlists, files, and stats from here.",
+        description:
+          "Jump between home, your library, playlists, radio, files, and stats, or sync to devices from here.",
       },
       topNavigation: {
         title: "Find and open music",

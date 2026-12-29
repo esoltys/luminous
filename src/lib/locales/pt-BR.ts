@@ -3273,7 +3273,7 @@ export const ptBR = {
       sidebar: {
         title: "Navegue pela biblioteca",
         description:
-          "Alterne entre Início, Biblioteca, Playlists, Arquivos e Estatísticas por aqui.",
+          "Alterne entre Início, Biblioteca, Playlists, Rádio, Arquivos e Estatísticas, ou sincronize com dispositivos por aqui.",
       },
       topNavigation: {
         title: "Encontre e abra músicas",
