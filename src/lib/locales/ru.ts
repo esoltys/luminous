@@ -1811,12 +1811,12 @@ export const ru = {
     addonsMoved:
       "Дополнения переехали. Чтобы найти их, нажмите значок Luminous в правом верхнем углу.",
     addonsMovedOpen: "Перейти",
-    extrasHeading: "Музыка и мерч",
+    extrasHeading: "Музыка и магазин",
     extraBandcampCategory: "Музыка",
-    extraBandcampDescription: "Послушайте или купите альбом Eric Soltys Luminous на Bandcamp.",
+    extraBandcampDescription: "Послушайте или купите мою музыку на Bandcamp.",
     extraBandcampAction: "Открыть на Bandcamp",
-    extraRedbubbleCategory: "Мерч",
-    extraRedbubbleDescription: "Закажите футболку Lift Each Other Up на Redbubble.",
+    extraRedbubbleCategory: "Магазин",
+    extraRedbubbleDescription: "Купите футболку и другое на Redbubble.",
     extraRedbubbleAction: "Открыть на Redbubble",
   },
   help: {

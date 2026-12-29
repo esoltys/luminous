@@ -1889,12 +1889,12 @@ export const ar = {
     addonsMoved:
       "انتقلت الإضافات إلى مكان جديد. انقر على أيقونة Luminous في الزاوية العلوية اليمنى للعثور عليها.",
     addonsMovedOpen: "انتقل إليها",
-    extrasHeading: "الموسيقى والمنتجات",
+    extrasHeading: "الموسيقى والمتجر",
     extraBandcampCategory: "موسيقى",
-    extraBandcampDescription: "استمع إلى ألبوم Eric Soltys «Luminous» أو اشتره على Bandcamp.",
+    extraBandcampDescription: "استمع إلى موسيقاي أو اشترها على Bandcamp.",
     extraBandcampAction: "فتح على Bandcamp",
-    extraRedbubbleCategory: "منتجات",
-    extraRedbubbleDescription: "احصل على تي شيرت Lift Each Other Up على Redbubble.",
+    extraRedbubbleCategory: "المتجر",
+    extraRedbubbleDescription: "اشترِ تي شيرت والمزيد على Redbubble.",
     extraRedbubbleAction: "عرض على Redbubble",
   },
   help: {

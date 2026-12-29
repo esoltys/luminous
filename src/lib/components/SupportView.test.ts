@@ -40,7 +40,7 @@ describe("SupportView.svelte", () => {
     const dedication = getByText("❤️ to My Girls: Nicole, Brooke, and Rachel");
     const avatar = getByAltText("Eric Soltys");
     const card = getByRole("heading", { level: 2, name: "Supporting Luminous" });
-    const extras = getByRole("heading", { level: 2, name: "Music & merch" });
+    const extras = getByRole("heading", { level: 2, name: "Music & shop" });
     const addons = getByRole("heading", { name: "Add-on supporter themes" });
 
     expect(about.compareDocumentPosition(creator) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();

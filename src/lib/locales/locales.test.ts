@@ -480,6 +480,7 @@ const IDENTICAL_OK_DE = new Set<string>([
   "devices.convertBitrate", // Same word in this language
   "settingsCards.sectionScrobbling", // loanword or brand term, spelled the same
   "settingsCards.version", // "Version {version}" is spelled the same
+  "support.extraRedbubbleCategory", // "Shop" is the standard German term for an online store
   "visualizers.vu.unit", // the instrument's own "VU" marking
   // Vectorscope: channel letters, "Balance" and the instrument name are shared words.
   "visualizers.scope.left",
@@ -1534,7 +1535,6 @@ const SENTENCE_CASE_PROPER_PHRASES = [
   "Windows Default Apps",
   "Default Apps",
   "GitHub Releases",
-  "Lift Each Other Up",
   "Discord Rich Presence",
   "Rich Presence",
   "MusicBrainz Picard",

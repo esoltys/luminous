@@ -17,7 +17,7 @@ describe("SupportExtrasSection.svelte", () => {
   it("renders both static support cards without iframes", () => {
     const { container, getByRole, queryByText } = render(SupportExtrasSection);
 
-    expect(getByRole("heading", { name: "Music & merch" })).toBeInTheDocument();
+    expect(getByRole("heading", { name: "Music & shop" })).toBeInTheDocument();
     expect(getByRole("heading", { name: "Luminous" })).toBeInTheDocument();
     expect(getByRole("heading", { name: "Lift Each Other Up" })).toBeInTheDocument();
     expect(queryByText(/2024/)).toBeNull();
@@ -45,7 +45,7 @@ describe("SupportExtrasSection.svelte", () => {
     await i18n.setLocale("fr-CA");
     const { getByRole } = render(SupportExtrasSection);
 
-    expect(getByRole("heading", { name: "Musique et produits dérivés" })).toBeInTheDocument();
+    expect(getByRole("heading", { name: "Musique et boutique" })).toBeInTheDocument();
     expect(getByRole("button", { name: "Ouvrir sur Bandcamp" })).toBeInTheDocument();
     expect(getByRole("button", { name: "Voir sur Redbubble" })).toBeInTheDocument();
   });
