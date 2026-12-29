@@ -1092,7 +1092,7 @@ export const uk = {
     predefinedThemes: "Готові теми",
     customThemes: "Власні теми",
     themesSubtitle: "Налаштуйте зовнішній вигляд і кольори Luminous.",
-    addonThemes: "Теми для прихильників (доповнення)",
+    addonThemes: "Доповнення",
     addonBadge: "Доповнення",
     addonCheckPurchases: "Перевірити покупки",
     addonGet: "Отримати",
@@ -1803,6 +1803,13 @@ export const uk = {
     addonsMoved:
       "Доповнення переїхали. Щоб знайти їх, натисніть значок Luminous у правому верхньому куті.",
     addonsMovedOpen: "Перейти",
+    extrasHeading: "Музика та крамниця",
+    extraBandcampCategory: "Музика",
+    extraBandcampDescription: "Послухайте або придбайте мою музику на Bandcamp.",
+    extraBandcampAction: "Відкрити на Bandcamp",
+    extraRedbubbleCategory: "Крамниця",
+    extraRedbubbleDescription: "Придбайте футболку та інше на Redbubble.",
+    extraRedbubbleAction: "Відкрити на Redbubble",
   },
   help: {
     guideTitle: "Посібник користувача",

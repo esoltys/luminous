@@ -1097,7 +1097,7 @@ export const ru = {
     predefinedThemes: "Готовые темы",
     customThemes: "Свои темы",
     themesSubtitle: "Настройте внешний вид и цвета Luminous.",
-    addonThemes: "Темы-дополнения для сторонников",
+    addonThemes: "Дополнения",
     addonBadge: "Дополнение",
     addonCheckPurchases: "Проверить покупки",
     addonGet: "Получить",
@@ -1811,6 +1811,13 @@ export const ru = {
     addonsMoved:
       "Дополнения переехали. Чтобы найти их, нажмите значок Luminous в правом верхнем углу.",
     addonsMovedOpen: "Перейти",
+    extrasHeading: "Музыка и магазин",
+    extraBandcampCategory: "Музыка",
+    extraBandcampDescription: "Послушайте или купите мою музыку на Bandcamp.",
+    extraBandcampAction: "Открыть на Bandcamp",
+    extraRedbubbleCategory: "Магазин",
+    extraRedbubbleDescription: "Купите футболку и другое на Redbubble.",
+    extraRedbubbleAction: "Открыть на Redbubble",
   },
   help: {
     guideTitle: "Руководство пользователя",

@@ -1158,7 +1158,7 @@ export const ar = {
     predefinedThemes: "السمات المحددة مسبقًا",
     customThemes: "السمات المخصصة",
     themesSubtitle: "خصّص المظهر المرئي وألوان Luminous.",
-    addonThemes: "سمات الداعمين الإضافية",
+    addonThemes: "الإضافات",
     addonBadge: "إضافة",
     addonCheckPurchases: "التحقق من المشتريات",
     addonGet: "الحصول عليها",
@@ -1889,6 +1889,13 @@ export const ar = {
     addonsMoved:
       "انتقلت الإضافات إلى مكان جديد. انقر على أيقونة Luminous في الزاوية العلوية اليمنى للعثور عليها.",
     addonsMovedOpen: "انتقل إليها",
+    extrasHeading: "الموسيقى والمتجر",
+    extraBandcampCategory: "موسيقى",
+    extraBandcampDescription: "استمع إلى موسيقاي أو اشترها على Bandcamp.",
+    extraBandcampAction: "فتح على Bandcamp",
+    extraRedbubbleCategory: "المتجر",
+    extraRedbubbleDescription: "اشترِ تي شيرت والمزيد على Redbubble.",
+    extraRedbubbleAction: "عرض على Redbubble",
   },
   help: {
     guideTitle: "دليل المستخدم",

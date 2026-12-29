@@ -5,6 +5,7 @@
  */
 import { invoke } from "@tauri-apps/api/core";
 import { ADDON_BUNDLES, ADDON_CATALOG, ADDON_VISUALIZERS } from "../addons/catalog";
+import { SUPPORT_EXTRAS } from "../support/catalog";
 import { addonsStore } from "./addons.svelte";
 
 /** Comma-joined: `view`, add-on ids, and `id@version` for owned add-ons. Per computer. */
@@ -62,10 +63,13 @@ class SupporterContentStore {
   }
 
   private offered(): { id: string; version?: string }[] {
-    return ADDON_IDS.filter((id) => addonsStore.stateOf(id) !== "unavailable").map((id) => ({
-      id,
-      version: (addonsStore.themes[id] ?? addonsStore.visualizers[id])?.version,
-    }));
+    return [
+      ...SUPPORT_EXTRAS.map(({ id }) => ({ id })),
+      ...ADDON_IDS.filter((id) => addonsStore.stateOf(id) !== "unavailable").map((id) => ({
+        id,
+        version: (addonsStore.themes[id] ?? addonsStore.visualizers[id])?.version,
+      })),
+    ];
   }
 
   private record(addons: { id: string; version?: string }[], viewed: boolean) {

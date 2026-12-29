@@ -40,7 +40,8 @@ describe("SupportView.svelte", () => {
     const dedication = getByText("❤️ to My Girls: Nicole, Brooke, and Rachel");
     const avatar = getByAltText("Eric Soltys");
     const card = getByRole("heading", { level: 2, name: "Supporting Luminous" });
-    const addons = getByRole("heading", { name: "Add-on supporter themes" });
+    const extras = getByRole("heading", { level: 2, name: "Music & shop" });
+    const addons = getByRole("heading", { name: "Add-ons" });
 
     expect(about.compareDocumentPosition(creator) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(creator.textContent).not.toContain("🍁");
@@ -52,7 +53,8 @@ describe("SupportView.svelte", () => {
     ).toBeTruthy();
     expect(avatar).toHaveAttribute("src", "eric-soltys.jpg");
     expect(avatar.compareDocumentPosition(card) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(card.compareDocumentPosition(addons) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(card.compareDocumentPosition(extras) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(extras.compareDocumentPosition(addons) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it("retires the moved notice", () => {

@@ -14,6 +14,7 @@
   import AddonThemesSection from "./AddonThemesSection.svelte";
   import LinkButton from "./LinkButton.svelte";
   import SupportCard from "./SupportCard.svelte";
+  import SupportExtrasSection from "./SupportExtrasSection.svelte";
 
   let addons = $state<HTMLElement>();
 
@@ -77,6 +78,7 @@
       />
     </div>
     <SupportCard />
+    <SupportExtrasSection />
     <div bind:this={addons}>
       <AddonThemesSection />
     </div>

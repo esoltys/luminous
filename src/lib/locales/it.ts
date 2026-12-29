@@ -1013,7 +1013,7 @@ export const it = {
     predefinedThemes: "Temi predefiniti",
     customThemes: "Temi personalizzati",
     themesSubtitle: "Personalizza l'aspetto e i colori di Luminous.",
-    addonThemes: "Temi aggiuntivi per sostenitori",
+    addonThemes: "Componenti aggiuntivi",
     addonBadge: "Componente aggiuntivo",
     addonCheckPurchases: "Verifica acquisti",
     addonGet: "Ottieni",
@@ -1693,6 +1693,13 @@ export const it = {
     addonsMoved:
       "I componenti aggiuntivi si sono spostati. Fai clic sull'icona di Luminous in alto a destra per trovarli.",
     addonsMovedOpen: "Portami lì",
+    extrasHeading: "Musica e negozio",
+    extraBandcampCategory: "Musica",
+    extraBandcampDescription: "Ascolta o acquista la mia musica su Bandcamp.",
+    extraBandcampAction: "Apri su Bandcamp",
+    extraRedbubbleCategory: "Negozio",
+    extraRedbubbleDescription: "Acquista una t-shirt e altro su Redbubble.",
+    extraRedbubbleAction: "Vedi su Redbubble",
   },
   help: {
     guideTitle: "Guida utente",
