@@ -606,6 +606,7 @@
               artManual={playerStore.currentSong?.art_manual}
               format={playerStore.currentSong?.filetype}
               sizeClass="w-full h-full"
+              fullResolution
               contain={isLiveSong(playerStore.currentSong)}
             />
             <SongProgressStrip

@@ -781,7 +781,7 @@
               <ImageOff class="w-3.5 h-3.5" />
               {i18n.t("tagEditor.clearArtTriggerBtn")}
             </Button>
-            {#if artAutomatic && artAutomatic.startsWith("album-")}
+            {#if !artEmbedded && artAutomatic && artAutomatic.startsWith("album-")}
               <Button
                 onclick={handleRejectRemoteCover}
                 disabled={isSaving || isRejectingCover}
