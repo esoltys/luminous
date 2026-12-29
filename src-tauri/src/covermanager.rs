@@ -1226,6 +1226,45 @@ impl Drop for InflightGuard {
     }
 }
 
+/// Policy governing what happens when an artist sidecar image already exists
+/// in one of the artist's folders.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SidecarOverwritePolicy {
+    /// Leave existing local sidecar files untouched (automatic enrichment and
+    /// background backfill).
+    SkipIfExists,
+    /// Replace existing sidecar file(s) for the same artwork kind after user
+    /// confirmation. Stale siblings matching the same stems are removed so an
+    /// older extension cannot keep shadowing the new file.
+    ReplaceExisting,
+}
+
+/// Which artist-level sidecar artwork slot to read or write.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ArtistSidecarKind {
+    Portrait,
+    Logo,
+    Banner,
+}
+
+impl ArtistSidecarKind {
+    fn stems(self) -> &'static [&'static str] {
+        match self {
+            ArtistSidecarKind::Portrait => ARTIST_PORTRAIT_NAMES,
+            ArtistSidecarKind::Logo => BAND_LOGO_NAMES,
+            ArtistSidecarKind::Banner => FANART_NAMES,
+        }
+    }
+
+    fn label(self) -> &'static str {
+        match self {
+            ArtistSidecarKind::Portrait => "artist portrait",
+            ArtistSidecarKind::Logo => "band logo",
+            ArtistSidecarKind::Banner => "fanart banner",
+        }
+    }
+}
+
 impl CoverManager {
     pub fn new(db: Arc<Database>, app_data_dir: PathBuf) -> Self {
         crate::test_guard::assert_safe_profile_path(&app_data_dir);
@@ -1427,27 +1466,158 @@ impl CoverManager {
         Some(cover_path)
     }
 
-    /// Where an artist image of one kind (`stems`) may be written: the artist's
-    /// first folder on disk. `None` when saving to folders is off, no folder is
-    /// theirs, or any of their folders already has one, which a new file in
-    /// an earlier folder would hide.
-    fn artist_sidecar_dir(&self, artist_name: &str, stems: &[&str]) -> Option<PathBuf> {
+    /// All existing local sidecar files of `kind` across the artist's folders.
+    /// Returns empty when `save_artwork_to_folders` is disabled.
+    pub fn existing_artist_sidecars(
+        &self,
+        artist_name: &str,
+        kind: ArtistSidecarKind,
+    ) -> Vec<PathBuf> {
+        let Ok(conn) = self.db.pool.get() else {
+            return Vec::new();
+        };
+        if !crate::commands::settings::load_ui_preferences(&conn).save_artwork_to_folders {
+            return Vec::new();
+        }
+        let Ok(folders) = crate::artist_folder::artist_folders(&conn, artist_name) else {
+            return Vec::new();
+        };
+        let stems = kind.stems();
+        let mut found = Vec::new();
+        for dir in folders {
+            for stem in stems {
+                for ext in IMAGE_EXTENSIONS {
+                    let path = dir.join(format!("{stem}.{ext}"));
+                    if path.exists() {
+                        found.push(path);
+                    }
+                }
+            }
+        }
+        found
+    }
+
+    /// Resolves `(target_dir, existing_files)` for writing an artist sidecar
+    /// of `kind` under `policy`. Returns `None` when saving to folders is off,
+    /// no folder is on disk, or `SkipIfExists` encounters an existing file.
+    /// When `ReplaceExisting` sees existing files, it writes into the folder
+    /// that already owns the first one rather than creating a duplicate in an
+    /// earlier folder.
+    fn artist_sidecar_target(
+        &self,
+        artist_name: &str,
+        kind: ArtistSidecarKind,
+        policy: SidecarOverwritePolicy,
+    ) -> Option<(PathBuf, Vec<PathBuf>)> {
         let conn = self.db.pool.get().ok()?;
         if !crate::commands::settings::load_ui_preferences(&conn).save_artwork_to_folders {
             return None;
         }
         let folders = crate::artist_folder::artist_folders(&conn, artist_name).ok()?;
-        let taken = folders.iter().any(|dir| {
-            stems.iter().any(|stem| {
-                IMAGE_EXTENSIONS
-                    .iter()
-                    .any(|ext| dir.join(format!("{stem}.{ext}")).exists())
-            })
-        });
-        if taken {
+        let stems = kind.stems();
+        let mut existing = Vec::new();
+        for dir in &folders {
+            for stem in stems {
+                for ext in IMAGE_EXTENSIONS {
+                    let path = dir.join(format!("{stem}.{ext}"));
+                    if path.exists() {
+                        existing.push(path);
+                    }
+                }
+            }
+        }
+        if !existing.is_empty() {
+            if policy == SidecarOverwritePolicy::SkipIfExists {
+                return None;
+            }
+            let target_dir = existing[0]
+                .parent()
+                .map(Path::to_path_buf)
+                .or_else(|| folders.into_iter().find(|dir| dir.is_dir()))?;
+            return Some((target_dir, existing));
+        }
+        let target_dir = folders.into_iter().find(|dir| dir.is_dir())?;
+        Some((target_dir, Vec::new()))
+    }
+
+    /// Writes an artist-level sidecar image of `kind` into the artist's folder
+    /// under `policy`. Returns `Some(PathBuf)` if written, or `None` if
+    /// skipped, disabled, or failed (#1274).
+    ///
+    /// Under `ReplaceExisting`, the new file is written before any stale
+    /// matching-stem siblings (e.g. an older `artist.png` replaced by
+    /// `artist.jpg`) are removed, so a write failure never destroys existing
+    /// artwork. Both written and removed paths are recorded in `self_writes`.
+    pub fn save_artist_sidecar(
+        &self,
+        kind: ArtistSidecarKind,
+        artist_name: &str,
+        raw_data: &[u8],
+        policy: SidecarOverwritePolicy,
+    ) -> Option<PathBuf> {
+        let (artist_dir, existing) = self.artist_sidecar_target(artist_name, kind, policy)?;
+        let (target_path, bytes): (PathBuf, Vec<u8>) = match kind {
+            ArtistSidecarKind::Portrait => (
+                artist_dir.join("artist.jpg"),
+                clean_or_encode_to_jpeg(raw_data),
+            ),
+            ArtistSidecarKind::Logo => {
+                let (cleaned, _mime, ext) = detect_image_format_and_clean(raw_data);
+                (artist_dir.join(format!("logo.{ext}")), cleaned.to_vec())
+            }
+            ArtistSidecarKind::Banner => {
+                let (cleaned, _mime, ext) = detect_image_format_and_clean(raw_data);
+                (artist_dir.join(format!("banner.{ext}")), cleaned.to_vec())
+            }
+        };
+
+        if let Err(e) = crate::test_guard::check_library_write_path(&target_path) {
+            log::warn!(
+                "Test guard prevented writing sidecar {} to {:?}: {}",
+                kind.label(),
+                target_path,
+                e
+            );
             return None;
         }
-        folders.into_iter().find(|dir| dir.is_dir())
+        if let Some(tracker) = &self.self_writes {
+            let mut paths = Vec::with_capacity(existing.len() + 1);
+            paths.push(target_path.clone());
+            paths.extend(existing.iter().cloned());
+            tracker.mark_written(paths);
+        }
+
+        if let Err(e) = std::fs::write(&target_path, &bytes) {
+            log::warn!(
+                "Failed to write sidecar {} to {:?}: {}",
+                kind.label(),
+                target_path,
+                e
+            );
+            return None;
+        }
+
+        // Remove stale siblings with matching stems (e.g. artist.png when we
+        // just wrote artist.jpg) so they cannot continue shadowing the new file.
+        for old_path in existing {
+            if old_path != target_path {
+                if let Err(e) = std::fs::remove_file(&old_path) {
+                    log::warn!(
+                        "Failed to remove replaced sidecar {} at {:?}: {}",
+                        kind.label(),
+                        old_path,
+                        e
+                    );
+                }
+            }
+        }
+
+        log::info!(
+            "Saved sidecar {} to: {}",
+            kind.label(),
+            target_path.display()
+        );
+        Some(target_path)
     }
 
     /// Attempt to write an `artist.jpg` sidecar file into the artist's folder:
@@ -1457,36 +1627,12 @@ impl CoverManager {
         artist_name: &str,
         raw_data: &[u8],
     ) -> Option<PathBuf> {
-        let artist_dir = self.artist_sidecar_dir(artist_name, ARTIST_PORTRAIT_NAMES)?;
-
-        let artist_path = artist_dir.join("artist.jpg");
-        if let Err(e) = crate::test_guard::check_library_write_path(&artist_path) {
-            log::warn!(
-                "Test guard prevented writing sidecar artist to {:?}: {}",
-                artist_path,
-                e
-            );
-            return None;
-        }
-        if let Some(tracker) = &self.self_writes {
-            tracker.mark_written([artist_path.clone()]);
-        }
-
-        let jpeg_bytes = clean_or_encode_to_jpeg(raw_data);
-        if let Err(e) = std::fs::write(&artist_path, &jpeg_bytes) {
-            log::warn!(
-                "Failed to write sidecar artist portrait to {:?}: {}",
-                artist_path,
-                e
-            );
-            return None;
-        }
-
-        log::info!(
-            "Saved sidecar artist portrait to: {}",
-            artist_path.display()
-        );
-        Some(artist_path)
+        self.save_artist_sidecar(
+            ArtistSidecarKind::Portrait,
+            artist_name,
+            raw_data,
+            SidecarOverwritePolicy::SkipIfExists,
+        )
     }
 
     /// Attempt to write a `logo.png` (or `.jpg`) sidecar file into the artist's folder:
@@ -1496,34 +1642,12 @@ impl CoverManager {
         artist_name: &str,
         raw_data: &[u8],
     ) -> Option<PathBuf> {
-        let artist_dir = self.artist_sidecar_dir(artist_name, BAND_LOGO_NAMES)?;
-
-        let (cleaned, _mime, ext) = detect_image_format_and_clean(raw_data);
-        let filename = format!("logo.{ext}");
-        let logo_path = artist_dir.join(&filename);
-        if let Err(e) = crate::test_guard::check_library_write_path(&logo_path) {
-            log::warn!(
-                "Test guard prevented writing sidecar logo to {:?}: {}",
-                logo_path,
-                e
-            );
-            return None;
-        }
-        if let Some(tracker) = &self.self_writes {
-            tracker.mark_written([logo_path.clone()]);
-        }
-
-        if let Err(e) = std::fs::write(&logo_path, cleaned) {
-            log::warn!(
-                "Failed to write sidecar band logo to {:?}: {}",
-                logo_path,
-                e
-            );
-            return None;
-        }
-
-        log::info!("Saved sidecar band logo to: {}", logo_path.display());
-        Some(logo_path)
+        self.save_artist_sidecar(
+            ArtistSidecarKind::Logo,
+            artist_name,
+            raw_data,
+            SidecarOverwritePolicy::SkipIfExists,
+        )
     }
 
     /// Attempt to write a `banner.jpg` (or `.png`) sidecar file into the artist's folder:
@@ -1533,34 +1657,12 @@ impl CoverManager {
         artist_name: &str,
         raw_data: &[u8],
     ) -> Option<PathBuf> {
-        let artist_dir = self.artist_sidecar_dir(artist_name, FANART_NAMES)?;
-
-        let (cleaned, _mime, ext) = detect_image_format_and_clean(raw_data);
-        let filename = format!("banner.{ext}");
-        let banner_path = artist_dir.join(&filename);
-        if let Err(e) = crate::test_guard::check_library_write_path(&banner_path) {
-            log::warn!(
-                "Test guard prevented writing sidecar fanart banner to {:?}: {}",
-                banner_path,
-                e
-            );
-            return None;
-        }
-        if let Some(tracker) = &self.self_writes {
-            tracker.mark_written([banner_path.clone()]);
-        }
-
-        if let Err(e) = std::fs::write(&banner_path, cleaned) {
-            log::warn!(
-                "Failed to write sidecar fanart banner to {:?}: {}",
-                banner_path,
-                e
-            );
-            return None;
-        }
-
-        log::info!("Saved sidecar fanart banner to: {}", banner_path.display());
-        Some(banner_path)
+        self.save_artist_sidecar(
+            ArtistSidecarKind::Banner,
+            artist_name,
+            raw_data,
+            SidecarOverwritePolicy::SkipIfExists,
+        )
     }
 
     /// Save the file's best embedded tag picture (if any) to the covers
@@ -3778,6 +3880,107 @@ mod tests {
             None
         );
         assert!(!other_album.with_file_name("artist.jpg").exists());
+    }
+
+    #[test]
+    fn test_save_artist_sidecar_replace_existing() {
+        let temp_dir_guard = unique_temp_dir("replace_artist_sidecar");
+        let temp_dir = temp_dir_guard.path().to_path_buf();
+        let db = Arc::new(Database::new(temp_dir.clone()).unwrap());
+        let artist_dir = temp_dir.join("Music").join("Band");
+        let album_dir = artist_dir.join("Album");
+        std::fs::create_dir_all(&album_dir).unwrap();
+
+        let song1 = album_dir.join("track1.flac");
+        std::fs::write(&song1, b"test").unwrap();
+
+        let conn = db.pool.get().unwrap();
+        crate::collection::upsert_song(
+            &conn,
+            &crate::models::Song {
+                artist: Some("Band".into()),
+                album: Some("Album".into()),
+                title: Some("Track 1".into()),
+                source: crate::models::SongSource::LocalFile,
+                path: Some(song1.to_string_lossy().to_string()),
+                ..Default::default()
+            },
+        )
+        .unwrap();
+
+        let self_writes = Arc::new(crate::collection::SelfWriteTracker::new());
+        let manager = CoverManager::new(db.clone(), temp_dir.clone())
+            .with_self_writes(Arc::clone(&self_writes));
+
+        let raw_art =
+            b"\xFF\xD8\xFF\xE0\x00\x10JFIF\x00\x01\x01\x01\x00`\x00`\x00\x00\xFF\xDB\x00C\x00";
+
+        // Disabled setting reports no existing sidecars and skips writing.
+        std::fs::write(artist_dir.join("artist.png"), b"old-png").unwrap();
+        assert!(manager
+            .existing_artist_sidecars("Band", ArtistSidecarKind::Portrait)
+            .is_empty());
+
+        conn.execute(
+            "INSERT INTO app_state (key, value) VALUES ('save_artwork_to_folders', 'true')",
+            [],
+        )
+        .unwrap();
+
+        // Enabled setting reports the existing portrait sidecar.
+        assert_eq!(
+            manager.existing_artist_sidecars("Band", ArtistSidecarKind::Portrait),
+            vec![artist_dir.join("artist.png")]
+        );
+
+        // SkipIfExists leaves artist.png intact.
+        assert_eq!(
+            manager.save_artist_sidecar(
+                ArtistSidecarKind::Portrait,
+                "Band",
+                raw_art,
+                SidecarOverwritePolicy::SkipIfExists
+            ),
+            None
+        );
+        assert!(artist_dir.join("artist.png").exists());
+
+        // ReplaceExisting writes artist.jpg and removes the stale artist.png.
+        let replaced = manager.save_artist_sidecar(
+            ArtistSidecarKind::Portrait,
+            "Band",
+            raw_art,
+            SidecarOverwritePolicy::ReplaceExisting,
+        );
+        assert_eq!(replaced, Some(artist_dir.join("artist.jpg")));
+        assert!(artist_dir.join("artist.jpg").exists());
+        assert!(!artist_dir.join("artist.png").exists());
+
+        // Replacing when the sidecar lives in a second folder updates that
+        // owning folder instead of creating a duplicate in the first folder.
+        let other_artist_dir = temp_dir.join("Other").join("Band");
+        let other_album_dir = other_artist_dir.join("Album2");
+        std::fs::create_dir_all(&other_album_dir).unwrap();
+        for name in ["a.flac", "b.flac"] {
+            conn.execute(
+                "INSERT INTO songs (path, artist, source) VALUES (?1, 'Band', 1)",
+                params![other_album_dir.join(name).to_string_lossy().to_string()],
+            )
+            .unwrap();
+        }
+        std::fs::remove_file(artist_dir.join("artist.jpg")).unwrap();
+        std::fs::write(other_artist_dir.join("artist.png"), b"other-png").unwrap();
+
+        let replaced_other = manager.save_artist_sidecar(
+            ArtistSidecarKind::Portrait,
+            "Band",
+            raw_art,
+            SidecarOverwritePolicy::ReplaceExisting,
+        );
+        assert_eq!(replaced_other, Some(other_artist_dir.join("artist.jpg")));
+        assert!(other_artist_dir.join("artist.jpg").exists());
+        assert!(!other_artist_dir.join("artist.png").exists());
+        assert!(!artist_dir.join("artist.jpg").exists());
     }
 
     #[test]

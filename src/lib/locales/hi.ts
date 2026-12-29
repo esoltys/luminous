@@ -2181,6 +2181,10 @@ export const hi = {
     retrieveArtworkSuccessFanart: "fanart.tv से कलाकार आर्टवर्क प्राप्त हुआ",
     retrieveImageSuccessWikidata: "Wikidata से कलाकार छवि प्राप्त हुई",
     retrieveImageNoResults: "कोई कलाकार छवि नहीं मिली",
+    overwriteSidecarTitle: "मौजूदा स्थानीय चित्र बदलें?",
+    overwriteSidecarMessage:
+      "यदि नई छवियाँ मिलती हैं, तो {artist} की मौजूदा चित्र फ़ाइलें ({files}) बदल दी जाएँगी।",
+    overwriteSidecarConfirm: "बदलें",
     retrievingDetails: "कलाकार विवरण लाया जा रहा है…",
     retrievingBio: "कलाकार सारांश लाया जा रहा है…",
     retrievingImage: "कलाकार छवि लाई जा रही है…",

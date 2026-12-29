@@ -2403,6 +2403,10 @@ export const uk = {
     retrieveArtworkSuccessFanart: "Оформлення виконавця отримано з fanart.tv",
     retrieveImageSuccessWikidata: "Зображення виконавця отримано з Wikidata",
     retrieveImageNoResults: "Зображення виконавця не знайдено",
+    overwriteSidecarTitle: "Замінити наявні локальні зображення?",
+    overwriteSidecarMessage:
+      "Наявні файли зображень для {artist} ({files}) буде замінено, якщо знайдуться нові зображення.",
+    overwriteSidecarConfirm: "Замінити",
     retrievingDetails: "Отримання відомостей про виконавця…",
     retrievingBio: "Отримання опису виконавця…",
     retrievingImage: "Отримання зображення виконавця…",

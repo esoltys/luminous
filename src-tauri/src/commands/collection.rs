@@ -1759,6 +1759,12 @@ pub struct ArtistImageRetrievalResult {
     pub logo_uri: Option<String>,
     /// `luminous-art://` URI for a header background fetched this call (#1276).
     pub background_uri: Option<String>,
+    /// Existing local sidecar filenames (e.g. `["artist.jpg", "logo.png"]`) that
+    /// would be overwritten by a manual retrieve. Non-empty only when the call
+    /// stopped early so the UI can ask the user for confirmation before
+    /// replacing local artwork — no network fetch or disk write took place.
+    #[serde(default)]
+    pub conflicting_sidecars: Vec<String>,
     /// The artist's profile as saved by this call (fetched filenames and
     /// attempted flags), so the frontend replaces its cached copy instead of
     /// re-deriving it.
@@ -1830,9 +1836,16 @@ async fn cache_fetched_artist_image(
 pub async fn retrieve_artist_image(
     artist: String,
     only_missing: Option<bool>,
+    overwrite_sidecars: Option<bool>,
     state: State<'_, AppState>,
 ) -> Result<ArtistImageRetrievalResult, String> {
     let only_missing = only_missing.unwrap_or(false);
+    let overwrite_sidecars = overwrite_sidecars.unwrap_or(false);
+    let sidecar_policy = if !only_missing && overwrite_sidecars {
+        crate::covermanager::SidecarOverwritePolicy::ReplaceExisting
+    } else {
+        crate::covermanager::SidecarOverwritePolicy::SkipIfExists
+    };
     let (enrichment_enabled, prefs) = crate::db::run_blocking(&state.db, |conn| {
         Ok((
             crate::network_policy::is_online_enabled(conn),
@@ -1880,6 +1893,45 @@ pub async fn retrieve_artist_image(
         });
     }
 
+    // Before a manual retrieve touches the network or falls back to a shadowed
+    // cache file, check whether existing local sidecar(s) would block or be
+    // overwritten by the new artwork. Returning them lets the UI ask for
+    // confirmation first instead of silently writing a hidden covers_dir copy.
+    if !only_missing && !overwrite_sidecars {
+        let mut conflicting_sidecars = Vec::new();
+        let kinds = [
+            (want_photo, crate::covermanager::ArtistSidecarKind::Portrait),
+            (
+                want_logo && fanart_asked,
+                crate::covermanager::ArtistSidecarKind::Logo,
+            ),
+            (
+                want_background && fanart_asked,
+                crate::covermanager::ArtistSidecarKind::Banner,
+            ),
+        ];
+        for (wanted, kind) in kinds {
+            if !wanted {
+                continue;
+            }
+            for path in state.cover_manager.existing_artist_sidecars(&artist, kind) {
+                if let Some(name) = path.file_name().and_then(|n| n.to_str()) {
+                    let name = name.to_string();
+                    if !conflicting_sidecars.contains(&name) {
+                        conflicting_sidecars.push(name);
+                    }
+                }
+            }
+        }
+        if !conflicting_sidecars.is_empty() {
+            return Ok(ArtistImageRetrievalResult {
+                conflicting_sidecars,
+                profile: current_profile,
+                ..Default::default()
+            });
+        }
+    }
+
     let mut fanart = crate::artist_image::FanartArtistImages::default();
     if let Some(ref key) = fanart_key {
         fanart = crate::artist_image::fetch_fanart_artist_images(&client, &artist_mbid, key)
@@ -1924,10 +1976,12 @@ pub async fn retrieve_artist_image(
                 let mut sidecar_written = false;
                 if let Ok(resp) = client.get(&url).send().await {
                     if let Ok(bytes) = resp.bytes().await {
-                        if let Some(sidecar_path) = state
-                            .cover_manager
-                            .try_save_artist_portrait_sidecar(&artist, &bytes)
-                        {
+                        if let Some(sidecar_path) = state.cover_manager.save_artist_sidecar(
+                            crate::covermanager::ArtistSidecarKind::Portrait,
+                            &artist,
+                            &bytes,
+                            sidecar_policy,
+                        ) {
                             let local_uri = crate::covermanager::local_artwork_uri(&sidecar_path);
                             result.uri = Some(local_uri);
                             result.source = Some(source.as_str().to_string());
@@ -1964,10 +2018,12 @@ pub async fn retrieve_artist_image(
                 let mut sidecar_written = false;
                 if let Ok(resp) = client.get(&url).send().await {
                     if let Ok(bytes) = resp.bytes().await {
-                        if let Some(sidecar_path) = state
-                            .cover_manager
-                            .try_save_band_logo_sidecar(&artist, &bytes)
-                        {
+                        if let Some(sidecar_path) = state.cover_manager.save_artist_sidecar(
+                            crate::covermanager::ArtistSidecarKind::Logo,
+                            &artist,
+                            &bytes,
+                            sidecar_policy,
+                        ) {
                             let local_uri = crate::covermanager::local_artwork_uri(&sidecar_path);
                             result.logo_uri = Some(local_uri);
                             update.logo_filename = Some(None);
@@ -2015,10 +2071,12 @@ pub async fn retrieve_artist_image(
                 let mut sidecar_written = false;
                 if let Ok(resp) = client.get(&url).send().await {
                     if let Ok(bytes) = resp.bytes().await {
-                        if let Some(sidecar_path) = state
-                            .cover_manager
-                            .try_save_fanart_banner_sidecar(&artist, &bytes)
-                        {
+                        if let Some(sidecar_path) = state.cover_manager.save_artist_sidecar(
+                            crate::covermanager::ArtistSidecarKind::Banner,
+                            &artist,
+                            &bytes,
+                            sidecar_policy,
+                        ) {
                             let local_uri = crate::covermanager::local_artwork_uri(&sidecar_path);
                             result.background_uri = Some(local_uri);
                             update.background_filename = Some(None);

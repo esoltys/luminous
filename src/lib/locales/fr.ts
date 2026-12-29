@@ -2398,6 +2398,10 @@ export const fr: DeepStringRecord<typeof en> = {
     retrieveArtworkSuccessFanart: "Illustrations de l'artiste récupérées depuis fanart.tv",
     retrieveImageSuccessWikidata: "Image de l'artiste récupérée depuis Wikidata",
     retrieveImageNoResults: "Aucune image d'artiste trouvée",
+    overwriteSidecarTitle: "Remplacer les illustrations locales existantes?",
+    overwriteSidecarMessage:
+      "Les fichiers d'illustration existants pour {artist} ({files}) seront remplacés si de nouvelles images sont trouvées.",
+    overwriteSidecarConfirm: "Remplacer",
     retrievingDetails: "Récupération des détails de l'artiste…",
     retrievingBio: "Récupération du résumé de l'artiste…",
     retrievingImage: "Récupération de l'image de l'artiste…",
