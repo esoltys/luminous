@@ -9,8 +9,14 @@ export interface HighlightSection {
   bullets: string[];
 }
 
+export interface HeroImage {
+  url: string;
+  alt: string;
+}
+
 interface ReleaseHighlights {
   version: string;
+  hero?: HeroImage | null;
   sections: HighlightSection[];
   release_url: string;
 }
@@ -18,6 +24,7 @@ interface ReleaseHighlights {
 class UpdateModalStore {
   isOpen = $state(false);
   version = $state("");
+  hero = $state<HeroImage | null>(null);
   sections = $state<HighlightSection[]>([]);
   releaseUrl = $state(DEFAULT_RELEASE_NOTES_URL);
 
@@ -31,6 +38,7 @@ class UpdateModalStore {
 
     let highlights: ReleaseHighlights = {
       version,
+      hero: null,
       sections: [],
       release_url: DEFAULT_RELEASE_NOTES_URL,
     };
@@ -48,6 +56,7 @@ class UpdateModalStore {
     }
 
     this.version = highlights.version || version;
+    this.hero = highlights.hero ?? null;
     this.sections = Array.isArray(highlights.sections) ? highlights.sections : [];
     this.releaseUrl = highlights.release_url || DEFAULT_RELEASE_NOTES_URL;
     this.isOpen = true;

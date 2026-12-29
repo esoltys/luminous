@@ -20,14 +20,33 @@ pub struct HighlightSection {
     pub bullets: Vec<String>,
 }
 
+/// Optional localized hero image shown below the update modal heading.
+#[derive(Debug, Clone, Serialize, PartialEq, Eq)]
+pub struct HeroImage {
+    pub url: String,
+    pub alt: String,
+}
+
 /// Release highlights payload returned to the frontend update modal.
 /// Network, timeout, and parse failures are absorbed and yield an empty
 /// `sections` list so the modal still renders with its fallback message.
 #[derive(Debug, Clone, Serialize, PartialEq, Eq)]
 pub struct ReleaseHighlights {
     pub version: String,
+    pub hero: Option<HeroImage>,
     pub sections: Vec<HighlightSection>,
     pub release_url: String,
+}
+
+impl ReleaseHighlights {
+    fn empty(version: String) -> Self {
+        Self {
+            version,
+            hero: None,
+            sections: Vec::new(),
+            release_url: RELEASE_NOTES_URL.to_string(),
+        }
+    }
 }
 
 fn sanitize_token(raw: &str) -> Option<String> {
@@ -141,10 +160,53 @@ fn parse_heading(trimmed: &str) -> Option<Heading> {
     }
 }
 
-/// Extracts release titles (`#`), section headings (`##`–`###`) and top-level bullet
-/// items (`- ` or `* `) into grouped sections, capping total bullets at `MAX_BULLETS`
-/// and omitting any title or heading that has no bullets.
-pub(crate) fn parse_release_sections(markdown: &str) -> Vec<HighlightSection> {
+/// Validates and resolves a hero image URL from highlights markdown.
+/// Accepts absolute `https://` URLs or safe relative paths under `UPDATES_BASE_URL`.
+fn resolve_hero_url(raw: &str) -> Option<String> {
+    let trimmed = raw.trim();
+    if trimmed.is_empty() || trimmed.chars().any(|c| c.is_whitespace() || c.is_control()) {
+        return None;
+    }
+    if trimmed.starts_with("https://") {
+        return Some(trimmed.to_string());
+    }
+    if trimmed.starts_with('/') || trimmed.starts_with('\\') || trimmed.contains(':') {
+        return None;
+    }
+    let relative = trimmed.strip_prefix("./").unwrap_or(trimmed);
+    if relative.is_empty()
+        || relative.contains('\\')
+        || relative
+            .split('/')
+            .any(|seg| seg.is_empty() || seg == "." || seg == "..")
+    {
+        return None;
+    }
+    Some(format!("{UPDATES_BASE_URL}/{relative}"))
+}
+
+/// Parses a standalone Markdown image line (`![alt](url)`).
+fn parse_hero_image(trimmed: &str) -> Option<HeroImage> {
+    let rest = trimmed.strip_prefix("![")?;
+    let close_bracket = rest.find(']')?;
+    let alt = rest[..close_bracket].trim().to_string();
+    let after_bracket = rest[close_bracket + 1..].strip_prefix('(')?;
+    let close_paren = after_bracket.find(')')?;
+    if !after_bracket[close_paren + 1..].trim().is_empty() {
+        return None;
+    }
+    let url = resolve_hero_url(&after_bracket[..close_paren])?;
+    Some(HeroImage { url, alt })
+}
+
+/// Extracts the first standalone hero image (`![alt](url)`) before `MAX_BULLETS`,
+/// release titles (`#`), section headings (`##`–`###`), and top-level bullet items
+/// (`- ` or `* `), capping total bullets at `MAX_BULLETS` and omitting any title or
+/// heading that has no bullets.
+pub(crate) fn parse_release_highlights(
+    markdown: &str,
+) -> (Option<HeroImage>, Vec<HighlightSection>) {
+    let mut hero: Option<HeroImage> = None;
     let mut sections = Vec::new();
     let mut current_release: Option<String> = None;
     let mut current_heading: Option<String> = None;
@@ -153,6 +215,12 @@ pub(crate) fn parse_release_sections(markdown: &str) -> Vec<HighlightSection> {
 
     for line in markdown.lines() {
         let trimmed = line.trim_start();
+        if hero.is_none() {
+            if let Some(parsed_hero) = parse_hero_image(trimmed) {
+                hero = Some(parsed_hero);
+                continue;
+            }
+        }
         if let Some(heading) = parse_heading(trimmed) {
             if !current_bullets.is_empty() {
                 sections.push(HighlightSection {
@@ -197,7 +265,7 @@ pub(crate) fn parse_release_sections(markdown: &str) -> Vec<HighlightSection> {
         });
     }
 
-    sections
+    (hero, sections)
 }
 
 async fn fetch_markdown(client: &reqwest::Client, url: &str) -> Option<String> {
@@ -224,19 +292,11 @@ pub async fn fetch_release_highlights(
     state: tauri::State<'_, crate::AppState>,
 ) -> Result<ReleaseHighlights, String> {
     let Some(clean_version) = sanitize_version(&version) else {
-        return Ok(ReleaseHighlights {
-            version,
-            sections: Vec::new(),
-            release_url: RELEASE_NOTES_URL.to_string(),
-        });
+        return Ok(ReleaseHighlights::empty(version));
     };
 
     if !crate::network_policy::is_online(&state.db) {
-        return Ok(ReleaseHighlights {
-            version: clean_version,
-            sections: Vec::new(),
-            release_url: RELEASE_NOTES_URL.to_string(),
-        });
+        return Ok(ReleaseHighlights::empty(clean_version));
     }
 
     let install_info = detect_install_format();
@@ -246,23 +306,21 @@ pub async fn fetch_release_highlights(
         .user_agent(user_agent)
         .build()
     else {
-        return Ok(ReleaseHighlights {
-            version: clean_version,
-            sections: Vec::new(),
-            release_url: RELEASE_NOTES_URL.to_string(),
-        });
+        return Ok(ReleaseHighlights::empty(clean_version));
     };
 
+    let mut hero = None;
     let mut sections = Vec::new();
     for url in candidate_urls(&clean_version, locale.as_deref()) {
         if let Some(body) = fetch_markdown(&client, &url).await {
-            sections = parse_release_sections(&body);
+            (hero, sections) = parse_release_highlights(&body);
             break;
         }
     }
 
     Ok(ReleaseHighlights {
         version: clean_version,
+        hero,
         sections,
         release_url: RELEASE_NOTES_URL.to_string(),
     })
@@ -299,7 +357,7 @@ mod tests {
 Regular paragraph ignored.
 -   
 ";
-        let sections = parse_release_sections(md);
+        let sections = parse_release_highlights(md).1;
         assert_eq!(
             sections,
             vec![
@@ -323,7 +381,7 @@ Regular paragraph ignored.
     #[test]
     fn parse_release_sections_handles_unsectioned_bullets() {
         let md = "- First item\n- Second item\n";
-        let sections = parse_release_sections(md);
+        let sections = parse_release_highlights(md).1;
         assert_eq!(
             sections,
             vec![HighlightSection {
@@ -361,7 +419,7 @@ Regular paragraph ignored.
             bullets: vec![bullet.to_string()],
         };
         assert_eq!(
-            parse_release_sections(md),
+            parse_release_highlights(md).1,
             vec![
                 section(Some("2026.12 Update 3"), "All Versions", "Minor bug fixes"),
                 section(
@@ -387,7 +445,7 @@ Regular paragraph ignored.
         lines.push("## Overflow".to_string());
         lines.push("- Overflow item".to_string());
 
-        let sections = parse_release_sections(&lines.join("\n"));
+        let sections = parse_release_highlights(&lines.join("\n")).1;
         assert_eq!(sections.len(), 2);
         assert_eq!(sections[0].bullets.len(), 3);
         assert_eq!(sections[1].bullets.len(), MAX_BULLETS - 3);
@@ -398,6 +456,44 @@ Regular paragraph ignored.
         let ua = build_user_agent("2026.12.1", "msix");
         assert!(ua.starts_with("Luminous/2026.12.1 ("));
         assert!(ua.ends_with("; msix)"));
+    }
+
+    #[test]
+    fn parse_release_highlights_extracts_first_valid_hero_image() {
+        let md = "\
+![Festive themes in Luminous](2026.12.3.png)
+![Ignored second image](second.png)
+
+## All Versions:
+- Holiday themes
+";
+        let (hero, sections) = parse_release_highlights(md);
+        assert_eq!(
+            hero,
+            Some(HeroImage {
+                url: "https://esoltys.dev/luminous/updates/2026.12.3.png".to_string(),
+                alt: "Festive themes in Luminous".to_string(),
+            })
+        );
+        assert_eq!(sections.len(), 1);
+    }
+
+    #[test]
+    fn parse_release_highlights_supports_absolute_https_and_rejects_unsafe_urls() {
+        assert_eq!(
+            resolve_hero_url("https://esoltys.dev/luminous/updates/hero.webp"),
+            Some("https://esoltys.dev/luminous/updates/hero.webp".to_string())
+        );
+        assert_eq!(
+            resolve_hero_url("./fr/2026.12.3.png"),
+            Some("https://esoltys.dev/luminous/updates/fr/2026.12.3.png".to_string())
+        );
+        assert_eq!(resolve_hero_url("http://example.com/hero.png"), None);
+        assert_eq!(resolve_hero_url("javascript:alert(1)"), None);
+        assert_eq!(resolve_hero_url("data:image/png;base64,abc"), None);
+        assert_eq!(resolve_hero_url("../secret.png"), None);
+        assert_eq!(resolve_hero_url("/abs.png"), None);
+        assert_eq!(resolve_hero_url("a\\b.png"), None);
     }
 
     #[test]

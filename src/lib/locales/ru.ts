@@ -610,7 +610,6 @@ export const ru = {
   },
   updateModal: {
     title: "Вышел Luminous {version}",
-    subtitle: "Кратко о том, что нового:",
     fallback: "Теперь у вас установлена версия {version}.",
     continue: "Понятно",
     fullReleaseNotes: "Все примечания к выпуску (только на английском)",
@@ -1007,6 +1006,7 @@ export const ru = {
     updateNotifyOnlyAppImageFooter: "только уведомление, скачайте новый AppImage",
     updateNotifyOnlyPortableFooter:
       "только уведомление, скачайте новый ZIP-архив переносной версии",
+    whatsNewLink: "Что нового…",
     releaseNotesLink: "Примечания к выпуску",
     updateManagedByStoreDesc: "Обновления устанавливаются автоматически.",
     updateViewInStore: "Открыть в Microsoft Store",

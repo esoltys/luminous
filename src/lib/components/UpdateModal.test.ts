@@ -33,7 +33,7 @@ describe("UpdateModal.svelte", () => {
     });
 
     expect(screen.getByText("Luminous 2026.12.1 is here")).toBeInTheDocument();
-    expect(screen.getByText("Here's a quick look at what's new:")).toBeInTheDocument();
+    expect(screen.queryByText("Here's a quick look at what's new:")).not.toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Microsoft Store:" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "All Versions:" })).toBeInTheDocument();
     expect(screen.getByText("Holiday Themes")).toBeInTheDocument();
@@ -85,6 +85,32 @@ describe("UpdateModal.svelte", () => {
     const scroller = screen.getByRole("list").closest(".overflow-y-auto");
     expect(scroller).not.toBeNull();
     expect(scroller).not.toContainElement(screen.getByRole("button", { name: "Got it" }));
+  });
+
+  it("renders the hero image below the heading and above the highlights box", async () => {
+    render(UpdateModal, {
+      version: "2026.12.3",
+      hero: {
+        url: "https://esoltys.dev/luminous/updates/2026.12.3.png",
+        alt: "Holiday themes banner",
+      },
+      sections: [{ release: null, heading: "All Versions", bullets: ["Holiday themes"] }],
+      releaseUrl: "https://github.com/esoltys/luminous/releases",
+      onClose: vi.fn(),
+    });
+
+    const heading = screen.getByRole("heading", { name: "Luminous 2026.12.3 is here" });
+    const heroImg = screen.getByRole("img", { name: "Holiday themes banner" });
+    const list = screen.getByRole("list");
+
+    expect(heroImg).toHaveAttribute("src", "https://esoltys.dev/luminous/updates/2026.12.3.png");
+    expect(
+      heading.compareDocumentPosition(heroImg) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(heroImg.compareDocumentPosition(list) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+
+    await fireEvent.error(heroImg);
+    expect(screen.queryByRole("img", { name: "Holiday themes banner" })).not.toBeInTheDocument();
   });
 
   it("renders fallback message when sections are empty", () => {

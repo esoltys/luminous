@@ -552,7 +552,6 @@ export const de = {
   },
   updateModal: {
     title: "Luminous {version} ist da",
-    subtitle: "Ein kurzer Blick auf die Neuerungen:",
     fallback: "Du nutzt jetzt Version {version}.",
     continue: "Alles klar",
     fullReleaseNotes: "Alle Versionshinweise ansehen (nur auf Englisch)",
@@ -932,6 +931,7 @@ export const de = {
     updateNotifyOnlyAppImageFooter: "nur Benachrichtigung, neues AppImage herunterladen",
     updateNotifyOnlyPortableFooter:
       "nur Benachrichtigung, neues portables Release-ZIP herunterladen",
+    whatsNewLink: "Neuigkeiten…",
     releaseNotesLink: "Versionshinweise",
     updateManagedByStoreDesc: "Updates werden automatisch installiert.",
     updateViewInStore: "Im Microsoft Store anzeigen",
