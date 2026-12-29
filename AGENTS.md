@@ -184,6 +184,7 @@ verify with the user, not a reason to skip telling them.
 - **Merging & CI Gates**:
   - Merging is allowed once — and only once — every check on the PR has actually finished, not just the required ones GitHub's branch-protection summary cares about. Do not treat the green "Able to merge this pull request" banner or the API's `mergeable: MERGEABLE` field as that signal on their own — both go green as soon as required checks pass while non-required checks (e.g. Backend Tests, CodeQL) can still be `in_progress`.
   - Confirm via `gh pr checks <pr> --watch` (blocks until every check concludes) or `gh pr checks <pr>` showing zero `pending`/`in_progress` rows, then run `gh pr merge <pr>`. Tell the user once it's merged.
+  - NEVER use `gh pr merge --auto`: GitHub auto-merge only waits for branch-protection/ruleset required checks and will merge immediately while other checks (e.g. `Frontend Typecheck`) are still pending.
   - If any check fails, stop and report it — do not merge, and do not retry the merge command hoping it clears.
   - For a stack of dependent PRs, merge them in order (base before dependent) so each retargets cleanly as its predecessor's branch is deleted.
 - **AI Attribution**:
