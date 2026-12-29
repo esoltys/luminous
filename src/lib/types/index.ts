@@ -1019,6 +1019,10 @@ export interface ArtistImageRetrievalResult {
   source: string | null;
   logo_uri: string | null;
   background_uri: string | null;
+  /** Existing local sidecar filenames that would be overwritten by a manual
+   * retrieve. Non-empty only when the backend stopped early so the UI can
+   * ask for confirmation first. */
+  conflicting_sidecars?: string[];
   /** The artist's profile as saved by the call — replaces the cached copy. */
   profile: ArtistProfile;
 }

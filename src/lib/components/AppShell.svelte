@@ -21,6 +21,7 @@
   import { playerStore } from "../stores/player.svelte";
   import StationListImportDialog from "./radio/StationListImportDialog.svelte";
   import CoverDropConfirmModal from "./CoverDropConfirmModal.svelte";
+  import { retrieveArtistImageTask } from "../utils/artistDetails";
   import ImmersiveCover from "./ImmersiveCover.svelte";
   import Miniplayer from "./Miniplayer.svelte";
   import ImmersiveSessionWrap from "./ImmersiveSessionWrap.svelte";
@@ -503,6 +504,33 @@
       danger={true}
       onConfirm={() => collectionStore.resolveActiveMassRemoval("prune")}
       onCancel={() => collectionStore.resolveActiveMassRemoval("keep")}
+    />
+  {/if}
+
+  {#if collectionStore.pendingSidecarOverwrite}
+    <ConfirmDialog
+      title={i18n.t("artistDetail.overwriteSidecarTitle", {}, "Replace existing local artwork?")}
+      message={i18n.t(
+        "artistDetail.overwriteSidecarMessage",
+        {
+          artist: collectionStore.pendingSidecarOverwrite.artistName,
+          files: collectionStore.pendingSidecarOverwrite.files.join(", "),
+        },
+        "Existing artwork files for {artist} ({files}) will be replaced if new images are found.",
+      )}
+      confirmLabel={i18n.t("artistDetail.overwriteSidecarConfirm", {}, "Replace")}
+      cancelLabel={i18n.t("common.cancel", {}, "Cancel")}
+      danger={true}
+      onConfirm={() => {
+        const artistName = collectionStore.pendingSidecarOverwrite?.artistName;
+        collectionStore.pendingSidecarOverwrite = null;
+        if (artistName) {
+          void retrieveArtistImageTask(artistName, { overwriteSidecars: true });
+        }
+      }}
+      onCancel={() => {
+        collectionStore.pendingSidecarOverwrite = null;
+      }}
     />
   {/if}
 

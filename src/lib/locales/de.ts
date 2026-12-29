@@ -2290,6 +2290,10 @@ export const de = {
     retrieveArtworkSuccessFanart: "Interpretengrafiken von fanart.tv abgerufen",
     retrieveImageSuccessWikidata: "Interpretenbild von Wikidata abgerufen",
     retrieveImageNoResults: "Kein Interpretenbild gefunden",
+    overwriteSidecarTitle: "Vorhandene lokale Grafiken ersetzen?",
+    overwriteSidecarMessage:
+      "Vorhandene Grafikdateien für {artist} ({files}) werden ersetzt, falls neue Bilder gefunden werden.",
+    overwriteSidecarConfirm: "Ersetzen",
     retrievingDetails: "Interpretendetails werden abgerufen…",
     retrievingBio: "Interpretenzusammenfassung wird abgerufen…",
     retrievingImage: "Interpretenbild wird abgerufen…",

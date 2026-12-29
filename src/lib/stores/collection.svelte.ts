@@ -237,6 +237,9 @@ class CollectionStore {
 
   /** Quarantined mass-removal safeguard incidents (#1582) */
   activeMassRemovalIncident = $state<MassRemovalIncident | null>(null);
+  /** Pending confirmation when a manual "Retrieve artist image" encounters
+   * existing local sidecar files (e.g. `artist.jpg`) that would be replaced. */
+  pendingSidecarOverwrite = $state<{ artistName: string; files: string[] } | null>(null);
   pendingMassRemovals = $state<MassRemovalIncident[]>([]);
 
   // Cached collections
@@ -1113,11 +1116,12 @@ class CollectionStore {
    * same convention as `retrieveArtistDetails`. */
   async retrieveArtistImage(
     artistName: string,
-    options: { onlyMissing?: boolean } = {},
+    options: { onlyMissing?: boolean; overwriteSidecars?: boolean } = {},
   ): Promise<ArtistImageRetrievalResult> {
     const result = await invoke<ArtistImageRetrievalResult>("retrieve_artist_image", {
       artist: artistName,
       onlyMissing: options.onlyMissing ?? false,
+      overwriteSidecars: options.overwriteSidecars ?? false,
     });
     if (result?.profile) {
       this.artistProfiles = {

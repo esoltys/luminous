@@ -2487,6 +2487,10 @@ export const ar = {
     retrieveArtworkSuccessFanart: "تم جلب صور الفنان من fanart.tv",
     retrieveImageSuccessWikidata: "تم جلب صورة الفنان من Wikidata",
     retrieveImageNoResults: "لم يتم العثور على صورة للفنان",
+    overwriteSidecarTitle: "استبدال الصور المحلية الموجودة؟",
+    overwriteSidecarMessage:
+      "سيتم استبدال ملفات الصور الموجودة لـ {artist} ({files}) إذا تم العثور على صور جديدة.",
+    overwriteSidecarConfirm: "استبدال",
     retrievingDetails: "جارٍ جلب تفاصيل الفنان…",
     retrievingBio: "جارٍ جلب ملخص الفنان…",
     retrievingImage: "جارٍ جلب صورة الفنان…",

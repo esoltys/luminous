@@ -2411,6 +2411,10 @@ export const ru = {
     retrieveArtworkSuccessFanart: "Оформление исполнителя получено с fanart.tv",
     retrieveImageSuccessWikidata: "Изображение исполнителя получено из Викиданных",
     retrieveImageNoResults: "Изображение исполнителя не найдено",
+    overwriteSidecarTitle: "Заменить существующие локальные изображения?",
+    overwriteSidecarMessage:
+      "Существующие файлы изображений для {artist} ({files}) будут заменены, если найдутся новые изображения.",
+    overwriteSidecarConfirm: "Заменить",
     retrievingDetails: "Получение сведений об исполнителе…",
     retrievingBio: "Получение краткой биографии исполнителя…",
     retrievingImage: "Получение изображения исполнителя…",

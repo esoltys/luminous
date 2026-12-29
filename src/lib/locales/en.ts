@@ -2214,6 +2214,10 @@ export const en = {
     retrieveArtworkSuccessFanart: "Artist artwork retrieved from fanart.tv",
     retrieveImageSuccessWikidata: "Artist image retrieved from Wikidata",
     retrieveImageNoResults: "No artist image found",
+    overwriteSidecarTitle: "Replace existing local artwork?",
+    overwriteSidecarMessage:
+      "Existing artwork files for {artist} ({files}) will be replaced if new images are found.",
+    overwriteSidecarConfirm: "Replace",
     retrievingDetails: "Retrieving artist details…",
     retrievingBio: "Retrieving artist summary…",
     retrievingImage: "Retrieving artist image…",

@@ -112,7 +112,10 @@ export async function retrieveArtistDetailsTask(artistName: string): Promise<voi
  * Fetch photo, logo, and background artwork for an artist from fanart.tv
  * (or Wikidata fallback for the portrait) (#1127), reporting progress through `tasksStore`.
  */
-export async function retrieveArtistImageTask(artistName: string): Promise<void> {
+export async function retrieveArtistImageTask(
+  artistName: string,
+  options: { overwriteSidecars?: boolean } = {},
+): Promise<void> {
   if (!prefs.onlineEnabled) return;
   const taskId = artistImageTaskId(artistName);
   tasksStore.startTask({
@@ -122,7 +125,17 @@ export async function retrieveArtistImageTask(artistName: string): Promise<void>
     total: 1,
   });
   try {
-    const result = await collectionStore.retrieveArtistImage(artistName);
+    const result = options.overwriteSidecars
+      ? await collectionStore.retrieveArtistImage(artistName, { overwriteSidecars: true })
+      : await collectionStore.retrieveArtistImage(artistName);
+    if (result.conflicting_sidecars && result.conflicting_sidecars.length > 0) {
+      tasksStore.cancelTask(taskId);
+      collectionStore.pendingSidecarOverwrite = {
+        artistName,
+        files: result.conflicting_sidecars,
+      };
+      return;
+    }
     const label = result.uri
       ? result.source === "fanart"
         ? i18n.t(

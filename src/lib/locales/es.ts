@@ -2279,6 +2279,10 @@ export const es = {
     retrieveArtworkSuccessFanart: "Imágenes del artista obtenidas de fanart.tv",
     retrieveImageSuccessWikidata: "Imagen del artista obtenida de Wikidata",
     retrieveImageNoResults: "No se encontró ninguna imagen del artista",
+    overwriteSidecarTitle: "¿Reemplazar las imágenes locales existentes?",
+    overwriteSidecarMessage:
+      "Los archivos de imagen existentes de {artist} ({files}) se reemplazarán si se encuentran nuevas imágenes.",
+    overwriteSidecarConfirm: "Reemplazar",
     retrievingDetails: "Obteniendo detalles del artista…",
     retrievingBio: "Obteniendo el resumen del artista…",
     retrievingImage: "Obteniendo la imagen del artista…",

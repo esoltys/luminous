@@ -2258,6 +2258,10 @@ export const ptBR = {
     retrieveArtworkSuccessFanart: "Arte do artista obtida do fanart.tv",
     retrieveImageSuccessWikidata: "Imagem do artista obtida do Wikidata",
     retrieveImageNoResults: "Nenhuma imagem do artista encontrada",
+    overwriteSidecarTitle: "Substituir imagens locais existentes?",
+    overwriteSidecarMessage:
+      "Os arquivos de imagem existentes de {artist} ({files}) serão substituídos se novas imagens forem encontradas.",
+    overwriteSidecarConfirm: "Substituir",
     retrievingDetails: "Obtendo detalhes do artista…",
     retrievingBio: "Obtendo resumo do artista…",
     retrievingImage: "Obtendo imagem do artista…",
