@@ -25,6 +25,13 @@ describe("SettingsView.svelte", () => {
     navigationStore.settingsSubTab = "general";
   });
 
+  it("lists the About tab first, before General", async () => {
+    const { findAllByRole } = render(SettingsView);
+    const tabs = await findAllByRole("tab");
+    expect(tabs[0]).toHaveTextContent("About");
+    expect(tabs[1]).toHaveTextContent("General");
+  });
+
   it("defaults to the General tab and renders its content", async () => {
     const { findByText } = render(SettingsView);
     expect(await findByText("General settings")).toBeInTheDocument();

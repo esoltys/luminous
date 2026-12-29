@@ -7,41 +7,6 @@
 </script>
 
 <div class="space-y-6 max-w-4xl">
-  <div
-    class="bg-brand-sidebar border border-brand-border rounded-2xl p-6 flex flex-col @3xl:flex-row items-center gap-6 shadow-md"
-  >
-    <img
-      src="app-icon.svg"
-      alt={i18n.t("settings.aboutLogoAlt")}
-      class="w-20 h-20 shrink-0 drop-shadow-md"
-    />
-    <div class="space-y-2 text-center @3xl:text-start flex-1 min-w-0">
-      <div class="flex flex-wrap items-center justify-center @3xl:justify-start gap-2.5">
-        <h3 class="text-2xl font-bold text-brand-text-primary">
-          {i18n.t("settings.aboutAppName", {}, "Luminous Music Player")}<sup
-            class="text-xs font-normal text-brand-text-secondary ms-0.5"
-            aria-label="trademark"
-          >
-            ™
-          </sup>
-        </h3>
-      </div>
-      <p class="text-sm text-brand-text-secondary">{i18n.t("settings.aboutTagline")}</p>
-      <p class="text-xs text-brand-text-secondary">
-        {i18n.t("settings.aboutCreatedByPrefix", {}, "Created by ")}
-        <LinkButton
-          tone="accent"
-          onclick={() => openExternalUrl("https://esoltys.dev/")}
-          class="font-bold"
-          title="Eric Soltys — esoltys.dev"
-        >
-          Eric Soltys 🍁
-        </LinkButton>
-        {i18n.t("settings.aboutCreatedBySuffix", {}, " in the BC Kootenays, Canada")}
-      </p>
-    </div>
-  </div>
-
   <SettingsUpdatesCard />
 
   <div class="grid grid-cols-1 @xl:grid-cols-2 gap-4">
@@ -112,18 +77,5 @@
         </p>
       </div>
     </div>
-  </div>
-
-  <div class="bg-brand-sidebar border border-brand-border rounded-2xl p-6 space-y-4">
-    <h4 class="label-heading text-brand-text-secondary border-b border-brand-border pb-2">
-      {i18n.t("settings.aboutInfluences")}
-    </h4>
-
-    <p class="text-xs text-brand-text-secondary leading-relaxed">
-      {i18n.t("settings.aboutInfluencesText")}
-    </p>
-    <p class="text-xs text-brand-text-secondary leading-relaxed">
-      {i18n.t("settings.aboutDedication")}
-    </p>
   </div>
 </div>

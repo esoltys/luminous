@@ -15,13 +15,13 @@
   let settingsTab = $state<SettingsTab>(navigationStore.settingsSubTab || "general");
 
   const TABS: { value: SettingsTab; label: () => string }[] = [
+    { value: "about", label: () => i18n.t("settings.tabAbout") },
     { value: "general", label: () => i18n.t("settings.tabGeneral") },
     { value: "system", label: () => i18n.t("settings.tabSystem") },
     { value: "sources", label: () => i18n.t("settings.tabSources") },
     { value: "integrations", label: () => i18n.t("settings.tabIntegrations") },
     { value: "themes", label: () => i18n.t("settings.tabThemes") },
     { value: "equalizer", label: () => i18n.t("settings.tabEqualizer") },
-    { value: "about", label: () => i18n.t("settings.tabAbout") },
   ];
 
   $effect(() => {
