@@ -4,6 +4,7 @@ import { render, fireEvent } from "@testing-library/svelte";
 import { prefs } from "../stores/prefs.svelte";
 import RightPanel from "./RightPanel.svelte";
 import { playerStore } from "../stores/player.svelte";
+import { collectionStore } from "../stores/collection.svelte";
 import { contextStore } from "../stores/context.svelte";
 import { inspectorStore } from "../stores/inspector.svelte";
 import { navigationStore } from "../stores/navigation.svelte";
@@ -62,6 +63,8 @@ describe("RightPanel.svelte", () => {
     playerStore.state = "stopped";
     playerStore.currentSong = undefined;
     prefs.onlineEnabled = true;
+    collectionStore.artistProfiles = {};
+    collectionStore.albumProfiles = {};
     inspectorStore.clearAll();
     contextStore.clearAll();
   });
@@ -128,7 +131,7 @@ describe("RightPanel.svelte", () => {
     expect(queryByAltText("ListenBrainz")).not.toBeInTheDocument();
   });
 
-  it("renders the Wikipedia bio extract as a plain card", async () => {
+  it("renders the Wikipedia bio extract in a card whose title opens the Wikipedia link", async () => {
     vi.mocked(invoke).mockImplementation(async (cmd: string) => {
       if (cmd === "get_song_context") {
         return {
@@ -142,12 +145,71 @@ describe("RightPanel.svelte", () => {
     });
 
     playerStore.currentSong = mockSong;
-    const { findByText } = render(RightPanel);
+    const { findByText, findByRole } = render(RightPanel);
 
     const bioText = await findByText("Test Wikipedia Bio Extract");
     expect(bioText).toBeInTheDocument();
-
     expect(bioText.closest("details")).toBeNull();
+    expect(bioText.closest("section")).not.toBeNull();
+
+    const wikiButton = await findByRole("button", { name: "Wikipedia" });
+    await fireEvent.click(wikiButton);
+    expect(openExternalUrlMock).toHaveBeenCalledWith("https://en.wikipedia.org/wiki/Test_Artist");
+  });
+
+  it("renders an artist.md bio in a card whose title opens the file in the system editor", async () => {
+    collectionStore.artistProfiles = {
+      "test artist": {
+        artist_key: "Test Artist",
+        bio: "My local artist bio",
+        social_links: [],
+        tags: [],
+      },
+    } as never;
+
+    playerStore.currentSong = mockSong;
+    const { findByText, findByRole } = render(RightPanel);
+
+    const bioText = await findByText("My local artist bio");
+    expect(bioText.closest("section")).not.toBeNull();
+
+    const headerButton = await findByRole("button", { name: "artist.md" });
+    await fireEvent.click(headerButton);
+    expect(invoke).toHaveBeenCalledWith("open_artist_bio_file", {
+      artist: "Test Artist",
+      currentContent: "My local artist bio",
+    });
+  });
+
+  it("renders an album.md description in a card whose title opens the file in the system editor", async () => {
+    vi.mocked(invoke).mockImplementation(async (cmd: string) =>
+      cmd === "get_songs_by_album" ? [{ ...mockSong, id: 100 }] : null,
+    );
+    collectionStore.albumProfiles = {
+      "test album": {
+        album_key: "test album",
+        description: "My local album notes",
+        links: [],
+      },
+    } as never;
+
+    navigationStore.activeTab = "collection";
+    navigationStore.selectedAlbumName = "Test Album";
+    await vi.waitFor(() => expect(inspectorStore.isShowingViewed).toBe(true));
+
+    const { findByText, findByRole } = render(RightPanel);
+
+    const bioText = await findByText("My local album notes");
+    expect(bioText.closest("section")).not.toBeNull();
+
+    const headerButton = await findByRole("button", { name: "album.md" });
+    await fireEvent.click(headerButton);
+    expect(invoke).toHaveBeenCalledWith("open_album_bio_file", {
+      album: "Test Album",
+      currentContent: "My local album notes",
+    });
+
+    navigationStore.selectedAlbumName = null;
   });
 
   it("makes no online call and shows the empty state without an offline notice when offline (#2552)", async () => {
