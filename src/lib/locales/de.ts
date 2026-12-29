@@ -57,7 +57,6 @@ export const de = {
     revealWindows: "Im Explorer anzeigen",
     revealMac: "Im Finder anzeigen",
     revealLinux: "Im Dateimanager anzeigen",
-    folderSettings: "Ordnereinstellungen…",
     folderActions: "Ordneraktionen",
     scanFolder: "Diesen Ordner durchsuchen",
     scanning: "Wird durchsucht…",

@@ -56,7 +56,6 @@ export const en = {
     revealWindows: "Show in File Explorer",
     revealMac: "Show in Finder",
     revealLinux: "Show in file manager",
-    folderSettings: "Folder settings…",
     folderActions: "Folder actions",
     scanFolder: "Scan this folder",
     scanning: "Scanning…",

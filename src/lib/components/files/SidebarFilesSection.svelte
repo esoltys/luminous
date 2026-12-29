@@ -1,12 +1,13 @@
 <script lang="ts">
   import IconActionButton from "../IconActionButton.svelte";
   import { open } from "@tauri-apps/plugin-dialog";
-  import { EjectIcon, FoldersIcon, StopIcon } from "phosphor-svelte";
+  import { EjectIcon, FoldersIcon, StopIcon, WarningIcon } from "phosphor-svelte";
   import PlusIcon from "../PlusIcon.svelte";
   import SidebarSection from "../SidebarSection.svelte";
   import { navigationStore } from "../../stores/navigation.svelte";
   import { filesStore, sameSource, sourceKey } from "../../stores/files.svelte";
   import { deviceIcon, sourceIcon } from "./sourceIcon";
+  import { sourceNeedsAttention } from "./sourceProblem";
   import { devicesStore } from "../../stores/devices.svelte";
   import { songDrag } from "../../stores/songDrag.svelte";
   import { deviceName, syncStorage } from "../../utils/devices";
@@ -117,12 +118,22 @@
       {/if}
       {#each filesStore.sources as entry (sourceKey(entry.source))}
         {const Icon = $derived(sourceIcon(entry.source))}
+        {const needsAttention = $derived(!entry.available || sourceNeedsAttention(entry.source))}
         <button
           onclick={() => navigationStore.viewFiles(entry.source)}
           class="{sidebarSubItemClass(isOpen(entry.source))} {entry.available ? '' : 'opacity-60'}"
         >
           <div class="flex items-center gap-2 truncate">
-            <Icon class="w-3.5 h-3.5 shrink-0" />
+            {#if needsAttention}
+              <WarningIcon
+                weight="duotone"
+                class="w-3.5 h-3.5 shrink-0"
+                data-testid="source-attention-icon"
+                aria-hidden="true"
+              />
+            {:else}
+              <Icon class="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+            {/if}
             <span class="truncate">{entry.name}</span>
           </div>
         </button>

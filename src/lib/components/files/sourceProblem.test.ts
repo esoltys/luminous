@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { sourceRemedy } from "./sourceProblem";
+import { sourceNeedsAttention, sourceRemedy } from "./sourceProblem";
 import { collectionStore } from "../../stores/collection.svelte";
 import { navigationStore } from "../../stores/navigation.svelte";
 import { onedriveStore } from "../../stores/onedrive.svelte";
@@ -36,5 +36,31 @@ describe("sourceRemedy", () => {
 
   it("offers nothing for a device", () => {
     expect(sourceRemedy({ kind: "device", id: "r1" })).toBeNull();
+  });
+});
+
+describe("sourceNeedsAttention", () => {
+  beforeEach(() => {
+    collectionStore.webdavServers = [];
+    collectionStore.subsonicServers = [];
+    onedriveStore.signedIn = true;
+  });
+
+  it("flags a WebDAV or Subsonic server missing a password", () => {
+    collectionStore.webdavServers = [{ id: 3, needsPassword: true } as never];
+    collectionStore.subsonicServers = [{ id: 4, needsPassword: false } as never];
+    expect(sourceNeedsAttention({ kind: "webdav", id: 3 })).toBe(true);
+    expect(sourceNeedsAttention({ kind: "subsonic", id: 4 })).toBe(false);
+  });
+
+  it("flags OneDrive only when signed out", () => {
+    expect(sourceNeedsAttention({ kind: "onedrive", id: 1 })).toBe(false);
+    onedriveStore.signedIn = false;
+    expect(sourceNeedsAttention({ kind: "onedrive", id: 1 })).toBe(true);
+  });
+
+  it("does not flag folders or devices", () => {
+    expect(sourceNeedsAttention({ kind: "folder", id: 1 })).toBe(false);
+    expect(sourceNeedsAttention({ kind: "device", id: "r1" })).toBe(false);
   });
 });

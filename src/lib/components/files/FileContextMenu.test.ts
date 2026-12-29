@@ -64,11 +64,12 @@ function open(
   entries: FileEntry[],
   over: {
     source?: FileSource;
+    path?: string[];
     scannable?: boolean;
     inColumn?: boolean;
     fromHeader?: boolean;
     folderLocation?: string | null;
-    onFolderSettings?: () => void;
+    onOpenSources?: () => void;
     onEditFileTags?: (entry: FileEntry) => void;
     onEditFolderTags?: (dir: FileEntry, dirPath: string[]) => void;
     onEditBatchTags?: (entries: FileEntry[]) => void;
@@ -79,20 +80,20 @@ function open(
   const onEditFileTags = over.onEditFileTags ?? vi.fn();
   const onEditFolderTags = over.onEditFolderTags ?? vi.fn();
   const onEditBatchTags = over.onEditBatchTags ?? vi.fn();
-  const onFolderSettings = over.onFolderSettings ?? vi.fn();
+  const onOpenSources = over.onOpenSources ?? vi.fn();
   render(FileContextMenu, {
     props: {
       x: 0,
       y: 0,
       source: over.source ?? folderSource,
-      path: ["Live"],
+      path: over.path ?? ["Live"],
       folderName: "Live",
       entries,
       scannable: over.scannable ?? true,
       inColumn: over.inColumn ?? false,
       fromHeader: over.fromHeader ?? false,
       folderLocation: over.folderLocation ?? null,
-      onFolderSettings,
+      onOpenSources,
       onEditTags,
       onEditFileTags,
       onEditFolderTags,
@@ -106,7 +107,7 @@ function open(
     onEditFileTags,
     onEditFolderTags,
     onEditBatchTags,
-    onFolderSettings,
+    onOpenSources,
   };
 }
 
@@ -318,13 +319,13 @@ describe("FileContextMenu.svelte", () => {
     expect(onClose).toHaveBeenCalled();
   });
 
-  it("renders folder actions in header mode without Play folder, including Folder settings", async () => {
-    const onFolderSettings = vi.fn();
+  it("renders folder actions in header mode without Play folder, including Sources", async () => {
+    const onOpenSources = vi.fn();
     open([], {
       fromHeader: true,
       folderLocation: "C:/Music/Live",
       scannable: true,
-      onFolderSettings,
+      onOpenSources,
     });
 
     expect(screen.queryByText("Play folder")).not.toBeInTheDocument();
@@ -335,13 +336,26 @@ describe("FileContextMenu.svelte", () => {
       "Edit tags for folder…",
       "Open in Picard",
       "Copy path",
-      "Folder settings…",
+      "Sources",
     ]) {
       expect(screen.getByText(label)).toBeInTheDocument();
     }
 
-    await fireEvent.click(screen.getByText("Folder settings…"));
-    expect(onFolderSettings).toHaveBeenCalled();
+    await fireEvent.click(screen.getByText("Sources"));
+    expect(onOpenSources).toHaveBeenCalled();
+  });
+
+  it("omits Create smart playlist and Scan from a source root header menu since the card has them", () => {
+    open([], {
+      path: [],
+      fromHeader: true,
+      folderLocation: "C:/Music",
+      scannable: true,
+    });
+
+    expect(screen.queryByText("Create smart playlist from folder")).not.toBeInTheDocument();
+    expect(screen.queryByText("Scan this folder")).not.toBeInTheDocument();
+    expect(screen.getByText("Sources")).toBeInTheDocument();
   });
 
   it("calls onEditFolderTags for open folder from header mode", async () => {
@@ -418,19 +432,19 @@ describe("FileContextMenu.svelte", () => {
 
   it("omits Show in File Explorer for WebDAV header and row menus while keeping Copy path", async () => {
     const webdavSource: FileSource = { kind: "webdav", id: 2 };
-    const onFolderSettings = vi.fn();
+    const onOpenSources = vi.fn();
 
     open([], {
       source: webdavSource,
       fromHeader: true,
       folderLocation: "https://webdav.example.com/Music/",
       scannable: false,
-      onFolderSettings,
+      onOpenSources,
     });
 
     expect(screen.queryByText(revealLabel())).not.toBeInTheDocument();
     expect(screen.getByText("Copy path")).toBeInTheDocument();
-    expect(screen.getByText("Folder settings…")).toBeInTheDocument();
+    expect(screen.getByText("Sources")).toBeInTheDocument();
 
     open(
       [

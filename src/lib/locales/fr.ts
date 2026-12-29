@@ -63,7 +63,6 @@ export const fr: DeepStringRecord<typeof en> = {
     revealWindows: "Afficher dans l'Explorateur de fichiers",
     revealMac: "Afficher dans le Finder",
     revealLinux: "Afficher dans le gestionnaire de fichiers",
-    folderSettings: "Paramètres du dossier…",
     folderActions: "Actions du dossier",
     scanFolder: "Analyser ce dossier",
     scanning: "Analyse en cours…",

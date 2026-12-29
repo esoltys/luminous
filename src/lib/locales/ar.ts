@@ -56,7 +56,6 @@ export const ar = {
     revealWindows: "إظهار في مستكشف الملفات",
     revealMac: "إظهار في Finder",
     revealLinux: "إظهار في مدير الملفات",
-    folderSettings: "إعدادات المجلد…",
     folderActions: "إجراءات المجلد",
     scanFolder: "فحص هذا المجلد",
     scanning: "جارٍ الفحص…",

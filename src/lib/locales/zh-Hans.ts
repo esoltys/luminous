@@ -56,7 +56,6 @@ export const zhHans = {
     revealWindows: "在文件资源管理器中显示",
     revealMac: "在访达中显示",
     revealLinux: "在文件管理器中显示",
-    folderSettings: "文件夹设置…",
     folderActions: "文件夹操作",
     scanFolder: "扫描此文件夹",
     scanning: "正在扫描…",

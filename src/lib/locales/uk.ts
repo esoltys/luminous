@@ -56,7 +56,6 @@ export const uk = {
     revealWindows: "Показати у Провіднику",
     revealMac: "Показати у Finder",
     revealLinux: "Показати у файловому менеджері",
-    folderSettings: "Налаштування папки…",
     folderActions: "Дії з папкою",
     scanFolder: "Сканувати цю папку",
     scanning: "Сканування…",

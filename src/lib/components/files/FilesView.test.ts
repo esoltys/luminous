@@ -84,9 +84,13 @@ describe("FilesView.svelte", () => {
     expect(moreBtn).toBeInTheDocument();
   });
 
-  it("opens overflow menu when ⋯ button is clicked, omitting Play folder and including Folder settings", async () => {
+  it("opens overflow menu when ⋯ button is clicked, omitting Play folder and including Sources", async () => {
     const openSettings = vi.spyOn(navigationStore, "openSettings").mockImplementation(() => {});
     render(FilesView);
+
+    const breadcrumb = screen.getByRole("navigation", { name: "Folder path" });
+    expect(breadcrumb).not.toHaveTextContent("Files");
+    expect(breadcrumb).toHaveTextContent("Music");
 
     const moreBtn = await screen.findByRole("button", { name: "Folder actions" });
     await fireEvent.click(moreBtn);
@@ -99,15 +103,15 @@ describe("FilesView.svelte", () => {
     expect(screen.getByText("Create smart playlist from folder")).toBeInTheDocument();
     expect(screen.getByText("Scan this folder")).toBeInTheDocument();
     expect(screen.getByText("Copy path")).toBeInTheDocument();
-    expect(screen.getByText("Folder settings…")).toBeInTheDocument();
+    expect(screen.getByText("Sources")).toBeInTheDocument();
 
     // Play folder should NOT be in the overflow menu
     const menuItems = screen.getAllByRole("menuitem");
     const menuItemTexts = menuItems.map((item) => item.textContent?.trim());
     expect(menuItemTexts).not.toContain("Play folder");
 
-    // Clicking Folder settings navigates to settings
-    await fireEvent.click(screen.getByText("Folder settings…"));
+    // Clicking Sources navigates to settings
+    await fireEvent.click(screen.getByText("Sources"));
     expect(openSettings).toHaveBeenCalledWith("sources");
     openSettings.mockRestore();
   });

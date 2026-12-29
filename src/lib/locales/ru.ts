@@ -56,7 +56,6 @@ export const ru = {
     revealWindows: "Показать в проводнике",
     revealMac: "Показать в Finder",
     revealLinux: "Показать в файловом менеджере",
-    folderSettings: "Параметры папки…",
     folderActions: "Действия с папкой",
     scanFolder: "Сканировать эту папку",
     scanning: "Сканирование…",
