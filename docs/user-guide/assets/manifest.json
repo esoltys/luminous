@@ -36,6 +36,12 @@
           "height": 1090
         },
         {
+          "src": "assets/ar/screenshots/dark/visualizer-menu-add-ons.webp",
+          "name": "visualizer-menu-add-ons",
+          "width": 336,
+          "height": 334
+        },
+        {
           "src": "assets/ar/screenshots/dark/albums.webp",
           "name": "albums",
           "width": 1440,
@@ -222,10 +228,10 @@
           "height": 729
         },
         {
-          "src": "assets/ar/screenshots/dark/visualizer-menu-add-ons.webp",
-          "name": "visualizer-menu-add-ons",
-          "width": 336,
-          "height": 334
+          "src": "assets/ar/screenshots/dark/settings-about.webp",
+          "name": "settings-about",
+          "width": 800,
+          "height": 540
         },
         {
           "src": "assets/ar/screenshots/dark/settings-general.webp",
@@ -304,12 +310,6 @@
           "name": "equalizer-fades",
           "width": 800,
           "height": 485
-        },
-        {
-          "src": "assets/ar/screenshots/dark/settings-about.webp",
-          "name": "settings-about",
-          "width": 800,
-          "height": 540
         }
       ]
     },
@@ -346,6 +346,12 @@
           "name": "walkthrough",
           "width": 1640,
           "height": 1090
+        },
+        {
+          "src": "assets/de/screenshots/dark/visualizer-menu-add-ons.webp",
+          "name": "visualizer-menu-add-ons",
+          "width": 336,
+          "height": 334
         },
         {
           "src": "assets/de/screenshots/dark/albums.webp",
@@ -534,10 +540,10 @@
           "height": 729
         },
         {
-          "src": "assets/de/screenshots/dark/visualizer-menu-add-ons.webp",
-          "name": "visualizer-menu-add-ons",
-          "width": 336,
-          "height": 334
+          "src": "assets/de/screenshots/dark/settings-about.webp",
+          "name": "settings-about",
+          "width": 800,
+          "height": 559
         },
         {
           "src": "assets/de/screenshots/dark/settings-general.webp",
@@ -616,12 +622,6 @@
           "name": "equalizer-fades",
           "width": 800,
           "height": 493
-        },
-        {
-          "src": "assets/de/screenshots/dark/settings-about.webp",
-          "name": "settings-about",
-          "width": 800,
-          "height": 559
         }
       ]
     },
@@ -658,6 +658,12 @@
           "name": "walkthrough",
           "width": 1640,
           "height": 1090
+        },
+        {
+          "src": "assets/en-CA/screenshots/dark/visualizer-menu-add-ons.webp",
+          "name": "visualizer-menu-add-ons",
+          "width": 336,
+          "height": 334
         },
         {
           "src": "assets/en-CA/screenshots/dark/albums.webp",
@@ -846,10 +852,10 @@
           "height": 729
         },
         {
-          "src": "assets/en-CA/screenshots/dark/visualizer-menu-add-ons.webp",
-          "name": "visualizer-menu-add-ons",
-          "width": 336,
-          "height": 334
+          "src": "assets/en-CA/screenshots/dark/settings-about.webp",
+          "name": "settings-about",
+          "width": 800,
+          "height": 559
         },
         {
           "src": "assets/en-CA/screenshots/dark/settings-general.webp",
@@ -928,12 +934,6 @@
           "name": "equalizer-fades",
           "width": 800,
           "height": 485
-        },
-        {
-          "src": "assets/en-CA/screenshots/dark/settings-about.webp",
-          "name": "settings-about",
-          "width": 800,
-          "height": 559
         }
       ]
     },
@@ -970,6 +970,12 @@
           "name": "walkthrough",
           "width": 1640,
           "height": 1090
+        },
+        {
+          "src": "assets/es/screenshots/dark/visualizer-menu-add-ons.webp",
+          "name": "visualizer-menu-add-ons",
+          "width": 336,
+          "height": 334
         },
         {
           "src": "assets/es/screenshots/dark/albums.webp",
@@ -1158,10 +1164,10 @@
           "height": 729
         },
         {
-          "src": "assets/es/screenshots/dark/visualizer-menu-add-ons.webp",
-          "name": "visualizer-menu-add-ons",
-          "width": 336,
-          "height": 334
+          "src": "assets/es/screenshots/dark/settings-about.webp",
+          "name": "settings-about",
+          "width": 800,
+          "height": 559
         },
         {
           "src": "assets/es/screenshots/dark/settings-general.webp",
@@ -1240,12 +1246,6 @@
           "name": "equalizer-fades",
           "width": 800,
           "height": 493
-        },
-        {
-          "src": "assets/es/screenshots/dark/settings-about.webp",
-          "name": "settings-about",
-          "width": 800,
-          "height": 559
         }
       ]
     },
@@ -1282,6 +1282,12 @@
           "name": "walkthrough",
           "width": 1640,
           "height": 1090
+        },
+        {
+          "src": "assets/fr-CA/screenshots/dark/visualizer-menu-add-ons.webp",
+          "name": "visualizer-menu-add-ons",
+          "width": 336,
+          "height": 334
         },
         {
           "src": "assets/fr-CA/screenshots/dark/albums.webp",
@@ -1470,10 +1476,10 @@
           "height": 729
         },
         {
-          "src": "assets/fr-CA/screenshots/dark/visualizer-menu-add-ons.webp",
-          "name": "visualizer-menu-add-ons",
-          "width": 336,
-          "height": 334
+          "src": "assets/fr-CA/screenshots/dark/settings-about.webp",
+          "name": "settings-about",
+          "width": 800,
+          "height": 559
         },
         {
           "src": "assets/fr-CA/screenshots/dark/settings-general.webp",
@@ -1552,12 +1558,6 @@
           "name": "equalizer-fades",
           "width": 800,
           "height": 493
-        },
-        {
-          "src": "assets/fr-CA/screenshots/dark/settings-about.webp",
-          "name": "settings-about",
-          "width": 800,
-          "height": 559
         }
       ]
     },
@@ -1594,6 +1594,12 @@
           "name": "walkthrough",
           "width": 1640,
           "height": 1090
+        },
+        {
+          "src": "assets/hi/screenshots/dark/visualizer-menu-add-ons.webp",
+          "name": "visualizer-menu-add-ons",
+          "width": 336,
+          "height": 334
         },
         {
           "src": "assets/hi/screenshots/dark/albums.webp",
@@ -1782,10 +1788,10 @@
           "height": 729
         },
         {
-          "src": "assets/hi/screenshots/dark/visualizer-menu-add-ons.webp",
-          "name": "visualizer-menu-add-ons",
-          "width": 336,
-          "height": 334
+          "src": "assets/hi/screenshots/dark/settings-about.webp",
+          "name": "settings-about",
+          "width": 800,
+          "height": 559
         },
         {
           "src": "assets/hi/screenshots/dark/settings-general.webp",
@@ -1864,12 +1870,6 @@
           "name": "equalizer-fades",
           "width": 800,
           "height": 493
-        },
-        {
-          "src": "assets/hi/screenshots/dark/settings-about.webp",
-          "name": "settings-about",
-          "width": 800,
-          "height": 559
         }
       ]
     },
@@ -1906,6 +1906,12 @@
           "name": "walkthrough",
           "width": 1640,
           "height": 1090
+        },
+        {
+          "src": "assets/it/screenshots/dark/visualizer-menu-add-ons.webp",
+          "name": "visualizer-menu-add-ons",
+          "width": 336,
+          "height": 334
         },
         {
           "src": "assets/it/screenshots/dark/albums.webp",
@@ -2094,10 +2100,10 @@
           "height": 729
         },
         {
-          "src": "assets/it/screenshots/dark/visualizer-menu-add-ons.webp",
-          "name": "visualizer-menu-add-ons",
-          "width": 336,
-          "height": 334
+          "src": "assets/it/screenshots/dark/settings-about.webp",
+          "name": "settings-about",
+          "width": 800,
+          "height": 607
         },
         {
           "src": "assets/it/screenshots/dark/settings-general.webp",
@@ -2176,12 +2182,6 @@
           "name": "equalizer-fades",
           "width": 800,
           "height": 493
-        },
-        {
-          "src": "assets/it/screenshots/dark/settings-about.webp",
-          "name": "settings-about",
-          "width": 800,
-          "height": 607
         }
       ]
     },
@@ -2218,6 +2218,12 @@
           "name": "walkthrough",
           "width": 1640,
           "height": 1090
+        },
+        {
+          "src": "assets/pt-BR/screenshots/dark/visualizer-menu-add-ons.webp",
+          "name": "visualizer-menu-add-ons",
+          "width": 336,
+          "height": 334
         },
         {
           "src": "assets/pt-BR/screenshots/dark/albums.webp",
@@ -2406,10 +2412,10 @@
           "height": 729
         },
         {
-          "src": "assets/pt-BR/screenshots/dark/visualizer-menu-add-ons.webp",
-          "name": "visualizer-menu-add-ons",
-          "width": 336,
-          "height": 334
+          "src": "assets/pt-BR/screenshots/dark/settings-about.webp",
+          "name": "settings-about",
+          "width": 800,
+          "height": 559
         },
         {
           "src": "assets/pt-BR/screenshots/dark/settings-general.webp",
@@ -2488,12 +2494,6 @@
           "name": "equalizer-fades",
           "width": 800,
           "height": 493
-        },
-        {
-          "src": "assets/pt-BR/screenshots/dark/settings-about.webp",
-          "name": "settings-about",
-          "width": 800,
-          "height": 559
         }
       ]
     },
@@ -2530,6 +2530,12 @@
           "name": "walkthrough",
           "width": 1640,
           "height": 1090
+        },
+        {
+          "src": "assets/ru/screenshots/dark/visualizer-menu-add-ons.webp",
+          "name": "visualizer-menu-add-ons",
+          "width": 336,
+          "height": 334
         },
         {
           "src": "assets/ru/screenshots/dark/albums.webp",
@@ -2718,10 +2724,10 @@
           "height": 729
         },
         {
-          "src": "assets/ru/screenshots/dark/visualizer-menu-add-ons.webp",
-          "name": "visualizer-menu-add-ons",
-          "width": 336,
-          "height": 334
+          "src": "assets/ru/screenshots/dark/settings-about.webp",
+          "name": "settings-about",
+          "width": 800,
+          "height": 579
         },
         {
           "src": "assets/ru/screenshots/dark/settings-general.webp",
@@ -2800,12 +2806,6 @@
           "name": "equalizer-fades",
           "width": 800,
           "height": 493
-        },
-        {
-          "src": "assets/ru/screenshots/dark/settings-about.webp",
-          "name": "settings-about",
-          "width": 800,
-          "height": 579
         }
       ]
     },
@@ -2842,6 +2842,12 @@
           "name": "walkthrough",
           "width": 1640,
           "height": 1090
+        },
+        {
+          "src": "assets/uk/screenshots/dark/visualizer-menu-add-ons.webp",
+          "name": "visualizer-menu-add-ons",
+          "width": 336,
+          "height": 334
         },
         {
           "src": "assets/uk/screenshots/dark/albums.webp",
@@ -3030,10 +3036,10 @@
           "height": 729
         },
         {
-          "src": "assets/uk/screenshots/dark/visualizer-menu-add-ons.webp",
-          "name": "visualizer-menu-add-ons",
-          "width": 336,
-          "height": 334
+          "src": "assets/uk/screenshots/dark/settings-about.webp",
+          "name": "settings-about",
+          "width": 800,
+          "height": 559
         },
         {
           "src": "assets/uk/screenshots/dark/settings-general.webp",
@@ -3112,12 +3118,6 @@
           "name": "equalizer-fades",
           "width": 800,
           "height": 493
-        },
-        {
-          "src": "assets/uk/screenshots/dark/settings-about.webp",
-          "name": "settings-about",
-          "width": 800,
-          "height": 559
         }
       ]
     },
@@ -3154,6 +3154,12 @@
           "name": "walkthrough",
           "width": 1640,
           "height": 1090
+        },
+        {
+          "src": "assets/zh-Hans/screenshots/dark/visualizer-menu-add-ons.webp",
+          "name": "visualizer-menu-add-ons",
+          "width": 336,
+          "height": 334
         },
         {
           "src": "assets/zh-Hans/screenshots/dark/albums.webp",
@@ -3342,10 +3348,10 @@
           "height": 729
         },
         {
-          "src": "assets/zh-Hans/screenshots/dark/visualizer-menu-add-ons.webp",
-          "name": "visualizer-menu-add-ons",
-          "width": 336,
-          "height": 334
+          "src": "assets/zh-Hans/screenshots/dark/settings-about.webp",
+          "name": "settings-about",
+          "width": 800,
+          "height": 520
         },
         {
           "src": "assets/zh-Hans/screenshots/dark/settings-general.webp",
@@ -3424,12 +3430,6 @@
           "name": "equalizer-fades",
           "width": 800,
           "height": 485
-        },
-        {
-          "src": "assets/zh-Hans/screenshots/dark/settings-about.webp",
-          "name": "settings-about",
-          "width": 800,
-          "height": 520
         }
       ]
     }
