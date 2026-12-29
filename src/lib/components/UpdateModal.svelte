@@ -1,6 +1,6 @@
 <script lang="ts">
   import { i18n } from "../stores/i18n.svelte";
-  import type { HighlightSection } from "../stores/updateModal.svelte";
+  import type { HeroImage, HighlightSection } from "../stores/updateModal.svelte";
   import { openExternalUrl } from "../utils/openExternalUrl";
   import Modal from "./Modal.svelte";
   import Button from "./Button.svelte";
@@ -8,31 +8,47 @@
 
   interface Props {
     version: string;
+    hero?: HeroImage | null;
     sections: HighlightSection[];
     releaseUrl: string;
     onClose: () => void;
   }
 
-  let { version, sections, releaseUrl, onClose }: Props = $props();
+  let { version, hero = null, sections, releaseUrl, onClose }: Props = $props();
 
   const headingId = $props.id();
+  let failedHeroUrl = $state<string | null>(null);
+  const activeHero = $derived(hero?.url && hero.url !== failedHeroUrl ? hero : null);
   const hasHighlights = $derived(sections.some((section) => section.bullets.length > 0));
   const sectionTag = $derived(sections.some((section) => section.release) ? "h3" : "h2");
 </script>
 
 <Modal {onClose} size="md" closeOnBackdropClick={true} ariaLabelledby={headingId}>
-  <div class="flex flex-col items-center text-center px-8 pt-8 pb-6 overflow-y-auto flex-1 min-h-0">
-    <img src="app-icon.svg" alt="" class="w-14 h-14 mb-4 drop-shadow-md shrink-0" />
+  <div
+    class="flex flex-col items-center gap-5 text-center px-8 pt-8 pb-6 overflow-y-auto flex-1 min-h-0"
+  >
+    <div class="flex flex-col items-center gap-4 shrink-0">
+      <img src="app-icon.svg" alt="" class="w-14 h-14 drop-shadow-md" />
 
-    <h1 id={headingId} class="text-xl font-bold text-brand-text-primary mb-1.5 text-balance">
-      {i18n.t("updateModal.title", { version }, `Luminous ${version} is here`)}
-    </h1>
+      <h1 id={headingId} class="text-xl font-bold text-brand-text-primary text-balance">
+        {i18n.t("updateModal.title", { version }, `Luminous ${version} is here`)}
+      </h1>
+    </div>
 
-    <p class="text-sm text-brand-text-secondary mb-5 leading-relaxed text-pretty">
-      {hasHighlights
-        ? i18n.t("updateModal.subtitle", {}, "Here's a quick look at what's new:")
-        : i18n.t("updateModal.fallback", { version }, `You're all set on version ${version}.`)}
-    </p>
+    {#if activeHero}
+      <img
+        src={activeHero.url}
+        alt={activeHero.alt}
+        class="w-full rounded-xl border border-brand-border object-cover shrink-0"
+        onerror={() => (failedHeroUrl = activeHero.url)}
+      />
+    {/if}
+
+    {#if !hasHighlights}
+      <p class="text-sm text-brand-text-secondary leading-relaxed text-pretty">
+        {i18n.t("updateModal.fallback", { version }, `You're all set on version ${version}.`)}
+      </p>
+    {/if}
 
     {#if hasHighlights}
       <div

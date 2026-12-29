@@ -545,7 +545,6 @@ export const ptBR = {
   },
   updateModal: {
     title: "O Luminous {version} chegou",
-    subtitle: "Veja rapidinho o que há de novo:",
     fallback: "Você já está na versão {version}.",
     continue: "Entendi",
     fullReleaseNotes: "Ver todas as notas da versão (somente em inglês)",
@@ -921,6 +920,7 @@ export const ptBR = {
     updateNotifyOnlyFooter: "apenas notificar, instalar manualmente",
     updateNotifyOnlyAppImageFooter: "apenas notificar, baixar o novo AppImage",
     updateNotifyOnlyPortableFooter: "apenas notificar, baixar o novo ZIP portátil",
+    whatsNewLink: "Novidades…",
     releaseNotesLink: "Notas de lançamento",
     updateManagedByStoreDesc: "As atualizações são instaladas automaticamente.",
     updateViewInStore: "Ver na Microsoft Store",

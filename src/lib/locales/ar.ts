@@ -658,7 +658,6 @@ export const ar = {
   },
   updateModal: {
     title: "وصل Luminous {version}",
-    subtitle: "إليك نظرة سريعة على الجديد:",
     fallback: "أنت الآن على الإصدار {version}.",
     continue: "حسنًا",
     fullReleaseNotes: "عرض جميع ملاحظات الإصدار (بالإنجليزية فقط)",
@@ -1063,6 +1062,7 @@ export const ar = {
     updateNotifyOnlyFooter: "إشعار فقط، التثبيت يدويًا",
     updateNotifyOnlyAppImageFooter: "إشعار فقط، نزّل ملف AppImage الجديد",
     updateNotifyOnlyPortableFooter: "إشعار فقط، نزّل أرشيف ZIP المحمول الجديد",
+    whatsNewLink: "ما الجديد…",
     releaseNotesLink: "ملاحظات الإصدار",
     updateManagedByStoreDesc: "تُثبّت التحديثات تلقائيًا.",
     updateViewInStore: "عرض في Microsoft Store",

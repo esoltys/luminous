@@ -529,7 +529,6 @@ export const hi = {
   },
   updateModal: {
     title: "Luminous {version} आ गया है",
-    subtitle: "नए बदलावों पर एक नज़र:",
     fallback: "अब आप वर्ज़न {version} पर हैं।",
     continue: "ठीक है",
     fullReleaseNotes: "सभी रिलीज़ नोट्स देखें (केवल अंग्रेज़ी में)",
@@ -895,6 +894,7 @@ export const hi = {
     updateNotifyOnlyFooter: "केवल सूचना, मैन्युअल रूप से इंस्टॉल करें",
     updateNotifyOnlyAppImageFooter: "केवल सूचना, नया AppImage डाउनलोड करें",
     updateNotifyOnlyPortableFooter: "केवल सूचना, नई पोर्टेबल रिलीज़ ZIP डाउनलोड करें",
+    whatsNewLink: "नया क्या है…",
     releaseNotesLink: "रिलीज़ नोट्स",
     updateManagedByStoreDesc: "अपडेट स्वचालित रूप से इंस्टॉल होते हैं।",
     updateViewInStore: "Microsoft Store में देखें",

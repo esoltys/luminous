@@ -2,6 +2,7 @@
   import { i18n } from "../stores/i18n.svelte";
   import { prefs } from "../stores/prefs.svelte";
   import { updaterStore, MICROSOFT_STORE_URL } from "../stores/updater.svelte";
+  import { updateModalStore } from "../stores/updateModal.svelte";
   import { onMount } from "svelte";
   import { invoke } from "@tauri-apps/api/core";
   import { getVersion } from "@tauri-apps/api/app";
@@ -200,6 +201,27 @@
   });
 </script>
 
+{#snippet releaseLinks()}
+  <div class="flex items-center gap-4 shrink-0">
+    {#if versionOnly}
+      <LinkButton
+        tone="accent"
+        onclick={() => updateModalStore.showForVersion(versionOnly, i18n.currentLocale)}
+        class="font-medium"
+      >
+        {i18n.t("settings.whatsNewLink", {}, "What's new…")}
+      </LinkButton>
+    {/if}
+    <LinkButton
+      tone="accent"
+      onclick={() => openExternalUrl(updaterStore.releaseUrl)}
+      class="font-medium"
+    >
+      {i18n.t("settings.releaseNotesLink")}
+    </LinkButton>
+  </div>
+{/snippet}
+
 {#if updaterStore.isExternallyManaged}
   <div class="bg-brand-sidebar border border-brand-border rounded-2xl p-6 space-y-5">
     <div class="pb-4 border-b border-brand-border/50 flex items-center gap-3 min-w-0">
@@ -256,19 +278,27 @@
     </div>
 
     {#if updaterStore.externallyManagedFormat === "msix"}
-      <button
-        onclick={() => openExternalUrl(MICROSOFT_STORE_URL)}
-        class="inline-block rounded-md overflow-hidden focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent"
+      <div
+        class="flex items-center justify-between gap-4 pt-3 border-t border-brand-border/50 text-xs"
       >
-        <img
-          src="/microsoft-store-badge.svg"
-          alt={i18n.t("settings.updateViewInStore", {}, "View in Microsoft Store")}
-          class="h-11 w-auto"
-        />
-      </button>
+        <button
+          onclick={() => openExternalUrl(MICROSOFT_STORE_URL)}
+          class="inline-block rounded-md overflow-hidden focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent"
+        >
+          <img
+            src="/microsoft-store-badge.svg"
+            alt={i18n.t("settings.updateViewInStore", {}, "View in Microsoft Store")}
+            class="h-11 w-auto"
+          />
+        </button>
+        {@render releaseLinks()}
+      </div>
     {:else}
-      <div class="pt-3 border-t border-brand-border/50 text-xs text-brand-text-secondary">
-        {installedAsText}
+      <div
+        class="flex items-center justify-between gap-4 pt-3 border-t border-brand-border/50 text-xs text-brand-text-secondary"
+      >
+        <span>{installedAsText}</span>
+        {@render releaseLinks()}
       </div>
     {/if}
   </div>
@@ -511,13 +541,7 @@
                 )
               : i18n.t("settings.updateNotifyOnlyFooter")}
       </span>
-      <LinkButton
-        tone="accent"
-        onclick={() => openExternalUrl(updaterStore.releaseUrl)}
-        class="font-medium shrink-0"
-      >
-        {i18n.t("settings.releaseNotesLink")}
-      </LinkButton>
+      {@render releaseLinks()}
     </div>
   </div>
 {/if}

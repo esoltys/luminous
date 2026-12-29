@@ -98,6 +98,11 @@ Once `scope-auditor` returns the milestone list, these text-only sub-agents may 
     - **Section headers**: group under `## Microsoft Store:` (for Store-only highlights such as
       add-on themes, when applicable) and `## All Versions:`, formatted as
       `- **Short Title:** Concise summary.`.
+    - **Optional localized hero image**: add a standalone `![Localized alt text](X.Y.Z.png)` line
+      (or `X.Y.Z.<locale>.png`, or an `https://` URL); relative paths resolve against
+      `https://esoltys.dev/luminous/updates/`. Displayed at `448px` wide with `rounded-xl` corners —
+      target **`16:9`** (`960×540`–`1200×675px` source for HiDPI) or **`2:1`**. Omit for locales
+      without an image.
   - **STOP for user approval** of the English copy before translating.
   - Once the user approves the English copy, translate it into every supported locale
     (`X.Y.Z.{ar,de,es,fr,fr-FR,hi,it,pt-BR,ru,uk,zh-Hans}.md`), verify all files exist and are

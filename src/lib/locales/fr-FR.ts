@@ -556,7 +556,6 @@ export const frFR: DeepStringRecord<typeof en> = {
   },
   updateModal: {
     title: "Luminous {version} est arrivé",
-    subtitle: "Voici un aperçu des nouveautés :",
     fallback: "Vous utilisez maintenant la version {version}.",
     continue: "Compris",
     fullReleaseNotes: "Voir toutes les notes de version (en anglais uniquement)",
@@ -938,6 +937,7 @@ export const frFR: DeepStringRecord<typeof en> = {
     updateNotifyOnlyAppImageFooter: "notification uniquement, téléchargez la nouvelle AppImage",
     updateNotifyOnlyPortableFooter:
       "notification uniquement, téléchargez le nouveau ZIP de la version portable",
+    whatsNewLink: "Nouveautés…",
     releaseNotesLink: "Notes de version",
     updateManagedByStoreDesc: "Les mises à jour sont installées automatiquement.",
     updateViewInStore: "Voir dans le Microsoft Store",

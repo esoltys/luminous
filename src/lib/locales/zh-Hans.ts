@@ -489,7 +489,6 @@ export const zhHans = {
   },
   updateModal: {
     title: "Luminous {version} 来了",
-    subtitle: "一起来看看有哪些新变化：",
     fallback: "你已更新到 {version} 版本。",
     continue: "知道了",
     fullReleaseNotes: "查看完整发行说明（仅限英文）",
@@ -842,6 +841,7 @@ export const zhHans = {
     updateNotifyOnlyFooter: "仅通知，需手动安装",
     updateNotifyOnlyAppImageFooter: "仅通知，需手动下载新版 AppImage",
     updateNotifyOnlyPortableFooter: "仅通知，需手动下载新版便携版 ZIP",
+    whatsNewLink: "新功能…",
     releaseNotesLink: "发行说明",
     updateManagedByStoreDesc: "更新将自动安装。",
     updateViewInStore: "在 Microsoft Store 中查看",
