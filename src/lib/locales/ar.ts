@@ -1158,7 +1158,7 @@ export const ar = {
     predefinedThemes: "السمات المحددة مسبقًا",
     customThemes: "السمات المخصصة",
     themesSubtitle: "خصّص المظهر المرئي وألوان Luminous.",
-    addonThemes: "سمات الداعمين الإضافية",
+    addonThemes: "الإضافات",
     addonBadge: "إضافة",
     addonCheckPurchases: "التحقق من المشتريات",
     addonGet: "الحصول عليها",

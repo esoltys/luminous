@@ -1023,7 +1023,7 @@ export const fr: DeepStringRecord<typeof en> = {
     predefinedThemes: "Thèmes prédéfinis",
     customThemes: "Thèmes personnalisés",
     themesSubtitle: "Personnalisez l'apparence et les couleurs de Luminous.",
-    addonThemes: "Thèmes additionnels de soutien",
+    addonThemes: "Modules",
     addonBadge: "Additionnel",
     addonCheckPurchases: "Vérifier les achats",
     addonGet: "Obtenir",

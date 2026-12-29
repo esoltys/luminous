@@ -978,7 +978,7 @@ export const hi = {
     predefinedThemes: "पूर्वनिर्धारित थीम",
     customThemes: "कस्टम थीम",
     themesSubtitle: "Luminous का विज़ुअल रूप और रंग अनुकूलित करें।",
-    addonThemes: "ऐड-ऑन समर्थक थीम",
+    addonThemes: "ऐड-ऑन",
     addonBadge: "ऐड-ऑन",
     addonCheckPurchases: "खरीदारी जाँचें",
     addonGet: "प्राप्त करें",

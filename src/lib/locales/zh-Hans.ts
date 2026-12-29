@@ -919,7 +919,7 @@ export const zhHans = {
     predefinedThemes: "预设主题",
     customThemes: "自定义主题",
     themesSubtitle: "自定义 Luminous 的视觉外观和配色方案。",
-    addonThemes: "附加支持者主题",
+    addonThemes: "附加组件",
     addonBadge: "附加组件",
     addonCheckPurchases: "检查购买记录",
     addonGet: "获取",

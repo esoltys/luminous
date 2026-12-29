@@ -1016,7 +1016,7 @@ export const de = {
     predefinedThemes: "Vordefinierte Designs",
     customThemes: "Eigene Designs",
     themesSubtitle: "Aussehen und Farben von Luminous anpassen.",
-    addonThemes: "Designs für Unterstützer (Add-ons)",
+    addonThemes: "Add-ons",
     addonBadge: "Add-on",
     addonCheckPurchases: "Käufe prüfen",
     addonGet: "Holen",

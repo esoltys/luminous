@@ -1005,7 +1005,7 @@ export const ptBR = {
     predefinedThemes: "Temas predefinidos",
     customThemes: "Temas personalizados",
     themesSubtitle: "Personalize a aparência visual e as cores do Luminous.",
-    addonThemes: "Temas de apoio (complementos)",
+    addonThemes: "Complementos",
     addonBadge: "Complemento",
     addonCheckPurchases: "Verificar compras",
     addonGet: "Obter",

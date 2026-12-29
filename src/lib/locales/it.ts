@@ -1013,7 +1013,7 @@ export const it = {
     predefinedThemes: "Temi predefiniti",
     customThemes: "Temi personalizzati",
     themesSubtitle: "Personalizza l'aspetto e i colori di Luminous.",
-    addonThemes: "Temi aggiuntivi per sostenitori",
+    addonThemes: "Componenti aggiuntivi",
     addonBadge: "Componente aggiuntivo",
     addonCheckPurchases: "Verifica acquisti",
     addonGet: "Ottieni",

@@ -986,7 +986,7 @@ export const en = {
     predefinedThemes: "Predefined themes",
     customThemes: "Custom themes",
     themesSubtitle: "Customize the visual appearance and colours of Luminous.",
-    addonThemes: "Add-on supporter themes",
+    addonThemes: "Add-ons",
     addonBadge: "Add-on",
     addonCheckPurchases: "Check purchases",
     addonGet: "Get",

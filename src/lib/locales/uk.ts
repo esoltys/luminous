@@ -1092,7 +1092,7 @@ export const uk = {
     predefinedThemes: "Готові теми",
     customThemes: "Власні теми",
     themesSubtitle: "Налаштуйте зовнішній вигляд і кольори Luminous.",
-    addonThemes: "Теми для прихильників (доповнення)",
+    addonThemes: "Доповнення",
     addonBadge: "Доповнення",
     addonCheckPurchases: "Перевірити покупки",
     addonGet: "Отримати",

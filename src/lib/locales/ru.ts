@@ -1097,7 +1097,7 @@ export const ru = {
     predefinedThemes: "Готовые темы",
     customThemes: "Свои темы",
     themesSubtitle: "Настройте внешний вид и цвета Luminous.",
-    addonThemes: "Темы-дополнения для сторонников",
+    addonThemes: "Дополнения",
     addonBadge: "Дополнение",
     addonCheckPurchases: "Проверить покупки",
     addonGet: "Получить",
