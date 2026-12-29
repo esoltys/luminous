@@ -13,6 +13,7 @@
   import { picardStore } from "../stores/picard.svelte";
   import type { ContextView } from "../stores/context.svelte";
   import { openExternalUrl } from "../utils/openExternalUrl";
+  import { openBioFile } from "../utils/bioSidecar";
   import { GUIDE_SECTIONS } from "../utils/guideUrl";
   import { openGuide } from "../utils/openGuide";
   import { getAlbumFolderPath, getParentFolder } from "../utils/pathUtils";
@@ -117,37 +118,59 @@
         {/if}
       </div>
     {:else if section.id === "bio"}
-      {#if section.source === "wikipedia"}
-        <section
-          class="border border-brand-border/60 rounded-lg bg-brand-sidebar/40 overflow-hidden"
-        >
-          <div
-            class="flex items-center gap-1 px-3 py-2 text-xs font-semibold text-brand-text-secondary"
-          >
-            <h3>{i18n.t("playerBar.wikipediaSectionLabel", {}, "Wikipedia")}</h3>
-            {#if section.wikipediaUrl}
-              {const url = $derived(section.wikipediaUrl)}
+      {const isWikipedia = $derived(section.source === "wikipedia")}
+      {const targetType = $derived(view.subject?.kind === "album" ? "album" : "artist")}
+      {const targetKey = $derived(
+        view.subject?.kind === "album" ? view.subject.name : profileArtist,
+      )}
+      {const wikiLabel = $derived(i18n.t("playerBar.wikipediaSectionLabel", {}, "Wikipedia"))}
+      {const headerLabel = $derived(
+        isWikipedia ? wikiLabel : targetType === "album" ? "album.md" : "artist.md",
+      )}
+      {const headerTitle = $derived(
+        isWikipedia
+          ? wikiLabel
+          : i18n.t("markdownEditor.openExternal", {}, "Open in external editor"),
+      )}
+      {const canOpenHeader = $derived(
+        isWikipedia ? Boolean(section.wikipediaUrl) : Boolean(targetKey),
+      )}
+      <section class="border border-brand-border/60 rounded-lg bg-brand-sidebar/40 overflow-hidden">
+        <div class="flex items-center px-3 py-2 text-xs font-semibold text-brand-text-secondary">
+          {#if canOpenHeader}
+            <h3 class="contents">
               <button
                 type="button"
-                onclick={() => openExternalUrl(url)}
-                class="inline-flex items-center text-brand-text-secondary hover:text-brand-accent-text transition-colors ms-0.5 p-0.5"
-                title={i18n.t("playerBar.wikipediaSectionLabel", {}, "Wikipedia")}
+                onclick={() => {
+                  if (section.source === "wikipedia" && section.wikipediaUrl) {
+                    openExternalUrl(section.wikipediaUrl);
+                  } else if (targetKey) {
+                    void openBioFile(targetType, targetKey, section.text);
+                  }
+                }}
+                class="inline-flex items-center gap-1.5 text-brand-text-secondary hover:text-brand-accent-text hover:underline transition-colors cursor-pointer"
+                title={headerTitle}
               >
-                <ExternalLink class="w-3 h-3" />
+                <span>{headerLabel}</span>
+                <ExternalLink class="w-3 h-3 shrink-0" />
               </button>
-            {/if}
-          </div>
-          <div class="px-3 pb-3 pt-2 border-t border-brand-border/40">
+            </h3>
+          {:else}
+            <h3>{headerLabel}</h3>
+          {/if}
+        </div>
+        <div class="px-3 pb-3 pt-2 border-t border-brand-border/40">
+          {#if isWikipedia}
             <p class="text-brand-text-secondary leading-relaxed whitespace-pre-line">
               {section.text}
             </p>
-          </div>
-        </section>
-      {:else}
-        <div class="text-brand-text-secondary leading-relaxed">
-          <MarkdownBio text={section.text} disableClamp={true} />
+          {:else}
+            <div class="text-brand-text-secondary leading-relaxed">
+              <MarkdownBio text={section.text} disableClamp={true} />
+            </div>
+          {/if}
         </div>
-      {/if}
+      </section>
     {:else if section.id === "events"}
       <ArtistEventsSection
         events={section.events}

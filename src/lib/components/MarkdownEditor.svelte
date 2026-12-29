@@ -14,7 +14,7 @@
   import Textarea from "./Textarea.svelte";
   import MarkdownBio from "./MarkdownBio.svelte";
   import { i18n } from "../stores/i18n.svelte";
-  import { toastStore } from "../stores/toast.svelte";
+  import { openBioFile } from "../utils/bioSidecar";
 
   let {
     isOpen = $bindable(false),
@@ -93,20 +93,10 @@
     if (isOpeningExternal) return;
     isOpeningExternal = true;
     try {
-      const command = targetType === "artist" ? "open_artist_bio_file" : "open_album_bio_file";
-      const argKey = targetType === "artist" ? "artist" : "album";
-      await invoke(command, {
-        [argKey]: targetKey,
-        currentContent: draft,
-      });
-      lastSyncedValue = draft;
-      toastStore.show(
-        i18n.t("markdownEditor.openedToast", {}, "Opened in external editor"),
-        "info",
-      );
-    } catch (e) {
-      console.error("Failed to open external editor:", e);
-      toastStore.show(typeof e === "string" ? e : i18n.t("markdownEditor.openErrorToast"), "error");
+      const opened = await openBioFile(targetType, targetKey, draft);
+      if (opened) {
+        lastSyncedValue = draft;
+      }
     } finally {
       isOpeningExternal = false;
     }
