@@ -16,7 +16,7 @@ import type { VisualizerPreset } from "../visualizers/types";
 import type { Song, Playlist } from "../types";
 
 /** The live spectrum, which sits in the right-hand cluster (the seek bar has its own canvas). */
-const TOOLBAR_CANVAS = '[data-walkthrough-target="player-bar-toolbar"] canvas';
+const TOOLBAR_CANVAS = '[data-walkthrough-target="player-bar-visualizer"] canvas';
 
 /** Opens the dock's "more" menu and clicks the item with the given label. */
 async function chooseFromSongMenu(label: string | RegExp) {
@@ -685,10 +685,11 @@ describe("PlayerBar.svelte", () => {
     expect(
       canvas.compareDocumentPosition(queueBtn) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
-    // The slot sits in its preset-selector group (#2245), which is the Queue button's neighbour.
-    expect(canvas.closest('[data-testid="player-bar-visualizer"]')!.nextElementSibling).toBe(
-      queueBtn,
-    );
+    // The slot sits in its preset-selector group (#2245), immediately before
+    // the player-bar-toolbar group that starts with the Queue button.
+    const toolbar = canvas.closest('[data-testid="player-bar-visualizer"]')!.nextElementSibling!;
+    expect(toolbar.getAttribute("data-walkthrough-target")).toBe("player-bar-toolbar");
+    expect(toolbar.firstElementChild).toBe(queueBtn);
   });
 
   it("shows the album and the artist on separate lines (#2042)", () => {
