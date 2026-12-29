@@ -3922,8 +3922,8 @@ export const frFR: DeepStringRecord<typeof en> = {
     newRadioPlaylistEllipsis: "Nouvelle liste radio…",
   },
   visualizers: {
-    voxel: "Spectre en voxels",
-    voxelIso: "Cascade en voxels",
+    voxel: "Spectre",
+    voxelIso: "Cascade",
     spectrogram: "Spectrogramme",
     vectorscope: "Vectorscope",
     salmonRun: "Remontée des saumons",

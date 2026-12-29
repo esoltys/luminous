@@ -4230,8 +4230,8 @@ export const ar = {
     newRadioPlaylistEllipsis: "قائمة تشغيل راديو جديدة…",
   },
   visualizers: {
-    voxel: "طيف فوكسل",
-    voxelIso: "شلال فوكسل",
+    voxel: "طيف",
+    voxelIso: "شلال",
     spectrogram: "مخطط الطيف",
     vectorscope: "راسم المتجهات",
     salmonRun: "هجرة السلمون",

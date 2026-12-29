@@ -3745,8 +3745,8 @@ export const hi = {
     newRadioPlaylistEllipsis: "नई रेडियो प्लेलिस्ट…",
   },
   visualizers: {
-    voxel: "वॉक्सेल स्पेक्ट्रम",
-    voxelIso: "वॉक्सेल वॉटरफ़ॉल",
+    voxel: "स्पेक्ट्रम",
+    voxelIso: "वॉटरफ़ॉल",
     spectrogram: "स्पेक्ट्रोग्राम",
     vectorscope: "वेक्टरस्कोप",
     salmonRun: "सैमन रन",

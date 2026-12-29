@@ -4091,8 +4091,8 @@ export const uk = {
     newRadioPlaylistEllipsis: "Новий список станцій…",
   },
   visualizers: {
-    voxel: "Воксельний спектр",
-    voxelIso: "Воксельний каскад",
+    voxel: "Спектр",
+    voxelIso: "Каскад",
     spectrogram: "Спектрограма",
     vectorscope: "Векторскоп",
     salmonRun: "Хід лосося",

@@ -4103,8 +4103,8 @@ export const ru = {
     newRadioPlaylistEllipsis: "Новый плейлист станций…",
   },
   visualizers: {
-    voxel: "Воксельный спектр",
-    voxelIso: "Воксельный каскад",
+    voxel: "Спектр",
+    voxelIso: "Каскад",
     spectrogram: "Спектрограмма",
     vectorscope: "Векторскоп",
     salmonRun: "Ход лосося",
