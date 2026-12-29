@@ -8,6 +8,7 @@ import { navigationStore } from "../../stores/navigation.svelte";
 import { filesStore } from "../../stores/files.svelte";
 import { devicesStore } from "../../stores/devices.svelte";
 import { collectionStore } from "../../stores/collection.svelte";
+import { toastStore } from "../../stores/toast.svelte";
 import type { DirListing, FileEntry, FileKind, FileSource } from "../../types";
 
 vi.mock("svelte-virtual-list-ts", async () => {
@@ -166,5 +167,34 @@ describe("FilesView.svelte", () => {
     render(FilesView);
     expect(await screen.findByText("1 is in your library.")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Scan" })).not.toBeInTheDocument();
+  });
+
+  it("shows a folder-specific toast when Edit tags for folder is chosen on a folder with no direct audio files", async () => {
+    const showToast = vi.spyOn(toastStore, "show");
+    navigationStore.filesLocation = { source, path: [] };
+    vi.mocked(invoke).mockImplementation(async (cmd: string) => {
+      if (cmd === "list_source_dir") {
+        return listing([entry("Aerosmith", true), entry("Rush", true)], "C:/Music");
+      }
+      return null;
+    });
+
+    render(FilesView);
+
+    const moreBtn = await screen.findByRole("button", { name: "Folder actions" });
+    await fireEvent.click(moreBtn);
+    await fireEvent.click(await screen.findByText("Edit tags for folder…"));
+
+    await waitFor(() => {
+      expect(showToast).toHaveBeenCalledWith(
+        "No audio files directly in this folder to edit tags for.",
+        "info",
+      );
+    });
+    expect(showToast).not.toHaveBeenCalledWith(
+      "Nothing in this folder is in your library yet.",
+      expect.anything(),
+    );
+    showToast.mockRestore();
   });
 });

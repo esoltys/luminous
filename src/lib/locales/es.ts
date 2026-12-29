@@ -157,6 +157,8 @@ export const es = {
     editTagsMenuItem: "Editar etiquetas…",
     editTagsForFolder: "Editar etiquetas de la carpeta",
     editTagsForFolderMenuItem: "Editar etiquetas de la carpeta…",
+    noAudioFilesInFolder:
+      "No hay archivos de audio directamente en esta carpeta para editar etiquetas.",
     savedAndScanning:
       "Etiquetas guardadas. Escaneando {folder} para añadir {file} a tu biblioteca.",
   },

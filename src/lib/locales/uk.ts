@@ -179,6 +179,7 @@ export const uk = {
     editTagsMenuItem: "Редагувати теги…",
     editTagsForFolder: "Редагувати теги для папки",
     editTagsForFolderMenuItem: "Редагувати теги для папки…",
+    noAudioFilesInFolder: "Безпосередньо в цій папці немає аудіофайлів для редагування тегів.",
     savedAndScanning:
       "Теги збережено. Сканування {folder} для додавання {file} до вашої бібліотеки.",
   },

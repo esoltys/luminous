@@ -159,6 +159,7 @@ export const de = {
     editTagsMenuItem: "Tags bearbeiten…",
     editTagsForFolder: "Tags für Ordner bearbeiten",
     editTagsForFolderMenuItem: "Tags für Ordner bearbeiten…",
+    noAudioFilesInFolder: "Keine Audiodateien direkt in diesem Ordner zum Bearbeiten der Tags.",
     savedAndScanning:
       "Tags gespeichert. {folder} wird gescannt, um {file} zu deiner Mediathek hinzuzufügen.",
   },

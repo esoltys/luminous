@@ -153,6 +153,7 @@ export const en = {
     editTagsMenuItem: "Edit tags…",
     editTagsForFolder: "Edit tags for folder",
     editTagsForFolderMenuItem: "Edit tags for folder…",
+    noAudioFilesInFolder: "No audio files directly in this folder to edit tags for.",
     savedAndScanning: "Saved tags. Scanning {folder} to add {file} to your library.",
   },
   devices: {

@@ -158,6 +158,7 @@ export const ptBR = {
     editTagsMenuItem: "Editar tags…",
     editTagsForFolder: "Editar tags da pasta",
     editTagsForFolderMenuItem: "Editar tags da pasta…",
+    noAudioFilesInFolder: "Nenhum arquivo de áudio diretamente nesta pasta para editar tags.",
     savedAndScanning: "Tags salvas. Verificando {folder} para adicionar {file} à sua biblioteca.",
   },
   devices: {

@@ -153,6 +153,7 @@ export const hi = {
     editTagsMenuItem: "टैग संपादित करें…",
     editTagsForFolder: "फ़ोल्डर के टैग संपादित करें",
     editTagsForFolderMenuItem: "फ़ोल्डर के टैग संपादित करें…",
+    noAudioFilesInFolder: "टैग संपादित करने के लिए इस फ़ोल्डर में सीधे कोई ऑडियो फ़ाइल नहीं है।",
     savedAndScanning: "टैग सहेजे गए। {file} को आपकी लाइब्रेरी में जोड़ने के लिए {folder} स्कैन किया जा रहा है।",
   },
   devices: {

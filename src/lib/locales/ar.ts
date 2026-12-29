@@ -205,6 +205,7 @@ export const ar = {
     editTagsMenuItem: "تحرير الوسوم…",
     editTagsForFolder: "تحرير وسوم المجلد",
     editTagsForFolderMenuItem: "تحرير وسوم المجلد…",
+    noAudioFilesInFolder: "لا توجد ملفات صوتية مباشرة في هذا المجلد لتحرير وسومها.",
     savedAndScanning: "تم حفظ الوسوم. جارٍ فحص {folder} لإضافة {file} إلى مكتبتك.",
   },
   devices: {

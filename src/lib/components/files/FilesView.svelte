@@ -67,6 +67,11 @@
     };
   }
 
+  /**
+   * Opens the folder tag editor for audio files directly inside `dirPath`.
+   * Unlike `get_source_songs` in `folderActions.ts`, this inspects only the
+   * immediate folder level (non-recursive).
+   */
   async function editFolderTags(dir: FileEntry, dirPath: string[]) {
     if (!location) return;
     try {
@@ -83,7 +88,7 @@
         e.songId === null && e.location !== null ? [e.location] : [],
       );
       if (songIds.length === 0 && filePaths.length === 0) {
-        toastStore.show(i18n.t("files.nothingToPlay"), "info");
+        toastStore.show(i18n.t("files.noAudioFilesInFolder"), "info");
         return;
       }
       editingFolder = {
