@@ -3031,13 +3031,18 @@ export const zhHans = {
         title: "播放控制",
         description: "在此控制播放、暂停、切歌、快进快退，以及切换随机和重复播放模式。",
       },
+      playerBarVisualizer: {
+        title: "音频可视化",
+        description:
+          "点击迷你可视化即可全屏打开。滚动鼠标滚轮、使用悬停箭头或右键点击即可切换预设。",
+      },
       playerBarToolbar: {
         title: "播放队列、音量及更多",
         description: "打开播放队列、调节音量，或打开菜单查看歌词、歌曲信息、迷你播放器等功能。",
       },
       rightPanel: {
         title: "歌曲详情",
-        description: "查看当前歌曲的艺术家简介、MusicBrainz 链接，以及格式和比特率等技术参数。",
+        description: "查看当前歌曲的艺术家简介、即将举行的演出、链接，以及格式和比特率等技术参数。",
       },
       support: {
         title: "支持 Luminous",

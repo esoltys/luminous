@@ -688,6 +688,7 @@
               role="group"
               aria-label={i18n.t("visualizers.menuTitle")}
               data-testid="player-bar-visualizer"
+              data-walkthrough-target="player-bar-visualizer"
               class="group/vis relative flex-shrink-0"
             >
               {#if visualizerStore.canSwitch}

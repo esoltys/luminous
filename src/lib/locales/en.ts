@@ -3227,6 +3227,11 @@ export const en = {
         title: "Playback controls",
         description: "Play, pause, skip, seek, and cycle shuffle or repeat from here.",
       },
+      playerBarVisualizer: {
+        title: "Audio visualizer",
+        description:
+          "Click the mini visualizer to open it full screen. Scroll, use the hover arrows, or right-click to switch presets.",
+      },
       playerBarToolbar: {
         title: "Queue, volume, and more",
         description:
@@ -3235,7 +3240,7 @@ export const en = {
       rightPanel: {
         title: "Song details",
         description:
-          "See the current song's artist bio, MusicBrainz links, and technical details like format and bitrate.",
+          "See the current song's artist bio, upcoming concerts, links, and technical details like format and bitrate.",
       },
       support: {
         title: "Supporting Luminous",

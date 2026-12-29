@@ -92,6 +92,17 @@ const STEPS: WalkthroughStep[] = [
     isAvailable: () => !!playerStore.currentSong,
   },
   {
+    id: "player-bar-visualizer",
+    targetSelector: '[data-walkthrough-target="player-bar-visualizer"]',
+    titleKey: "walkthrough.steps.playerBarVisualizer.title",
+    descriptionKey: "walkthrough.steps.playerBarVisualizer.description",
+    placement: "top",
+    // The mini visualizer slot hides below BREAKPOINT_DOCK_SPECTRUM_PX (1100 px),
+    // which is wider than the compact player-bar breakpoint (640 px), so this
+    // check covers both hidden states.
+    isAvailable: () => !!playerStore.currentSong && !windowLayoutStore.isDockSpectrumHidden,
+  },
+  {
     id: "player-bar-toolbar",
     targetSelector: '[data-walkthrough-target="player-bar-toolbar"]',
     titleKey: "walkthrough.steps.playerBarToolbar.title",

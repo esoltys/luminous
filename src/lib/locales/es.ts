@@ -3326,6 +3326,11 @@ export const es = {
         description:
           "Reproduce, pausa, salta, avanza o retrocede, y alterna el modo aleatorio o de repetición desde aquí.",
       },
+      playerBarVisualizer: {
+        title: "Visualizador de audio",
+        description:
+          "Haz clic en el minivisualizador para abrirlo a pantalla completa. Desplaza la rueda, usa las flechas al pasar el cursor o haz clic derecho para cambiar de ajuste preestablecido.",
+      },
       playerBarToolbar: {
         title: "Cola, volumen y más",
         description:
@@ -3334,7 +3339,7 @@ export const es = {
       rightPanel: {
         title: "Detalles de la canción",
         description:
-          "Consulta la biografía del artista de la canción actual, los enlaces de MusicBrainz y los detalles técnicos, como el formato y la tasa de bits.",
+          "Consulta la biografía del artista de la canción actual, los próximos conciertos, los enlaces y los detalles técnicos, como el formato y la tasa de bits.",
       },
       support: {
         title: "Apoya a Luminous",

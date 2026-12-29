@@ -3338,6 +3338,11 @@ export const de = {
         description:
           "Hier startest und pausierst du die Wiedergabe, springst zwischen Titeln, spulst und schaltest Zufallswiedergabe oder Wiederholen um.",
       },
+      playerBarVisualizer: {
+        title: "Audiovisualisierer",
+        description:
+          "Klicke auf den Mini-Visualisierer, um ihn im Vollbild zu öffnen. Scrolle, nutze die Pfeile beim Überfahren oder klicke mit der rechten Maustaste, um Voreinstellungen zu wechseln.",
+      },
       playerBarToolbar: {
         title: "Warteschlange, Lautstärke und mehr",
         description:
@@ -3346,7 +3351,7 @@ export const de = {
       rightPanel: {
         title: "Titeldetails",
         description:
-          "Sieh dir die Biografie des Interpreten, MusicBrainz-Links und technische Details wie Format und Bitrate des aktuellen Titels an.",
+          "Sieh dir die Biografie des Interpreten, anstehende Konzerte, Links und technische Details wie Format und Bitrate des aktuellen Titels an.",
       },
       support: {
         title: "Luminous unterstützen",

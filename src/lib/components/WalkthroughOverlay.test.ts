@@ -6,6 +6,7 @@ import { walkthroughStore } from "../stores/walkthrough.svelte";
 import { i18n } from "../stores/i18n.svelte";
 import { collectionStore } from "../stores/collection.svelte";
 import { playerStore } from "../stores/player.svelte";
+import { windowLayoutStore } from "../stores/windowLayout.svelte";
 
 /** Every step's real anchor lives in a different app component — stub one
  * target element per step id directly on document.body so the overlay can
@@ -24,11 +25,13 @@ describe("WalkthroughOverlay.svelte", () => {
     walkthroughStore.isActive = false;
     walkthroughStore.currentStepIndex = 0;
     walkthroughStore.seenStepIds = new Set();
-    // Every step's isAvailable() check needs a populated library + active
-    // playback so this suite can exercise the full step sequence — the
-    // availability-gated skip behavior itself is covered in walkthrough.test.ts.
+    // Every step's isAvailable() check needs a populated library, active
+    // playback, and a wide window (for the dock visualizer) so this suite
+    // can exercise the full step sequence — the availability-gated skip
+    // behavior itself is covered in walkthrough.test.ts.
     collectionStore.stats.total_songs = 5;
     playerStore.currentSong = { id: 1 } as any;
+    windowLayoutStore.viewportWidth = 1280;
     mountAllTargets();
   });
 
