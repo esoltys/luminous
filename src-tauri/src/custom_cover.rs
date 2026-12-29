@@ -404,11 +404,13 @@ pub(crate) fn referenced_filenames(conn: &Connection) -> Result<HashSet<String>>
     Ok(rows.collect::<rusqlite::Result<_>>()?)
 }
 
-fn remove_if_unreferenced(conn: &Connection, covers_dir: &Path, filename: &str) {
+/// Deletes `filename` from `covers_dir` if no song (`art_manual` or
+/// `art_automatic`) or `custom_covers` row still references it.
+pub(crate) fn remove_if_unreferenced(conn: &Connection, covers_dir: &Path, filename: &str) {
     let in_use = conn
         .query_row(
             "SELECT EXISTS(SELECT 1 FROM custom_covers WHERE filename = ?1)
-                 OR EXISTS(SELECT 1 FROM songs WHERE art_manual = ?1)",
+                 OR EXISTS(SELECT 1 FROM songs WHERE art_manual = ?1 OR art_automatic = ?1)",
             params![filename],
             |row| row.get::<_, bool>(0),
         )
@@ -454,7 +456,7 @@ mod tests {
     fn conn() -> Connection {
         let conn = Connection::open_in_memory().unwrap();
         conn.execute_batch(
-            "CREATE TABLE songs (id INTEGER PRIMARY KEY, album_key TEXT, art_manual TEXT);
+            "CREATE TABLE songs (id INTEGER PRIMARY KEY, album_key TEXT, art_manual TEXT, art_automatic TEXT);
              CREATE TABLE playlists (id INTEGER PRIMARY KEY);
              CREATE TABLE radio_saved (stationuuid TEXT PRIMARY KEY);",
         )

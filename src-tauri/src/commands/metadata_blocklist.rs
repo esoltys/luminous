@@ -64,11 +64,13 @@ struct SongCoverInfo {
     album_artist: Option<String>,
     album_key: Option<String>,
     art_automatic: Option<String>,
+    art_embedded: bool,
 }
 
-/// Rejects the auto-downloaded cover art for the album containing `song_id`,
-/// records the rejection in the blocklist, removes cached image files, and
-/// sets `art_unset = 1` so automated lookups do not re-fetch the rejected art.
+/// Rejects the downloaded cover art associated with `song_id`'s album, records
+/// the rejection in the blocklist so automated lookups do not re-fetch it,
+/// clears the cover from non-embedded sibling tracks, and deletes the cached
+/// image file once no song still references it.
 #[tauri::command]
 pub async fn reject_album_cover(
     app: AppHandle,
@@ -77,9 +79,10 @@ pub async fn reject_album_cover(
 ) -> Result<(), String> {
     let conn = state.db.pool.get().map_err(|e| e.to_string())?;
 
-    let info = conn
+    let song_cover = conn
         .query_row(
-            "SELECT artist, album, album_artist, album_key, art_automatic FROM songs WHERE id = ?1",
+            "SELECT artist, album, album_artist, album_key, art_automatic, COALESCE(art_embedded, 0)
+             FROM songs WHERE id = ?1",
             rusqlite::params![song_id],
             |row| {
                 Ok(SongCoverInfo {
@@ -88,16 +91,21 @@ pub async fn reject_album_cover(
                     album_artist: row.get(2)?,
                     album_key: row.get(3)?,
                     art_automatic: row.get(4)?,
+                    art_embedded: row.get(5)?,
                 })
             },
         )
         .map_err(|e| e.to_string())?;
 
-    let key = info.album_key.unwrap_or_else(|| {
+    if song_cover.art_embedded {
+        return Err("Cannot reject embedded cover art".to_string());
+    }
+
+    let key = song_cover.album_key.unwrap_or_else(|| {
         crate::album_key::album_key_for(
-            info.album.as_deref().unwrap_or(""),
-            info.album_artist.as_deref(),
-            info.artist.as_deref(),
+            song_cover.album.as_deref().unwrap_or(""),
+            song_cover.album_artist.as_deref(),
+            song_cover.artist.as_deref(),
             false,
         )
     });
@@ -117,19 +125,9 @@ pub async fn reject_album_cover(
     )
     .map_err(|e| e.to_string())?;
 
-    // If art_automatic was a cached album-* file in covers_dir, remove it from disk
-    if let Some(ref auto) = info.art_automatic {
-        if auto.starts_with("album-") {
-            let cover_path = state.cover_manager.covers_dir().join(auto);
-            if cover_path.is_file() {
-                let _ = std::fs::remove_file(&cover_path);
-            }
-        }
-    }
-
     // Clear art_automatic and set art_unset = 1 across sibling songs of this album
-    let query_artist = info.artist.unwrap_or_default();
-    let query_album = info.album.unwrap_or_default();
+    let query_artist = song_cover.artist.unwrap_or_default();
+    let query_album = song_cover.album.unwrap_or_default();
     conn.execute(
         "UPDATE songs SET art_automatic = NULL, art_unset = 1
          WHERE (album_key = ?1 OR (artist = ?2 COLLATE NOCASE AND album = ?3 COLLATE NOCASE))
@@ -137,6 +135,16 @@ pub async fn reject_album_cover(
         rusqlite::params![key, query_artist, query_album],
     )
     .map_err(|e| e.to_string())?;
+
+    if let Some(ref cached_filename) = song_cover.art_automatic {
+        if cached_filename.starts_with(crate::covermanager::CACHED_ART_PREFIX) {
+            crate::custom_cover::remove_if_unreferenced(
+                &conn,
+                state.cover_manager.covers_dir(),
+                cached_filename,
+            );
+        }
+    }
 
     let _ = app.emit("library-changed", ());
 

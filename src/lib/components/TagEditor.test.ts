@@ -939,6 +939,24 @@ describe("TagEditor.svelte", () => {
     expect(invoke).toHaveBeenCalledWith("reject_album_cover", { songId: 10 });
   });
 
+  it("does not render Reject Remote Cover button when artwork is embedded", async () => {
+    vi.mocked(invoke).mockImplementation(async (cmd: string) => {
+      if (cmd === "get_song_details") {
+        return {
+          ...mockSongDetails,
+          art_automatic: "album-cachedhash.jpg",
+          art_embedded: true,
+        };
+      }
+      if (cmd === "get_library_snapshot") return { songs: [], albums: [], artists: [] };
+      return null;
+    });
+
+    const { findByText, queryByText } = render(TagEditor, { songId: 10, onClose: vi.fn() });
+    await findByText("Embedded cover art");
+    expect(queryByText("Reject remote cover")).not.toBeInTheDocument();
+  });
+
   it("edits multi-value genres with ChipInput and saves the delimited string", async () => {
     const onClose = vi.fn();
     const { findByText, getByLabelText, getByRole, getByText } = render(TagEditor, {
