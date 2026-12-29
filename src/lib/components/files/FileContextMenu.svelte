@@ -44,8 +44,9 @@
   /**
    * The context and overflow menu for rows and headers of the Files view
    * (#1884, #1928): a folder gets folder actions (or from the header, the open
-   * folder's actions plus Folder settings, omitting the already-visible primary
-   * Play folder button); library songs get the song menu, acting on the library
+   * folder's actions plus Sources, omitting the already-visible primary
+   * Play folder button — and at a source root, also omitting the actions
+   * already shown on `SourceSettingsCard`); library songs get the song menu, acting on the library
    * songs and saying how many other files it left out; other files get what can
    * be done without the library, led by Open for a sidecar (#1885), which is what
    * Enter does on its row. File actions (Show in File Explorer for local
@@ -64,7 +65,7 @@
     inColumn = false,
     fromHeader = false,
     folderLocation = null,
-    onFolderSettings,
+    onOpenSources,
     onEditTags,
     onEditFileTags,
     onEditFolderTags,
@@ -89,7 +90,7 @@
     /** Local filesystem path of the open folder, used when fromHeader is true. */
     folderLocation?: string | null;
     /** Opens Settings > Sources when picked from the header overflow menu. */
-    onFolderSettings?: () => void;
+    onOpenSources?: () => void;
     onEditTags: (songId: number) => void;
     onEditFileTags?: (entry: FileEntry) => void;
     onEditFolderTags?: (dir: FileEntry, dirPath: string[]) => void;
@@ -156,8 +157,11 @@
   const canOpenSingle = $derived(single?.opensInApp ?? false);
   const canPlayOutside = $derived(songIds.length === 0 && unscannedLocations.length > 0);
   const canScanFiles = $derived(songIds.length === 0 && scannable && unscanned.length > 0);
+  const isRootHeader = $derived(fromHeader && path.length === 0);
   const canScanDir = $derived(
-    isLocal && (fromHeader ? scannable : childDir !== null && childDir.status !== "excluded"),
+    isLocal &&
+      !isRootHeader &&
+      (fromHeader ? scannable : childDir !== null && childDir.status !== "excluded"),
   );
   const syncDevices = $derived(isLocal && targetLocation ? filesStore.devices : []);
   const canEditUnscanned = $derived(
@@ -244,11 +248,13 @@
       onclick={() => runAndClose(() => queueFolder(source, dirPath, dirName))}
     />
     {#if hasFolderRule(source)}
-      <ContextMenuItem
-        icon={PlaylistIcon}
-        label={i18n.t("settings.folderCreatePlaylist")}
-        onclick={() => runAndClose(() => smartPlaylistFromFolder(source, dirPath, dirName))}
-      />
+      {#if !isRootHeader}
+        <ContextMenuItem
+          icon={PlaylistIcon}
+          label={i18n.t("settings.folderCreatePlaylist")}
+          onclick={() => runAndClose(() => smartPlaylistFromFolder(source, dirPath, dirName))}
+        />
+      {/if}
     {:else if source.kind !== "device"}
       <!-- A device's files aren't library songs, so there is nothing to put in a playlist. -->
       <ContextMenuItem
@@ -311,12 +317,12 @@
       <ContextMenuDivider />
       {@render fileItems()}
     {/if}
-    {#if fromHeader && onFolderSettings}
+    {#if fromHeader && onOpenSources}
       <ContextMenuDivider />
       <ContextMenuItem
         icon={GearIcon}
-        label={i18n.t("files.folderSettings")}
-        onclick={() => runAndClose(onFolderSettings)}
+        label={i18n.t("settings.tabSources")}
+        onclick={() => runAndClose(onOpenSources)}
       />
     {/if}
   </ContextMenu>

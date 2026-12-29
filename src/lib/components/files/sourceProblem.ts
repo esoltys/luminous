@@ -12,6 +12,19 @@ export interface SourceRemedy {
   run: () => void;
 }
 
+function serverNeedsPassword(source: FileSource): boolean {
+  if (source.kind !== "webdav" && source.kind !== "subsonic") return false;
+  const servers =
+    source.kind === "webdav" ? collectionStore.webdavServers : collectionStore.subsonicServers;
+  return Boolean(servers.find((server) => server.id === source.id)?.needsPassword);
+}
+
+/** Whether `source` has a problem the user needs to fix (missing password or sign-in). */
+export function sourceNeedsAttention(source: FileSource): boolean {
+  if (source.kind === "onedrive") return !onedriveStore.signedIn;
+  return serverNeedsPassword(source);
+}
+
 /** The way to fix `source` from its view under Files. A device has no settings, so none. */
 export function sourceRemedy(source: FileSource): SourceRemedy | null {
   if (source.kind === "device") return null;
@@ -30,9 +43,7 @@ export function sourceRemedy(source: FileSource): SourceRemedy | null {
     };
   }
   if (kind === "folder") return settings;
-  const servers =
-    kind === "webdav" ? collectionStore.webdavServers : collectionStore.subsonicServers;
-  if (!servers.find((server) => server.id === id)?.needsPassword) return settings;
+  if (!serverNeedsPassword(source)) return settings;
   return {
     reason: i18n.t("settings.remoteNeedsPassword"),
     label: i18n.t("settings.remoteEnterPassword"),

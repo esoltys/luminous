@@ -8,31 +8,18 @@
   import { displayPath } from "../../stores/displayPath.svelte";
   import { invoke } from "@tauri-apps/api/core";
   import { listen } from "@tauri-apps/api/event";
-  import { confirm } from "@tauri-apps/plugin-dialog";
   import { onMount } from "svelte";
-  import {
-    ArrowsClockwiseIcon as RefreshCw,
-    CircleNotchIcon as LoaderCircle,
-    FolderIcon as Folder,
-    PencilSimpleIcon as Edit3,
-    PlaylistIcon as ListMusic,
-    TrashIcon as Trash2,
-    WarningIcon as AlertTriangle,
-  } from "phosphor-svelte";
+  import { FolderIcon as Folder } from "phosphor-svelte";
   import { collectionStore } from "../../stores/collection.svelte";
   import { hierarchySidecarStore } from "../../stores/hierarchySidecar.svelte";
   import { i18n } from "../../stores/i18n.svelte";
-  import type { MusicDirectory, SyncedFolderSuggestion } from "../../types";
+  import type { SyncedFolderSuggestion } from "../../types";
   import { getDirectoryDisplayName } from "../../utils/pathUtils";
-  import { smartPlaylistFromFolder } from "../files/folderActions";
-  import FolderEditModal from "../FolderEditModal.svelte";
-  import IconActionButton from "../IconActionButton.svelte";
+  import FolderRow from "./FolderRow.svelte";
   import InlineMessage from "../InlineMessage.svelte";
-  import LibraryBadge from "../LibraryBadge.svelte";
   import LinkButton from "../LinkButton.svelte";
   import Select from "../Select.svelte";
 
-  let editingDirectory = $state<MusicDirectory | null>(null);
   let suggestions = $state<SyncedFolderSuggestion[]>([]);
 
   async function loadSuggestions() {
@@ -69,21 +56,6 @@
     return () => unlisten?.();
   });
 
-  async function handleRemoveDirectory(path: string) {
-    if (await confirm(i18n.t("settings.confirmRemoveFolder", { path: displayPath(path) }))) {
-      await collectionStore.removeDirectory(path);
-      // Removing the default library's folder unlinks it backend-side.
-      await hierarchySidecarStore.refresh().catch(() => {});
-    }
-  }
-
-  async function handleLocateDirectory(path: string) {
-    if (await collectionStore.relocateDirectoryDialog(path)) {
-      // The default library follows its folder to the new location.
-      await hierarchySidecarStore.refresh().catch(() => {});
-    }
-  }
-
   /** A failed link says why; otherwise a linked file that can't be loaded
    * (malformed JSON) stays flagged here until it's fixed. */
   let linkError = $state<string | null>(null);
@@ -102,84 +74,8 @@
 </script>
 
 <div class="space-y-2">
-  {#each collectionStore.directories as dir}
-    <div
-      class="flex items-center justify-between bg-brand-main border border-brand-border/60 rounded-xl p-4 hover:border-brand-border transition-colors"
-    >
-      <div class="min-w-0 flex-1 space-y-1">
-        <div class="flex items-center gap-2.5 min-w-0">
-          <LibraryBadge directory={dir} size="sm" />
-          <p class="text-xs text-brand-text-secondary truncate" title={displayPath(dir.path)}>
-            {displayPath(dir.path)}
-          </p>
-        </div>
-        <p
-          class="text-xs {dir.is_available === false
-            ? 'text-brand-text-primary'
-            : 'text-brand-text-secondary'}"
-        >
-          {#if dir.is_available === false}
-            <span class="flex items-center gap-1">
-              <AlertTriangle class="w-3 h-3" />
-              {i18n.t("settings.folderItemUnavailable", {}, "Unavailable (drive disconnected?)")}
-              <LinkButton
-                tone="accent"
-                onclick={() => handleLocateDirectory(dir.path)}
-                class="ms-1.5 font-medium"
-              >
-                {i18n.t("settings.folderLocate")}
-              </LinkButton>
-            </span>
-          {:else}
-            {collectionStore.watchFoldersRealtime
-              ? i18n.t("settings.folderItemRecursive")
-              : i18n.t("settings.folderItemRecursiveWatchOff")}
-          {/if}
-        </p>
-      </div>
-      <div class="flex items-center gap-1.5 shrink-0 ms-3">
-        <IconActionButton
-          title={i18n.t("settings.folderSyncNowHint")}
-          disabled={collectionStore.isScanning}
-          onclick={() => collectionStore.startScan(false)}
-          size="md"
-        >
-          {#snippet icon()}
-            {#if collectionStore.isScanning}
-              <LoaderCircle class="w-4 h-4 animate-spin text-brand-accent-text" />
-            {:else}
-              <RefreshCw class="w-4 h-4 text-brand-accent-text" />
-            {/if}
-          {/snippet}
-        </IconActionButton>
-        <IconActionButton
-          title={i18n.t("settings.folderCreatePlaylist", {}, "Create smart playlist from folder")}
-          onclick={() =>
-            smartPlaylistFromFolder(
-              { kind: "folder", id: dir.id },
-              [],
-              getDirectoryDisplayName(dir),
-            )}
-          size="md"
-        >
-          {#snippet icon()}<ListMusic class="w-4 h-4 text-brand-accent-text" />{/snippet}
-        </IconActionButton>
-        <IconActionButton
-          title={i18n.t("settings.folderItemEdit", {}, "Edit folder details")}
-          onclick={() => (editingDirectory = dir)}
-          size="md"
-        >
-          {#snippet icon()}<Edit3 class="w-4 h-4" />{/snippet}
-        </IconActionButton>
-        <IconActionButton
-          title={i18n.t("settings.folderItemStopWatch")}
-          onclick={() => handleRemoveDirectory(dir.path)}
-          size="md"
-        >
-          {#snippet icon()}<Trash2 class="w-4 h-4 text-brand-accent-text" />{/snippet}
-        </IconActionButton>
-      </div>
-    </div>
+  {#each collectionStore.directories as dir (dir.path)}
+    <FolderRow directory={dir} />
   {/each}
 
   {#if collectionStore.directories.length > 0}
@@ -269,7 +165,3 @@
     </div>
   {/if}
 </div>
-
-{#if editingDirectory}
-  <FolderEditModal directory={editingDirectory} onClose={() => (editingDirectory = null)} />
-{/if}

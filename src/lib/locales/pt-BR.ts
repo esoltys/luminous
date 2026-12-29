@@ -57,7 +57,6 @@ export const ptBR = {
     revealWindows: "Mostrar no Explorador de Arquivos",
     revealMac: "Mostrar no Finder",
     revealLinux: "Mostrar no gerenciador de arquivos",
-    folderSettings: "Configurações da pasta…",
     folderActions: "Ações da pasta",
     scanFolder: "Verificar esta pasta",
     scanning: "Verificando…",

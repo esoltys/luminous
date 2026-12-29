@@ -56,7 +56,6 @@ export const hi = {
     revealWindows: "File Explorer में दिखाएँ",
     revealMac: "Finder में दिखाएँ",
     revealLinux: "फ़ाइल प्रबंधक में दिखाएँ",
-    folderSettings: "फ़ोल्डर सेटिंग्स…",
     folderActions: "फ़ोल्डर क्रियाएँ",
     scanFolder: "इस फ़ोल्डर को स्कैन करें",
     scanning: "स्कैन हो रहा है…",

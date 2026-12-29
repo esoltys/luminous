@@ -21,6 +21,7 @@
   import FileBrowser from "./FileBrowser.svelte";
   import FileContextMenu from "./FileContextMenu.svelte";
   import DeviceView from "../devices/DeviceView.svelte";
+  import SourceSettingsCard from "../sources/SourceSettingsCard.svelte";
   import { openFile, playFolder, scanFolder } from "./folderActions";
   import { sourceKindLabel } from "./sourceKindLabel";
 
@@ -210,44 +211,34 @@
     <div class="flex-1 min-h-0 flex flex-col px-6 pt-4 gap-4 pb-dock">
       <header class="flex items-end justify-between gap-4 flex-wrap">
         <div class="min-w-0">
-          <nav
-            class="flex items-center gap-1.5 text-sm text-brand-text-secondary min-w-0"
-            aria-label={i18n.t("files.breadcrumb")}
-          >
-            <button
-              class="hover:text-brand-text-primary truncate"
-              onclick={() => navigationStore.viewFiles()}
+          {#if location.path.length > 0}
+            <nav
+              class="flex items-center gap-1.5 text-sm text-brand-text-secondary min-w-0"
+              aria-label={i18n.t("files.breadcrumb")}
             >
-              {i18n.t("sidebar.files")}
-            </button>
-            <span aria-hidden="true">/</span>
-            <button
-              class="truncate {location.path.length === 0
-                ? 'text-brand-text-primary font-semibold'
-                : 'hover:text-brand-text-primary'}"
-              onclick={() => navigate([])}
-            >
-              {sourceName}
-            </button>
-            {#each location.path as _, i (i)}
-              <span aria-hidden="true">/</span>
-              <button
-                class="truncate {i === location.path.length - 1
-                  ? 'text-brand-text-primary font-semibold'
-                  : 'hover:text-brand-text-primary'}"
-                onclick={() => navigate(location.path.slice(0, i + 1))}
-              >
-                {pathName(i)}
+              <button class="truncate hover:text-brand-text-primary" onclick={() => navigate([])}>
+                {sourceName}
               </button>
-            {/each}
-          </nav>
+              {#each location.path as _, i (i)}
+                <span aria-hidden="true">/</span>
+                <button
+                  class="truncate {i === location.path.length - 1
+                    ? 'text-brand-text-primary font-semibold'
+                    : 'hover:text-brand-text-primary'}"
+                  onclick={() => navigate(location.path.slice(0, i + 1))}
+                >
+                  {pathName(i)}
+                </button>
+              {/each}
+            </nav>
+          {/if}
           <h1
             class="text-3xl font-heading font-bold text-brand-text-primary leading-snug truncate py-0.5"
             {title}
           >
             {title}
           </h1>
-          {#if hasLocation}
+          {#if hasLocation && location.path.length > 0}
             <p
               class="text-xs text-brand-text-secondary truncate select-text"
               title={listing?.location}
@@ -280,6 +271,12 @@
           </IconActionButton>
         </div>
       </header>
+
+      {#if location.path.length === 0}
+        {#key sourceKey(location.source)}
+          <SourceSettingsCard source={location.source} />
+        {/key}
+      {/if}
 
       <FileBrowser
         source={location.source}
@@ -344,7 +341,7 @@
         fromHeader={menu.fromHeader}
         folderLocation={menu.fromHeader ? listing?.location : null}
         scannable={isLocal && !listing?.excluded}
-        onFolderSettings={location.source.kind === "webdav"
+        onOpenSources={location.source.kind === "webdav"
           ? undefined
           : () => navigationStore.openSettings("sources")}
         onEditTags={(id) => tagEditorStore.open(id, { onSaved: () => filesStore.reloadFolder() })}

@@ -72,18 +72,22 @@ export class RemoteSourceList {
 
   checkConnections(): void {
     for (const server of this.servers) {
-      const check =
-        this.kind === "webdav"
-          ? invoke<boolean>("check_webdav_connection", { id: server.id })
-          : invoke("check_subsonic_connection", { id: server.id }).then(() => true);
-      check
-        .then((ok) => {
-          this.connected[server.id] = ok;
-        })
-        .catch(() => {
-          this.connected[server.id] = false;
-        });
+      this.checkConnection(server);
     }
+  }
+
+  checkConnection(server: RemoteServer): void {
+    const check =
+      this.kind === "webdav"
+        ? invoke<boolean>("check_webdav_connection", { id: server.id })
+        : invoke("check_subsonic_connection", { id: server.id }).then(() => true);
+    check
+      .then((ok) => {
+        this.connected[server.id] = ok;
+      })
+      .catch(() => {
+        this.connected[server.id] = false;
+      });
   }
 
   openAdd(): void {

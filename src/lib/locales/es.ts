@@ -57,7 +57,6 @@ export const es = {
     revealWindows: "Mostrar en el Explorador de archivos",
     revealMac: "Mostrar en Finder",
     revealLinux: "Mostrar en el administrador de archivos",
-    folderSettings: "Configuración de la carpeta…",
     folderActions: "Acciones de la carpeta",
     scanFolder: "Analizar esta carpeta",
     scanning: "Analizando…",
