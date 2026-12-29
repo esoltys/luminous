@@ -136,19 +136,6 @@
         </AddonGroup>
       {/each}
 
-      {#each visible as entry (entry.id)}
-        <AddonRowCard
-          id={entry.id}
-          name={entry.name}
-          description={i18n.t(entry.descriptionKey)}
-          art={entry.art}
-          pixelated
-          standalone
-          colors={entry.colors}
-          adaptToTheme={entry.adaptToTheme ?? false}
-        />
-      {/each}
-
       {#each visibleBundles as bundle (bundle.id)}
         {const state = $derived(bundleState(bundle))}
         {const primaryId = $derived(bundle.items[0]?.id ?? "")}
@@ -174,6 +161,19 @@
             <AddonActionButton addonId={primaryId} {state} />
           {/snippet}
         </AddonGroup>
+      {/each}
+
+      {#each visible as entry (entry.id)}
+        <AddonRowCard
+          id={entry.id}
+          name={entry.name}
+          description={i18n.t(entry.descriptionKey)}
+          art={entry.art}
+          pixelated
+          standalone
+          colors={entry.colors}
+          adaptToTheme={entry.adaptToTheme ?? false}
+        />
       {/each}
     </div>
   </div>
