@@ -74,7 +74,7 @@
       <img
         src="eric-soltys.jpg"
         alt="Eric Soltys"
-        class="w-20 h-20 shrink-0 rounded-full object-cover border border-brand-border shadow-md"
+        class="w-20 h-20 shrink-0 rounded-xl object-cover border border-brand-border shadow-md"
       />
     </div>
     <SupportCard />
