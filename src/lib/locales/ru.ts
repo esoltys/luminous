@@ -849,7 +849,6 @@ export const ru = {
     aboutDedication: "❤️ моим девочкам: Николь, Брук и Рэйчел",
     aboutCreatedByPrefix: "Создано ",
     aboutCreatedBySuffix: " в Кутенеях, Британская Колумбия, Канада",
-    aboutSupportTitle: "Помните шароварные программы?",
     aboutSupportText:
       "Luminous бесплатен и открыт, и плеер таким останется всегда. Раньше это называлось шароварными программами, а сегодня вы платите сколько хотите — чаевыми, чтобы поддержать разработку Luminous.",
     aboutSupportStoreText:

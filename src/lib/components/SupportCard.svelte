@@ -26,7 +26,7 @@
 <div class="bg-brand-sidebar border border-brand-border rounded-2xl p-6 space-y-4">
   <div class="space-y-1.5">
     <h2 class="text-base font-bold text-brand-text-primary">
-      {i18n.t("settings.aboutSupportTitle")}
+      {i18n.t("support.title")}
     </h2>
     <p class="text-xs text-brand-text-secondary leading-relaxed">
       {i18n.t("settings.aboutSupportText")}

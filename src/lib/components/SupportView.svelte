@@ -34,7 +34,6 @@
 
 <div class="@container h-full overflow-y-auto bg-brand-main">
   <div class="mx-auto max-w-3xl space-y-6 p-4 pb-dock @md:p-8 @md:pb-dock">
-    <h1 class="text-2xl font-bold text-brand-text-primary">{i18n.t("support.title")}</h1>
     <div
       class="bg-brand-sidebar border border-brand-border rounded-2xl p-6 flex flex-col @md:flex-row items-center gap-6 shadow-md"
     >
@@ -45,14 +44,14 @@
       />
       <div class="space-y-2 text-center @md:text-start flex-1 min-w-0">
         <div class="flex flex-wrap items-center justify-center @md:justify-start gap-2.5">
-          <h2 class="text-2xl font-bold text-brand-text-primary">
+          <h1 class="text-2xl font-bold text-brand-text-primary">
             {i18n.t("settings.aboutAppName")}<sup
               class="text-xs font-normal text-brand-text-secondary ms-0.5"
               aria-label="trademark"
             >
               ™
             </sup>
-          </h2>
+          </h1>
         </div>
         <p class="text-sm text-brand-text-secondary">{i18n.t("settings.aboutTagline")}</p>
         <p class="text-xs text-brand-text-secondary">

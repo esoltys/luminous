@@ -845,7 +845,6 @@ export const uk = {
     aboutDedication: "❤️ моїм дівчатам: Ніколь, Брук і Рейчел",
     aboutCreatedByPrefix: "Створив ",
     aboutCreatedBySuffix: " у Британській Колумбії (Кутенеї), Канада",
-    aboutSupportTitle: "Пам’ятаєте «Shareware»?",
     aboutSupportText:
       "Luminous безкоштовний і відкритий, і плеєр таким залишиться завжди. Колись це називалося Shareware, а сьогодні Ви платите скільки хочете — чайовими, щоб підтримати розробку Luminous.",
     aboutSupportStoreText:

@@ -34,7 +34,7 @@ describe("SettingsAbout.svelte", () => {
 
   it("leaves the support card to Supporting Luminous", () => {
     const { queryByRole } = render(SettingsAbout);
-    expect(queryByRole("heading", { name: 'Remember "Shareware"?' })).toBeNull();
+    expect(queryByRole("heading", { name: "Supporting Luminous" })).toBeNull();
   });
 
   it("leaves the links that are on Help to Help", () => {

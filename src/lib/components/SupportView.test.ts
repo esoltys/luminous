@@ -32,18 +32,16 @@ afterEach(() => {
 });
 
 describe("SupportView.svelte", () => {
-  it("shows the About hero card with dedication (and no maple leaf) before the shareware card and add-ons", () => {
+  it("shows the About hero card with dedication (and no maple leaf) before the support card and add-ons", () => {
     addonsStore.applyEvent({ id: "mothman", state: "unowned" });
     const { getByRole, getByText, getByAltText } = render(SupportView);
-    const title = getByRole("heading", { name: "Supporting Luminous" });
-    const about = getByRole("heading", { name: /Luminous Music Player/ });
+    const about = getByRole("heading", { level: 1, name: /Luminous Music Player/ });
     const creator = getByRole("button", { name: "Eric Soltys" });
     const dedication = getByText("❤️ to My Girls: Nicole, Brooke, and Rachel");
     const avatar = getByAltText("Eric Soltys");
-    const card = getByRole("heading", { name: 'Remember "Shareware"?' });
+    const card = getByRole("heading", { level: 2, name: "Supporting Luminous" });
     const addons = getByRole("heading", { name: "Add-on supporter themes" });
 
-    expect(title.compareDocumentPosition(about) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(about.compareDocumentPosition(creator) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(creator.textContent).not.toContain("🍁");
     expect(

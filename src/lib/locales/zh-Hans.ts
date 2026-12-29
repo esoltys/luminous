@@ -696,7 +696,6 @@ export const zhHans = {
     aboutDedication: "❤️ 献给我的女孩们：Nicole、Brooke 和 Rachel",
     aboutCreatedByPrefix: "作者：",
     aboutCreatedBySuffix: " · 加拿大不列颠哥伦比亚省库特尼地区",
-    aboutSupportTitle: "还记得“共享软件”吗？",
     aboutSupportText:
       "Luminous 免费开源，播放器将永远如此。过去这叫共享软件（Shareware），如今你可以随意付费，用打赏支持 Luminous 的开发。",
     aboutSupportStoreText: "Microsoft Store 版 Luminous 还提供额外主题和可视化效果等外观附加内容。",

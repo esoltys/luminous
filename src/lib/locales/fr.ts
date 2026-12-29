@@ -777,7 +777,6 @@ export const fr: DeepStringRecord<typeof en> = {
     aboutDedication: "❤️ pour mes filles : Nicole, Brooke et Rachel",
     aboutCreatedByPrefix: "Créé par ",
     aboutCreatedBySuffix: " dans les Kootenays de la C.-B., Canada",
-    aboutSupportTitle: "Vous vous souvenez du « shareware » ou partagiciel ?",
     aboutSupportText:
       "Luminous est gratuit et à code source ouvert, et le lecteur le restera toujours. Autrefois, on appelait ça un partagiciel ; aujourd’hui, vous payez ce que vous voulez avec un pourboire pour soutenir le développement de Luminous.",
     aboutSupportStoreText:

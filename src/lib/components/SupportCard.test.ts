@@ -27,7 +27,7 @@ describe("SupportCard.svelte", () => {
   it("renders the heading and the pay-what-you-want pitch", () => {
     const { getByRole, getByText } = render(SupportCard);
 
-    expect(getByRole("heading", { name: 'Remember "Shareware"?' })).toBeInTheDocument();
+    expect(getByRole("heading", { name: "Supporting Luminous" })).toBeInTheDocument();
     expect(
       getByText(/Luminous is free and open source, and the player always will be\./),
     ).toBeInTheDocument();
@@ -71,9 +71,7 @@ describe("SupportCard.svelte", () => {
     await i18n.setLocale("fr-CA");
     const { getByRole, getByText } = render(SupportCard);
 
-    expect(
-      getByRole("heading", { name: /Vous vous souvenez du « shareware »/ }),
-    ).toBeInTheDocument();
+    expect(getByRole("heading", { name: "Soutenir Luminous" })).toBeInTheDocument();
     expect(getByText(/Luminous est gratuit et à code source ouvert/)).toBeInTheDocument();
     expect(getByRole("button", { name: "Me soutenir sur Ko-fi" })).toBeInTheDocument();
     expect(getByRole("button", { name: "Me soutenir via PayPal" })).toBeInTheDocument();

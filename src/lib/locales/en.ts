@@ -752,7 +752,6 @@ export const en = {
     aboutDedication: "❤️ to My Girls: Nicole, Brooke, and Rachel",
     aboutCreatedByPrefix: "Created by ",
     aboutCreatedBySuffix: " in the BC Kootenays, Canada",
-    aboutSupportTitle: 'Remember "Shareware"?',
     aboutSupportText:
       "Luminous is free and open source, and the player always will be. In the old days it was called Shareware, but today you pay-what-you-want with a tip to support the development of Luminous.",
     aboutSupportStoreText:

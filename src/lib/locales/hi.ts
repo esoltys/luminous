@@ -746,7 +746,6 @@ export const hi = {
     aboutDedication: "❤️ मेरी बेटियों को समर्पित: Nicole, Brooke, और Rachel",
     aboutCreatedByPrefix: "निर्माता ",
     aboutCreatedBySuffix: " (BC कूटनीज़, कनाडा में)",
-    aboutSupportTitle: '"शेयरवेयर" याद है?',
     aboutSupportText:
       "Luminous मुफ़्त और ओपन सोर्स है, और प्लेयर हमेशा ऐसा ही रहेगा। पुराने ज़माने में इसे शेयरवेयर कहते थे, पर आज आप Luminous के विकास में सहयोग के लिए टिप के रूप में जितना चाहें उतना दे सकते हैं।",
     aboutSupportStoreText:
