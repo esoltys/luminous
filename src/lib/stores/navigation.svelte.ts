@@ -188,6 +188,7 @@ class NavigationStore {
     this.scheduleRecordHistory();
   }
 
+  // Default matches the first tab in SettingsView.svelte.
   private _settingsSubTab = $state<SettingsTab>(
     (typeof window !== "undefined" &&
       (localStorage.getItem("navigation_settingsSubTab") as SettingsTab)) ||

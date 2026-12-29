@@ -46,7 +46,7 @@
       <div class="space-y-2 text-center @md:text-start flex-1 min-w-0">
         <div class="flex flex-wrap items-center justify-center @md:justify-start gap-2.5">
           <h2 class="text-2xl font-bold text-brand-text-primary">
-            {i18n.t("settings.aboutAppName", {}, "Luminous Music Player")}<sup
+            {i18n.t("settings.aboutAppName")}<sup
               class="text-xs font-normal text-brand-text-secondary ms-0.5"
               aria-label="trademark"
             >
@@ -56,7 +56,7 @@
         </div>
         <p class="text-sm text-brand-text-secondary">{i18n.t("settings.aboutTagline")}</p>
         <p class="text-xs text-brand-text-secondary">
-          {i18n.t("settings.aboutCreatedByPrefix", {}, "Created by ")}
+          {i18n.t("settings.aboutCreatedByPrefix")}
           <LinkButton
             tone="accent"
             onclick={() => openExternalUrl("https://esoltys.dev/")}
@@ -65,7 +65,7 @@
           >
             Eric Soltys
           </LinkButton>
-          {i18n.t("settings.aboutCreatedBySuffix", {}, " in the BC Kootenays, Canada")}
+          {i18n.t("settings.aboutCreatedBySuffix")}
         </p>
         <p class="text-xs text-brand-text-secondary leading-relaxed">
           {i18n.t("settings.aboutDedication")}

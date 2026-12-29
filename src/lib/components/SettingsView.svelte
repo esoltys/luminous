@@ -12,7 +12,7 @@
   import SettingsAbout from "./SettingsAbout.svelte";
   import Equalizer from "./Equalizer.svelte";
 
-  let settingsTab = $state<SettingsTab>(navigationStore.settingsSubTab || "about");
+  let settingsTab = $state<SettingsTab>(navigationStore.settingsSubTab);
 
   const TABS: { value: SettingsTab; label: () => string }[] = [
     { value: "about", label: () => i18n.t("settings.tabAbout") },
