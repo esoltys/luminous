@@ -97,9 +97,8 @@ const STEPS: WalkthroughStep[] = [
     titleKey: "walkthrough.steps.playerBarVisualizer.title",
     descriptionKey: "walkthrough.steps.playerBarVisualizer.description",
     placement: "top",
-    // The mini visualizer slot hides below BREAKPOINT_DOCK_SPECTRUM_PX (1100 px),
-    // which is wider than the compact player-bar breakpoint (640 px), so this
-    // check covers both hidden states.
+    // The mini visualizer hides below BREAKPOINT_DOCK_SPECTRUM_PX, which is
+    // wider than BREAKPOINT_MEDIUM_PX, so this covers the compact bar too.
     isAvailable: () => !!playerStore.currentSong && !windowLayoutStore.isDockSpectrumHidden,
   },
   {
