@@ -125,9 +125,9 @@ export async function retrieveArtistImageTask(
     total: 1,
   });
   try {
-    const result = await collectionStore.retrieveArtistImage(artistName, {
-      overwriteSidecars: options.overwriteSidecars,
-    });
+    const result = options.overwriteSidecars
+      ? await collectionStore.retrieveArtistImage(artistName, { overwriteSidecars: true })
+      : await collectionStore.retrieveArtistImage(artistName);
     if (result.conflicting_sidecars && result.conflicting_sidecars.length > 0) {
       tasksStore.cancelTask(taskId);
       collectionStore.pendingSidecarOverwrite = {

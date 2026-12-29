@@ -82,9 +82,7 @@ describe("retrieveArtistImageTask", () => {
 
     await retrieveArtistImageTask("Madison Beer");
 
-    expect(retrieveArtistImageMock).toHaveBeenCalledWith("Madison Beer", {
-      overwriteSidecars: undefined,
-    });
+    expect(retrieveArtistImageMock).toHaveBeenCalledWith("Madison Beer");
     expect(cancelTaskMock).toHaveBeenCalledTimes(1);
     expect(completeTaskMock).not.toHaveBeenCalled();
     expect(failTaskMock).not.toHaveBeenCalled();
