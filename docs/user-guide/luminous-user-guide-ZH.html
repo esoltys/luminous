@@ -48,6 +48,7 @@
       <a href="#formats"><span class="icon"><svg viewBox="0 0 256 256" fill="currentColor"><path d="M99.06,128.61a8,8,0,0,0-8.72,1.73L68.69,152H48a8,8,0,0,0-8,8v40a8,8,0,0,0,8,8H68.69l21.65,21.66A8,8,0,0,0,104,224V136A8,8,0,0,0,99.06,128.61ZM88,204.69,77.66,194.34A8,8,0,0,0,72,192H56V168H72a8,8,0,0,0,5.66-2.34L88,155.31ZM152,180a40.55,40.55,0,0,1-20,34.91A8,8,0,0,1,124,201.09a24.49,24.49,0,0,0,0-42.18A8,8,0,0,1,132,145.09,40.55,40.55,0,0,1,152,180Zm61.66-97.66-56-56A8,8,0,0,0,152,24H56A16,16,0,0,0,40,40v80a8,8,0,0,0,16,0V40h88V88a8,8,0,0,0,8,8h48V216H168a8,8,0,0,0,0,16h32a16,16,0,0,0,16-16V88A8,8,0,0,0,213.66,82.34ZM160,51.31,188.69,80H160Z"/></svg></span>格式与限制</a>
       <a href="#player-controls"><span class="icon"><svg viewBox="0 0 256 256" fill="currentColor"><path d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm0,192a88,88,0,1,1,88-88A88.1,88.1,0,0,1,128,216Zm48.24-94.78-64-40A8,8,0,0,0,100,88v80a8,8,0,0,0,12.24,6.78l64-40a8,8,0,0,0,0-13.56ZM116,153.57V102.43L156.91,128Z"/></svg></span>播放栏与可视化效果</a>
       <a href="#shortcuts"><span class="icon"><svg viewBox="0 0 256 256" fill="currentColor"><path d="M224,48H32A16,16,0,0,0,16,64V192a16,16,0,0,0,16,16H224a16,16,0,0,0,16-16V64A16,16,0,0,0,224,48Zm0,144H32V64H224V192Zm-16-64a8,8,0,0,1-8,8H56a8,8,0,0,1,0-16H200A8,8,0,0,1,208,128Zm0-32a8,8,0,0,1-8,8H56a8,8,0,0,1,0-16H200A8,8,0,0,1,208,96ZM72,160a8,8,0,0,1-8,8H56a8,8,0,0,1,0-16h8A8,8,0,0,1,72,160Zm96,0a8,8,0,0,1-8,8H96a8,8,0,0,1,0-16h64A8,8,0,0,1,168,160Zm40,0a8,8,0,0,1-8,8h-8a8,8,0,0,1,0-16h8A8,8,0,0,1,208,160Z"/></svg></span>键盘快捷键</a>
+      <a href="#add-ons"><span class="icon"><svg viewBox="0 0 256 256" fill="currentColor"><path d="M220.27,158.54a8,8,0,0,0-7.7-.46,20,20,0,1,1,0-36.16A8,8,0,0,0,224,114.69V72a16,16,0,0,0-16-16H171.78a35.36,35.36,0,0,0,.22-4,36.11,36.11,0,0,0-11.36-26.24,36,36,0,0,0-60.55,23.62,36.56,36.56,0,0,0,.14,6.62H64A16,16,0,0,0,48,72v32.22a35.36,35.36,0,0,0-4-.22,36.12,36.12,0,0,0-26.24,11.36,35.7,35.7,0,0,0-9.69,27,36.08,36.08,0,0,0,33.31,33.6,35.68,35.68,0,0,0,6.62-.14V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V165.31A8,8,0,0,0,220.27,158.54ZM208,208H64V165.31a8,8,0,0,0-11.43-7.23,20,20,0,1,1,0-36.16A8,8,0,0,0,64,114.69V72h46.69a8,8,0,0,0,7.23-11.43,20,20,0,1,1,36.16,0A8,8,0,0,0,161.31,72H208v32.23a35.68,35.68,0,0,0-6.62-.14A36,36,0,0,0,204,176a35.36,35.36,0,0,0,4-.22Z"/></svg></span>附加组件</a>
     </div>
     <div class="nav-label">设置</div>
     <div class="nav-group">
@@ -335,28 +336,7 @@
         <li>要按名称选择，请右键点击迷你可视化效果或全屏画面。菜单会显示每个预设的缩略图。</li>
         <li>按 <kbd>Esc</kbd> 退出。</li>
       </ol>
-      <p>要了解频谱图、矢量示波器、VU 表和鲑鱼洄游分别显示什么，见<a href="#visualizer-presets">可视化效果预设</a>。</p>
-      <h3 id="visualizer-engine">播放随主题自适应的预设与自定义预设</h3>
-      <div class="with-tech">
-      <div>
-      <p>此功能需要 <b>Visualizer engine</b> 附加组件（仅限 Microsoft Store 版本）。它内置了一组 <b>Luminous</b> 预设，会自动随您当前的主题配色调整——包括浅色主题和 <b>Luminous</b> 动态封面主题——同时也支持播放您自己的 <code>.milk</code> 文件。</p>
-      <ol>
-        <li>在<b>支持 Luminous</b>中获取该附加组件。</li>
-        <li>在可视化效果菜单中选择 <b>Visualizer engine</b>。点击全屏画面切换到下一个预设，或点击右上角的预设选择器，在内置的 <b>Luminous</b> 预设与您自己的预设之间切换。</li>
-        <li>要添加更多预设，请在<b>支持 Luminous</b>中点击<b>打开预设文件夹</b>，放入 <code>.milk</code> 文件，例如来自 <a href="https://milkdrop.org/presets/">milkdrop.org</a> 的预设。</li>
-        <li>要让喜欢的预设排在列表顶部，请点击预设的固定按钮，或高亮它后按 <b>Ctrl+Enter</b>。固定项会随其他设置一起在您的电脑间同步。</li>
-      </ol>
-      <p>无法播放的预设会被跳过并显示提示，预设列表中会将其划掉，直到它能再次播放。如果您自己编写 <code>.milk</code> 预设，可以让它们适配 Luminous 主题，同时为其他 MilkDrop 播放器保留备用配色——可参考预设文件夹中的两个入门 <code>.milk</code> 文件作为示例。</p>
-      </div>
-      <aside class="tech-info" aria-labelledby="visualizer-engine visualizer-engine-tech-info">
-        <h3 id="visualizer-engine-tech-info">技术信息</h3>
-        <ul>
-          <li>EEL 变量（0–1）：<code>lum_themed</code>、<code>lum_is_light</code>、<code>lum_bg_r/g/b</code>、<code>lum_side_r/g/b</code>、<code>lum_acc_r/g/b</code>（以及 <code>lum_acc_h/s/l</code>）、<code>lum_hov_r/g/b</code>、<code>lum_brd_r/g/b</code>、<code>lum_txt_r/g/b</code>。</li>
-          <li>着色器常量（<code>warp</code>/<code>comp</code>）：<code>LUM_THEMED</code>、<code>LUM_IS_LIGHT</code>、<code>LUM_BG</code>、<code>LUM_SIDEBAR</code>、<code>LUM_ACCENT</code>、<code>LUM_ACCENT_HOVER</code>、<code>LUM_BORDER</code>、<code>LUM_TEXT</code>。</li>
-          <li>用 <code>if(lum_themed, …, …)</code> 包裹主题表达式，使独立播放器能平滑回退到默认配色。未引用 <code>lum_</code> 或 <code>LUM_</code> 的预设会原样运行，切换主题时没有额外开销。</li>
-        </ul>
-      </aside>
-      </div>
+      <p>要了解频谱图、矢量示波器、VU 表和鲑鱼洄游分别显示什么，见<a href="#visualizer-presets">可视化效果预设</a>。 购买了 <b>Visualizer engine</b> 附加组件？请参阅<a href="#visualizer-engine">附加组件</a>了解在哪里找到它，以及如何添加自己的 <code>.milk</code> 文件。</p>
       <h2 id="info-panel-and-audio-authenticity">查看歌曲详情与真实性</h2>
       <ol>
         <li><b>显示详情。</b>在任一列表中选中歌曲，或打开专辑或艺术家，详情即显示在信息面板中（<kbd>Ctrl</kbd><kbd>I</kbd>）。未选中任何内容时，显示正在播放的歌曲。艺术家或专辑的简介、链接和演出也显示在这里。</li>
@@ -999,6 +979,72 @@
       <div class="footnote">鼠标侧键和专用的浏览器后退/前进键也可浏览历史记录。键盘或设备上的媒体键同样可以控制播放。</div>
     </section>
 
+    <section id="add-ons" data-section>
+      <h1>附加组件</h1>
+      <p>可选的外观附加组件（在应用中标注为<b>附加组件</b>）用于支持 Luminous，并提供额外的可视化效果与主题叠加层。Luminous 的核心播放器始终免费且开源。附加组件仅在 Windows 的 Microsoft Store 版本中提供。</p>
+      <h2 id="where-to-find-add-ons">在哪里找到你的附加组件</h2>
+      <p>点击窗口右上角的 Luminous 图标打开<b>支持 Luminous</b>，然后向下滚动到<b>附加支持者主题</b>。Microsoft Store 确认购买后，每个项目会显示<b>已拥有</b>。</p>
+      <p>购买或领取附加组件后，启用的位置取决于它的类型：</p>
+      <ul>
+        <li><b>Visualizer engine</b> — 它不是设置里的开关。右键点击播放栏上的迷你可视化窗口（或按 <kbd>Ctrl</kbd><kbd>4</kbd> 进入全屏后右键点击画面），然后选择 <b>Visualizer engine</b>。</li>
+        <li><b>Mothman</b> — 在<b>支持 Luminous</b>中点击 <b>Mothman</b> 卡片即可开启或关闭。它会随当前主题配色变化，并在播放栏上方舞动。</li>
+        <li><b>2026 节日季</b> — 在<b>支持 Luminous</b>中点击组合包卡片内的四个项目（<b>Gift Wrap</b>、<b>Snow Falling</b>、<b>Snowflake</b> 或 <b>Christmas Lights</b>）即可切换对应叠加效果。</li>
+      </ul>
+      <figure class="shot shot-native mb-28">
+        <img src="assets/zh-Hans/screenshots/dark/visualizer-menu-add-ons.webp" alt="可视化效果菜单，在内置预设下方显示 Visualizer engine" width="336" height="334" loading="lazy">
+      </figure>
+      <h2 id="available-add-ons">每个附加组件包含的内容</h2>
+      <div class="table mw-820 mb-28" style="--cols: 180px 1fr 220px">
+        <div class="tr th"><div>附加组件</div><div>包含内容</div><div>启用位置</div></div>
+        <div class="tr"><div><b>Visualizer engine</b></div><div>一组随主题自适应的 <b>Luminous</b> 着色器预设（含浅色主题与 <b>Luminous</b> 动态封面主题），并支持播放你自己的 MilkDrop <code>.milk</code> 文件。</div><div>右键迷你可视化窗口或全屏画面 → <b>Visualizer engine</b></div></div>
+        <div class="tr"><div><b>Mothman</b></div><div>在播放栏上方舞动的像素风动画叠加层，自动适配当前主题配色。</div><div><b>支持 Luminous</b> → 点击 <b>Mothman</b></div></div>
+        <div class="tr"><div><b>2026 节日季</b>（组合包）</div><div>内含四款随主题自适应的节庆叠加效果：<b>Gift Wrap</b>（丝带、蝴蝶结与包装纸）、<b>Snow Falling</b>（飘过播放栏的雪花）、<b>Snowflake</b>（背景着色雪花图案）与 <b>Christmas Lights</b>（顶部导航栏下方的串灯）。</div><div><b>支持 Luminous</b> → 点击 <b>2026 节日季</b>内的任意项目</div></div>
+      </div>
+      <h2 id="visualizer-engine">使用 Visualizer engine</h2>
+<div class="with-tech">
+      <div>
+      <p>此功能需要 <b>Visualizer engine</b> 附加组件（仅限 Microsoft Store 版本）。它内置了一组 <b>Luminous</b> 预设，会自动随您当前的主题配色调整——包括浅色主题和 <b>Luminous</b> 动态封面主题——同时也支持播放您自己的 <code>.milk</code> 文件。</p>
+      <ol>
+        <li>在<b>支持 Luminous</b>中获取该附加组件。</li>
+        <li>在可视化效果菜单中选择 <b>Visualizer engine</b>。点击全屏画面切换到下一个预设，或点击右上角的预设选择器，在内置的 <b>Luminous</b> 预设与您自己的预设之间切换。</li>
+        <li>要添加更多预设，请在<b>支持 Luminous</b>中点击<b>打开预设文件夹</b>，放入 <code>.milk</code> 文件，例如来自 <a href="https://milkdrop.org/presets/">milkdrop.org</a> 的预设。</li>
+        <li>要让喜欢的预设排在列表顶部，请点击预设的固定按钮，或高亮它后按 <b>Ctrl+Enter</b>。固定项会随其他设置一起在您的电脑间同步。</li>
+      </ol>
+      <p>无法播放的预设会被跳过并显示提示，预设列表中会将其划掉，直到它能再次播放。如果您自己编写 <code>.milk</code> 预设，可以让它们适配 Luminous 主题，同时为其他 MilkDrop 播放器保留备用配色——可参考预设文件夹中的两个入门 <code>.milk</code> 文件作为示例。</p>
+      </div>
+      <aside class="tech-info" aria-labelledby="visualizer-engine visualizer-engine-tech-info">
+        <h3 id="visualizer-engine-tech-info">技术信息</h3>
+        <ul>
+          <li>EEL 变量（0–1）：<code>lum_themed</code>、<code>lum_is_light</code>、<code>lum_bg_r/g/b</code>、<code>lum_side_r/g/b</code>、<code>lum_acc_r/g/b</code>（以及 <code>lum_acc_h/s/l</code>）、<code>lum_hov_r/g/b</code>、<code>lum_brd_r/g/b</code>、<code>lum_txt_r/g/b</code>。</li>
+          <li>着色器常量（<code>warp</code>/<code>comp</code>）：<code>LUM_THEMED</code>、<code>LUM_IS_LIGHT</code>、<code>LUM_BG</code>、<code>LUM_SIDEBAR</code>、<code>LUM_ACCENT</code>、<code>LUM_ACCENT_HOVER</code>、<code>LUM_BORDER</code>、<code>LUM_TEXT</code>。</li>
+          <li>用 <code>if(lum_themed, …, …)</code> 包裹主题表达式，使独立播放器能平滑回退到默认配色。未引用 <code>lum_</code> 或 <code>LUM_</code> 的预设会原样运行，切换主题时没有额外开销。</li>
+          <li><b>Visualizer engine</b> 舞台渲染宽度上限为 1280 px，并按窗口大小缩放。</li>
+        </ul>
+      </aside>
+      </div>
+      <h2 id="add-on-troubleshooting">常见问题与排查</h2>
+      <div class="with-tech">
+      <div>
+      <ul>
+        <li><b>我买了 Visualizer engine，为什么卡片上没有开关？</b> 可视化效果在可视化菜单中选择，而不是在设置中开关。右键点击播放栏迷你可视化窗口（或按 <kbd>Ctrl</kbd><kbd>4</kbd> 后右键全屏画面），选择 <b>Visualizer engine</b>。拥有后卡片上会提供<b>打开预设文件夹</b>。</li>
+        <li><b>预设文件夹里只有两个可视化效果。</b> 随主题自适应的 <b>Luminous</b> 预设内置在引擎中，因此不会作为文件出现在该文件夹里。文件夹中的两个文件是入门级 MilkDrop 风格（<code>.milk</code>）预设，可作为示例或与你自己的预设一起使用。</li>
+        <li><b>我已购买附加组件，但仍显示购买按钮。</b> 在<b>附加支持者主题</b>右上角点击<b>检查购买记录</b>，并确认 Windows 和 Microsoft Store 登录的是购买时使用的同一 Microsoft 账户。</li>
+        <li><b>附加组件支持离线使用吗？</b> 支持，下载并确认后最多可离线使用 30 天。每 30 天需要由 Microsoft Store 重新确认一次购买记录——在打开 Luminous 时连接一次网络即可续期。</li>
+        <li><b>为什么我看不到任何附加组件？</b> 附加组件通过 Microsoft Store 销售与解锁，因此仅在 Windows 的 Microsoft Store 版本中显示，Linux 和独立安装的 Windows 版本不显示。</li>
+        <li><b>可以在另一台电脑上使用吗？</b> 可以。在另一台 Windows 电脑上使用同一 Microsoft 账户登录 Microsoft Store，从商店安装 Luminous，然后点击<b>检查购买记录</b>。</li>
+        <li><b>自定义 <code>.milk</code> 文件被跳过或划掉了。</b> 无法编译着色器、格式无效或停止响应的预设会被 Luminous 跳过，并在选择器中保持划掉状态，直到重新正常加载。</li>
+      </ul>
+      </div>
+      <aside class="tech-info" aria-labelledby="add-on-troubleshooting add-on-troubleshooting-tech-info">
+        <h3 id="add-on-troubleshooting-tech-info">技术信息</h3>
+        <ul>
+          <li>验证后，附加组件密钥会通过 Windows DPAPI 在本地缓存 30 天，期间可离线使用。</li>
+          <li>联网启动时，Luminous 会向 Microsoft Store 检查拥有状态，并按需下载经过验证的加密包。</li>
+        </ul>
+      </aside>
+      </div>
+    </section>
+
     <section id="general" data-section>
       <h1>常规</h1>
       <ul>
@@ -1268,11 +1314,7 @@
       <h2 id="support-luminous">支持 Luminous</h2>
       <p>点击右上角的 Luminous 图标打开<b>支持 Luminous</b>。Luminous 免费开源，播放器将永远如此。<b>还记得“共享软件”吗？</b>卡片让您随意付费打赏：<b>在 Ko-fi 上打赏</b>、<b>在 PayPal 上打赏</b>或<b>在 GitHub 上赞助</b>。Microsoft Store 版本还提供外观类附加组件，例如额外的主题和可视化效果。图标上的小礼盒表示那里有您还没看过的内容。</p>
       <h3 id="add-on-supporter-themes-microsoft-store-version-only">附加组件支持者主题（仅限 Microsoft Store 版本）</h3>
-      <ul>
-        <li>带有专属美术和动画的额外主题。点击卡片上的按钮（<b>… 购买</b>、<b>免费获取</b>或<b>获取</b>）添加，再点击卡片使用。</li>
-        <li>看不到已购内容？点击<b>检查购买记录</b>。</li>
-        <li><b>2026 节日季</b>合集包含四种节庆叠加效果：礼品包装、飘雪、雪花图案和串灯。</li>
-      </ul>
+      <p>要了解每个组件包的详细内容、启用位置与常见问题排查，请参阅<a href="#add-ons">附加组件</a>。</p>
       <h2 id="updates">更新</h2>
       <ul>
         <li><b>检查更新</b>立即查找新版本。上方一行显示您的版本以及上次检查时间。</li>

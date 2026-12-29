@@ -222,6 +222,12 @@
           "height": 729
         },
         {
+          "src": "assets/ar/screenshots/dark/visualizer-menu-add-ons.webp",
+          "name": "visualizer-menu-add-ons",
+          "width": 336,
+          "height": 334
+        },
+        {
           "src": "assets/ar/screenshots/dark/settings-general.webp",
           "name": "settings-general",
           "width": 800,
@@ -526,6 +532,12 @@
           "name": "advanced-search",
           "width": 1111,
           "height": 729
+        },
+        {
+          "src": "assets/de/screenshots/dark/visualizer-menu-add-ons.webp",
+          "name": "visualizer-menu-add-ons",
+          "width": 336,
+          "height": 334
         },
         {
           "src": "assets/de/screenshots/dark/settings-general.webp",
@@ -834,6 +846,12 @@
           "height": 729
         },
         {
+          "src": "assets/en-CA/screenshots/dark/visualizer-menu-add-ons.webp",
+          "name": "visualizer-menu-add-ons",
+          "width": 336,
+          "height": 334
+        },
+        {
           "src": "assets/en-CA/screenshots/dark/settings-general.webp",
           "name": "settings-general",
           "width": 800,
@@ -1138,6 +1156,12 @@
           "name": "advanced-search",
           "width": 1111,
           "height": 729
+        },
+        {
+          "src": "assets/es/screenshots/dark/visualizer-menu-add-ons.webp",
+          "name": "visualizer-menu-add-ons",
+          "width": 336,
+          "height": 334
         },
         {
           "src": "assets/es/screenshots/dark/settings-general.webp",
@@ -1446,6 +1470,12 @@
           "height": 729
         },
         {
+          "src": "assets/fr-CA/screenshots/dark/visualizer-menu-add-ons.webp",
+          "name": "visualizer-menu-add-ons",
+          "width": 336,
+          "height": 334
+        },
+        {
           "src": "assets/fr-CA/screenshots/dark/settings-general.webp",
           "name": "settings-general",
           "width": 800,
@@ -1750,6 +1780,12 @@
           "name": "advanced-search",
           "width": 1111,
           "height": 729
+        },
+        {
+          "src": "assets/hi/screenshots/dark/visualizer-menu-add-ons.webp",
+          "name": "visualizer-menu-add-ons",
+          "width": 336,
+          "height": 334
         },
         {
           "src": "assets/hi/screenshots/dark/settings-general.webp",
@@ -2058,6 +2094,12 @@
           "height": 729
         },
         {
+          "src": "assets/it/screenshots/dark/visualizer-menu-add-ons.webp",
+          "name": "visualizer-menu-add-ons",
+          "width": 336,
+          "height": 334
+        },
+        {
           "src": "assets/it/screenshots/dark/settings-general.webp",
           "name": "settings-general",
           "width": 800,
@@ -2362,6 +2404,12 @@
           "name": "advanced-search",
           "width": 1111,
           "height": 729
+        },
+        {
+          "src": "assets/pt-BR/screenshots/dark/visualizer-menu-add-ons.webp",
+          "name": "visualizer-menu-add-ons",
+          "width": 336,
+          "height": 334
         },
         {
           "src": "assets/pt-BR/screenshots/dark/settings-general.webp",
@@ -2670,6 +2718,12 @@
           "height": 729
         },
         {
+          "src": "assets/ru/screenshots/dark/visualizer-menu-add-ons.webp",
+          "name": "visualizer-menu-add-ons",
+          "width": 336,
+          "height": 334
+        },
+        {
           "src": "assets/ru/screenshots/dark/settings-general.webp",
           "name": "settings-general",
           "width": 800,
@@ -2976,6 +3030,12 @@
           "height": 729
         },
         {
+          "src": "assets/uk/screenshots/dark/visualizer-menu-add-ons.webp",
+          "name": "visualizer-menu-add-ons",
+          "width": 336,
+          "height": 334
+        },
+        {
           "src": "assets/uk/screenshots/dark/settings-general.webp",
           "name": "settings-general",
           "width": 800,
@@ -3280,6 +3340,12 @@
           "name": "advanced-search",
           "width": 1111,
           "height": 729
+        },
+        {
+          "src": "assets/zh-Hans/screenshots/dark/visualizer-menu-add-ons.webp",
+          "name": "visualizer-menu-add-ons",
+          "width": 336,
+          "height": 334
         },
         {
           "src": "assets/zh-Hans/screenshots/dark/settings-general.webp",
