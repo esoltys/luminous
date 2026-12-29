@@ -63,6 +63,7 @@ describe("PlayerBar.svelte", () => {
     vi.clearAllMocks();
     playerStore.state = "stopped";
     playerStore.currentSong = undefined;
+    playerStore.positionNanosec = 0;
     playerStore.volume = 0.8;
     playerStore.shuffleMode = "off";
     playerStore.repeatMode = "off";
@@ -1148,5 +1149,34 @@ describe("PlayerBar.svelte", () => {
     const pillRoot = container.firstElementChild as HTMLElement;
     expect(pillRoot).toHaveClass("max-w-[1200px]", "pointer-events-auto");
     expect(container.querySelector(".dock-glow-wrapper")).toHaveClass("pointer-events-none");
+  });
+
+  it("keeps seekbar timestamp widths stable across digit changes and rollovers (#3430)", () => {
+    playerStore.currentSong = { ...mockSong, length_nanosec: 754_000_000_000 }; // 12:34
+    playerStore.positionNanosec = 599_000_000_000; // 9:59
+
+    const { getByText, getAllByText, unmount } = render(PlayerBar);
+    const elapsedText = getByText("9:59");
+    const elapsedSlot = elapsedText.parentElement as HTMLElement;
+    expect(elapsedSlot).toHaveClass("tabular-nums", "shrink-0", "text-right", "inline-grid");
+    expect(elapsedText).toHaveClass("col-start-1", "row-start-1");
+
+    const reservedSpacer = elapsedSlot.querySelector('[aria-hidden="true"]') as HTMLElement;
+    expect(reservedSpacer).toBeInTheDocument();
+    expect(reservedSpacer).toHaveClass("col-start-1", "row-start-1", "invisible");
+    expect(reservedSpacer).toHaveTextContent("12:34");
+
+    const durationLabel = getAllByText("12:34").find((el) => el !== reservedSpacer) as HTMLElement;
+    expect(durationLabel).toBeInTheDocument();
+    expect(durationLabel).toHaveClass("tabular-nums", "shrink-0");
+    unmount();
+
+    // Live streams have no total duration to reserve.
+    playerStore.currentSong = { ...mockSong, isLive: true, length_nanosec: 0 };
+    playerStore.positionNanosec = 125_000_000_000; // 2:05
+    const { getByText: getLiveText } = render(PlayerBar);
+    const liveElapsedSlot = getLiveText("2:05").parentElement as HTMLElement;
+    expect(liveElapsedSlot).toHaveClass("tabular-nums", "shrink-0");
+    expect(liveElapsedSlot.querySelector('[aria-hidden="true"]')).toBeNull();
   });
 });

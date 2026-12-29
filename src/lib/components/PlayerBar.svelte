@@ -651,7 +651,17 @@
         >
           <!-- Quality indicator badge (opens pipeline popover on click) -->
           <QualityBadge />
-          <span>{formatDuration(playerStore.positionNanosec)}</span>
+          <span class="tabular-nums shrink-0 text-right inline-grid">
+            <span class="col-start-1 row-start-1">
+              {formatDuration(playerStore.positionNanosec)}
+            </span>
+            <!-- Reserve the total duration's width so the seekbar stays fixed across 9:59 -> 10:00. -->
+            {#if !isLiveSong(playerStore.currentSong)}
+              <span aria-hidden="true" class="col-start-1 row-start-1 invisible">
+                {formatDuration(playerStore.currentSong?.length_nanosec)}
+              </span>
+            {/if}
+          </span>
           <div class="flex-1 flex flex-col gap-1">
             <WaveformSeekBar />
           </div>
@@ -663,7 +673,9 @@
               {i18n.t("playerBar.liveBadge", undefined, "Live")}
             </span>
           {:else}
-            <span>{formatDuration(playerStore.currentSong?.length_nanosec)}</span>
+            <span class="tabular-nums shrink-0">
+              {formatDuration(playerStore.currentSong?.length_nanosec)}
+            </span>
           {/if}
         </div>
       {/if}
