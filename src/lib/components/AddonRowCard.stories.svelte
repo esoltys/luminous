@@ -1,13 +1,12 @@
 <script lang="ts" module>
   import { defineMeta } from "@storybook/sveltekit";
   import type { ComponentProps } from "svelte";
-  import AddonThemeCard from "./AddonThemeCard.svelte";
+  import AddonRowCard from "./AddonRowCard.svelte";
   import { ADDON_CATALOG } from "../addons/catalog";
   import { addonsStore, type AddonState } from "../stores/addons.svelte";
+  import { i18n } from "../stores/i18n.svelte";
 
-  // A theme add-on in Settings: its palette, Store art and the action for
-  // where the user is with it (buy, downloading, use). The backend reports
-  // each add-on's state; with no backend, each story sets it in addonsStore.
+  // Compact add-on row card used standalone (Mothman) and inside AddonGroup (bundle items).
   const entry = ADDON_CATALOG[0];
 
   function addonState(state: AddonState) {
@@ -22,21 +21,28 @@
   }
 
   const { Story } = defineMeta({
-    title: "Cards/AddonThemeCard",
-    component: AddonThemeCard,
+    title: "Cards/AddonRowCard",
+    component: AddonRowCard,
     render: template,
-    args: { entry },
-    // Stories mutate the shared reactive addonsStore.statuses map, so each Docs
-    // story needs its own iframe to avoid overwriting sibling stories on the page.
+    args: {
+      id: entry.id,
+      name: entry.name,
+      description: i18n.t(entry.descriptionKey),
+      art: entry.art,
+      pixelated: true,
+      standalone: true,
+      colors: entry.colors,
+      adaptToTheme: entry.adaptToTheme ?? false,
+    },
     parameters: {
-      docs: { story: { inline: false, height: "300px" } },
+      docs: { story: { inline: false, height: "220px" } },
     },
   });
 </script>
 
-{#snippet template(args: ComponentProps<typeof AddonThemeCard>)}
+{#snippet template(args: ComponentProps<typeof AddonRowCard>)}
   <div class="w-80">
-    <AddonThemeCard {...args} />
+    <AddonRowCard {...args} />
   </div>
 {/snippet}
 
