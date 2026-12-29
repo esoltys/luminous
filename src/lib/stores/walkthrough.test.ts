@@ -30,6 +30,7 @@ describe("WalkthroughStore", () => {
     collectionStore.stats.total_songs = 5;
     playerStore.currentSong = { id: 1 } as any;
     windowLayoutStore.rightPanelOpen = false;
+    windowLayoutStore.viewportWidth = 1280;
   });
 
   it("loads seen steps from the backend on init", async () => {
@@ -297,13 +298,33 @@ describe("WalkthroughStore", () => {
       expect(walkthroughStore.currentStep.id).not.toBe("collection-view");
     });
 
+    it("places player-bar-visualizer between player-bar-controls and player-bar-toolbar", () => {
+      walkthroughStore.start();
+      const ids = walkthroughStore.availableSteps.map((s) => s.id);
+      const controlsIdx = ids.indexOf("player-bar-controls");
+
+      expect(ids[controlsIdx + 1]).toBe("player-bar-visualizer");
+      expect(ids[controlsIdx + 2]).toBe("player-bar-toolbar");
+    });
+
+    it("skips player-bar-visualizer when the dock visualizer is hidden in a narrow window", () => {
+      windowLayoutStore.viewportWidth = 900;
+      walkthroughStore.start();
+
+      expect(windowLayoutStore.isDockSpectrumHidden).toBe(true);
+      expect(walkthroughStore.availableSteps.map((s) => s.id)).not.toContain(
+        "player-bar-visualizer",
+      );
+      expect(walkthroughStore.availableSteps.map((s) => s.id)).toContain("player-bar-toolbar");
+    });
+
     it("skips every player-bar/right-panel step when nothing is playing, landing on library-folders", () => {
       playerStore.currentSong = undefined;
       walkthroughStore.start();
 
       walkthroughStore.next(); // top-navigation
       walkthroughStore.next(); // collection-view (library still populated)
-      walkthroughStore.next(); // skips player-bar-cover/controls/toolbar/right-panel in one call
+      walkthroughStore.next(); // skips player-bar-cover/controls/visualizer/toolbar/right-panel in one call
       walkthroughStore.next(); // library-folders
 
       expect(walkthroughStore.currentStep.id).toBe("library-folders");

@@ -16,7 +16,7 @@ import type { VisualizerPreset } from "../visualizers/types";
 import type { Song, Playlist } from "../types";
 
 /** The live spectrum, which sits in the right-hand cluster (the seek bar has its own canvas). */
-const TOOLBAR_CANVAS = '[data-walkthrough-target="player-bar-toolbar"] canvas';
+const VISUALIZER_CANVAS = '[data-testid="player-bar-visualizer"] canvas';
 
 /** Opens the dock's "more" menu and clicks the item with the given label. */
 async function chooseFromSongMenu(label: string | RegExp) {
@@ -646,7 +646,7 @@ describe("PlayerBar.svelte", () => {
     windowLayoutStore.viewportWidth = 1280;
     expect(windowLayoutStore.isDockSpectrumHidden).toBe(false);
     const { queryByTitle, container, unmount } = render(PlayerBar);
-    expect(container.querySelector(TOOLBAR_CANVAS)).not.toBeNull();
+    expect(container.querySelector(VISUALIZER_CANVAS)).not.toBeNull();
     expect(queryByTitle(/shuffle/i)).not.toBeNull();
     expect(queryByTitle(/repeat/i)).not.toBeNull();
     unmount();
@@ -660,7 +660,7 @@ describe("PlayerBar.svelte", () => {
       container: mediumContainer,
       unmount: unmountMedium,
     } = render(PlayerBar);
-    expect(mediumContainer.querySelector(TOOLBAR_CANVAS)).toBeNull();
+    expect(mediumContainer.querySelector(VISUALIZER_CANVAS)).toBeNull();
     expect(queryByTitleMedium(/shuffle/i)).not.toBeNull();
     expect(queryByTitleMedium(/repeat/i)).not.toBeNull();
     unmountMedium();
@@ -669,7 +669,7 @@ describe("PlayerBar.svelte", () => {
     windowLayoutStore.viewportWidth = 700;
     expect(windowLayoutStore.isRightPanelAutoHidden).toBe(true);
     const { queryByTitle: queryByTitleNarrow, container: narrowContainer } = render(PlayerBar);
-    expect(narrowContainer.querySelector(TOOLBAR_CANVAS)).toBeNull();
+    expect(narrowContainer.querySelector(VISUALIZER_CANVAS)).toBeNull();
     expect(queryByTitleNarrow(/shuffle/i)).toBeNull();
     expect(queryByTitleNarrow(/repeat/i)).toBeNull();
     expect(queryByTitleNarrow("Song menu")).not.toBeNull();
@@ -680,15 +680,16 @@ describe("PlayerBar.svelte", () => {
     windowLayoutStore.viewportWidth = 1280;
     const { container, getByTitle } = render(PlayerBar);
 
-    const canvas = container.querySelector(TOOLBAR_CANVAS)!;
+    const canvas = container.querySelector(VISUALIZER_CANVAS)!;
     const queueBtn = getByTitle("Queue");
     expect(
       canvas.compareDocumentPosition(queueBtn) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
-    // The slot sits in its preset-selector group (#2245), which is the Queue button's neighbour.
-    expect(canvas.closest('[data-testid="player-bar-visualizer"]')!.nextElementSibling).toBe(
-      queueBtn,
-    );
+    // The slot sits in its preset-selector group (#2245), immediately before
+    // the player-bar-toolbar group that starts with the Queue button.
+    const toolbar = canvas.closest('[data-testid="player-bar-visualizer"]')!.nextElementSibling!;
+    expect(toolbar.getAttribute("data-walkthrough-target")).toBe("player-bar-toolbar");
+    expect(toolbar.firstElementChild).toBe(queueBtn);
   });
 
   it("shows the album and the artist on separate lines (#2042)", () => {

@@ -673,10 +673,7 @@
       <!-- Takes the room the two fixed thirds leave (md:flex-1), not a third of its own: three
          thirds plus the footer gaps overshoot the padding, which pushed this right-aligned
          cluster toward the dock edge instead of matching the cover's inset. -->
-      <div
-        data-walkthrough-target="player-bar-toolbar"
-        class="flex items-center justify-end flex-shrink-0 md:flex-1 md:min-w-[200px] max-w-xs"
-      >
+      <div class="flex items-center justify-end flex-shrink-0 md:flex-1 md:min-w-[200px] max-w-xs">
         <div class="h-7 flex items-center gap-3">
           {#if !windowLayoutStore.isDockSpectrumHidden}
             <!-- The hover/focus group spans the slot and the playbar room above and below it,
@@ -688,6 +685,7 @@
               role="group"
               aria-label={i18n.t("visualizers.menuTitle")}
               data-testid="player-bar-visualizer"
+              data-walkthrough-target="player-bar-visualizer"
               class="group/vis relative flex-shrink-0"
             >
               {#if visualizerStore.canSwitch}
@@ -749,47 +747,49 @@
               {/if}
             </div>
           {/if}
-          {#if !windowLayoutStore.isPlaybarOnlyMode}
-            <button
-              onclick={navigateToQueue}
-              data-drop-target="queue"
-              class="inline-flex items-center justify-center flex-shrink-0 text-brand-text-secondary hover:text-brand-text-primary transition-colors {songDrag.isDragging &&
-              songDrag.dropTarget?.kind === 'queue'
-                ? 'text-brand-accent-text scale-110'
-                : ''}"
-              title={i18n.t("playerBar.queueTitle", {}, "Queue")}
-            >
-              <Layers class="w-5 h-5" />
-            </button>
-          {/if}
-          <button
-            onclick={toggleMute}
-            class="inline-flex items-center justify-center text-brand-text-secondary hover:text-brand-text-primary transition-colors"
-            title={i18n.t("playerBar.volume")}
-          >
-            {#if isMuted || playerStore.volume === 0}
-              <VolumeX class="w-4 h-4" />
-            {:else}
-              <Volume2 class="w-4 h-4" />
+          <div data-walkthrough-target="player-bar-toolbar" class="flex items-center gap-3">
+            {#if !windowLayoutStore.isPlaybarOnlyMode}
+              <button
+                onclick={navigateToQueue}
+                data-drop-target="queue"
+                class="inline-flex items-center justify-center flex-shrink-0 text-brand-text-secondary hover:text-brand-text-primary transition-colors {songDrag.isDragging &&
+                songDrag.dropTarget?.kind === 'queue'
+                  ? 'text-brand-accent-text scale-110'
+                  : ''}"
+                title={i18n.t("playerBar.queueTitle", {}, "Queue")}
+              >
+                <Layers class="w-5 h-5" />
+              </button>
             {/if}
-          </button>
-          <input
-            type="range"
-            min="0"
-            max="1"
-            step="0.01"
-            value={playerStore.volume}
-            oninput={handleVolumeChange}
-            onchange={releaseVolumeFocus}
-            onpointerup={releaseVolumeFocus}
-            onkeyup={releaseVolumeFocus}
-            class="volume-slider range-fill w-20 h-1 rounded-lg outline-none"
-            style={volumeSliderStyle}
-            aria-label={i18n.t("playerBar.volumeSlider")}
-            title={i18n.t("playerBar.volumeWithValue", { value: Math.round(volumePercent) })}
-          />
-          {@render speedChip()}
-          {@render moreButton("w-5 h-5")}
+            <button
+              onclick={toggleMute}
+              class="inline-flex items-center justify-center text-brand-text-secondary hover:text-brand-text-primary transition-colors"
+              title={i18n.t("playerBar.volume")}
+            >
+              {#if isMuted || playerStore.volume === 0}
+                <VolumeX class="w-4 h-4" />
+              {:else}
+                <Volume2 class="w-4 h-4" />
+              {/if}
+            </button>
+            <input
+              type="range"
+              min="0"
+              max="1"
+              step="0.01"
+              value={playerStore.volume}
+              oninput={handleVolumeChange}
+              onchange={releaseVolumeFocus}
+              onpointerup={releaseVolumeFocus}
+              onkeyup={releaseVolumeFocus}
+              class="volume-slider range-fill w-20 h-1 rounded-lg outline-none"
+              style={volumeSliderStyle}
+              aria-label={i18n.t("playerBar.volumeSlider")}
+              title={i18n.t("playerBar.volumeWithValue", { value: Math.round(volumePercent) })}
+            />
+            {@render speedChip()}
+            {@render moreButton("w-5 h-5")}
+          </div>
         </div>
       </div>
     {/if}

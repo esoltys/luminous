@@ -3298,7 +3298,8 @@ export const it = {
     steps: {
       sidebar: {
         title: "Naviga nella tua libreria",
-        description: "Passa da qui a Home, Libreria, Playlist, File e Statistiche.",
+        description:
+          "Passa da qui a Home, Libreria, Playlist, Radio, File e Statistiche, oppure sincronizza con i dispositivi.",
       },
       topNavigation: {
         title: "Trova e apri la musica",
@@ -3319,6 +3320,11 @@ export const it = {
         description:
           "Da qui puoi riprodurre, mettere in pausa, saltare, cercare nel brano e alternare casuale o ripeti.",
       },
+      playerBarVisualizer: {
+        title: "Visualizzatore audio",
+        description:
+          "Fai clic sul mini visualizzatore per aprirlo a schermo intero. Scorri, usa le frecce al passaggio del mouse o fai clic con il tasto destro per cambiare preimpostazione.",
+      },
       playerBarToolbar: {
         title: "Coda, volume e altro",
         description:
@@ -3327,7 +3333,7 @@ export const it = {
       rightPanel: {
         title: "Dettagli del brano",
         description:
-          "Consulta la biografia dell'artista del brano corrente, i link a MusicBrainz e i dettagli tecnici come formato e bitrate.",
+          "Consulta la biografia dell'artista del brano corrente, i prossimi concerti, i link e i dettagli tecnici come formato e bitrate.",
       },
       support: {
         title: "Sostieni Luminous",

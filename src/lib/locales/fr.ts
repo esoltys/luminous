@@ -3326,7 +3326,7 @@ export const fr: DeepStringRecord<typeof en> = {
       sidebar: {
         title: "Naviguez dans votre bibliothèque",
         description:
-          "Passez d'Accueil à Bibliothèque, Listes de lecture, Fichiers et Statistiques depuis ici.",
+          "Passez d'Accueil à Bibliothèque, Listes de lecture, Radio, Fichiers et Statistiques, ou synchronisez vers des appareils depuis ici.",
       },
       topNavigation: {
         title: "Trouvez et ouvrez de la musique",
@@ -3348,6 +3348,11 @@ export const fr: DeepStringRecord<typeof en> = {
         description:
           "Lisez, mettez en pause, passez au morceau suivant, avancez dans la chanson et activez la lecture aléatoire ou la répétition depuis ici.",
       },
+      playerBarVisualizer: {
+        title: "Visualiseur audio",
+        description:
+          "Cliquez sur le minivisualiseur pour l'ouvrir en plein écran. Faites défiler, utilisez les flèches au survol ou faites un clic droit pour changer de préréglage.",
+      },
       playerBarToolbar: {
         title: "File d'attente, volume et plus",
         description:
@@ -3356,7 +3361,7 @@ export const fr: DeepStringRecord<typeof en> = {
       rightPanel: {
         title: "Détails du morceau",
         description:
-          "Consultez la biographie de l'artiste, les liens MusicBrainz et les détails techniques comme le format et le débit.",
+          "Consultez la biographie de l'artiste, les concerts à venir, les liens et les détails techniques comme le format et le débit.",
       },
       support: {
         title: "Soutenir Luminous",
