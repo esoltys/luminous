@@ -122,10 +122,14 @@ describe("website user guide", () => {
       [...read(file).matchAll(/<a href="([^"]*)" rel="(prev|next)">/g)].map(
         (m) => `${m[2]} ${m[1]}`,
       );
-    expect(pager("en/getting-started/index.html")).toEqual(["next ../collection/"]);
+    expect(pager("en/getting-started/index.html")).toEqual(["next ../add-ons/"]);
     // The last of "Everyday use" and the first of "How it works".
     expect(pager("en/lyrics/index.html")).toEqual(["prev ../share/", "next ../audio-pipeline/"]);
-    expect(pager("en/reporting-a-problem/index.html")).toEqual(["prev ../tips/"]);
+    expect(pager("en/reporting-a-problem/index.html")).toEqual([
+      "prev ../add-ons/",
+      "next ../collection/",
+    ]);
+    expect(pager("en/tips/index.html")).toEqual(["prev ../equalizer/"]);
   });
 
   it("reports a search result that leads nowhere", async () => {
