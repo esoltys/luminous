@@ -933,9 +933,10 @@ export const fr: DeepStringRecord<typeof en> = {
     updateNotifyOnlyPortableFooter:
       "notification uniquement, téléchargez le nouveau ZIP de la version portable",
     whatsNewLink: "Nouveautés…",
-    releaseNotesLink: "Notes de version",
     updateManagedByStoreDesc: "Les mises à jour sont installées automatiquement.",
-    updateViewInStore: "Voir dans le Microsoft Store",
+    updateReviewStorePrompt:
+      "Vous aimez Luminous ? Laisser un avis aide les autres à le découvrir.",
+    updateViewInStore: "Voir dans le Store",
     updateManagedByPackageManagerTitle: "Géré par votre gestionnaire de paquets",
     updateManagedByPackageManagerDesc:
       "Les mises à jour de votre installation {format} sont gérées par le gestionnaire de paquets de votre système.",
@@ -1023,7 +1024,7 @@ export const fr: DeepStringRecord<typeof en> = {
     predefinedThemes: "Thèmes prédéfinis",
     customThemes: "Thèmes personnalisés",
     themesSubtitle: "Personnalisez l'apparence et les couleurs de Luminous.",
-    addonThemes: "Modules",
+    addonThemes: "Modules du Microsoft Store",
     addonBadge: "Additionnel",
     addonCheckPurchases: "Vérifier les achats",
     addonGet: "Obtenir",

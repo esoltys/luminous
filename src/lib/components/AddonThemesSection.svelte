@@ -21,6 +21,7 @@
   import AddonGroup from "./AddonGroup.svelte";
   import AddonRowCard from "./AddonRowCard.svelte";
   import Button from "./Button.svelte";
+  import SocialIcon from "./SocialIcon.svelte";
 
   const PRESETS_URL = "https://milkdrop.org/presets/";
 
@@ -71,8 +72,9 @@
 {#if visible.length > 0 || visibleVisualizers.length > 0 || visibleBundles.length > 0}
   <div>
     <div class="flex items-center justify-between mb-3">
-      <h2 class="label-heading text-brand-text-secondary">
-        {i18n.t("settings.addonThemes")}
+      <h2 class="label-heading text-brand-text-secondary flex items-center gap-2">
+        <SocialIcon platform="microsoft_store" size={14} class="shrink-0" />
+        <span>{i18n.t("settings.addonThemes")}</span>
       </h2>
       <button
         onclick={() => void invoke("refresh_addons")}

@@ -1002,9 +1002,9 @@ export const ru = {
     updateNotifyOnlyPortableFooter:
       "только уведомление, скачайте новый ZIP-архив переносной версии",
     whatsNewLink: "Что нового…",
-    releaseNotesLink: "Примечания к выпуску",
     updateManagedByStoreDesc: "Обновления устанавливаются автоматически.",
-    updateViewInStore: "Открыть в Microsoft Store",
+    updateReviewStorePrompt: "Нравится Luminous? Отзыв поможет другим его найти.",
+    updateViewInStore: "Открыть в Store",
     updateManagedByPackageManagerTitle: "Управляется менеджером пакетов",
     updateManagedByPackageManagerDesc:
       "Обновлениями установки {format} занимается системный менеджер пакетов.",
@@ -1097,7 +1097,7 @@ export const ru = {
     predefinedThemes: "Готовые темы",
     customThemes: "Свои темы",
     themesSubtitle: "Настройте внешний вид и цвета Luminous.",
-    addonThemes: "Дополнения",
+    addonThemes: "Дополнения Microsoft Store",
     addonBadge: "Дополнение",
     addonCheckPurchases: "Проверить покупки",
     addonGet: "Получить",

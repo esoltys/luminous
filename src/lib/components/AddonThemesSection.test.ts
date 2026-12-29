@@ -28,7 +28,7 @@ describe("AddonThemesSection.svelte", () => {
   it("renders nothing while the Store is unavailable or has not reported yet", () => {
     const { container, rerender } = render(AddonThemesSection);
     expect(container.querySelector("[data-addon-card]")).toBeNull();
-    expect(container.textContent).not.toContain("Add-ons");
+    expect(container.textContent).not.toContain("Microsoft Store add-ons");
 
     setState("unavailable");
     rerender({});
@@ -38,7 +38,7 @@ describe("AddonThemesSection.svelte", () => {
   it("offers Get for an add-on that is not owned and starts the purchase on click", async () => {
     setState("unowned");
     const { findByRole, getByText } = render(AddonThemesSection);
-    expect(getByText("Add-ons")).toBeInTheDocument();
+    expect(getByText("Microsoft Store add-ons")).toBeInTheDocument();
     expect(getByText("Mothman")).toBeInTheDocument();
 
     await fireEvent.click(await findByRole("button", { name: "Get" }));

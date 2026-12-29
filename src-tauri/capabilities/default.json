@@ -10,6 +10,10 @@
     "core:window:allow-set-fullscreen",
     "core:window:allow-is-fullscreen",
     "opener:default",
+    {
+      "identifier": "opener:allow-open-url",
+      "allow": [{ "url": "ms-windows-store://**" }]
+    },
     "dialog:default",
     "window-state:default",
     "positioner:default",

@@ -41,7 +41,7 @@ describe("SupportView.svelte", () => {
     const avatar = getByAltText("Eric Soltys");
     const card = getByRole("heading", { level: 2, name: "Supporting Luminous" });
     const extras = getByRole("heading", { level: 2, name: "Music & shop" });
-    const addons = getByRole("heading", { name: "Add-ons" });
+    const addons = getByRole("heading", { name: "Microsoft Store add-ons" });
 
     expect(about.compareDocumentPosition(creator) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(creator.textContent).not.toContain("🍁");

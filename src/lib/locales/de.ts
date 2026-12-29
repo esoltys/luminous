@@ -927,9 +927,9 @@ export const de = {
     updateNotifyOnlyPortableFooter:
       "nur Benachrichtigung, neues portables Release-ZIP herunterladen",
     whatsNewLink: "Neuigkeiten…",
-    releaseNotesLink: "Versionshinweise",
     updateManagedByStoreDesc: "Updates werden automatisch installiert.",
-    updateViewInStore: "Im Microsoft Store anzeigen",
+    updateReviewStorePrompt: "Gefällt dir Luminous? Eine Bewertung hilft anderen, es zu finden.",
+    updateViewInStore: "Im Store anzeigen",
     updateManagedByPackageManagerTitle: "Von deiner Paketverwaltung verwaltet",
     updateManagedByPackageManagerDesc:
       "Updates für deine {format}-Installation übernimmt die Paketverwaltung deines Systems.",
@@ -1016,7 +1016,7 @@ export const de = {
     predefinedThemes: "Vordefinierte Designs",
     customThemes: "Eigene Designs",
     themesSubtitle: "Aussehen und Farben von Luminous anpassen.",
-    addonThemes: "Add-ons",
+    addonThemes: "Microsoft Store-Add-ons",
     addonBadge: "Add-on",
     addonCheckPurchases: "Käufe prüfen",
     addonGet: "Holen",
