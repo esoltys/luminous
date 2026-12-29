@@ -165,6 +165,8 @@ export const fr: DeepStringRecord<typeof en> = {
     editTagsMenuItem: "Modifier les métadonnées…",
     editTagsForFolder: "Modifier les métadonnées du dossier",
     editTagsForFolderMenuItem: "Modifier les métadonnées du dossier…",
+    noAudioFilesInFolder:
+      "Aucun fichier audio directement dans ce dossier pour modifier les étiquettes.",
     savedAndScanning:
       "Étiquettes enregistrées. Analyse de {folder} pour ajouter {file} à votre bibliothèque.",
   },

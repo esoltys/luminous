@@ -141,6 +141,7 @@ export const zhHans = {
     editTagsMenuItem: "编辑标签…",
     editTagsForFolder: "编辑文件夹标签",
     editTagsForFolderMenuItem: "编辑文件夹标签…",
+    noAudioFilesInFolder: "此文件夹下没有可直接编辑标签的音频文件。",
     savedAndScanning: "已保存标签。正在扫描 {folder} 以将 {file} 添加到媒体库。",
   },
   devices: {

@@ -182,6 +182,7 @@ export const ru = {
     editTagsMenuItem: "Изменить теги…",
     editTagsForFolder: "Изменить теги для папки",
     editTagsForFolderMenuItem: "Изменить теги для папки…",
+    noAudioFilesInFolder: "Непосредственно в этой папке нет аудиофайлов для изменения тегов.",
     savedAndScanning:
       "Теги сохранены. Сканирование {folder} для добавления {file} в вашу медиатеку.",
   },
