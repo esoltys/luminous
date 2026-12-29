@@ -1149,4 +1149,34 @@ describe("PlayerBar.svelte", () => {
     expect(pillRoot).toHaveClass("max-w-[1200px]", "pointer-events-auto");
     expect(container.querySelector(".dock-glow-wrapper")).toHaveClass("pointer-events-none");
   });
+
+  it("keeps seekbar timestamp widths stable across digit changes and rollovers (#3430)", () => {
+    playerStore.currentSong = { ...mockSong, length_nanosec: 754_000_000_000 }; // 12:34
+    playerStore.positionNanosec = 599_000_000_000; // 9:59
+
+    const { getByText, container, unmount } = render(PlayerBar);
+    const elapsedText = getByText("9:59");
+    const elapsedSlot = elapsedText.parentElement as HTMLElement;
+    expect(elapsedSlot).toHaveClass("tabular-nums", "shrink-0", "text-right", "inline-grid");
+    expect(elapsedText).toHaveClass("col-start-1", "row-start-1");
+
+    const reservedSpacer = elapsedSlot.querySelector('[aria-hidden="true"]') as HTMLElement;
+    expect(reservedSpacer).toBeInTheDocument();
+    expect(reservedSpacer).toHaveClass("col-start-1", "row-start-1", "invisible");
+    expect(reservedSpacer).toHaveTextContent("12:34");
+
+    const durationLabel = container.querySelector("[data-waveform-container]")?.parentElement
+      ?.nextElementSibling as HTMLElement;
+    expect(durationLabel).toHaveClass("tabular-nums", "shrink-0");
+    expect(durationLabel).toHaveTextContent("12:34");
+    unmount();
+
+    // Live streams have no total duration to reserve.
+    playerStore.currentSong = { ...mockSong, isLive: true, length_nanosec: 0 };
+    playerStore.positionNanosec = 125_000_000_000; // 2:05
+    const { getByText: getLiveText } = render(PlayerBar);
+    const liveElapsedSlot = getLiveText("2:05").parentElement as HTMLElement;
+    expect(liveElapsedSlot).toHaveClass("tabular-nums", "shrink-0");
+    expect(liveElapsedSlot.querySelector('[aria-hidden="true"]')).toBeNull();
+  });
 });
