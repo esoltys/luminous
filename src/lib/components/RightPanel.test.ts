@@ -195,21 +195,23 @@ describe("RightPanel.svelte", () => {
 
     navigationStore.activeTab = "collection";
     navigationStore.selectedAlbumName = "Test Album";
-    await vi.waitFor(() => expect(inspectorStore.isShowingViewed).toBe(true));
+    try {
+      await vi.waitFor(() => expect(inspectorStore.isShowingViewed).toBe(true));
 
-    const { findByText, findByRole } = render(RightPanel);
+      const { findByText, findByRole } = render(RightPanel);
 
-    const bioText = await findByText("My local album notes");
-    expect(bioText.closest("section")).not.toBeNull();
+      const bioText = await findByText("My local album notes");
+      expect(bioText.closest("section")).not.toBeNull();
 
-    const headerButton = await findByRole("button", { name: "album.md" });
-    await fireEvent.click(headerButton);
-    expect(invoke).toHaveBeenCalledWith("open_album_bio_file", {
-      album: "Test Album",
-      currentContent: "My local album notes",
-    });
-
-    navigationStore.selectedAlbumName = null;
+      const headerButton = await findByRole("button", { name: "album.md" });
+      await fireEvent.click(headerButton);
+      expect(invoke).toHaveBeenCalledWith("open_album_bio_file", {
+        album: "Test Album",
+        currentContent: "My local album notes",
+      });
+    } finally {
+      navigationStore.selectedAlbumName = null;
+    }
   });
 
   it("makes no online call and shows the empty state without an offline notice when offline (#2552)", async () => {

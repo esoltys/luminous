@@ -118,47 +118,49 @@
         {/if}
       </div>
     {:else if section.id === "bio"}
+      {const isWikipedia = $derived(section.source === "wikipedia")}
+      {const targetType = $derived(view.subject?.kind === "album" ? "album" : "artist")}
+      {const targetKey = $derived(
+        view.subject?.kind === "album" ? view.subject.name : profileArtist,
+      )}
+      {const wikiLabel = $derived(i18n.t("playerBar.wikipediaSectionLabel", {}, "Wikipedia"))}
+      {const headerLabel = $derived(
+        isWikipedia ? wikiLabel : targetType === "album" ? "album.md" : "artist.md",
+      )}
+      {const headerTitle = $derived(
+        isWikipedia
+          ? wikiLabel
+          : i18n.t("markdownEditor.openExternal", {}, "Open in external editor"),
+      )}
+      {const canOpenHeader = $derived(
+        isWikipedia ? Boolean(section.wikipediaUrl) : Boolean(targetKey),
+      )}
       <section class="border border-brand-border/60 rounded-lg bg-brand-sidebar/40 overflow-hidden">
         <div class="flex items-center px-3 py-2 text-xs font-semibold text-brand-text-secondary">
-          {#if section.source === "wikipedia"}
-            {const wikiLabel = $derived(i18n.t("playerBar.wikipediaSectionLabel", {}, "Wikipedia"))}
-            {#if section.wikipediaUrl}
-              {const url = $derived(section.wikipediaUrl)}
+          {#if canOpenHeader}
+            <h3 class="contents">
               <button
                 type="button"
-                onclick={() => openExternalUrl(url)}
+                onclick={() => {
+                  if (section.source === "wikipedia" && section.wikipediaUrl) {
+                    openExternalUrl(section.wikipediaUrl);
+                  } else if (targetKey) {
+                    void openBioFile(targetType, targetKey, section.text);
+                  }
+                }}
                 class="inline-flex items-center gap-1.5 text-brand-text-secondary hover:text-brand-accent-text hover:underline transition-colors cursor-pointer"
-                title={wikiLabel}
+                title={headerTitle}
               >
-                <h3>{wikiLabel}</h3>
+                <span>{headerLabel}</span>
                 <ExternalLink class="w-3 h-3 shrink-0" />
               </button>
-            {:else}
-              <h3>{wikiLabel}</h3>
-            {/if}
+            </h3>
           {:else}
-            {const targetType = $derived(view.subject?.kind === "album" ? "album" : "artist")}
-            {const targetKey = $derived(
-              view.subject?.kind === "album" ? view.subject.name : profileArtist,
-            )}
-            {const filename = $derived(targetType === "album" ? "album.md" : "artist.md")}
-            {#if targetKey}
-              <button
-                type="button"
-                onclick={() => void openBioFile(targetType, targetKey, section.text)}
-                class="inline-flex items-center gap-1.5 text-brand-text-secondary hover:text-brand-accent-text hover:underline transition-colors cursor-pointer"
-                title={i18n.t("markdownEditor.openExternal", {}, "Open in external editor")}
-              >
-                <h3>{filename}</h3>
-                <ExternalLink class="w-3 h-3 shrink-0" />
-              </button>
-            {:else}
-              <h3>{filename}</h3>
-            {/if}
+            <h3>{headerLabel}</h3>
           {/if}
         </div>
         <div class="px-3 pb-3 pt-2 border-t border-brand-border/40">
-          {#if section.source === "wikipedia"}
+          {#if isWikipedia}
             <p class="text-brand-text-secondary leading-relaxed whitespace-pre-line">
               {section.text}
             </p>
