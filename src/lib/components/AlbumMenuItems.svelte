@@ -30,7 +30,7 @@
   import { i18n } from "../stores/i18n.svelte";
   import { addSongIdsToQueueWithToast } from "../utils/playlist";
   import { albumSongsToQueue } from "../utils/artist";
-  import { withFailureToast } from "../utils/actionError";
+  import { showError, withFailureToast } from "../utils/actionError";
   import { collectionStore } from "../stores/collection.svelte";
   import { navigationStore } from "../stores/navigation.svelte";
   import { picardStore } from "../stores/picard.svelte";
@@ -40,7 +40,6 @@
   import { provenanceStore } from "../stores/provenance.svelte";
   import { statsExclusionsStore } from "../stores/statsExclusions.svelte";
   import { tasksStore } from "../stores/tasks.svelte";
-  import { toastStore } from "../stores/toast.svelte";
   import { isLocalLosslessSong, type Playlist, type Song } from "../types";
   import {
     albumEnrichmentTaskId,
@@ -181,8 +180,7 @@
         await refreshAlbumMetadata(list.map((s) => s.id));
       }
     } catch (err) {
-      console.error("Failed to refresh album:", err);
-      toastStore.show(i18n.t("albumDetail.refreshError"));
+      showError(i18n.t("actionErrors.refreshAlbum"), err);
     }
   }
 

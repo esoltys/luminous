@@ -3,6 +3,7 @@ import { i18n } from "../stores/i18n.svelte";
 import { prefs } from "../stores/prefs.svelte";
 import { tasksStore } from "../stores/tasks.svelte";
 import { toastStore } from "../stores/toast.svelte";
+import { showError } from "./actionError";
 import type { Song } from "../types";
 
 /** Canonical `tasksStore` identifier for an album's enrichment task. */
@@ -98,9 +99,10 @@ export async function refreshAlbumMetadata(
     }
     return true;
   } catch (err) {
-    console.error("Failed to refresh album:", err);
     if (shouldNotify()) {
-      toastStore.show(i18n.t("albumDetail.refreshError"));
+      showError(i18n.t("actionErrors.refreshAlbum"), err);
+    } else {
+      console.error("Failed to refresh album:", err);
     }
     return false;
   }

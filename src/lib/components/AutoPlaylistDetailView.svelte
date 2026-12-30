@@ -49,7 +49,7 @@
   import MoreIcon from "./MoreIcon.svelte";
   import type { PlaylistItem, QueuePopulationMode, Song } from "../types";
   import { i18n } from "../stores/i18n.svelte";
-  import { withFailureToast } from "../utils/actionError";
+  import { showError, withFailureToast } from "../utils/actionError";
   import { toastStore } from "../stores/toast.svelte";
   import {
     getPopulationModeSuffix,
@@ -511,7 +511,7 @@
       await playlistsStore.setPlaylistPopulationMode(playlistId, newMode);
       applyLoaded(await fetchSongs(kind, selector, playlistId));
     } catch (err) {
-      console.error("Failed to change queue population mode:", err);
+      showError(i18n.t("actionErrors.changePopulationMode"), err);
     } finally {
       isChangingMode = false;
     }

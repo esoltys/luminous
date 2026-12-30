@@ -8,6 +8,7 @@ import { devicesStore } from "../stores/devices.svelte";
 import { navigationStore } from "../stores/navigation.svelte";
 import { playerStore } from "../stores/player.svelte";
 import { radioStore } from "../stores/radio.svelte";
+import { toastStore } from "../stores/toast.svelte";
 import { invoke } from "@tauri-apps/api/core";
 import { tick } from "svelte";
 import { stationForPlaylistItem } from "../utils/radioColumns";
@@ -826,6 +827,67 @@ describe("PlaylistView.svelte", () => {
       const { getByRole } = render(PlaylistView);
       await fireEvent.click(getByRole("tab", { name: "Deep Cuts" }));
       expect(modeSpy).toHaveBeenCalledWith(1, "deep_cuts");
+    });
+
+    it("shows an error toast when changing a smart playlist's population mode fails", async () => {
+      playlistsStore.playlists = [
+        {
+          ...mockPlaylist,
+          dynamic_enabled: true,
+          dynamic_spec: "genre:rock",
+          population_mode: "all",
+          kind: "smart",
+        },
+      ];
+      const modeSpy = vi
+        .spyOn(playlistsStore, "setPlaylistPopulationMode")
+        .mockRejectedValue(new Error("db locked"));
+      const toastErrorSpy = vi.spyOn(toastStore, "error");
+      const consoleErrorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+      try {
+        const { getByRole } = render(PlaylistView);
+        await fireEvent.click(getByRole("tab", { name: "Deep Cuts" }));
+        await vi.waitFor(() => {
+          expect(toastErrorSpy).toHaveBeenCalledWith(
+            "Couldn't change which songs play from this playlist.",
+            "db locked",
+            undefined,
+          );
+        });
+      } finally {
+        modeSpy.mockRestore();
+        toastErrorSpy.mockRestore();
+        consoleErrorSpy.mockRestore();
+      }
+    });
+
+    it("shows an error toast and keeps the rename input open when renaming fails", async () => {
+      playlistsStore.playlists = [{ ...mockPlaylist, name: "Roadtrip" }];
+      const renameSpy = vi
+        .spyOn(playlistsStore, "renamePlaylist")
+        .mockRejectedValue(new Error("name taken"));
+      const toastErrorSpy = vi.spyOn(toastStore, "error");
+      const consoleErrorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+      try {
+        const { getByRole } = render(PlaylistView);
+        await fireEvent.click(getByRole("button", { name: "Rename playlist" }));
+        const input = getByRole("textbox");
+        await fireEvent.input(input, { target: { value: "New Name" } });
+        await fireEvent.keyDown(input, { key: "Enter" });
+
+        await vi.waitFor(() => {
+          expect(toastErrorSpy).toHaveBeenCalledWith(
+            "Couldn't rename the playlist.",
+            "name taken",
+            undefined,
+          );
+        });
+        expect(input).toBeInTheDocument();
+      } finally {
+        renameSpy.mockRestore();
+        toastErrorSpy.mockRestore();
+        consoleErrorSpy.mockRestore();
+      }
     });
 
     it("suffixes a smart playlist's title with its population mode, but not the stored name", () => {
