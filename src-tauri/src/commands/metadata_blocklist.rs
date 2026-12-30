@@ -64,13 +64,22 @@ struct SongCoverInfo {
     album_artist: Option<String>,
     album_key: Option<String>,
     art_automatic: Option<String>,
+    art_manual: Option<String>,
     art_embedded: bool,
+    art_unset: bool,
 }
 
-/// Rejects the downloaded cover art associated with `song_id`'s album, records
-/// the rejection in the blocklist so automated lookups do not re-fetch it,
-/// clears the cover from non-embedded sibling tracks, and deletes the cached
-/// image file once no song still references it.
+/// Rejects the downloaded remote cover art associated with `song_id`'s album,
+/// records the rejection in the blocklist so automated lookups do not re-fetch
+/// it, clears the cover from non-embedded sibling tracks of the album, and
+/// deletes the cached image file once no song still references it.
+///
+/// The guard checks the passed `song_id`'s own cover provenance via
+/// `covermanager::classify_art_source` (matching the Tag Editor button): if
+/// that song does not currently have a remote cover (for example, it has
+/// embedded, manual, folder, or no art), the call returns an error. When it
+/// succeeds, sibling tracks that carry their own embedded cover art are left
+/// untouched.
 #[tauri::command]
 pub async fn reject_album_cover(
     app: AppHandle,
@@ -81,7 +90,8 @@ pub async fn reject_album_cover(
 
     let song_cover = conn
         .query_row(
-            "SELECT artist, album, album_artist, album_key, art_automatic, COALESCE(art_embedded, 0)
+            "SELECT artist, album, album_artist, album_key, art_automatic, art_manual,
+                    COALESCE(art_embedded, 0), COALESCE(art_unset, 0)
              FROM songs WHERE id = ?1",
             rusqlite::params![song_id],
             |row| {
@@ -91,14 +101,27 @@ pub async fn reject_album_cover(
                     album_artist: row.get(2)?,
                     album_key: row.get(3)?,
                     art_automatic: row.get(4)?,
-                    art_embedded: row.get(5)?,
+                    art_manual: row.get(5)?,
+                    art_embedded: row.get(6)?,
+                    art_unset: row.get(7)?,
                 })
             },
         )
         .map_err(|e| e.to_string())?;
 
-    if song_cover.art_embedded {
-        return Err("Cannot reject embedded cover art".to_string());
+    let art_source = crate::covermanager::classify_art_source(
+        song_cover.art_manual.as_deref(),
+        song_cover.art_automatic.as_deref(),
+        song_cover.art_embedded,
+        song_cover.art_unset,
+    );
+    if art_source != crate::covermanager::CoverArtSource::Remote {
+        return Err(match art_source {
+            crate::covermanager::CoverArtSource::Embedded => {
+                "Cannot reject embedded cover art".to_string()
+            }
+            _ => "No remote cover art to reject".to_string(),
+        });
     }
 
     let key = song_cover.album_key.unwrap_or_else(|| {

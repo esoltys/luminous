@@ -103,7 +103,7 @@
   // editable field that would suggest a per-track override is meaningful.
   let compilation = $state(false);
   let artEmbedded = $state(false);
-  let artAutomatic = $state<string | null>(null);
+  let artSource = $state<"manual" | "embedded" | "folder" | "remote" | "none">("none");
   let isRejectingCover = $state(false);
   let coverArtVersion = $state(0);
   let showClearArtConfirm = $state(false);
@@ -162,7 +162,7 @@
     loved: number;
     compilation: boolean;
     art_embedded: boolean;
-    art_automatic?: string | null;
+    art_source: "manual" | "embedded" | "folder" | "remote" | "none";
     lyrics_source?: string | null;
     is_cue_track: boolean;
   }
@@ -278,7 +278,7 @@
       loved = details.loved;
       compilation = details.compilation;
       artEmbedded = details.art_embedded;
-      artAutomatic = details.art_automatic ?? null;
+      artSource = details.art_source;
       isCueTrack = details.is_cue_track;
 
       if (songId != null && !isRemotePath(details.path) && !details.is_cue_track) {
@@ -661,7 +661,7 @@
     isRejectingCover = true;
     try {
       await invoke("reject_album_cover", { songId });
-      artAutomatic = null;
+      artSource = "none";
       coverArtVersion++;
       toastStore.show(
         i18n.t("tagEditor.rejectRemoteCoverSuccess", {}, "Remote cover rejected and blocklisted"),
@@ -781,7 +781,7 @@
               <ImageOff class="w-3.5 h-3.5" />
               {i18n.t("tagEditor.clearArtTriggerBtn")}
             </Button>
-            {#if !artEmbedded && artAutomatic && artAutomatic.startsWith("album-")}
+            {#if artSource === "remote"}
               <Button
                 onclick={handleRejectRemoteCover}
                 disabled={isSaving || isRejectingCover}

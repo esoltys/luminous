@@ -207,6 +207,9 @@ pub struct SongDetails {
     pub bpm_detected: bool,
     pub key_detected: bool,
     pub art_automatic: Option<String>,
+    /// Derived provenance of the song's active cover art so callers do not
+    /// inspect internal `art_automatic` cache filename prefixes.
+    pub art_source: crate::covermanager::CoverArtSource,
     pub lyrics_source: Option<String>,
 }
 
@@ -252,10 +255,20 @@ pub async fn get_song_details(
     conn.query_row(
         "SELECT id, path, title, titlesort, artist, artistsort, album, albumsort, album_artist, album_artist_sort, composer, composersort, genre, genresort, track, disc, year,
                 originalyear, grouping, bpm, initial_key, rating, loved, compilation, art_embedded, cue_path,
-                disc_subtitle, language, art_automatic, lyrics_source
+                disc_subtitle, language, art_automatic, lyrics_source, art_manual, COALESCE(art_unset, 0)
          FROM songs WHERE id = ?1",
         rusqlite::params![song_id],
         |row| {
+            let art_embedded: bool = row.get(24).unwrap_or(false);
+            let art_automatic: Option<String> = row.get(28)?;
+            let art_manual: Option<String> = row.get(30)?;
+            let art_unset: bool = row.get(31).unwrap_or(false);
+            let art_source = crate::covermanager::classify_art_source(
+                art_manual.as_deref(),
+                art_automatic.as_deref(),
+                art_embedded,
+                art_unset,
+            );
             Ok(SongDetails {
                 id: row.get(0)?,
                 path: row.get(1)?,
@@ -281,13 +294,14 @@ pub async fn get_song_details(
                 rating: row.get(21).unwrap_or(crate::stats::RATING_UNRATED),
                 loved: row.get(22).unwrap_or(0),
                 compilation: row.get(23).unwrap_or(false),
-                art_embedded: row.get(24).unwrap_or(false),
+                art_embedded,
                 is_cue_track: row.get::<_, Option<String>>(25)?.is_some(),
                 disc_subtitle: row.get(26)?,
                 language: row.get(27)?,
                 bpm_detected: detected.bpm,
                 key_detected: detected.key,
-                art_automatic: row.get(28)?,
+                art_automatic,
+                art_source,
                 lyrics_source: row.get(29)?,
             })
         },
@@ -340,6 +354,11 @@ pub async fn get_file_song_details(path: String) -> Result<SongDetails, String> 
         bpm_detected: false,
         key_detected: false,
         art_automatic: None,
+        art_source: if song.art_embedded {
+            crate::covermanager::CoverArtSource::Embedded
+        } else {
+            crate::covermanager::CoverArtSource::None
+        },
         lyrics_source: None,
     })
 }
