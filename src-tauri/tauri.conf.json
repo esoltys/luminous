@@ -46,7 +46,7 @@
     "licenseFile": "../LICENSE",
     "category": "Music",
     "shortDescription": "Your personal home for the music you already own",
-    "longDescription": "Luminous is a fast, local-first player for your own audio library — no streaming, no subscriptions, no cloud. Just your files, indexed, searchable, and beautifully played.",
+    "longDescription": "Luminous is a fast, local-first player for your own audio library. Built for anyone who wants the convenience of a modern streaming app without giving up ownership of their music.",
     "icon": [
       "icons/32x32.png",
       "icons/64x64.png",
