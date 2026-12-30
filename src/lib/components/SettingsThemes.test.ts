@@ -168,6 +168,25 @@ describe("SettingsThemes.svelte", () => {
     expect(predefinedGrid?.className).toContain("grid-cols-[repeat(auto-fill,minmax(160px,1fr))]");
   });
 
+  it("sets aria-pressed and type=button on static predefined theme buttons", async () => {
+    themeStore.activeThemeId = "ruby-red";
+    const { getByRole } = render(SettingsThemes);
+
+    const rubyBtn = getByRole("button", { name: "Ruby Red" });
+    const nordicBtn = getByRole("button", { name: "Nordic Blue" });
+
+    expect(rubyBtn).toHaveAttribute("type", "button");
+    expect(rubyBtn).toHaveAttribute("aria-pressed", "true");
+    expect(nordicBtn).toHaveAttribute("type", "button");
+    expect(nordicBtn).toHaveAttribute("aria-pressed", "false");
+
+    themeStore.activeThemeId = "nordic-blue";
+    await waitFor(() => {
+      expect(rubyBtn).toHaveAttribute("aria-pressed", "false");
+      expect(nordicBtn).toHaveAttribute("aria-pressed", "true");
+    });
+  });
+
   it("applies container-responsive grid classes to custom theme builder", async () => {
     const { getByRole, findByText } = render(SettingsThemes);
     await fireEvent.click(getByRole("button", { name: "New theme…" }));
