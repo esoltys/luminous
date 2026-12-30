@@ -27,6 +27,7 @@
   import { i18n } from "../stores/i18n.svelte";
   import { withFailureToast, showError } from "../utils/actionError";
   import { picardStore } from "../stores/picard.svelte";
+  import { picardDisabledTooltip } from "../utils/picard";
   import { playlistsStore } from "../stores/playlists.svelte";
   import { pinnedStore } from "../stores/pinned.svelte";
   import { statsExclusionsStore } from "../stores/statsExclusions.svelte";
@@ -487,11 +488,7 @@
             onClose();
           }}
           disabled={!picardStore.available || allSelectedRemote}
-          title={!picardStore.available
-            ? i18n.t("picard.notFoundTooltip")
-            : allSelectedRemote
-              ? i18n.t("picard.remoteNotSupportedTooltip")
-              : undefined}
+          title={picardDisabledTooltip(allSelectedRemote)}
         />
       {/if}
 
