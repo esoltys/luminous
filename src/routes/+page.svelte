@@ -7,11 +7,7 @@
   import { syncAddonVisualizers } from "../lib/visualizers/addonVisualizers";
   import { announceUpgrade } from "../lib/utils/announceUpgrade";
   import { collectionStore } from "../lib/stores/collection.svelte";
-  import {
-    navigationStore,
-    type ActiveTab,
-    type ActiveSubTab,
-  } from "../lib/stores/navigation.svelte";
+  import { navigationStore } from "../lib/stores/navigation.svelte";
   import { playerStore } from "../lib/stores/player.svelte";
   import { playlistsStore } from "../lib/stores/playlists.svelte";
   import { shouldSkipGlobalShortcut, visualizerStepForKey } from "../lib/utils/globalShortcuts";
@@ -90,24 +86,14 @@
       try {
         const settings = await invoke<Record<string, string>>("get_all_app_settings");
         if (settings) {
-          if (settings.active_tab) {
-            if (settings.active_tab === "equalizer") {
-              navigationStore.activeTab = "settings";
-              invoke("set_app_setting", { key: "active_tab", value: "settings" }).catch((err) => {
-                console.error("Failed to save migrated active_tab:", err);
-              });
-              invoke("set_app_setting", { key: "active_settings_tab", value: "equalizer" }).catch(
-                (err) => {
-                  console.error("Failed to save migrated active_settings_tab:", err);
-                },
-              );
-            } else {
-              navigationStore.activeTab = settings.active_tab as ActiveTab;
-            }
-          }
-          navigationStore.restoreSettingsSubTab(settings.active_settings_tab);
-          if (settings.active_sub_tab) {
-            navigationStore.activeSubTab = settings.active_sub_tab as ActiveSubTab;
+          const { migratedSettingsTab } = navigationStore.restoreFromSettings(settings);
+          if (migratedSettingsTab !== null) {
+            invoke("set_app_setting", {
+              key: "active_settings_tab",
+              value: migratedSettingsTab,
+            }).catch((err) => {
+              console.error("Failed to save migrated active_settings_tab:", err);
+            });
           }
         }
       } catch (e) {

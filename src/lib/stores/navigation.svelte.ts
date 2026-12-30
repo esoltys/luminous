@@ -8,19 +8,28 @@ import { appSettingsStore } from "./appSettings.svelte";
 import { radioStore } from "./radio.svelte";
 import type { FileNavigationTarget, FileSource, Playlist } from "../types";
 
-export type ActiveTab =
-  | "home"
-  | "collection"
-  | "playlists"
-  | "files"
-  | "radio"
-  | "settings"
-  | "lyrics"
-  | "stats"
-  | "organize"
-  | "help"
-  | "support";
-export type ActiveSubTab = "songs" | "albums" | "artists" | "genres";
+const ACTIVE_TABS = [
+  "home",
+  "collection",
+  "playlists",
+  "files",
+  "radio",
+  "settings",
+  "lyrics",
+  "stats",
+  "organize",
+  "help",
+  "support",
+] as const;
+export type ActiveTab = (typeof ACTIVE_TABS)[number];
+const DEFAULT_ACTIVE_TAB: ActiveTab = "collection";
+/** Fallback when a persisted `active_tab` was removed or renamed in an update. */
+const MISSING_TAB_FALLBACK: ActiveTab = "home";
+
+const ACTIVE_SUB_TABS = ["songs", "albums", "artists", "genres"] as const;
+export type ActiveSubTab = (typeof ACTIVE_SUB_TABS)[number];
+const DEFAULT_ACTIVE_SUB_TAB: ActiveSubTab = "songs";
+
 const SETTINGS_TABS = [
   "general",
   "system",
@@ -31,6 +40,8 @@ const SETTINGS_TABS = [
   "about",
 ] as const;
 export type SettingsTab = (typeof SETTINGS_TABS)[number];
+const DEFAULT_SETTINGS_TAB: SettingsTab = "about";
+
 type SettingsTarget =
   | "loudness"
   | "detect-tempo-key"
@@ -41,7 +52,43 @@ type SettingsTarget =
   | `password-${"webdav" | "subsonic"}-${number}`;
 
 /** Which grid is shown under the Playlists tab (mirrors `ActiveSubTab` for Collection). */
-type PlaylistsSubTab = "auto" | "custom";
+const PLAYLISTS_SUB_TABS = ["auto", "custom"] as const;
+type PlaylistsSubTab = (typeof PLAYLISTS_SUB_TABS)[number];
+const DEFAULT_PLAYLISTS_SUB_TAB: PlaylistsSubTab = "custom";
+
+function isOneOf<T extends string>(value: unknown, allowed: readonly T[]): value is T {
+  return typeof value === "string" && (allowed as readonly string[]).includes(value);
+}
+
+function normalizeTab<T extends string>(
+  value: string | null | undefined,
+  allowed: readonly T[],
+  fallback: T,
+): T {
+  return isOneOf(value, allowed) ? value : fallback;
+}
+
+/** Reads a persisted tab key from localStorage, normalizing unknown values and
+ * rewriting the key when a legacy or removed value was replaced. */
+function readPersistedTab<T extends string>(
+  key: string,
+  allowed: readonly T[],
+  fallback: T,
+  legacyMap?: Readonly<Record<string, T>>,
+): T | null {
+  const raw = localStorage.getItem(key);
+  if (raw === null) return null;
+  const mapped = legacyMap?.[raw] ?? raw;
+  const normalized = normalizeTab(mapped, allowed, fallback);
+  if (normalized !== raw) {
+    localStorage.setItem(key, normalized);
+  }
+  return normalized;
+}
+
+const LEGACY_SETTINGS_TABS: Readonly<Record<string, SettingsTab>> = {
+  folders: "sources",
+};
 
 /** An auto-playlist reference (Favourites, Recently Added, genre, decade, BPM,
  * Missing Metadata, or the genre-less "No Genre" group), for the auto-playlist
@@ -122,10 +169,10 @@ function folderKey(location: FilesLocation | null): string {
 
 const MAX_HISTORY = 50;
 
-class NavigationStore {
-  private _activeTab = $state<ActiveTab>("collection");
-  private _activeSubTab = $state<ActiveSubTab>("songs");
-  private _playlistsSubTab = $state<PlaylistsSubTab>("custom");
+export class NavigationStore {
+  private _activeTab = $state<ActiveTab>(DEFAULT_ACTIVE_TAB);
+  private _activeSubTab = $state<ActiveSubTab>(DEFAULT_ACTIVE_SUB_TAB);
+  private _playlistsSubTab = $state<PlaylistsSubTab>(DEFAULT_PLAYLISTS_SUB_TAB);
 
   private readCollapsedSections(): Set<SidebarSection> {
     const parsed = appSettingsStore.getJson<unknown>(COLLAPSED_SECTIONS_KEY, []);
@@ -189,11 +236,7 @@ class NavigationStore {
   }
 
   // Default matches the first tab in SettingsView.svelte.
-  private _settingsSubTab = $state<SettingsTab>(
-    (typeof window !== "undefined" &&
-      (localStorage.getItem("navigation_settingsSubTab") as SettingsTab)) ||
-      "about",
-  );
+  private _settingsSubTab = $state<SettingsTab>(DEFAULT_SETTINGS_TAB);
   get settingsSubTab() {
     return this._settingsSubTab;
   }
@@ -207,14 +250,57 @@ class NavigationStore {
   /**
    * Applies the Settings tab saved by the previous session. Called once at startup,
    * before any navigation can happen, so a later `openSettings(tab)` is always an
-   * explicit request that nothing overrides. Unknown values are ignored; "folders" is
-   * the legacy name of "sources".
+   * explicit request that nothing overrides. Unknown values are ignored unless the
+   * current value is itself invalid, in which case it resets to the default; "folders"
+   * is the legacy name of "sources".
    */
   restoreSettingsSubTab(saved: string | undefined) {
-    if (saved === "folders") saved = "sources";
-    if ((SETTINGS_TABS as readonly string[]).includes(saved as string)) {
-      this.settingsSubTab = saved as SettingsTab;
+    const mapped = saved ? (LEGACY_SETTINGS_TABS[saved] ?? saved) : undefined;
+    if (isOneOf(mapped, SETTINGS_TABS)) {
+      this.settingsSubTab = mapped;
+    } else if (!isOneOf(this._settingsSubTab, SETTINGS_TABS)) {
+      this.settingsSubTab = DEFAULT_SETTINGS_TAB;
     }
+  }
+
+  /**
+   * Applies saved navigation tabs from backend `app_settings` at startup.
+   * Unknown or removed values fall back cleanly (`active_tab` -> `"home"`,
+   * `active_sub_tab` -> `"songs"`, `active_settings_tab` -> `"about"`).
+   * Returns `migratedSettingsTab` when a legacy setting name was rewritten so
+   * the caller can persist it back to the backend.
+   */
+  restoreFromSettings(settings: Record<string, string>): {
+    migratedSettingsTab: SettingsTab | null;
+  } {
+    let migratedSettingsTab: SettingsTab | null = null;
+
+    if (settings.active_tab) {
+      if (settings.active_tab === "equalizer") {
+        this.activeTab = "settings";
+        this.settingsSubTab = "equalizer";
+        migratedSettingsTab = "equalizer";
+      } else {
+        this.activeTab = normalizeTab(settings.active_tab, ACTIVE_TABS, MISSING_TAB_FALLBACK);
+      }
+    }
+
+    if (migratedSettingsTab === null) {
+      if (settings.active_settings_tab && settings.active_settings_tab in LEGACY_SETTINGS_TABS) {
+        migratedSettingsTab = LEGACY_SETTINGS_TABS[settings.active_settings_tab];
+      }
+      this.restoreSettingsSubTab(settings.active_settings_tab);
+    }
+
+    if (settings.active_sub_tab) {
+      this.activeSubTab = normalizeTab(
+        settings.active_sub_tab,
+        ACTIVE_SUB_TABS,
+        DEFAULT_ACTIVE_SUB_TAB,
+      );
+    }
+
+    return { migratedSettingsTab };
   }
 
   private _settingsTarget = $state<SettingsTarget | null>(null);
@@ -543,14 +629,30 @@ class NavigationStore {
 
   constructor() {
     if (typeof window !== "undefined") {
-      const savedTab = localStorage.getItem("navigation_activeTab");
-      if (savedTab) this._activeTab = savedTab as ActiveTab;
+      const savedTab = readPersistedTab("navigation_activeTab", ACTIVE_TABS, MISSING_TAB_FALLBACK);
+      if (savedTab !== null) this._activeTab = savedTab;
 
-      const savedSubTab = localStorage.getItem("navigation_activeSubTab");
-      if (savedSubTab) this._activeSubTab = savedSubTab as ActiveSubTab;
+      const savedSubTab = readPersistedTab(
+        "navigation_activeSubTab",
+        ACTIVE_SUB_TABS,
+        DEFAULT_ACTIVE_SUB_TAB,
+      );
+      if (savedSubTab !== null) this._activeSubTab = savedSubTab;
 
-      const savedPlaylistsSubTab = localStorage.getItem("navigation_playlistsSubTab");
-      if (savedPlaylistsSubTab) this._playlistsSubTab = savedPlaylistsSubTab as PlaylistsSubTab;
+      const savedPlaylistsSubTab = readPersistedTab(
+        "navigation_playlistsSubTab",
+        PLAYLISTS_SUB_TABS,
+        DEFAULT_PLAYLISTS_SUB_TAB,
+      );
+      if (savedPlaylistsSubTab !== null) this._playlistsSubTab = savedPlaylistsSubTab;
+
+      const savedSettingsSubTab = readPersistedTab(
+        "navigation_settingsSubTab",
+        SETTINGS_TABS,
+        DEFAULT_SETTINGS_TAB,
+        LEGACY_SETTINGS_TABS,
+      );
+      if (savedSettingsSubTab !== null) this._settingsSubTab = savedSettingsSubTab;
 
       // Restore the last-viewed Album/Artist detail view (mutually
       // exclusive — CollectionView prefers the album when both are set).
