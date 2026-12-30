@@ -588,7 +588,7 @@
           await scanFolder(source, folderPath);
           const resolvedFolder =
             folderName || (folderPath.length > 0 ? folderPath[folderPath.length - 1] : "");
-          const resolvedFile = fileName || title || (path ? pathFileName(path) : "") || "file";
+          const resolvedFile = fileName || title || pathFileName(path) || "file";
           toastStore.show(
             i18n.t("files.savedAndScanning", { folder: resolvedFolder, file: resolvedFile }),
             "success",
