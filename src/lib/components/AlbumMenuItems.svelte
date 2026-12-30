@@ -226,7 +226,6 @@
     await statsExclusionsStore.toggleWithToast("album", albumName);
   }
 
-  const picardTooltip = $derived(picardDisabledTooltip(allRemote));
   const noMbidTooltip = $derived(
     i18n.t(
       "albumDetail.retrieveAlbumDetailsNoMbidTooltip",
@@ -370,7 +369,7 @@
     icon={OpenInPicard}
     label={i18n.t("picard.openInPicard")}
     disabled={songsUnavailable || !picardStore.available || allRemote}
-    title={picardTooltip}
+    title={picardDisabledTooltip(allRemote)}
     onclick={async () => {
       if (onOpenInPicard) {
         onOpenInPicard();
