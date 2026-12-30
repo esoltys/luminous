@@ -8,7 +8,7 @@
   import { save } from "@tauri-apps/plugin-dialog";
   import { toastStore } from "../stores/toast.svelte";
   import { isWindows } from "../platform";
-  import { webviewGpu } from "../utils/reportProblem";
+  import { webviewGpu } from "../utils/supportActions";
   import {
     AUDIO_BACKEND_LABEL_KEYS,
     isDirectHardware,

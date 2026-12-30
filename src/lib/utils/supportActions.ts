@@ -1,14 +1,14 @@
 /**
- * "Report a problem", from Help: saves the
- * diagnostics file, shows it in the file manager, and opens the bug form with
- * the technical details filled in. The user attaches the file and submits.
+ * Support actions launched from Help: reporting a problem (saves diagnostics,
+ * shows the file, opens the bug form) and sending feedback (opens the
+ * account-free form with version and system details prefilled).
  */
 import { invoke } from "@tauri-apps/api/core";
 import { i18n } from "../stores/i18n.svelte";
 import { toastStore } from "../stores/toast.svelte";
 import { openExternalUrl } from "./openExternalUrl";
 import { fileName } from "./pathUtils";
-import { bugReportUrl } from "./supportLinks";
+import { bugReportUrl, feedbackFormUrl } from "./supportLinks";
 
 /** Mirrors `ProblemReport` in src-tauri/src/problem_report.rs. */
 interface ProblemReport {
@@ -46,6 +46,18 @@ function tellUser(report: ProblemReport | null) {
   } else {
     toastStore.show(i18n.t("help.reportSavedNotShown", { path: report.file }), "warning");
   }
+}
+
+/** Opens the feedback form with the version and system filled in when available. */
+export async function sendFeedback(): Promise<void> {
+  let environment: string | undefined;
+  try {
+    environment = await invoke<string>("get_environment_line");
+  } catch (err) {
+    console.error("Failed to describe this system:", err);
+  }
+  // The form opens with or without the prefilled line.
+  await openExternalUrl(feedbackFormUrl(environment));
 }
 
 /** The graphics card the webview draws with, which only the webview can name. */
