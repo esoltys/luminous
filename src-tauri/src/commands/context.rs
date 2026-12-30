@@ -79,6 +79,7 @@ pub async fn set_online_enabled(
     })
     .await
     .map_err(|e| e.to_string())?;
+    crate::settings_files::notify_changed(&app);
     apply_online_mode(enabled, &state, &app).await;
     Ok(())
 }

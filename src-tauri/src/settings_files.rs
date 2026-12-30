@@ -4,9 +4,11 @@
 //! `app_state` stays the working copy. [`SettingsFiles::sync`] reads the files,
 //! merges them three ways against what was last read or written, and brings the
 //! database and the files into step. Where both sides changed a setting, the
-//! file wins. It runs at launch, shortly after a setting changes and on exit;
-//! nothing watches the files. Values go straight into `app_state`, so a change
-//! read from a file records no OneDrive sync op.
+//! file wins. It runs at launch, shortly after a setting changes (debounced via
+//! [`notify_changed`]) and on exit; nothing watches the files. Hand-edited files
+//! are picked up at launch, on exit, and whenever a setting is saved. Values go
+//! straight into `app_state`, so a change read from a file records no OneDrive
+//! sync op.
 //!
 //! What was last read or written is kept beside the files. It only counts while
 //! the database carries [`SEEN_KEY`]: a new database takes the files' values,
@@ -16,11 +18,14 @@
 use crate::hierarchy_sidecar::write_atomic;
 use crate::ui_preferences::default_setting;
 use anyhow::{Context, Result};
-use parking_lot::Mutex;
+use parking_lot::{Condvar, Mutex};
 use rusqlite::{params, Connection, OptionalExtension};
 use serde_json::{Map, Value};
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
+use std::thread::JoinHandle;
+use std::time::{Duration, Instant};
 use tauri::{Emitter, Manager};
 
 /// Folder inside the app data folder that holds the settings files.
@@ -220,9 +225,43 @@ struct State {
     warned: HashSet<String>,
 }
 
+#[derive(Default)]
+struct SaverState {
+    dirty: bool,
+    stop: bool,
+    handle: Option<JoinHandle<()>>,
+}
+
+#[derive(Default)]
+struct SaverControl {
+    state: Mutex<SaverState>,
+    wake: Condvar,
+}
+
+impl SaverControl {
+    fn notify(&self) {
+        let mut state = self.state.lock();
+        state.dirty = true;
+        self.wake.notify_one();
+    }
+
+    fn stop(&self) {
+        let handle = {
+            let mut state = self.state.lock();
+            state.stop = true;
+            self.wake.notify_one();
+            state.handle.take()
+        };
+        if let Some(handle) = handle {
+            let _ = handle.join();
+        }
+    }
+}
+
 pub struct SettingsFiles {
     dir: PathBuf,
     state: Mutex<State>,
+    saver: Arc<SaverControl>,
 }
 
 impl SettingsFiles {
@@ -230,6 +269,7 @@ impl SettingsFiles {
         Self {
             dir: app_data_dir.join(DIR_NAME),
             state: Mutex::new(State::default()),
+            saver: Arc::new(SaverControl::default()),
         }
     }
 
@@ -375,31 +415,92 @@ impl SettingsFiles {
     }
 }
 
-/// How long after a setting changes the files catch up, at most.
-const SAVE_INTERVAL: std::time::Duration = std::time::Duration::from_secs(2);
+/// Debounce window after a setting changes before writing the files.
+const SAVE_INTERVAL: Duration = Duration::from_secs(2);
 
-/// Saves changed settings shortly after they change. A file edited by hand is
-/// read on the way, and open windows are told what it changed.
-pub(crate) fn spawn_saver(app: tauri::AppHandle, db: std::sync::Arc<crate::db::Database>) {
-    std::thread::spawn(move || loop {
-        std::thread::sleep(SAVE_INTERVAL);
-        let Some(files) = app.try_state::<std::sync::Arc<SettingsFiles>>() else {
-            return;
-        };
-        match save(&files, &db) {
-            Ok(outcome) => announce(&app, &db, outcome),
-            Err(e) => log::warn!("Couldn't save the settings files: {e:#}"),
+fn run_saver_loop(control: &SaverControl, debounce: Duration, mut on_save: impl FnMut()) {
+    let mut state = control.state.lock();
+    loop {
+        while !state.dirty && !state.stop {
+            control.wake.wait(&mut state);
         }
-    });
+        if state.stop {
+            return;
+        }
+        let mut deadline = Instant::now() + debounce;
+        loop {
+            state.dirty = false;
+            let result = control.wake.wait_until(&mut state, deadline);
+            if state.stop {
+                return;
+            }
+            if state.dirty {
+                deadline = Instant::now() + debounce;
+                continue;
+            }
+            if result.timed_out() {
+                break;
+            }
+        }
+        drop(state);
+        on_save();
+        state = control.state.lock();
+    }
+}
+
+/// Wakes the background saver after a setting write. No-op when settings files
+/// aren't managed (for example, on a read-only database or in unit tests).
+pub(crate) fn notify_changed(app: &tauri::AppHandle) {
+    if let Some(files) = app.try_state::<Arc<SettingsFiles>>() {
+        files.saver.notify();
+    }
+}
+
+/// Starts the debounced background saver thread. It sleeps until
+/// [`notify_changed`] marks a setting dirty or [`save_on_exit`] stops it.
+/// Hand-edited files are read on the way, and open windows are told what they
+/// changed.
+pub(crate) fn spawn_saver(app: tauri::AppHandle, db: Arc<crate::db::Database>) {
+    let Some(files) = app.try_state::<Arc<SettingsFiles>>() else {
+        return;
+    };
+    let saver = Arc::clone(&files.saver);
+    let thread_saver = Arc::clone(&saver);
+    let spawned = std::thread::Builder::new()
+        .name("luminous-settings-saver".into())
+        .spawn(move || {
+            run_saver_loop(&thread_saver, SAVE_INTERVAL, || {
+                let Some(files) = app.try_state::<Arc<SettingsFiles>>() else {
+                    return;
+                };
+                match save(&files, &db) {
+                    Ok(outcome) => announce(&app, &db, outcome),
+                    Err(e) => log::warn!("Couldn't save the settings files: {e:#}"),
+                }
+            });
+        });
+    match spawned {
+        Ok(handle) => {
+            let mut state = saver.state.lock();
+            if state.stop {
+                drop(state);
+                let _ = handle.join();
+            } else {
+                state.handle = Some(handle);
+            }
+        }
+        Err(e) => log::warn!("Couldn't start the settings saver thread: {e}"),
+    }
 }
 
 pub(crate) fn save_on_exit(app: &tauri::AppHandle) {
     let (Some(files), Some(state)) = (
-        app.try_state::<std::sync::Arc<SettingsFiles>>(),
+        app.try_state::<Arc<SettingsFiles>>(),
         app.try_state::<crate::AppState>(),
     ) else {
         return;
     };
+    files.saver.stop();
     if let Err(e) = save(&files, &state.db) {
         log::warn!("Couldn't save the settings files on exit: {e:#}");
     }
@@ -711,5 +812,38 @@ mod tests {
         for key in filed {
             assert!(SYNCABLE_SETTING_KEYS.contains(&key), "{key}");
         }
+    }
+
+    #[test]
+    fn saver_sleeps_when_idle_coalesces_bursts_and_stops_cleanly() {
+        let saver = Arc::new(SaverControl::default());
+        let (saved_tx, saved_rx) = std::sync::mpsc::channel();
+        let thread_saver = Arc::clone(&saver);
+        let handle = std::thread::spawn(move || {
+            run_saver_loop(&thread_saver, Duration::from_millis(60), || {
+                let _ = saved_tx.send(());
+            });
+        });
+        saver.state.lock().handle = Some(handle);
+
+        // Idle: no save fires without a notification.
+        assert!(saved_rx.recv_timeout(Duration::from_millis(120)).is_err());
+
+        // Bursty notifications coalesce into a single save after debounce.
+        saver.notify();
+        std::thread::sleep(Duration::from_millis(20));
+        saver.notify();
+        std::thread::sleep(Duration::from_millis(20));
+        saver.notify();
+
+        saved_rx.recv_timeout(Duration::from_millis(500)).unwrap();
+        assert!(saved_rx.recv_timeout(Duration::from_millis(120)).is_err());
+
+        // Stop exits promptly even while a debounced save is pending.
+        let started = Instant::now();
+        saver.notify();
+        saver.stop();
+        assert!(started.elapsed() < Duration::from_millis(500));
+        assert!(saved_rx.try_recv().is_err());
     }
 }

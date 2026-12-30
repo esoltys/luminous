@@ -14,6 +14,7 @@ use tauri::State;
 /// this command always returns `Ok`.)
 #[tauri::command]
 pub async fn set_app_setting(
+    app: tauri::AppHandle,
     state: State<'_, AppState>,
     key: String,
     value: String,
@@ -24,8 +25,9 @@ pub async fn set_app_setting(
         Ok(())
     })
     .await;
-    if let Err(e) = result {
-        log::error!("Failed to persist app setting '{key_for_log}': {e}");
+    match result {
+        Ok(()) => crate::settings_files::notify_changed(&app),
+        Err(e) => log::error!("Failed to persist app setting '{key_for_log}': {e}"),
     }
     Ok(())
 }
@@ -63,6 +65,7 @@ pub async fn get_ui_preferences(state: State<'_, AppState>) -> Result<UiPreferen
 /// field's domain are silently replaced with the default on the next load.
 #[tauri::command]
 pub async fn set_ui_preferences(
+    app: tauri::AppHandle,
     state: State<'_, AppState>,
     mut prefs: UiPreferences,
 ) -> Result<(), String> {
@@ -87,8 +90,9 @@ pub async fn set_ui_preferences(
         Ok(())
     })
     .await;
-    if let Err(e) = result {
-        log::error!("Failed to persist UI preferences: no DB connection ({e})");
+    match result {
+        Ok(()) => crate::settings_files::notify_changed(&app),
+        Err(e) => log::error!("Failed to persist UI preferences: no DB connection ({e})"),
     }
     Ok(())
 }
