@@ -81,18 +81,12 @@ mod reserve_device;
 mod wasapi;
 
 use anyhow::{anyhow, Result};
-use decode::*;
-use device::*;
-use gain::*;
-use output::*;
+use decode::decode_thread;
+use device::{get_default_device_name, is_tracking_default};
+use gain::RampedGain;
 use parking_lot::Mutex;
-use renderer::*;
-use resample::*;
-use source::ProbedTrack;
 use std::path::Path;
-use timeline::{SharedPlayout, TimelineWriter};
-use track::*;
-use transition::*;
+use timeline::SharedPlayout;
 use visualizer_hub::VisualizerTaps;
 
 pub use aac::decodes_full_he_aac;
@@ -117,16 +111,9 @@ pub use speed::{snap_speed, MAX_SPEED, MIN_SPEED, SPEED_STEP};
 pub use symphonia::core::io::MediaSource;
 pub use transition_plan::{TransitionPlan, TransitionStyle};
 
-use ringbuf::{
-    traits::{Consumer, Observer, Producer, Split},
-    HeapRb,
-};
 use std::sync::{
     atomic::{AtomicBool, AtomicU32, AtomicU64, Ordering},
     mpsc, Arc,
-};
-use symphonia::core::{
-    codecs::audio::AudioDecoder, errors::Error as SymphoniaError, formats::FormatReader,
 };
 
 /// How far before the end boundary the `AboutToFinish` signal fires.
@@ -963,6 +950,21 @@ pub fn write_test_pcm16_wav(path: &Path, sample_rate: u32, channels: &[Vec<i16>]
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::device::device_missing;
+    use crate::output::{
+        bypasses_system_volume, is_fatal_cpal_error, park_without_output, rate_switch, AudioOutput,
+    };
+    use crate::renderer::{loudness_switch_offset, OutputRenderer};
+    use crate::resample::{convert_channels, Resampler};
+    use crate::timeline::TimelineWriter;
+    use crate::track::{decode_track_packet, input_info_from_codec, ActiveTrack, PacketStep};
+    use crate::transition::{
+        crossfade_overlap_samples, equal_power_gains, mix_crossfade, tail_gain_ratio,
+    };
+    use ringbuf::{
+        traits::{Producer, Split},
+        HeapRb,
+    };
 
     fn chosen(backend: AudioBackendKind, device_id: &str) -> AudioOutputConfig {
         AudioOutputConfig {
@@ -2003,6 +2005,11 @@ mod tests {
     #[cfg(target_os = "linux")]
     #[test]
     fn linux_virtual_alias_and_wpctl_parsing() {
+        use crate::device::{
+            is_virtual_sound_server_alias, looks_like_raw_sink_name, parse_pactl_sink_description,
+            parse_wpctl_default_sink,
+        };
+
         assert!(is_virtual_sound_server_alias("Default Audio Device"));
         assert!(is_virtual_sound_server_alias("alsa:default"));
         assert!(is_virtual_sound_server_alias("PipeWire Sound Server"));
@@ -2172,6 +2179,16 @@ Sink #76
 mod transition_tests {
     use super::tests::test_shared;
     use super::*;
+    use crate::decode::{handle_decode_command, reposition_session, CmdOutcome, DecodeSession};
+    use crate::timeline::TimelineWriter;
+    use crate::track::{decode_track_packet, shape_chunk, ActiveTrack, PacketStep};
+    use crate::transition::{
+        begin_transition, equal_power_gains, maybe_start_transition, mix_crossfade, TransitionState,
+    };
+    use ringbuf::{
+        traits::{Observer, Producer, Split},
+        HeapRb,
+    };
 
     const RATE: u32 = 8_000;
     const CHANNELS: usize = 2;

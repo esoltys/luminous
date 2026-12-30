@@ -15,8 +15,9 @@ mod imp {
     use azo::sys::*;
 
     use crate::pcm::{self, AsioSampleFormat};
+    use crate::renderer::OutputRenderer;
     use crate::sink::{AudioBackendKind, AudioSink};
-    use crate::{AudioShared, OutputRenderer, SharedPlayout};
+    use crate::{AudioShared, SharedPlayout};
 
     struct AsioActiveState {
         renderer: OutputRenderer,

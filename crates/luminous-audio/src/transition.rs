@@ -1,6 +1,16 @@
 //! Handing over from one track to the next: gapless, crossfade and planned transitions.
 
-use super::*;
+use crate::{
+    decode::DecodeSession,
+    output::AudioOutput,
+    samples_for_ns, speed,
+    timeline::TimelineWriter,
+    track::{decode_track_packet, ActiveTrack, PacketStep},
+    transition_filter,
+    transition_plan::TransitionPlan,
+    AudioEvent, AudioShared, Track, PRELOAD_LEAD_NS,
+};
+use std::sync::atomic::Ordering;
 
 /// A gapless handover in progress: the finished track's tail is still
 /// draining from the ring buffer while the next track is being decoded

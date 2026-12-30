@@ -1,6 +1,8 @@
 //! The real-time output callback: ring buffer to device, through the gain chain.
 
-use super::*;
+use crate::{scope, timeline::SharedPlayout, AudioShared, NO_LOUDNESS_SWITCH, TRUE_PEAK_CEILING};
+use ringbuf::traits::Consumer;
+use std::sync::{atomic::Ordering, Arc};
 
 /// Offset into a callback buffer of `played` samples, which starts at
 /// played-sample index `played_before`, where a loudness switch scheduled at

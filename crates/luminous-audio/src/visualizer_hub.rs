@@ -1,6 +1,14 @@
 //! What the visualizers are fed: the taps the output callback fills and the engine's readers.
 
-use super::*;
+use crate::{
+    detail, pcm_feed, scope, spectrum, AudioEngine, DetailFrame, EngineState, PcmFrame, ScopeFrame,
+    VisualizerFrame,
+};
+use parking_lot::Mutex;
+use std::sync::{
+    atomic::{AtomicBool, AtomicU64, Ordering},
+    Arc,
+};
 
 /// Shared ring buffers and enable flags for the spectrum, detail and stereo
 /// vectorscope taps fed by the audio callback.

@@ -1,6 +1,6 @@
 //! Which output device to use and what to call it.
 
-use super::*;
+use crate::sink::{AudioBackendKind, AudioOutputConfig};
 
 /// Both modes on the WASAPI endpoints follow the system default when no
 /// device is chosen; an ASIO driver is never "the default".

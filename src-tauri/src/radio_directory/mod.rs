@@ -22,9 +22,27 @@ mod stations;
 #[cfg(test)]
 mod tests;
 
-pub use mirror::*;
-pub use probe::*;
-pub use stations::*;
+pub use mirror::{
+    build_fts_query, compute_filtered_facets, compute_local_facets, get_canonical_radio_tags,
+    get_station_by_uuid, get_stations_by_uuids, get_status, is_opted_in, query_stations,
+    report_station_click, search_stations, suggest_radio_genres_from_library,
+    sync_radio_directory_inner, sync_with_client, MAX_STATION_SEARCH_RESULTS,
+};
+pub use probe::{
+    resolve_station_url, resolve_station_url_with_client, test_station_url,
+    test_station_url_with_client, RadioConnectionTestResult, ResolvedStationUrl,
+};
+pub use stations::{
+    add_custom_station, find_station, gc_unreferenced_stations, list_radio_playlist_ids,
+    list_recent_stations, list_saved_stations, materialize_station, materialize_station_and_gc,
+    note_station_started, parse_station_uuid, record_station_play, reorder_saved_stations,
+    resolve_station_stream_url, save_station, station_uri, unsave_station, update_custom_station,
+    upsert_stream_station, CUSTOM_STATION_UUID_PREFIX, DEFAULT_RECENT_STATION_TAIL,
+};
+pub(crate) use stations::{
+    apply_synced_saved_station, ensure_synced_station, record_saved_station_sync_best_effort,
+    restore_missing_station_songs, station_snapshot, station_tags_to_genre,
+};
 
 use luminous_remote::radiobrowser::RadioBrowserFacetEntry;
 use serde::{Deserialize, Serialize};

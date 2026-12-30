@@ -1,6 +1,21 @@
 //! The decode thread: it takes commands, decodes into the ring buffer and reports events.
 
-use super::*;
+use crate::{
+    output::{
+        build_output_on_fresh_thread, bypasses_system_volume, check_and_rebuild_output,
+        park_without_output, AudioOutput, DeviceCheckOutcome,
+    },
+    resample::Resampler,
+    speed,
+    track::{decode_track_packet, forward_stream_title, shape_chunk, ActiveTrack, PacketStep},
+    transition::{
+        advance_transition_and_preload_signal, begin_transition, maybe_start_transition,
+        settled_position, TransitionState,
+    },
+    AudioCommand, AudioEvent, AudioShared, EngineState, PlayRequest, Track,
+};
+use ringbuf::traits::{Observer, Producer};
+use std::sync::{atomic::Ordering, mpsc, Arc};
 
 /// Mutable state that lives for the duration of one track's inner `'decode`
 /// loop iteration in [`decode_thread`]. Kept separate from `output:
