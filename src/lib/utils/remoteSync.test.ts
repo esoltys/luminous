@@ -98,4 +98,17 @@ describe("syncRemoteServer", () => {
     expect(result.message).toContain("auth failed");
     expect(collectionStore.refreshSubsonicServers).toHaveBeenCalledOnce();
   });
+
+  it("returns already-running for a Subsonic sync-in-progress error", async () => {
+    mockIpc((cmd) => {
+      if (cmd === "sync_subsonic_server") throw new Error("sync-in-progress");
+      return undefined;
+    });
+
+    const result = await syncRemoteServer("subsonic", subsonicServer);
+
+    expect(result.status).toBe("already-running");
+    expect(result.message).toContain("Navidrome");
+    expect(collectionStore.refreshSubsonicServers).toHaveBeenCalledOnce();
+  });
 });

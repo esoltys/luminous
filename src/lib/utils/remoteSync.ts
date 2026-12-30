@@ -12,13 +12,12 @@ export interface RemoteSyncResult {
   message: string;
 }
 
-// Fixed code from `remote_scheduler::SYNC_IN_PROGRESS`.
-const isSyncInProgressError = (e: unknown) =>
-  String((e as { message?: unknown } | null)?.message ?? e) === "sync-in-progress";
-
 function errorMessage(e: unknown): string {
   return String((e as { message?: unknown } | null)?.message || e);
 }
+
+// Fixed code from `remote_scheduler::SYNC_IN_PROGRESS`.
+const isSyncInProgressError = (e: unknown) => errorMessage(e) === "sync-in-progress";
 
 /**
  * Triggers a sync for a WebDAV or Subsonic server, keeps `tasksStore` and the server list in
