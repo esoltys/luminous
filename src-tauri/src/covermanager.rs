@@ -135,6 +135,53 @@ impl ExtendedArtworkSet {
 /// a cached copy; a cover used in place is stored as a full path.
 pub(crate) const CACHED_ART_PREFIX: &str = "album-";
 
+/// Derived provenance of a song's active cover art, exposed over IPC so the
+/// frontend never has to inspect internal `art_automatic` cache filename
+/// prefixes (such as `CACHED_ART_PREFIX`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum CoverArtSource {
+    /// User-picked cover stored in `songs.art_manual`.
+    Manual,
+    /// Embedded picture extracted from the audio file.
+    Embedded,
+    /// Image file living next to the song in its folder.
+    Folder,
+    /// Downloaded remote cover cached under `CACHED_ART_PREFIX`.
+    Remote,
+    /// No active cover art (either unset or never resolved).
+    None,
+}
+
+/// Classifies a song's active cover art using the same precedence as
+/// `CoverManager::get_cover_art_path` (`art_manual` > `art_unset` >
+/// `art_automatic`), distinguishing cached embedded art from cached remote
+/// downloads via `art_embedded`.
+pub fn classify_art_source(
+    art_manual: Option<&str>,
+    art_automatic: Option<&str>,
+    art_embedded: bool,
+    art_unset: bool,
+) -> CoverArtSource {
+    if art_manual.is_some() {
+        return CoverArtSource::Manual;
+    }
+    if art_unset {
+        return CoverArtSource::None;
+    }
+    match art_automatic {
+        Some(auto) if auto.starts_with(CACHED_ART_PREFIX) => {
+            if art_embedded {
+                CoverArtSource::Embedded
+            } else {
+                CoverArtSource::Remote
+            }
+        }
+        Some(_) => CoverArtSource::Folder,
+        None => CoverArtSource::None,
+    }
+}
+
 /// File stems that make an image in an album folder that album's cover, best
 /// first. Shared by the folder-art lookup, the artwork hierarchy and the
 /// organizer.
@@ -4082,5 +4129,38 @@ mod tests {
         // 3. Never overwrite existing banner
         let written_again = manager.try_save_fanart_banner_sidecar("Band", raw_art);
         assert_eq!(written_again, None);
+    }
+
+    #[test]
+    fn classify_art_source_covers_all_variants_and_precedence() {
+        // Manual always wins over everything else.
+        assert_eq!(
+            classify_art_source(Some("manual.jpg"), Some("album-abc.jpg"), true, true),
+            CoverArtSource::Manual
+        );
+        // Unset suppresses automatic art.
+        assert_eq!(
+            classify_art_source(None, Some("album-abc.jpg"), false, true),
+            CoverArtSource::None
+        );
+        // Cached album-* file splits by art_embedded.
+        assert_eq!(
+            classify_art_source(None, Some("album-abc.jpg"), true, false),
+            CoverArtSource::Embedded
+        );
+        assert_eq!(
+            classify_art_source(None, Some("album-abc.jpg"), false, false),
+            CoverArtSource::Remote
+        );
+        // Non-cached path is folder art.
+        assert_eq!(
+            classify_art_source(None, Some("/music/cover.jpg"), false, false),
+            CoverArtSource::Folder
+        );
+        // No art at all.
+        assert_eq!(
+            classify_art_source(None, None, false, false),
+            CoverArtSource::None
+        );
     }
 }

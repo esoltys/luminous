@@ -52,6 +52,10 @@
 
   let imgSrc = $state<string | null>(null);
   let isLoading = $state(false);
+  // Set once a low-resolution retry succeeds so `coverRequestUrl` skips downscaling.
+  let forceFullRes = $state(false);
+  // Non-reactive per-load guard so repeated `onload` events never fire a second retry.
+  let triedFullRes = false;
   // The URL that errored or was too small. It stays rejected while it is the one
   // to show, because the loading effect can re-run with unchanged art (a parent
   // handing over a new song object) and must not bring it back (#2975).
@@ -73,7 +77,7 @@
   let displaySrc = $derived(
     imgSrc &&
       coverRequestUrl(imgSrc, {
-        devicePixels: fullResolution ? 0 : (boxPixels ?? 0),
+        devicePixels: fullResolution || forceFullRes ? 0 : (boxPixels ?? 0),
         version: collectionStore.coverArtVersion,
       }),
   );
@@ -108,6 +112,8 @@
   async function loadCoverArt() {
     const token = ++loadToken;
     const id = songId;
+    forceFullRes = false;
+    triedFullRes = false;
     if (artManual) {
       imgSrc = resolveArtUrl(artManual, fullResolution);
       return;
@@ -214,7 +220,7 @@
     if (logoPlacement?.kind === "none") void handleImageError();
   });
 
-  function handleImageLoad(e: Event) {
+  async function handleImageLoad(e: Event) {
     const img = e.currentTarget as HTMLImageElement;
     if (isLogoFrame) {
       logoNatural = {
@@ -224,7 +230,33 @@
       };
       return;
     }
-    if (isArtTooLowResolution(img)) void handleImageError();
+    if (isArtTooLowResolution(img)) {
+      // Before falling back to a remote fetch or placeholder, retry once with
+      // the full-resolution original so large views that omit `fullResolution`
+      // (including callers that pass only `songId`) still recover originals.
+      if (!fullResolution && !triedFullRes && songId && !contain && !artManual) {
+        const token = loadToken;
+        const previousSrc = displaySrc;
+        triedFullRes = true;
+        try {
+          const uri = await invoke<string | null>("get_cover_art_uri", {
+            songId,
+            fullResolution: true,
+          });
+          if (token !== loadToken) return;
+          const nextSrc = uri ? getCoverArtUrl(uri) : null;
+          if (nextSrc && nextSrc !== previousSrc) {
+            forceFullRes = true;
+            imgSrc = nextSrc;
+            return;
+          }
+        } catch (err) {
+          console.error("Failed to retry full-resolution cover art URI:", err);
+        }
+        if (token !== loadToken) return;
+      }
+      void handleImageError();
+    }
   }
 
   $effect(() => {

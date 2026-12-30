@@ -27,6 +27,7 @@ describe("TagEditor.svelte", () => {
     rating: 3,
     compilation: false,
     art_embedded: false,
+    art_source: "none",
   };
 
   beforeEach(() => {
@@ -917,12 +918,12 @@ describe("TagEditor.svelte", () => {
     expect(restoreBtn).toHaveAttribute("title", "Tag value is already current");
   });
 
-  it("renders Reject Remote Cover button when art_automatic is remote and invokes reject_album_cover", async () => {
+  it("renders Reject Remote Cover button when art_source is remote and invokes reject_album_cover", async () => {
     vi.mocked(invoke).mockImplementation(async (cmd: string) => {
       if (cmd === "get_song_details") {
         return {
           ...mockSongDetails,
-          art_automatic: "album-cachedhash.jpg",
+          art_source: "remote",
           art_embedded: false,
         };
       }
@@ -931,30 +932,39 @@ describe("TagEditor.svelte", () => {
       return null;
     });
 
-    const { findByText, getByText } = render(TagEditor, { songId: 10, onClose: vi.fn() });
+    const { findByText, queryByText } = render(TagEditor, { songId: 10, onClose: vi.fn() });
     const rejectBtn = await findByText("Reject remote cover");
     expect(rejectBtn).toBeInTheDocument();
 
     await fireEvent.click(rejectBtn);
     expect(invoke).toHaveBeenCalledWith("reject_album_cover", { songId: 10 });
+    await vi.waitFor(() => {
+      expect(queryByText("Reject remote cover")).not.toBeInTheDocument();
+    });
   });
 
-  it("does not render Reject Remote Cover button when artwork is embedded", async () => {
-    vi.mocked(invoke).mockImplementation(async (cmd: string) => {
-      if (cmd === "get_song_details") {
-        return {
-          ...mockSongDetails,
-          art_automatic: "album-cachedhash.jpg",
-          art_embedded: true,
-        };
-      }
-      if (cmd === "get_library_snapshot") return { songs: [], albums: [], artists: [] };
-      return null;
-    });
+  it("does not render Reject Remote Cover button for embedded, folder, manual, or none art_source", async () => {
+    for (const art_source of ["embedded", "folder", "manual", "none"] as const) {
+      vi.mocked(invoke).mockImplementation(async (cmd: string) => {
+        if (cmd === "get_song_details") {
+          return {
+            ...mockSongDetails,
+            art_source,
+            art_embedded: art_source === "embedded",
+          };
+        }
+        if (cmd === "get_library_snapshot") return { songs: [], albums: [], artists: [] };
+        return null;
+      });
 
-    const { findByText, queryByText } = render(TagEditor, { songId: 10, onClose: vi.fn() });
-    await findByText("Embedded cover art");
-    expect(queryByText("Reject remote cover")).not.toBeInTheDocument();
+      const { findByText, queryByText, unmount } = render(TagEditor, {
+        songId: 10,
+        onClose: vi.fn(),
+      });
+      await findByText("/music/rock/song.flac");
+      expect(queryByText("Reject remote cover")).not.toBeInTheDocument();
+      unmount();
+    }
   });
 
   it("edits multi-value genres with ChipInput and saves the delimited string", async () => {
