@@ -5,7 +5,7 @@
  */
 import { invoke } from "@tauri-apps/api/core";
 import { getCurrentWindow } from "@tauri-apps/api/window";
-import { RemoteSourceList } from "../components/sources/remoteSources.svelte";
+import { syncRemoteServer } from "./remoteSync";
 import { collectionStore } from "../stores/collection.svelte";
 import { i18n } from "../stores/i18n.svelte";
 import { navigationStore } from "../stores/navigation.svelte";
@@ -58,7 +58,11 @@ function serverSources(
       // A server that has never synced is measured from when it was added.
       lastSyncedAt: server.lastSyncedAt ?? server.createdAt,
       intervalS: server.syncIntervalMinutes * 60,
-      run: () => new RemoteSourceList(kind).sync(server),
+      run: async () => {
+        const result = await syncRemoteServer(kind, server);
+        if (result.status === "already-running") toastStore.show(result.message, "info");
+        else if (result.status === "error") reportFailure(result.message);
+      },
     }));
 }
 

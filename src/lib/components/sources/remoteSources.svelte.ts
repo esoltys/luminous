@@ -5,15 +5,11 @@ import { collectionStore } from "../../stores/collection.svelte";
 import { i18n } from "../../stores/i18n.svelte";
 import { tasksStore } from "../../stores/tasks.svelte";
 import { toastStore } from "../../stores/toast.svelte";
-import type { BadgeSource, SubsonicServer, SubsonicSyncStats, WebDavServer } from "../../types";
+import type { BadgeSource, SubsonicServer, WebDavServer } from "../../types";
+import { syncRemoteServer, type RemoteKind, type RemoteServer } from "../../utils/remoteSync";
 import { combineWebdavPath } from "../../webdavDisplay";
 
-export type RemoteKind = "webdav" | "subsonic";
-export type RemoteServer = WebDavServer | SubsonicServer;
-
-// Fixed code from `remote_scheduler::SYNC_IN_PROGRESS`.
-const isSyncInProgressError = (e: unknown) =>
-  String((e as any)?.message ?? e) === "sync-in-progress";
+export type { RemoteKind, RemoteServer };
 
 /**
  * The state and actions shared by the Remote WebDAV and Media servers lists: live reachability,
@@ -111,67 +107,13 @@ export class RemoteSourceList {
     this.syncingId = server.id;
     this.feedback = null;
     try {
-      if (this.kind === "webdav") await this.syncWebdav(server as WebDavServer);
-      else await this.syncSubsonic(server as SubsonicServer);
-    } catch (e: any) {
-      if (isSyncInProgressError(e)) {
-        this.feedback = i18n.t("settings.syncAlreadyRunning", { name: server.name });
-        toastStore.show(this.feedback, "info");
-        return;
-      }
-      console.error(`Failed to sync ${this.kind} server:`, e);
-      this.feedback =
-        this.kind === "webdav"
-          ? String(e?.message || e)
-          : i18n.t("settings.subsonicSyncFailed", {
-              name: server.name,
-              error: String(e?.message || e),
-            });
+      const result = await syncRemoteServer(this.kind, server);
+      this.feedback = result.message;
+      if (result.status === "already-running") toastStore.show(result.message, "info");
     } finally {
       this.syncingId = null;
-      await this.load();
+      this.checkConnections();
     }
-  }
-
-  private async syncWebdav(server: WebDavServer): Promise<void> {
-    const taskId = `webdav-sync-${server.id}`;
-    tasksStore.startTask({
-      id: taskId,
-      label: i18n.t("tasks.syncingWebdav", { name: server.name }, `Syncing ${server.name}...`),
-      contextName: server.name,
-    });
-    try {
-      const stats = await invoke<{
-        added: number;
-        updated: number;
-        removed: number;
-        errors: number;
-      }>("sync_webdav_server", { id: server.id });
-      let feedback = i18n.t("settings.webdavSyncComplete", {
-        added: stats.added,
-        updated: stats.updated,
-        errors: stats.errors,
-      });
-      if (stats.errors > 0) feedback += ` ${i18n.t("settings.webdavSyncErrorsHint")}`;
-      this.feedback = feedback;
-      tasksStore.completeTask(taskId, `${server.name}: ${feedback}`);
-    } catch (e: any) {
-      if (isSyncInProgressError(e)) {
-        // Another sync of this server is running and owns the task row; its
-        // progress events re-create it if this clear removed it.
-        tasksStore.clearTask(taskId);
-      } else {
-        tasksStore.failTask(taskId, String(e?.message || e));
-      }
-      throw e;
-    }
-  }
-
-  private async syncSubsonic(server: SubsonicServer): Promise<void> {
-    // Task progress/completion is driven by the `subsonic-sync-progress`
-    // listener in collectionStore, so auto-syncs get the same task row.
-    const stats = await invoke<SubsonicSyncStats>("sync_subsonic_server", { id: server.id });
-    this.feedback = `${server.name}: ${i18n.t("settings.subsonicSyncComplete", { ...stats })}`;
   }
 
   async remove(server: RemoteServer): Promise<void> {
