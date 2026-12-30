@@ -1,11 +1,12 @@
 import { i18n, formatNumber } from "../stores/i18n.svelte";
+import { fileName } from "./pathUtils";
 import type { EqImportError } from "../types/equalizer";
 
 /** Preset name for a picked profile file: the file name without its
  * extension and AutoEq's trailing "ParametricEQ" (any case), e.g.
  * `…/Sennheiser HD 600 ParametricEQ.txt` → `Sennheiser HD 600`. */
 export function profileNameFromPath(path: string): string {
-  const file = path.split(/[\\/]/).pop() ?? "";
+  const file = fileName(path);
   return file
     .replace(/\.[^.]+$/, "")
     .replace(/\s*parametric\s*eq$/i, "")

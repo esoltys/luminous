@@ -38,6 +38,7 @@
   import { tagsStore } from "../stores/tags.svelte";
   import HelpTip from "./HelpTip.svelte";
   import { formatDate, formatFileSize } from "../utils/formatters";
+  import { fileName as pathFileName } from "../utils/pathUtils";
   import { registerTap } from "../utils/tapTempo";
   import type {
     FileSource,
@@ -587,8 +588,7 @@
           await scanFolder(source, folderPath);
           const resolvedFolder =
             folderName || (folderPath.length > 0 ? folderPath[folderPath.length - 1] : "");
-          const resolvedFile =
-            fileName || title || (path ? path.split(/[\/\\]/).pop() : "") || "file";
+          const resolvedFile = fileName || title || pathFileName(path) || "file";
           toastStore.show(
             i18n.t("files.savedAndScanning", { folder: resolvedFolder, file: resolvedFile }),
             "success",

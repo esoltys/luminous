@@ -6,6 +6,7 @@
   import { createEventScope } from "../utils/eventScope";
   import { i18n } from "../stores/i18n.svelte";
   import { inlineResizeDelta } from "../utils/rtl";
+  import { fileName } from "../utils/pathUtils";
   import { toastStore } from "../stores/toast.svelte";
   import { collectionStore } from "../stores/collection.svelte";
   import { picardStore } from "../stores/picard.svelte";
@@ -287,7 +288,7 @@
   function shortenDuplicateMessage(message: string | null): string {
     if (!message) return "";
     return message.replace(/\(collision with (.+)\)$/, (_match, collidingPath) => {
-      const name = collidingPath.split(/[/\\]/).pop() || collidingPath;
+      const name = fileName(collidingPath) || collidingPath;
       return `(collision with ${name})`;
     });
   }
