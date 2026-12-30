@@ -2707,7 +2707,7 @@ fn read_and_prepare_song_with(
     // `covermanager` module docs for the order and the singles exception.
     let has_album = song.album.as_deref().is_some_and(|a| !a.trim().is_empty());
     if has_album {
-        use_folder_art_with(cover_manager, path, &mut song, folder_art_by_dir);
+        use_folder_art_with(path, &mut song, folder_art_by_dir);
     }
 
     if song.art_automatic.is_none() && song.art_embedded {
@@ -2733,21 +2733,20 @@ fn read_and_prepare_song_with(
     }
 
     if song.art_automatic.is_none() && !has_album {
-        use_folder_art_with(cover_manager, path, &mut song, folder_art_by_dir);
+        use_folder_art_with(path, &mut song, folder_art_by_dir);
     }
 
     Ok(song)
 }
 
 fn use_folder_art_with(
-    cover_manager: &CoverManager,
     path: &Path,
     song: &mut Song,
     folder_art_by_dir: Option<&HashMap<PathBuf, PathBuf>>,
 ) {
     let found = match folder_art_by_dir {
         Some(map) => CoverManager::resolve_discovered_folder_art(path, map).cloned(),
-        None => cover_manager.scan_folder_art(path),
+        None => CoverManager::scan_folder_art(path),
     };
     if let Some(folder_art_path) = found {
         song.art_automatic = Some(folder_art_path.to_string_lossy().to_string());

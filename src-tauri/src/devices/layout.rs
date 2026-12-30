@@ -370,7 +370,7 @@ pub fn folder_art_jpeg(album_track: &Path, max_px: Option<u32>) -> Option<Vec<u8
         .and_then(|file| CoverManager::best_embedded_picture(&file));
     let data = match embedded {
         Some(data) => data,
-        None => std::fs::read(CoverManager::scan_folder_art_static(album_track)?).ok()?,
+        None => std::fs::read(CoverManager::scan_folder_art(album_track)?).ok()?,
     };
     let image = image::load_from_memory(&data).ok()?;
     let fits = max_px.is_none_or(|px| image.width().max(image.height()) <= px);

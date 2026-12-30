@@ -2546,7 +2546,15 @@ where
                 let p = covers_dir.join(filename);
                 if p.exists() {
                     if let Ok(bytes) = std::fs::read(&p) {
-                        if cover_manager.try_save_artist_portrait_sidecar(&entry.artist_key, &bytes).is_some() {
+                        if cover_manager
+                            .save_artist_sidecar(
+                                crate::covermanager::ArtistSidecarKind::Portrait,
+                                &entry.artist_key,
+                                &bytes,
+                                crate::covermanager::SidecarOverwritePolicy::SkipIfExists,
+                            )
+                            .is_some()
+                        {
                             let _ = std::fs::remove_file(&p);
                             updated_photo = None;
                             result.artist_portraits_exported += 1;
@@ -2559,7 +2567,15 @@ where
                 let p = covers_dir.join(filename);
                 if p.exists() {
                     if let Ok(bytes) = std::fs::read(&p) {
-                        if cover_manager.try_save_band_logo_sidecar(&entry.artist_key, &bytes).is_some() {
+                        if cover_manager
+                            .save_artist_sidecar(
+                                crate::covermanager::ArtistSidecarKind::Logo,
+                                &entry.artist_key,
+                                &bytes,
+                                crate::covermanager::SidecarOverwritePolicy::SkipIfExists,
+                            )
+                            .is_some()
+                        {
                             let _ = std::fs::remove_file(&p);
                             updated_logo = None;
                             result.band_logos_exported += 1;
@@ -2572,7 +2588,15 @@ where
                 let p = covers_dir.join(filename);
                 if p.exists() {
                     if let Ok(bytes) = std::fs::read(&p) {
-                        if cover_manager.try_save_fanart_banner_sidecar(&entry.artist_key, &bytes).is_some() {
+                        if cover_manager
+                            .save_artist_sidecar(
+                                crate::covermanager::ArtistSidecarKind::Banner,
+                                &entry.artist_key,
+                                &bytes,
+                                crate::covermanager::SidecarOverwritePolicy::SkipIfExists,
+                            )
+                            .is_some()
+                        {
                             let _ = std::fs::remove_file(&p);
                             updated_bg = None;
                             result.banners_exported += 1;

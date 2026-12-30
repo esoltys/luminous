@@ -74,7 +74,7 @@ pub(crate) fn repath_song_preserving_mtime(
     let new_path_str = new_path.to_string_lossy().to_string();
     let new_art_automatic = match old_art_automatic {
         Some(auto) if auto.starts_with("album-") => Some(auto.to_string()),
-        _ => crate::covermanager::CoverManager::scan_folder_art_static(new_path)
+        _ => crate::covermanager::CoverManager::scan_folder_art(new_path)
             .map(|p| p.to_string_lossy().to_string()),
     };
     let mut stmt = conn.prepare_cached(

@@ -1182,9 +1182,7 @@ pub async fn clear_song_cover_art(
         crate::db::record_tag_write(&conn, &path);
     }
 
-    let folder_art = state
-        .cover_manager
-        .scan_folder_art(&path)
+    let folder_art = crate::covermanager::CoverManager::scan_folder_art(&path)
         .map(|p| p.to_string_lossy().to_string());
 
     conn.execute(
@@ -1255,9 +1253,7 @@ pub async fn clear_album_cover_art(
     }
     cleared.extend(remote_paths);
     for (song_id, path) in &cleared {
-        let folder_art = state
-            .cover_manager
-            .scan_folder_art(path)
+        let folder_art = crate::covermanager::CoverManager::scan_folder_art(path)
             .map(|p| p.to_string_lossy().to_string());
         tx.execute(
             "UPDATE songs SET art_embedded = 0, art_automatic = ?1, art_unset = 0 WHERE id = ?2",
