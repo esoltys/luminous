@@ -115,7 +115,13 @@ impl AudioEngine {
     /// after about two seconds of silence, until a signal returns.
     pub fn visualizer_frame(&self) -> Option<VisualizerFrame> {
         let mut analyzer = self.visualizers.spectrum.lock();
-        if !self.spectrum_enabled() || self.current_state() != EngineState::Playing {
+        if !self
+            .shared
+            .visualizer
+            .spectrum_enabled
+            .load(Ordering::Relaxed)
+            || self.current_state() != EngineState::Playing
+        {
             analyzer.reset();
             return None;
         }

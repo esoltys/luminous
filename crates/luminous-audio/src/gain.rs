@@ -178,7 +178,3 @@ impl Drop for CallbackGain<'_> {
         self.owner.publish(self.ramp.gain);
     }
 }
-
-// ---------------------------------------------------------------------------
-// Control messages sent to the decode thread
-// ---------------------------------------------------------------------------

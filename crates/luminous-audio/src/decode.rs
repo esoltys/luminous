@@ -551,8 +551,8 @@ pub(super) fn open_preload(
     }
 }
 
-/// Drives step 2 of one `'decode` iteration: handle exactly one
-/// `AudioCommand` variant received via `try_recv()` (or none pending).
+/// Handles at most one pending `AudioCommand` received via `try_recv()`,
+/// returning how the decode loop should proceed.
 pub(super) fn handle_decode_command(
     cmd: Result<AudioCommand, mpsc::TryRecvError>,
     out: &mut AudioOutput,
@@ -730,9 +730,9 @@ pub(super) fn reposition_session(
     true
 }
 
-/// Drives step 5 of one `'decode` iteration: end-of-track handling — wait
-/// out an in-progress transition, start a new one when a preloaded `next`
-/// track is ready, or drain the buffer then emit `TrackFinished`.
+/// Handles end-of-track state: waits out an in-progress transition, starts a
+/// new one when a preloaded `next` track is ready, or drains the ring buffer
+/// before emitting `TrackFinished`.
 pub(super) fn handle_eof(
     out: &mut AudioOutput,
     session: &mut DecodeSession,
@@ -802,9 +802,9 @@ pub(super) fn handle_eof(
     }
 }
 
-/// Drives steps 6+7 of one `'decode` iteration: the ring-buffer-full rate
-/// limit, then decoding one packet (CUE end-boundary truncation, channel
-/// conversion, resampling, and pushing into the ring buffer).
+/// Rate-limits when the ring buffer is full, then decodes one packet (with CUE
+/// end-boundary truncation, channel conversion, resampling, and ring-buffer
+/// push).
 pub(super) fn decode_one_packet(
     out: &mut AudioOutput,
     session: &mut DecodeSession,
