@@ -1,4 +1,5 @@
 import { i18n } from "../stores/i18n.svelte";
+import { fileName } from "./pathUtils";
 
 /** The parts of a song its title is derived from. */
 export type TitledSong = { title?: string | null; path?: string | null };
@@ -13,7 +14,7 @@ export function songTitleOrFileName(song: TitledSong): string {
   const title = song.title?.trim();
   if (title) return title;
   if (!song.path || song.path.includes("://")) return "";
-  const name = song.path.split(/[/\\]/).pop() ?? "";
+  const name = fileName(song.path);
   return name.replace(/(?<=.)\.[^.]*$/, "");
 }
 

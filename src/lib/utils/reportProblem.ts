@@ -7,6 +7,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { i18n } from "../stores/i18n.svelte";
 import { toastStore } from "../stores/toast.svelte";
 import { openExternalUrl } from "./openExternalUrl";
+import { fileName } from "./pathUtils";
 import { bugReportUrl } from "./supportLinks";
 
 /** Mirrors `ProblemReport` in src-tauri/src/problem_report.rs. */
@@ -40,7 +41,7 @@ function tellUser(report: ProblemReport | null) {
   if (!report?.file) {
     toastStore.show(i18n.t("help.reportNotSaved"), "error");
   } else if (report.shown) {
-    const file = report.file.split(/[\\/]/).pop()!;
+    const file = fileName(report.file);
     toastStore.show(i18n.t("help.reportSaved", { file }), "info");
   } else {
     toastStore.show(i18n.t("help.reportSavedNotShown", { path: report.file }), "warning");

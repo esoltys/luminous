@@ -1,5 +1,6 @@
 <script lang="ts">
   import { displayPath } from "../stores/displayPath.svelte";
+  import { fileName } from "../utils/pathUtils";
   import { isRemoteSource } from "../utils/remoteSource";
   import { fade } from "../utils/motion";
   import { playlistsStore } from "../stores/playlists.svelte";
@@ -622,7 +623,7 @@
             <InlineMessage class="flex-1 min-w-60">
               <span title={displayPath(activePlaylist.source_path)}>
                 {i18n.t("playlists.fileConflictBanner", {
-                  path: (activePlaylist.source_path ?? "").split(/[\\/]/).pop() ?? "",
+                  path: fileName(activePlaylist.source_path ?? ""),
                 })}
               </span>
             </InlineMessage>

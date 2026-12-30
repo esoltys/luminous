@@ -6,6 +6,7 @@
   import { showError } from "../../utils/actionError";
   import { i18n, formatNumber } from "../../stores/i18n.svelte";
   import { formatStorageSize } from "../../utils/formatters";
+  import { fileName } from "../../utils/pathUtils";
   import {
     UNCHECKED_REASON_KEYS,
     conversionLabel,
@@ -152,7 +153,7 @@
   }
 
   function itemLabel(item: SyncItem): string {
-    const title = item.title ?? item.path.split("/").pop() ?? item.path;
+    const title = item.title ?? (fileName(item.path) || item.path);
     return item.artist ? `${item.artist}, ${title}` : title;
   }
 

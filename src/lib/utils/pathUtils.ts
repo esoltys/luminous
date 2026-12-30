@@ -70,6 +70,16 @@ export function getParentFolder(filePath: string): string {
 }
 
 /**
+ * Returns the file name (last path segment) of a Windows or Unix path,
+ * or `""` when the path is empty or ends in a separator.
+ */
+export function fileName(path: string): string {
+  if (!path) return "";
+  const lastSep = Math.max(path.lastIndexOf("\\"), path.lastIndexOf("/"));
+  return lastSep < 0 ? path : path.slice(lastSep + 1);
+}
+
+/**
  * Returns the folder name (last path component) of a folder path.
  */
 export function getFolderName(folderPath: string): string {

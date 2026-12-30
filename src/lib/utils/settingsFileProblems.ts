@@ -6,6 +6,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { i18n } from "../stores/i18n.svelte";
 import { toastStore } from "../stores/toast.svelte";
+import { fileName } from "./pathUtils";
 
 interface SettingsFileProblem {
   path: string;
@@ -21,7 +22,7 @@ export function watchSettingsFileProblems(): () => void {
       const id = `${problem.path}:${problem.line}:${problem.message}`;
       if (shown.has(id)) continue;
       shown.add(id);
-      const file = problem.path.split(/[\\/]/).pop() ?? problem.path;
+      const file = fileName(problem.path);
       const text =
         problem.line > 0
           ? i18n.t("settingsFiles.unreadableLine", { file, line: problem.line })

@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import {
+  fileName,
   getParentFolder,
   getFolderName,
   isDiscFolder,
@@ -66,6 +67,26 @@ describe("pathUtils", () => {
     it("handles empty or relative path without directory", () => {
       expect(getParentFolder("")).toBe("");
       expect(getParentFolder("song.mp3")).toBe("");
+    });
+  });
+
+  describe("fileName", () => {
+    it("extracts the file name from Unix, Windows, and mixed paths", () => {
+      expect(fileName("/home/user/music/01 Track.flac")).toBe("01 Track.flac");
+      expect(fileName("C:\\Users\\user\\Music\\01 Track.flac")).toBe("01 Track.flac");
+      expect(fileName("C:\\Users/user\\Music/01 Track.flac")).toBe("01 Track.flac");
+    });
+
+    it("returns bare filenames as-is", () => {
+      expect(fileName("song.mp3")).toBe("song.mp3");
+    });
+
+    it("returns empty string for empty input or paths ending in a separator", () => {
+      expect(fileName("")).toBe("");
+      expect(fileName("/home/user/music/")).toBe("");
+      expect(fileName("C:\\Users\\user\\")).toBe("");
+      expect(fileName("/")).toBe("");
+      expect(fileName("C:\\")).toBe("");
     });
   });
 
