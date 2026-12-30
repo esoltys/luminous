@@ -6,6 +6,7 @@ import SupportView from "./SupportView.svelte";
 import { ipcFixture } from "../testing/tauriFixtures";
 import AddonsMovedNotice from "./AddonsMovedNotice.svelte";
 import { addonsStore } from "../stores/addons.svelte";
+import { appSettingsStore } from "../stores/appSettings.svelte";
 import { navigationStore } from "../stores/navigation.svelte";
 import { updaterStore } from "../stores/updater.svelte";
 import { i18n } from "../stores/i18n.svelte";
@@ -20,6 +21,7 @@ function install(format: string) {
 beforeEach(() => {
   vi.clearAllMocks();
   saved = {};
+  appSettingsStore.resetForTest();
   vi.mocked(invoke).mockImplementation(async (cmd, args) =>
     cmd === "get_all_app_settings" ? saved : (ipcFixture(cmd, args as never) ?? null),
   );

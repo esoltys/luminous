@@ -2,6 +2,7 @@ import "@testing-library/jest-dom";
 import { describe, it, expect, vi } from "vitest";
 import { render, fireEvent } from "@testing-library/svelte";
 import AppLogo from "./AppLogo.svelte";
+import { appSettingsStore } from "../stores/appSettings.svelte";
 import { supporterContentStore } from "../stores/supporterContent.svelte";
 import { navigationStore } from "../stores/navigation.svelte";
 
@@ -18,6 +19,7 @@ describe("AppLogo.svelte (#2472)", () => {
   });
 
   it("says there is something new in its name, beside the dot", async () => {
+    appSettingsStore.resetForTest();
     supporterContentStore.reset();
     const { container, findByRole } = render(AppLogo, { marker: true });
 
@@ -26,6 +28,7 @@ describe("AppLogo.svelte (#2472)", () => {
   });
 
   it("carries no dot unless asked, as on the welcome screen", async () => {
+    appSettingsStore.resetForTest();
     supporterContentStore.reset();
     const { container } = render(AppLogo, { size: "2xl" });
     await supporterContentStore.load();
