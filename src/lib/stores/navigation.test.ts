@@ -11,7 +11,7 @@ vi.mock("@tauri-apps/api/window", () => ({
 }));
 
 import { collectionStore } from "./collection.svelte";
-import { navigationStore } from "./navigation.svelte";
+import { NavigationStore, navigationStore } from "./navigation.svelte";
 import { playlistsStore } from "./playlists.svelte";
 import { toastStore } from "./toast.svelte";
 import { i18n } from "./i18n.svelte";
@@ -230,6 +230,96 @@ describe("navigationStore - settings sub-tab restore", () => {
     navigationStore.restoreSettingsSubTab(undefined);
     navigationStore.restoreSettingsSubTab("bogus");
     expect(navigationStore.settingsSubTab).toBe("themes");
+  });
+
+  it("resets an invalid current settings sub-tab to about when backend value is missing or unknown", () => {
+    (navigationStore as unknown as { settingsSubTab: string }).settingsSubTab = "removed_tab";
+    navigationStore.restoreSettingsSubTab(undefined);
+    expect(navigationStore.settingsSubTab).toBe("about");
+
+    (navigationStore as unknown as { settingsSubTab: string }).settingsSubTab = "removed_tab";
+    navigationStore.restoreSettingsSubTab("also_removed");
+    expect(navigationStore.settingsSubTab).toBe("about");
+  });
+});
+
+describe("NavigationStore - persisted tab validation and migration", () => {
+  afterEach(() => {
+    localStorage.clear();
+  });
+
+  it("falls back to safe defaults and rewrites localStorage for removed or renamed tabs", () => {
+    localStorage.setItem("navigation_activeTab", "removed_view");
+    localStorage.setItem("navigation_activeSubTab", "removed_sub");
+    localStorage.setItem("navigation_playlistsSubTab", "removed_playlists_sub");
+    localStorage.setItem("navigation_settingsSubTab", "removed_settings_tab");
+
+    const store = new NavigationStore();
+
+    expect(store.activeTab).toBe("home");
+    expect(store.activeSubTab).toBe("songs");
+    expect(store.playlistsSubTab).toBe("custom");
+    expect(store.settingsSubTab).toBe("about");
+    expect(localStorage.getItem("navigation_activeTab")).toBe("home");
+    expect(localStorage.getItem("navigation_activeSubTab")).toBe("songs");
+    expect(localStorage.getItem("navigation_playlistsSubTab")).toBe("custom");
+    expect(localStorage.getItem("navigation_settingsSubTab")).toBe("about");
+  });
+
+  it("migrates legacy folders settings tab in localStorage", () => {
+    localStorage.setItem("navigation_settingsSubTab", "folders");
+    const store = new NavigationStore();
+
+    expect(store.settingsSubTab).toBe("sources");
+    expect(localStorage.getItem("navigation_settingsSubTab")).toBe("sources");
+  });
+
+  it("falls back to home and songs and preserves a valid settings tab when backend settings contain removed tabs", () => {
+    const store = new NavigationStore();
+    store.activeTab = "stats";
+    store.activeSubTab = "albums";
+    store.settingsSubTab = "general";
+
+    const { migratedSettingsTab } = store.restoreFromSettings({
+      active_tab: "removed_page",
+      active_sub_tab: "removed_sub",
+      active_settings_tab: "removed_settings",
+    });
+
+    expect(store.activeTab).toBe("home");
+    expect(store.activeSubTab).toBe("songs");
+    expect(store.settingsSubTab).toBe("general");
+    expect(migratedSettingsTab).toBeNull();
+  });
+
+  it("migrates legacy equalizer active_tab and folders active_settings_tab from backend settings", () => {
+    const store = new NavigationStore();
+
+    expect(
+      store.restoreFromSettings({
+        active_tab: "equalizer",
+        active_settings_tab: "general",
+      }),
+    ).toEqual({ migratedSettingsTab: "equalizer" });
+    expect(store.activeTab).toBe("settings");
+    expect(store.settingsSubTab).toBe("equalizer");
+
+    expect(
+      store.restoreFromSettings({
+        active_tab: "settings",
+        active_settings_tab: "folders",
+      }),
+    ).toEqual({ migratedSettingsTab: "sources" });
+    expect(store.activeTab).toBe("settings");
+    expect(store.settingsSubTab).toBe("sources");
+
+    expect(
+      store.restoreFromSettings({
+        active_tab: "settings",
+        active_settings_tab: "constructor",
+      }),
+    ).toEqual({ migratedSettingsTab: null });
+    expect(store.settingsSubTab).toBe("sources");
   });
 });
 
