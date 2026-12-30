@@ -2005,6 +2005,11 @@ mod tests {
     #[cfg(target_os = "linux")]
     #[test]
     fn linux_virtual_alias_and_wpctl_parsing() {
+        use crate::device::{
+            is_virtual_sound_server_alias, looks_like_raw_sink_name, parse_pactl_sink_description,
+            parse_wpctl_default_sink,
+        };
+
         assert!(is_virtual_sound_server_alias("Default Audio Device"));
         assert!(is_virtual_sound_server_alias("alsa:default"));
         assert!(is_virtual_sound_server_alias("PipeWire Sound Server"));
