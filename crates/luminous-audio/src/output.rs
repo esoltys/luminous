@@ -447,9 +447,9 @@ pub(super) fn bypasses_system_volume(old: AudioBackendKind, new: AudioBackendKin
     !old.bypasses_mixer() && new.bypasses_mixer()
 }
 
-/// Drives step 1 of one `'decode` iteration: the periodic (~500ms throttled)
-/// default-output-device change / stream-error check, rebuilding `output`
-/// and reseeking `session.current`/`session.transit.next` onto it when needed.
+/// Periodically (~500ms throttled) checks for default-output-device changes or
+/// stream errors, rebuilding `output` and reseeking `session.current` /
+/// `session.transit.next` onto the rebuilt stream when needed.
 pub(super) fn check_and_rebuild_output(
     output: &mut Option<AudioOutput>,
     session: &mut DecodeSession,

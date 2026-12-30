@@ -109,11 +109,9 @@ pub(super) fn crossfade_overlap_samples(
 // Decode thread — runs on a plain OS thread to avoid Send constraints
 // ---------------------------------------------------------------------------
 
-/// Drives steps 3+4 of one `'decode` iteration: complete a pending gapless
-/// handover once its boundary has been played, then fire the one-shot
-/// `AboutToFinish` signal if the preload window has been entered. Neither
-/// original block branches the loop's control flow, so both stay combined
-/// here as plain side-effecting steps.
+/// Complete a pending gapless handover once its boundary has been played, then
+/// fire the one-shot `AboutToFinish` signal if playback has entered the
+/// preload window. Neither check branches the decode loop's control flow.
 pub(super) fn advance_transition_and_preload_signal(
     out: &AudioOutput,
     session: &mut DecodeSession,
@@ -249,8 +247,7 @@ impl CrossfadeTail {
         let avail = self.fifo.len().min(need);
         if let Some(filters) = self.filters.as_mut() {
             // Only the span being mixed: what follows it isn't part of the overlap.
-            let inside = b.len().min(self.total.saturating_sub(self.mixed));
-            filters.filter_pair(&mut self.fifo[..avail], &mut b[..inside]);
+            filters.filter_pair(&mut self.fifo[..avail], &mut b[..need]);
         }
         let n = mix_crossfade(
             b,
@@ -374,7 +371,3 @@ pub(super) fn rate_glide_for(
     let samples = glide_ms * rate as u64 / 1000 * channels as u64;
     Some(speed::RateGlide::new(plan.incoming_rate, samples))
 }
-
-// ---------------------------------------------------------------------------
-// Resampling & Channel Conversion Helpers
-// ---------------------------------------------------------------------------

@@ -542,6 +542,14 @@ impl AudioShared {
             u64::from(duration_ms),
         );
     }
+
+    /// Record whether a planned transition is armed, telling the app when that is
+    /// news: a plan just armed, or one that was armed is gone.
+    fn publish_armed_transition(&self, armed: bool) {
+        if self.transition_armed.swap(armed, Ordering::Relaxed) || armed {
+            self.emit(AudioEvent::PipelineChanged);
+        }
+    }
 }
 
 // ---------------------------------------------------------------------------
@@ -902,16 +910,6 @@ pub fn extension_from_location(location: &str) -> Option<&str> {
 /// output device's rate/channel format.
 fn samples_for_ns(ns: u64, rate: u32, channels: u16) -> u64 {
     (ns as f64 * rate as f64 * channels as f64 / 1_000_000_000.0) as u64
-}
-
-impl AudioShared {
-    /// Record whether a planned transition is armed, telling the app when that is
-    /// news: a plan just armed, or one that was armed is gone.
-    fn publish_armed_transition(&self, armed: bool) {
-        if self.transition_armed.swap(armed, Ordering::Relaxed) || armed {
-            self.emit(AudioEvent::PipelineChanged);
-        }
-    }
 }
 
 /// Writes a 16-bit PCM WAV with one `Vec` of samples per channel (all the
