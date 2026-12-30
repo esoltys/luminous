@@ -55,8 +55,8 @@ The capture scripts apply these. Use the same ones for any picture you take by h
 | Advanced search | Title, A to Z |
 | Auto playlists (Store) | Date added, newest first |
 
-The automated captures also set their own visible columns: track number, title, artist, album,
-year and actions.
+The automated captures set their columns in `studio/engine/src/guide/runner.ts`, which should
+match the app's defaults.
 
 ### Featured music
 
