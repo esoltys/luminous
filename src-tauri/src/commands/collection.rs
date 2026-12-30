@@ -1168,10 +1168,10 @@ pub async fn get_all_album_profiles(
         .map_err(|e| e.to_string())
 }
 
-/// Resolves a bio sidecar path and writes `current_content` via
-/// [`biomanager::write_bio`] when the file does not exist yet. Performs
-/// synchronous filesystem I/O and must be called from a blocking thread.
-fn prepare_bio_sidecar(
+/// Resolves the path for a bio sidecar file, creating it with
+/// `current_content` (or empty if `None`) when it does not exist yet.
+/// Performs synchronous filesystem I/O and must run on a blocking thread.
+fn ensure_bio_sidecar_file(
     folders: &[PathBuf],
     filename: &str,
     current_content: Option<String>,
@@ -1201,7 +1201,7 @@ async fn open_bio_sidecar(
     missing_msg: &'static str,
 ) -> Result<String, String> {
     let sidecar_path = tokio::task::spawn_blocking(move || {
-        prepare_bio_sidecar(&folders, filename, current_content, missing_msg)
+        ensure_bio_sidecar_file(&folders, filename, current_content, missing_msg)
     })
     .await
     .map_err(|e| e.to_string())??;
@@ -3255,9 +3255,10 @@ mod tests {
     }
 
     #[test]
-    fn test_prepare_bio_sidecar_errors_when_no_folder_exists() {
-        let missing = PathBuf::from("/nonexistent-luminous-bio-folder");
-        let err = prepare_bio_sidecar(
+    fn test_ensure_bio_sidecar_file_errors_when_no_folder_exists() {
+        let dir = tempfile::tempdir().unwrap();
+        let missing = dir.path().join("missing");
+        let err = ensure_bio_sidecar_file(
             &[missing],
             biomanager::ARTIST_BIO_FILENAME,
             Some("bio".to_string()),
@@ -3268,9 +3269,9 @@ mod tests {
     }
 
     #[test]
-    fn test_prepare_bio_sidecar_creates_missing_file() {
+    fn test_ensure_bio_sidecar_file_creates_missing_file() {
         let dir = tempfile::tempdir().unwrap();
-        let path = prepare_bio_sidecar(
+        let path = ensure_bio_sidecar_file(
             &[dir.path().to_path_buf()],
             biomanager::ALBUM_BIO_FILENAME,
             Some("Initial notes".to_string()),
@@ -3282,9 +3283,9 @@ mod tests {
     }
 
     #[test]
-    fn test_prepare_bio_sidecar_creates_empty_file_when_content_is_none() {
+    fn test_ensure_bio_sidecar_file_creates_empty_file_when_content_is_none() {
         let dir = tempfile::tempdir().unwrap();
-        let path = prepare_bio_sidecar(
+        let path = ensure_bio_sidecar_file(
             &[dir.path().to_path_buf()],
             biomanager::ARTIST_BIO_FILENAME,
             None,
@@ -3295,12 +3296,12 @@ mod tests {
     }
 
     #[test]
-    fn test_prepare_bio_sidecar_preserves_existing_file() {
+    fn test_ensure_bio_sidecar_file_preserves_existing_file() {
         let dir = tempfile::tempdir().unwrap();
         let existing = dir.path().join(biomanager::ARTIST_BIO_FILENAME);
         std::fs::write(&existing, "Existing bio").unwrap();
 
-        let path = prepare_bio_sidecar(
+        let path = ensure_bio_sidecar_file(
             &[dir.path().to_path_buf()],
             biomanager::ARTIST_BIO_FILENAME,
             Some("Should not overwrite".to_string()),
