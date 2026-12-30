@@ -5,108 +5,108 @@ use anyhow::Result;
 use rusqlite::params;
 
 pub(super) const LIST: &[Migration] = &[
-    Migration {
-        version: 1,
-        description: "initial schema",
-        apply: |conn| Ok(conn.execute_batch(MIGRATION_1)?),
-    },
-    Migration {
-        version: 2,
-        description: "equalizer settings",
-        apply: |conn| Ok(conn.execute_batch(MIGRATION_2)?),
-    },
-    Migration {
-        version: 3,
-        description: "unavailable flag for soft-deleted songs",
-        apply: |conn| Ok(conn.execute_batch(MIGRATION_3)?),
-    },
-    Migration {
-        version: 4,
-        description: "parametric equalizer mode",
-        apply: |conn| Ok(conn.execute_batch(MIGRATION_4)?),
-    },
-    Migration {
-        version: 5,
-        description: "loudness normalization (#77)",
-        apply: |conn| Ok(conn.execute_batch(MIGRATION_5)?),
-    },
-    Migration {
-        version: 6,
-        description: "playlist last-updated tracking",
-        apply: |conn| Ok(conn.execute_batch(MIGRATION_6)?),
-    },
-    Migration {
-        version: 7,
-        description: "VBR/CBR bitrate flag",
-        apply: |conn| Ok(conn.execute_batch(MIGRATION_7)?),
-    },
-    Migration {
-        version: 8,
-        description: "instrumental track flag (#12)",
-        apply: |conn| Ok(conn.execute_batch(MIGRATION_8)?),
-    },
-    Migration {
-        version: 9,
-        description: "auto_play flag for dynamic playlists (#26)",
-        apply: |conn| Ok(conn.execute_batch(MIGRATION_9)?),
-    },
-    Migration {
-        version: 10,
-        description: "play_history for context-aware Recently Played",
-        apply: |conn| Ok(conn.execute_batch(MIGRATION_10)?),
-    },
-    Migration {
-        version: 11,
-        description: "drop unused excluded_formats setting",
-        apply: |conn| Ok(conn.execute_batch(MIGRATION_11)?),
-    },
-    Migration {
-        version: 12,
-        description: "queue population mode for auto/dynamic playlists (#120)",
-        apply: |conn| Ok(conn.execute_batch(MIGRATION_12)?),
-    },
-    Migration {
-        version: 13,
-        description: "drop unused songs.mood column",
-        apply: |conn| Ok(conn.execute_batch(MIGRATION_13)?),
-    },
-    Migration {
-        version: 14,
-        description: "album_ratings table for independent album ratings (#242)",
-        apply: |conn| Ok(conn.execute_batch(MIGRATION_14)?),
-    },
-    Migration {
-        version: 15,
-        description: "waveforms style column for cache invalidation",
-        apply: |conn| Ok(conn.execute_batch(MIGRATION_15)?),
-    },
-    Migration {
-        version: 16,
-        description: "rename moodbars table to band_waveforms (#217, pre-1.0 rename)",
-        apply: |conn| Ok(conn.execute_batch(MIGRATION_16)?),
-    },
-    Migration {
-        version: 17,
-        description: "artist_profiles table for customizable artist website, tags, social links, bio (#473)",
-        apply: |conn| Ok(conn.execute_batch(MIGRATION_17)?),
-    },
-    Migration {
-        version: 18,
-        description: "tag_groups/tag_assignments for persisted Genres curation hierarchy (#545)",
-        apply: |conn| {
+    Migration::new(
+        1,
+        "initial schema",
+        |conn| Ok(conn.execute_batch(MIGRATION_1)?),
+    ),
+    Migration::new(
+        2,
+        "equalizer settings",
+        |conn| Ok(conn.execute_batch(MIGRATION_2)?),
+    ),
+    Migration::new(
+        3,
+        "unavailable flag for soft-deleted songs",
+        |conn| Ok(conn.execute_batch(MIGRATION_3)?),
+    ),
+    Migration::new(
+        4,
+        "parametric equalizer mode",
+        |conn| Ok(conn.execute_batch(MIGRATION_4)?),
+    ),
+    Migration::new(
+        5,
+        "loudness normalization (#77)",
+        |conn| Ok(conn.execute_batch(MIGRATION_5)?),
+    ),
+    Migration::new(
+        6,
+        "playlist last-updated tracking",
+        |conn| Ok(conn.execute_batch(MIGRATION_6)?),
+    ),
+    Migration::new(
+        7,
+        "VBR/CBR bitrate flag",
+        |conn| Ok(conn.execute_batch(MIGRATION_7)?),
+    ),
+    Migration::new(
+        8,
+        "instrumental track flag (#12)",
+        |conn| Ok(conn.execute_batch(MIGRATION_8)?),
+    ),
+    Migration::new(
+        9,
+        "auto_play flag for dynamic playlists (#26)",
+        |conn| Ok(conn.execute_batch(MIGRATION_9)?),
+    ),
+    Migration::new(
+        10,
+        "play_history for context-aware Recently Played",
+        |conn| Ok(conn.execute_batch(MIGRATION_10)?),
+    ),
+    Migration::new(
+        11,
+        "drop unused excluded_formats setting",
+        |conn| Ok(conn.execute_batch(MIGRATION_11)?),
+    ),
+    Migration::new(
+        12,
+        "queue population mode for auto/dynamic playlists (#120)",
+        |conn| Ok(conn.execute_batch(MIGRATION_12)?),
+    ),
+    Migration::new(
+        13,
+        "drop unused songs.mood column",
+        |conn| Ok(conn.execute_batch(MIGRATION_13)?),
+    ),
+    Migration::new(
+        14,
+        "album_ratings table for independent album ratings (#242)",
+        |conn| Ok(conn.execute_batch(MIGRATION_14)?),
+    ),
+    Migration::new(
+        15,
+        "waveforms style column for cache invalidation",
+        |conn| Ok(conn.execute_batch(MIGRATION_15)?),
+    ),
+    Migration::new(
+        16,
+        "rename moodbars table to band_waveforms (#217, pre-1.0 rename)",
+        |conn| Ok(conn.execute_batch(MIGRATION_16)?),
+    ),
+    Migration::new(
+        17,
+        "artist_profiles table for customizable artist website, tags, social links, bio (#473)",
+        |conn| Ok(conn.execute_batch(MIGRATION_17)?),
+    ),
+    Migration::new(
+        18,
+        "tag_groups/tag_assignments for persisted Genres curation hierarchy (#545)",
+        |conn| {
             conn.execute_batch(TAG_HIERARCHY_TABLES_SQL)?;
             seed_tag_hierarchy(conn)
         },
-    },
-    Migration {
-        version: 19,
-        description: "discard old bare-genre-name auto-playlist rows, superseded by the curated tag: convention (#548)",
-        apply: |conn| Ok(conn.execute_batch(MIGRATION_19)?),
-    },
-    Migration {
-        version: 20,
-        description: "add genresort column to songs table (#151)",
-        apply: |conn| {
+    ),
+    Migration::new(
+        19,
+        "discard old bare-genre-name auto-playlist rows, superseded by the curated tag: convention (#548)",
+        |conn| Ok(conn.execute_batch(MIGRATION_19)?),
+    ),
+    Migration::new(
+        20,
+        "add genresort column to songs table (#151)",
+        |conn| {
             let has_genresort: bool = conn
                 .prepare("SELECT 1 FROM pragma_table_info('songs') WHERE name = 'genresort'")?
                 .exists([])?;
@@ -115,21 +115,21 @@ pub(super) const LIST: &[Migration] = &[
             }
             Ok(())
         },
-    },
-    Migration {
-        version: 21,
-        description: "pinned_items table for user-curated Home shelf (#222)",
-        apply: |conn| Ok(conn.execute_batch(MIGRATION_21)?),
-    },
-    Migration {
-        version: 22,
-        description: "album_chart_history table for the weekly Top Albums chart (#662)",
-        apply: |conn| Ok(conn.execute_batch(MIGRATION_22)?),
-    },
-    Migration {
-        version: 23,
-        description: "not_included flag to exclude songs from auto/smart-playlist generation (#104)",
-        apply: |conn| {
+    ),
+    Migration::new(
+        21,
+        "pinned_items table for user-curated Home shelf (#222)",
+        |conn| Ok(conn.execute_batch(MIGRATION_21)?),
+    ),
+    Migration::new(
+        22,
+        "album_chart_history table for the weekly Top Albums chart (#662)",
+        |conn| Ok(conn.execute_batch(MIGRATION_22)?),
+    ),
+    Migration::new(
+        23,
+        "not_included flag to exclude songs from auto/smart-playlist generation (#104)",
+        |conn| {
             let has_not_included: bool = conn
                 .prepare("SELECT 1 FROM pragma_table_info('songs') WHERE name = 'not_included'")?
                 .exists([])?;
@@ -138,11 +138,11 @@ pub(super) const LIST: &[Migration] = &[
             }
             Ok(())
         },
-    },
-    Migration {
-        version: 24,
-        description: "release type/country/barcode/catalog number columns on songs table (#752)",
-        apply: |conn| {
+    ),
+    Migration::new(
+        24,
+        "release type/country/barcode/catalog number columns on songs table (#752)",
+        |conn| {
             let has_release_type: bool = conn
                 .prepare("SELECT 1 FROM pragma_table_info('songs') WHERE name = 'musicbrainz_release_type'")?
                 .exists([])?;
@@ -151,11 +151,11 @@ pub(super) const LIST: &[Migration] = &[
             }
             Ok(())
         },
-    },
-    Migration {
-        version: 25,
-        description: "nickname, icon, and color metadata columns on directories table (#124)",
-        apply: |conn| {
+    ),
+    Migration::new(
+        25,
+        "nickname, icon, and color metadata columns on directories table (#124)",
+        |conn| {
             let has_nickname: bool = conn
                 .prepare("SELECT 1 FROM pragma_table_info('directories') WHERE name = 'nickname'")?
                 .exists([])?;
@@ -164,31 +164,31 @@ pub(super) const LIST: &[Migration] = &[
             }
             Ok(())
         },
-    },
-    Migration {
-        version: 26,
-        description: "scrobble_cache table for offline scrobbles (#83)",
-        apply: |conn| Ok(conn.execute_batch(MIGRATION_26)?),
-    },
-    Migration {
-        version: 27,
-        description: "play_history song_id index and stats_exclusions table for Personal Stats (#130)",
-        apply: |conn| Ok(conn.execute_batch(MIGRATION_27)?),
-    },
-    Migration {
-        version: 28,
-        description: "context_enrichment/artist_context_enrichment cache tables for the Details pane (#23)",
-        apply: |conn| Ok(conn.execute_batch(MIGRATION_28)?),
-    },
-    Migration {
-        version: 29,
-        description: "webdav_servers and webdav_cache tables for remote WebDAV library support (#682)",
-        apply: |conn| Ok(conn.execute_batch(MIGRATION_29)?),
-    },
-    Migration {
-        version: 30,
-        description: "drop acoustid_id/acoustid_fingerprint/fingerprint columns — AcoustID support removed (#847)",
-        apply: |conn| {
+    ),
+    Migration::new(
+        26,
+        "scrobble_cache table for offline scrobbles (#83)",
+        |conn| Ok(conn.execute_batch(MIGRATION_26)?),
+    ),
+    Migration::new(
+        27,
+        "play_history song_id index and stats_exclusions table for Personal Stats (#130)",
+        |conn| Ok(conn.execute_batch(MIGRATION_27)?),
+    ),
+    Migration::new(
+        28,
+        "context_enrichment/artist_context_enrichment cache tables for the Details pane (#23)",
+        |conn| Ok(conn.execute_batch(MIGRATION_28)?),
+    ),
+    Migration::new(
+        29,
+        "webdav_servers and webdav_cache tables for remote WebDAV library support (#682)",
+        |conn| Ok(conn.execute_batch(MIGRATION_29)?),
+    ),
+    Migration::new(
+        30,
+        "drop acoustid_id/acoustid_fingerprint/fingerprint columns — AcoustID support removed (#847)",
+        |conn| {
             let has_acoustid_id: bool = conn
                 .prepare("SELECT 1 FROM pragma_table_info('songs') WHERE name = 'acoustid_id'")?
                 .exists([])?;
@@ -197,11 +197,11 @@ pub(super) const LIST: &[Migration] = &[
             }
             Ok(())
         },
-    },
-    Migration {
-        version: 31,
-        description: "nickname, icon, and color metadata columns on webdav_servers table",
-        apply: |conn| {
+    ),
+    Migration::new(
+        31,
+        "nickname, icon, and color metadata columns on webdav_servers table",
+        |conn| {
             let has_nickname: bool = conn
                 .prepare("SELECT 1 FROM pragma_table_info('webdav_servers') WHERE name = 'nickname'")?
                 .exists([])?;
@@ -210,11 +210,11 @@ pub(super) const LIST: &[Migration] = &[
             }
             Ok(())
         },
-    },
-    Migration {
-        version: 32,
-        description: "duration_secs column on play_history for the daily listening heatmap (#890)",
-        apply: |conn| {
+    ),
+    Migration::new(
+        32,
+        "duration_secs column on play_history for the daily listening heatmap (#890)",
+        |conn| {
             let has_duration_secs: bool = conn
                 .prepare("SELECT 1 FROM pragma_table_info('play_history') WHERE name = 'duration_secs'")?
                 .exists([])?;
@@ -223,11 +223,11 @@ pub(super) const LIST: &[Migration] = &[
             }
             Ok(())
         },
-    },
-    Migration {
-        version: 33,
-        description: "dynamic range columns from foo_dr.txt DR Meter logs (#57)",
-        apply: |conn| {
+    ),
+    Migration::new(
+        33,
+        "dynamic range columns from foo_dr.txt DR Meter logs (#57)",
+        |conn| {
             let has_dynamic_range: bool = conn
                 .prepare("SELECT 1 FROM pragma_table_info('songs') WHERE name = 'dynamic_range'")?
                 .exists([])?;
@@ -236,7 +236,7 @@ pub(super) const LIST: &[Migration] = &[
             }
             Ok(())
         },
-    },
+    ),
 ];
 
 // ---------------------------------------------------------------------------

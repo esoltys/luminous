@@ -5,35 +5,35 @@ use anyhow::Result;
 use rusqlite::{params, OptionalExtension};
 
 pub(super) const LIST: &[Migration] = &[
-    Migration {
-        version: 50,
-        description: "default auto_sync_enabled to 1 on webdav_servers and subsonic_servers (#1205)",
-        apply: rebuild_remote_servers_auto_sync_default,
-    },
-    Migration {
-        version: 51,
-        description: "repair folder art paths stored as relative `UNC\\...`",
-        apply: |conn| Ok(conn.execute_batch(MIGRATION_51)?),
-    },
-    Migration {
-        version: 52,
-        description: "song_lyrics_offsets table for per-song timing offset (#1237)",
-        apply: |conn| Ok(conn.execute_batch(MIGRATION_52)?),
-    },
-    Migration {
-        version: 53,
-        description: "typed, toggleable parametric EQ bands and the 'parametric' mode name (#1332)",
-        apply: migrate_parametric_band_kinds,
-    },
-    Migration {
-        version: 54,
-        description: "user EQ presets and the persisted active preset (#1335)",
-        apply: migrate_eq_presets,
-    },
-    Migration {
-        version: 55,
-        description: "independent track loved flag and favourites backfill (#1384)",
-        apply: |conn| {
+    Migration::autocommit(
+        50,
+        "default auto_sync_enabled to 1 on webdav_servers and subsonic_servers (#1205)",
+        rebuild_remote_servers_auto_sync_default,
+    ),
+    Migration::new(
+        51,
+        "repair folder art paths stored as relative `UNC\\...`",
+        |conn| Ok(conn.execute_batch(MIGRATION_51)?),
+    ),
+    Migration::new(
+        52,
+        "song_lyrics_offsets table for per-song timing offset (#1237)",
+        |conn| Ok(conn.execute_batch(MIGRATION_52)?),
+    ),
+    Migration::new(
+        53,
+        "typed, toggleable parametric EQ bands and the 'parametric' mode name (#1332)",
+        migrate_parametric_band_kinds,
+    ),
+    Migration::new(
+        54,
+        "user EQ presets and the persisted active preset (#1335)",
+        migrate_eq_presets,
+    ),
+    Migration::new(
+        55,
+        "independent track loved flag and favourites backfill (#1384)",
+        |conn| {
             let has_loved: bool = conn
                 .prepare("SELECT 1 FROM pragma_table_info('songs') WHERE name = 'loved'")?
                 .exists([])?;
@@ -42,21 +42,21 @@ pub(super) const LIST: &[Migration] = &[
             }
             Ok(())
         },
-    },
-    Migration {
-        version: 56,
-        description: "separate preamp and preset per EQ mode (#1336)",
-        apply: migrate_eq_mode_states,
-    },
-    Migration {
-        version: 57,
-        description: "artist_events_cache table for artist tour dates and concerts (#1431)",
-        apply: |conn| Ok(conn.execute_batch(MIGRATION_57)?),
-    },
-    Migration {
-        version: 58,
-        description: "webdav_dir_cache table so WebDAV sync can skip unchanged folders (#1483)",
-        apply: |conn| {
+    ),
+    Migration::new(
+        56,
+        "separate preamp and preset per EQ mode (#1336)",
+        migrate_eq_mode_states,
+    ),
+    Migration::new(
+        57,
+        "artist_events_cache table for artist tour dates and concerts (#1431)",
+        |conn| Ok(conn.execute_batch(MIGRATION_57)?),
+    ),
+    Migration::new(
+        58,
+        "webdav_dir_cache table so WebDAV sync can skip unchanged folders (#1483)",
+        |conn| {
             conn.execute_batch(MIGRATION_58)?;
             let has_last_full_listing_at: bool = conn
                 .prepare(
@@ -70,16 +70,16 @@ pub(super) const LIST: &[Migration] = &[
             }
             Ok(())
         },
-    },
-    Migration {
-        version: 59,
-        description: "strip embedded credentials from WebDAV song URLs (#1492)",
-        apply: migrate_strip_webdav_song_credentials,
-    },
-    Migration {
-        version: 60,
-        description: "webdav_cache.missed_syncs so rows for files gone from the server can be pruned (#1494)",
-        apply: |conn| {
+    ),
+    Migration::new(
+        59,
+        "strip embedded credentials from WebDAV song URLs (#1492)",
+        migrate_strip_webdav_song_credentials,
+    ),
+    Migration::new(
+        60,
+        "webdav_cache.missed_syncs so rows for files gone from the server can be pruned (#1494)",
+        |conn| {
             let has_missed_syncs: bool = conn
                 .prepare(
                     "SELECT 1 FROM pragma_table_info('webdav_cache') WHERE name = 'missed_syncs'",
@@ -92,11 +92,11 @@ pub(super) const LIST: &[Migration] = &[
             }
             Ok(())
         },
-    },
-    Migration {
-        version: 61,
-        description: "wikipedia_lang on artist_context_enrichment and critiquebrainz_lang on context_enrichment so cached context is re-fetched when the UI language changes (#1480)",
-        apply: |conn| {
+    ),
+    Migration::new(
+        61,
+        "wikipedia_lang on artist_context_enrichment and critiquebrainz_lang on context_enrichment so cached context is re-fetched when the UI language changes (#1480)",
+        |conn| {
             for (table, column) in [
                 ("artist_context_enrichment", "wikipedia_lang"),
                 ("context_enrichment", "critiquebrainz_lang"),
@@ -112,16 +112,16 @@ pub(super) const LIST: &[Migration] = &[
             }
             Ok(())
         },
-    },
-    Migration {
-        version: 62,
-        description: "songs.album_key and album-keyed tables rekeyed so albums group case-insensitively (#1752)",
-        apply: migrate_album_keys,
-    },
-    Migration {
-        version: 63,
-        description: "songs.lyrics_source column for lyrics provenance tracking (#1743)",
-        apply: |conn| {
+    ),
+    Migration::new(
+        62,
+        "songs.album_key and album-keyed tables rekeyed so albums group case-insensitively (#1752)",
+        migrate_album_keys,
+    ),
+    Migration::new(
+        63,
+        "songs.lyrics_source column for lyrics provenance tracking (#1743)",
+        |conn| {
             let has_column: bool = conn
                 .prepare("SELECT 1 FROM pragma_table_info('songs') WHERE name = 'lyrics_source'")?
                 .exists([])?;
@@ -130,26 +130,26 @@ pub(super) const LIST: &[Migration] = &[
             }
             Ok(())
         },
-    },
-    Migration {
-        version: 64,
-        description: "compound order-first index for library song sorting (#1806)",
-        apply: |conn| Ok(conn.execute_batch(MIGRATION_64)?),
-    },
-    Migration {
-        version: 65,
-        description: "invalidate webdav_cache etags for coverless WebDAV tracks so embedded art self-heals on next sync (#1823)",
-        apply: |conn| Ok(conn.execute_batch(MIGRATION_65)?),
-    },
-    Migration {
-        version: 66,
-        description: "device_profiles for portable players and removable drives (#835)",
-        apply: |conn| Ok(conn.execute_batch(MIGRATION_66)?),
-    },
-    Migration {
-        version: 67,
-        description: "device_profiles.convert_settings for sync conversion (#838)",
-        apply: |conn| {
+    ),
+    Migration::new(
+        64,
+        "compound order-first index for library song sorting (#1806)",
+        |conn| Ok(conn.execute_batch(MIGRATION_64)?),
+    ),
+    Migration::new(
+        65,
+        "invalidate webdav_cache etags for coverless WebDAV tracks so embedded art self-heals on next sync (#1823)",
+        |conn| Ok(conn.execute_batch(MIGRATION_65)?),
+    ),
+    Migration::new(
+        66,
+        "device_profiles for portable players and removable drives (#835)",
+        |conn| Ok(conn.execute_batch(MIGRATION_66)?),
+    ),
+    Migration::new(
+        67,
+        "device_profiles.convert_settings for sync conversion (#838)",
+        |conn| {
             let has_column: bool = conn
                 .prepare(
                     "SELECT 1 FROM pragma_table_info('device_profiles') WHERE name = 'convert_settings'",
@@ -162,11 +162,11 @@ pub(super) const LIST: &[Migration] = &[
             }
             Ok(())
         },
-    },
-    Migration {
-        version: 68,
-        description: "device_profiles.layout_settings for device folders and playlist files (#837)",
-        apply: |conn| {
+    ),
+    Migration::new(
+        68,
+        "device_profiles.layout_settings for device folders and playlist files (#837)",
+        |conn| {
             let has_column: bool = conn
                 .prepare(
                     "SELECT 1 FROM pragma_table_info('device_profiles') WHERE name = 'layout_settings'",
@@ -179,11 +179,11 @@ pub(super) const LIST: &[Migration] = &[
             }
             Ok(())
         },
-    },
-    Migration {
-        version: 69,
-        description: "playlists.size_limit_bytes, sort_field and sort_asc for size-capped, sorted playlists (#344)",
-        apply: |conn| {
+    ),
+    Migration::new(
+        69,
+        "playlists.size_limit_bytes, sort_field and sort_asc for size-capped, sorted playlists (#344)",
+        |conn| {
             for (column, ddl) in [
                 ("size_limit_bytes", "INTEGER"),
                 ("sort_field", "TEXT"),
@@ -202,11 +202,11 @@ pub(super) const LIST: &[Migration] = &[
             }
             Ok(())
         },
-    },
-    Migration {
-        version: 70,
-        description: "playlists.size_limit_device and device_profiles.default_name: size limits measured in a device's converted sizes (#344)",
-        apply: |conn| {
+    ),
+    Migration::new(
+        70,
+        "playlists.size_limit_device and device_profiles.default_name: size limits measured in a device's converted sizes (#344)",
+        |conn| {
             for (table, column) in [
                 ("playlists", "size_limit_device"),
                 ("device_profiles", "default_name"),
@@ -222,12 +222,12 @@ pub(super) const LIST: &[Migration] = &[
             }
             Ok(())
         },
-    },
-    Migration {
-        version: 71,
-        description: "device_sync_settings: each device's sync selection and last sync summary (#836)",
-        apply: |conn| Ok(conn.execute_batch(MIGRATION_71)?),
-    },
+    ),
+    Migration::new(
+        71,
+        "device_sync_settings: each device's sync selection and last sync summary (#836)",
+        |conn| Ok(conn.execute_batch(MIGRATION_71)?),
+    ),
 ];
 
 /// Migration 62: albums whose titles differ only in case or surrounding
