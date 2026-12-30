@@ -155,38 +155,37 @@ impl OutputRenderer {
         // The visualizers show what is playing (normalized, equalized,
         // faded) but not how loud the listener set it, so every feed taps
         // here, before volume, in the software and hardware volume paths.
-        let taps = &self.shared.visualizer;
-        if played > 0
-            && (taps.scope_enabled.load(Ordering::Relaxed)
-                || taps.pcm_enabled.load(Ordering::Relaxed))
-        {
-            scope::tap_stereo(
-                &taps.scope_buf,
-                &mut self.stereo_scratch,
-                &output[..played],
-                self.channels as usize,
-            );
-        }
-
-        let taps = &self.shared.visualizer;
-        if played > 0
-            && (taps.spectrum_enabled.load(Ordering::Relaxed)
-                || taps.detail_enabled.load(Ordering::Relaxed))
-        {
-            let channels_u = self.channels as usize;
-            self.mono_scratch.clear();
-            for chunk in output[..played].chunks(channels_u) {
-                let sum: f32 = chunk.iter().sum();
-                // Reserved to buffer_capacity up front and cleared per callback.
-                // ast-grep-ignore: audio-callback-no-alloc
-                self.mono_scratch.push(sum / self.channels as f32);
+        // Skip all taps if a device reports 0 channels (matching
+        // `scope::tap_stereo`'s invariant): avoids panicking in `chunks(0)`
+        // and avoids pushing synthetic samples for an unknown layout.
+        let raw_channels = usize::from(self.channels);
+        if played > 0 && raw_channels > 0 {
+            let taps = &self.shared.visualizer;
+            if taps.scope_enabled.load(Ordering::Relaxed)
+                || taps.pcm_enabled.load(Ordering::Relaxed)
+            {
+                scope::tap_stereo(
+                    &taps.scope_buf,
+                    &mut self.stereo_scratch,
+                    &output[..played],
+                    raw_channels,
+                );
             }
-            // Fixed-size ring buffer: overwrites the oldest samples, never allocates.
-            // ast-grep-ignore: audio-callback-no-alloc
-            self.shared
-                .visualizer
-                .visualizer_buf
-                .push(&self.mono_scratch);
+
+            if taps.spectrum_enabled.load(Ordering::Relaxed)
+                || taps.detail_enabled.load(Ordering::Relaxed)
+            {
+                self.mono_scratch.clear();
+                for chunk in output[..played].chunks(raw_channels) {
+                    let sum: f32 = chunk.iter().sum();
+                    // Reserved to buffer_capacity up front and cleared per callback.
+                    // ast-grep-ignore: audio-callback-no-alloc
+                    self.mono_scratch.push(sum / raw_channels as f32);
+                }
+                // Fixed-size ring buffer: overwrites the oldest samples, never allocates.
+                // ast-grep-ignore: audio-callback-no-alloc
+                taps.visualizer_buf.push(&self.mono_scratch);
+            }
         }
 
         // 4) Master volume: bypassed when hardware volume is active (keeps samples bit-perfect)
