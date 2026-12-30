@@ -801,24 +801,10 @@ fn write_bio_sidecar(folders: &[PathBuf], filename: &str, update: &SidecarUpdate
     }
 }
 
-/// Builds the text to write to `artist.md`: the bio verbatim, without
-/// metadata sections. Tags and links stay in the database only.
-fn build_artist_md_content(profile: &ArtistProfile) -> Option<String> {
-    profile
-        .bio
-        .as_deref()
-        .map(str::trim)
-        .filter(|s| !s.is_empty())
-        .map(ToString::to_string)
-}
-
-/// Same as `build_artist_md_content`, for `album.md`. The description verbatim,
-/// without metadata sections. Links stay in the database only.
-fn build_album_md_content(profile: &AlbumProfile) -> Option<String> {
-    profile
-        .description
-        .as_deref()
-        .map(str::trim)
+/// Returns the trimmed text if non-empty, used to mirror profile bio and
+/// description prose verbatim to `artist.md` / `album.md` sidecars.
+fn non_empty_trimmed(text: Option<&str>) -> Option<String> {
+    text.map(str::trim)
         .filter(|s| !s.is_empty())
         .map(ToString::to_string)
 }
@@ -875,8 +861,8 @@ fn save_artist_profile_with_sidecar(
     let saved = crate::profiles::set_artist_profile(conn, profile)?;
 
     let update = SidecarUpdate::between(
-        build_artist_md_content(&stored),
-        build_artist_md_content(&saved),
+        non_empty_trimmed(stored.bio.as_deref()),
+        non_empty_trimmed(saved.bio.as_deref()),
     );
     if update != SidecarUpdate::Keep {
         let folders = crate::artist_folder::artist_folders(conn, &saved.artist_key)?;
@@ -1122,8 +1108,8 @@ fn save_album_profile_with_sidecar(
     let saved = crate::profiles::set_album_profile(conn, profile)?;
 
     let update = SidecarUpdate::between(
-        build_album_md_content(&stored),
-        build_album_md_content(&saved),
+        non_empty_trimmed(stored.description.as_deref()),
+        non_empty_trimmed(saved.description.as_deref()),
     );
     if update != SidecarUpdate::Keep {
         let folders = scanner
@@ -1182,6 +1168,62 @@ pub async fn get_all_album_profiles(
         .map_err(|e| e.to_string())
 }
 
+/// Resolves a bio sidecar path and writes `current_content` via
+/// [`biomanager::write_bio`] when the file does not exist yet. Performs
+/// synchronous filesystem I/O and must be called from a blocking thread.
+fn prepare_bio_sidecar(
+    folders: &[PathBuf],
+    filename: &str,
+    current_content: Option<String>,
+    missing_msg: &str,
+) -> Result<PathBuf, String> {
+    let sidecar_path =
+        bio_sidecar_path(folders, filename).ok_or_else(|| missing_msg.to_string())?;
+
+    if !sidecar_path.exists() {
+        let dir = sidecar_path
+            .parent()
+            .ok_or_else(|| missing_msg.to_string())?;
+        let content_to_write = current_content.unwrap_or_default();
+        biomanager::write_bio(dir, filename, &content_to_write).map_err(|e| e.to_string())?;
+    }
+
+    Ok(sidecar_path)
+}
+
+/// Ensures the sidecar file exists (on a blocking thread) and opens it in the
+/// OS default editor.
+async fn open_bio_sidecar(
+    app: &AppHandle,
+    folders: Vec<PathBuf>,
+    filename: &'static str,
+    current_content: Option<String>,
+    missing_msg: &'static str,
+) -> Result<String, String> {
+    let sidecar_path = tokio::task::spawn_blocking(move || {
+        prepare_bio_sidecar(&folders, filename, current_content, missing_msg)
+    })
+    .await
+    .map_err(|e| e.to_string())??;
+
+    let path_str = sidecar_path.to_string_lossy().to_string();
+    app.opener()
+        .open_path(&path_str, None::<&str>)
+        .map_err(|e| e.to_string())?;
+
+    Ok(path_str)
+}
+
+/// Reads the first matching bio sidecar file on a blocking thread.
+async fn read_bio_sidecar_blocking(
+    folders: Vec<PathBuf>,
+    filename: &'static str,
+) -> Result<Option<String>, String> {
+    tokio::task::spawn_blocking(move || read_bio_sidecar(&folders, filename))
+        .await
+        .map_err(|e| e.to_string())
+}
+
 /// Opens an artist's `artist.md` bio sidecar file in the OS default editor.
 /// If the file does not exist yet on disk, writes `current_content` first.
 #[tauri::command]
@@ -1197,23 +1239,14 @@ pub async fn open_artist_bio_file(
     .await
     .map_err(|e| e.to_string())?;
 
-    let sidecar_path = bio_sidecar_path(&folders, biomanager::ARTIST_BIO_FILENAME)
-        .ok_or_else(|| "No folder on disk belongs to this artist alone.".to_string())?;
-
-    if !sidecar_path.exists() {
-        if let Some(parent) = sidecar_path.parent() {
-            let _ = std::fs::create_dir_all(parent);
-        }
-        let content_to_write = current_content.unwrap_or_default();
-        std::fs::write(&sidecar_path, content_to_write).map_err(|e| e.to_string())?;
-    }
-
-    let path_str = sidecar_path.to_string_lossy().to_string();
-    app.opener()
-        .open_path(&path_str, None::<&str>)
-        .map_err(|e| e.to_string())?;
-
-    Ok(path_str)
+    open_bio_sidecar(
+        &app,
+        folders,
+        biomanager::ARTIST_BIO_FILENAME,
+        current_content,
+        "No folder on disk belongs to this artist alone.",
+    )
+    .await
 }
 
 /// Reads the current content of an artist's `artist.md` sidecar file from disk.
@@ -1228,7 +1261,7 @@ pub async fn read_artist_bio_file(
     .await
     .map_err(|e| e.to_string())?;
 
-    Ok(read_bio_sidecar(&folders, biomanager::ARTIST_BIO_FILENAME))
+    read_bio_sidecar_blocking(folders, biomanager::ARTIST_BIO_FILENAME).await
 }
 
 /// Opens an album's `album.md` bio sidecar file in the OS default editor.
@@ -1246,23 +1279,14 @@ pub async fn open_album_bio_file(
     .await
     .map_err(|e| e.to_string())?;
 
-    let sidecar_path = bio_sidecar_path(&folders, biomanager::ALBUM_BIO_FILENAME)
-        .ok_or_else(|| "No folder on disk for this album.".to_string())?;
-
-    if !sidecar_path.exists() {
-        if let Some(parent) = sidecar_path.parent() {
-            let _ = std::fs::create_dir_all(parent);
-        }
-        let content_to_write = current_content.unwrap_or_default();
-        std::fs::write(&sidecar_path, content_to_write).map_err(|e| e.to_string())?;
-    }
-
-    let path_str = sidecar_path.to_string_lossy().to_string();
-    app.opener()
-        .open_path(&path_str, None::<&str>)
-        .map_err(|e| e.to_string())?;
-
-    Ok(path_str)
+    open_bio_sidecar(
+        &app,
+        folders,
+        biomanager::ALBUM_BIO_FILENAME,
+        current_content,
+        "No folder on disk for this album.",
+    )
+    .await
 }
 
 /// Reads the current content of an album's `album.md` sidecar file from disk.
@@ -1277,7 +1301,7 @@ pub async fn read_album_bio_file(
     .await
     .map_err(|e| e.to_string())?;
 
-    Ok(read_bio_sidecar(&folders, biomanager::ALBUM_BIO_FILENAME))
+    read_bio_sidecar_blocking(folders, biomanager::ALBUM_BIO_FILENAME).await
 }
 
 /// Shared domain blacklist for external links (artist social links, album release links).
@@ -3220,73 +3244,71 @@ mod tests {
     }
 
     #[test]
-    fn test_build_artist_md_content_none_when_profile_is_empty() {
-        let profile = ArtistProfile {
-            artist_key: "Empty Artist".to_string(),
-            ..Default::default()
-        };
-        assert_eq!(build_artist_md_content(&profile), None);
-    }
-
-    #[test]
-    fn test_build_artist_md_content_bio_only_has_no_links_or_tags_section() {
-        let profile = ArtistProfile {
-            artist_key: "Solo Artist".to_string(),
-            bio: Some("A short bio.".to_string()),
-            ..Default::default()
-        };
+    fn test_non_empty_trimmed() {
+        assert_eq!(non_empty_trimmed(None), None);
+        assert_eq!(non_empty_trimmed(Some("")), None);
+        assert_eq!(non_empty_trimmed(Some("   \n\t  ")), None);
         assert_eq!(
-            build_artist_md_content(&profile),
+            non_empty_trimmed(Some("  A short bio.  \n")),
             Some("A short bio.".to_string())
         );
     }
 
     #[test]
-    fn test_build_artist_md_content_includes_only_bio_without_tags_or_links() {
-        let profile = ArtistProfile {
-            artist_key: "Shania Twain".to_string(),
-            bio: Some("Canadian singer-songwriter.".to_string()),
-            website: Some("https://www.shaniatwain.com".to_string()),
-            tags: vec!["pop".to_string(), "country".to_string()],
-            social_links: vec![
-                ArtistSocialLink {
-                    platform: "instagram".to_string(),
-                    handle_or_url: "@shaniatwain".to_string(),
-                },
-                ArtistSocialLink {
-                    platform: "youtube".to_string(),
-                    handle_or_url: "https://youtube.com/@ShaniaTwain".to_string(),
-                },
-            ],
-            musicbrainz_artist_id: None,
-            fetched_image_filename: None,
-            fetched_image_source: None,
-            details_fetched: false,
-            image_fetched: false,
-            ..Default::default()
-        };
-
-        let content = build_artist_md_content(&profile).unwrap();
-        assert_eq!(content, "Canadian singer-songwriter.");
+    fn test_prepare_bio_sidecar_errors_when_no_folder_exists() {
+        let missing = PathBuf::from("/nonexistent-luminous-bio-folder");
+        let err = prepare_bio_sidecar(
+            &[missing],
+            biomanager::ARTIST_BIO_FILENAME,
+            Some("bio".to_string()),
+            "No folder on disk belongs to this artist alone.",
+        )
+        .unwrap_err();
+        assert_eq!(err, "No folder on disk belongs to this artist alone.");
     }
 
     #[test]
-    fn test_build_album_md_content_includes_only_description_without_links() {
-        let profile = AlbumProfile {
-            album_key: "Come On Over".to_string(),
-            artist_key: Some("Shania Twain".to_string()),
-            description: Some("Iconic 1997 studio album.".to_string()),
-            website: Some("https://shaniatwain.com/music/come-on-over".to_string()),
-            links: vec![AlbumLink {
-                platform: "discogs".to_string(),
-                handle_or_url: "https://www.discogs.com/master/132556".to_string(),
-            }],
-            details_fetched: false,
-            ..Default::default()
-        };
+    fn test_prepare_bio_sidecar_creates_missing_file() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = prepare_bio_sidecar(
+            &[dir.path().to_path_buf()],
+            biomanager::ALBUM_BIO_FILENAME,
+            Some("Initial notes".to_string()),
+            "No folder on disk for this album.",
+        )
+        .unwrap();
+        assert_eq!(path, dir.path().join(biomanager::ALBUM_BIO_FILENAME));
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), "Initial notes");
+    }
 
-        let content = build_album_md_content(&profile).unwrap();
-        assert_eq!(content, "Iconic 1997 studio album.");
+    #[test]
+    fn test_prepare_bio_sidecar_creates_empty_file_when_content_is_none() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = prepare_bio_sidecar(
+            &[dir.path().to_path_buf()],
+            biomanager::ARTIST_BIO_FILENAME,
+            None,
+            "missing",
+        )
+        .unwrap();
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), "");
+    }
+
+    #[test]
+    fn test_prepare_bio_sidecar_preserves_existing_file() {
+        let dir = tempfile::tempdir().unwrap();
+        let existing = dir.path().join(biomanager::ARTIST_BIO_FILENAME);
+        std::fs::write(&existing, "Existing bio").unwrap();
+
+        let path = prepare_bio_sidecar(
+            &[dir.path().to_path_buf()],
+            biomanager::ARTIST_BIO_FILENAME,
+            Some("Should not overwrite".to_string()),
+            "missing",
+        )
+        .unwrap();
+        assert_eq!(path, existing);
+        assert_eq!(std::fs::read_to_string(&existing).unwrap(), "Existing bio");
     }
 
     #[test]
@@ -3475,15 +3497,6 @@ mod tests {
         );
         assert!(merged.logo_fetched);
         assert!(!merged.background_fetched);
-    }
-
-    #[test]
-    fn test_build_album_md_content_none_when_profile_is_empty() {
-        let profile = AlbumProfile {
-            album_key: "Empty Album".to_string(),
-            ..Default::default()
-        };
-        assert_eq!(build_album_md_content(&profile), None);
     }
 
     #[tokio::test]
