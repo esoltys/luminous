@@ -153,14 +153,12 @@
               type="button"
               onclick={() => themeStore.setTheme(theme.id)}
               aria-pressed={themeStore.activeThemeId === theme.id}
-              aria-label={theme.isCustom
-                ? theme.name
-                : i18n.t("themes." + theme.id, {}, theme.name)}
+              aria-label={i18n.t("themes." + theme.id, {}, theme.name)}
               class="absolute inset-0 rounded-[10px] cursor-pointer"
             ></button>
             <div class="flex items-center justify-between w-full">
               <span class="font-semibold text-sm text-brand-text-primary flex items-center gap-1.5">
-                {theme.isCustom ? theme.name : i18n.t("themes." + theme.id, {}, theme.name)}
+                {i18n.t("themes." + theme.id, {}, theme.name)}
               </span>
             </div>
             {#if theme.id === "system"}
@@ -193,9 +191,10 @@
       </h4>
       <div class="grid grid-cols-[repeat(auto-fill,minmax(160px,1fr))] gap-4">
         {#each STATIC_PREDEFINED_THEMES as theme}
-          {const previewColors = $derived(getPreviewColors(theme))}
           <button
+            type="button"
             onclick={() => themeStore.setTheme(theme.id)}
+            aria-pressed={themeStore.activeThemeId === theme.id}
             class="bg-brand-main/50 border-2 rounded-xl p-3.5 flex flex-col items-start gap-3 text-start transition-colors duration-200 group hover:border-brand-accent/40 w-full overflow-hidden relative {themeStore.activeThemeId ===
             theme.id
               ? 'border-brand-accent shadow-md shadow-brand-accent/5'
@@ -205,10 +204,10 @@
               <span
                 class="font-semibold text-sm text-brand-text-primary flex items-center gap-1.5 truncate"
               >
-                {theme.isCustom ? theme.name : i18n.t("themes." + theme.id, {}, theme.name)}
+                {i18n.t("themes." + theme.id, {}, theme.name)}
               </span>
             </div>
-            <ThemePreview colors={previewColors} />
+            <ThemePreview colors={theme.colors} />
           </button>
         {/each}
       </div>
