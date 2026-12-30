@@ -1190,7 +1190,7 @@ fn repath_mapped_folder(conn: &Connection, covers_dir: &Path, from: &str, to: &s
                 }
             }
             Some(_) => (
-                crate::covermanager::CoverManager::scan_folder_art_static(Path::new(&new_path))
+                crate::covermanager::CoverManager::scan_folder_art(Path::new(&new_path))
                     .map(|p| p.to_string_lossy().to_string()),
                 false,
             ),

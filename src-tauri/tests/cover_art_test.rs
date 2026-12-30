@@ -34,9 +34,7 @@ fn test_extract_embedded_cover_art_on_library_scan() {
         .extract_embedded_art(&song_path, "Artist One", "Album Gold")
         .expect("extract_embedded_art failed")
         .or_else(|| {
-            cover_manager
-                .scan_folder_art(&song_path)
-                .map(|p| p.to_string_lossy().to_string())
+            CoverManager::scan_folder_art(&song_path).map(|p| p.to_string_lossy().to_string())
         });
 
     assert!(resolved_filename.is_some());
@@ -71,7 +69,6 @@ fn test_extract_embedded_cover_art_on_library_scan() {
 fn test_scan_folder_for_cover_art() {
     let temp_dir = tempfile::tempdir().expect("failed to create temp dir");
     let db = Arc::new(Database::new(temp_dir.path().to_path_buf()).expect("failed to init db"));
-    let cover_manager = CoverManager::new(Arc::clone(&db), temp_dir.path().to_path_buf());
     let song_id = 1i64;
 
     let song_path = temp_dir.path().join("song_gamma.flac");
@@ -92,9 +89,7 @@ fn test_scan_folder_for_cover_art() {
     )
     .unwrap();
 
-    let found = cover_manager
-        .scan_folder_art(&song_path)
-        .expect("scan_folder_art found nothing");
+    let found = CoverManager::scan_folder_art(&song_path).expect("scan_folder_art found nothing");
     assert!(found.to_string_lossy().contains("cover.jpg"));
 
     conn.execute(

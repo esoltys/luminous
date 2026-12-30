@@ -1729,7 +1729,7 @@ pub fn execute_apply(
         let to_path = Path::new(&to_path_str);
         let mut new_art_auto: Option<String> = None;
 
-        if let Some(folder_art_path) = CoverManager::scan_folder_art_static(to_path) {
+        if let Some(folder_art_path) = CoverManager::scan_folder_art(to_path) {
             new_art_auto = Some(folder_art_path.to_string_lossy().to_string());
         } else if let Some(cm) = cover_manager {
             if let Ok((artist, album, art_embedded)) = conn.query_row(

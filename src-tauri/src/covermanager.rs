@@ -1478,9 +1478,7 @@ impl CoverManager {
         }
 
         // Never overwrite existing folder art or existing cover.jpg
-        if Self::scan_folder_art_static(audio_path).is_some()
-            || album_dir.join("cover.jpg").exists()
-        {
+        if Self::scan_folder_art(audio_path).is_some() || album_dir.join("cover.jpg").exists() {
             return None;
         }
 
@@ -1660,51 +1658,6 @@ impl CoverManager {
         Some(target_path)
     }
 
-    /// Attempt to write an `artist.jpg` sidecar file into the artist's folder:
-    /// Returns `Some(PathBuf)` if written, or `None` if skipped/failed/disabled (#1274).
-    pub fn try_save_artist_portrait_sidecar(
-        &self,
-        artist_name: &str,
-        raw_data: &[u8],
-    ) -> Option<PathBuf> {
-        self.save_artist_sidecar(
-            ArtistSidecarKind::Portrait,
-            artist_name,
-            raw_data,
-            SidecarOverwritePolicy::SkipIfExists,
-        )
-    }
-
-    /// Attempt to write a `logo.png` (or `.jpg`) sidecar file into the artist's folder:
-    /// Returns `Some(PathBuf)` if written, or `None` if skipped/failed/disabled (#1274).
-    pub fn try_save_band_logo_sidecar(
-        &self,
-        artist_name: &str,
-        raw_data: &[u8],
-    ) -> Option<PathBuf> {
-        self.save_artist_sidecar(
-            ArtistSidecarKind::Logo,
-            artist_name,
-            raw_data,
-            SidecarOverwritePolicy::SkipIfExists,
-        )
-    }
-
-    /// Attempt to write a `banner.jpg` (or `.png`) sidecar file into the artist's folder:
-    /// Returns `Some(PathBuf)` if written, or `None` if skipped/failed/disabled (#1274).
-    pub fn try_save_fanart_banner_sidecar(
-        &self,
-        artist_name: &str,
-        raw_data: &[u8],
-    ) -> Option<PathBuf> {
-        self.save_artist_sidecar(
-            ArtistSidecarKind::Banner,
-            artist_name,
-            raw_data,
-            SidecarOverwritePolicy::SkipIfExists,
-        )
-    }
-
     /// Save the file's best embedded tag picture (if any) to the covers
     /// cache and return its cache filename. Returns `Ok(None)` — not an
     /// error — when the file has no tag or the tag has no picture; callers
@@ -1801,10 +1754,11 @@ impl CoverManager {
     /// Look for a same-named-by-convention image file (`cover.jpg`,
     /// `folder.png`, etc.) next to `audio_path` and return its path, or
     /// `None` if no match exists or the folder mixes albums (the image can't
-    /// be any one of them's cover; those songs use embedded art instead). Doesn't copy into the covers cache — the returned path is used
-    /// directly (see `get_cover_art_path`).
-    pub fn scan_folder_art(&self, audio_path: &Path) -> Option<PathBuf> {
-        Self::scan_folder_art_static(audio_path)
+    /// be any one of them's cover; those songs use embedded art instead).
+    /// Doesn't copy into the covers cache — the returned path is used directly
+    /// (see `get_cover_art_path`).
+    pub fn scan_folder_art(audio_path: &Path) -> Option<PathBuf> {
+        Self::folder_cover_in(audio_path.parent()?)
     }
 
     /// Resolves folder art for `audio_path` from paths already collected during
@@ -1817,13 +1771,6 @@ impl CoverManager {
         let parent_dir = audio_path.parent()?;
         let art_path = folder_art_by_dir.get(parent_dir)?;
         folder_holds_one_album(parent_dir).then_some(art_path)
-    }
-
-    /// Same as `scan_folder_art`, callable without a `CoverManager`
-    /// instance — used by `organizer.rs` after relocating a file, where no
-    /// manager is in scope.
-    pub fn scan_folder_art_static(audio_path: &Path) -> Option<PathBuf> {
-        Self::folder_cover_in(audio_path.parent()?)
     }
 
     /// The cover file of the folder `parent_dir`, or `None` if it has none or
@@ -2809,7 +2756,7 @@ mod tests {
         std::fs::write(&audio_path, b"fake audio").unwrap();
         std::fs::write(&cover_path, b"RIFF....WEBPVP8 ").unwrap();
 
-        let found = CoverManager::scan_folder_art_static(&audio_path);
+        let found = CoverManager::scan_folder_art(&audio_path);
         assert!(found.is_some());
         assert_eq!(found.unwrap().extension().unwrap(), "webp");
 
@@ -2860,7 +2807,7 @@ mod tests {
         let expected = temp_dir.path().join("folder.gif");
 
         assert_eq!(
-            CoverManager::scan_folder_art_static(&audio_path),
+            CoverManager::scan_folder_art(&audio_path),
             Some(expected.clone())
         );
         let stack = scan_extended_artwork(&audio_path, None).sorted();
@@ -3850,7 +3797,7 @@ mod tests {
     }
 
     #[test]
-    fn test_try_save_artist_portrait_sidecar() {
+    fn test_save_artist_portrait_sidecar() {
         let temp_dir_guard = unique_temp_dir("save_artist_sidecar");
         let temp_dir = temp_dir_guard.path().to_path_buf();
         let db = Arc::new(Database::new(temp_dir.clone()).unwrap());
@@ -3884,7 +3831,12 @@ mod tests {
 
         // 1. Off by default
         assert_eq!(
-            manager.try_save_artist_portrait_sidecar("Band", raw_art),
+            manager.save_artist_sidecar(
+                ArtistSidecarKind::Portrait,
+                "Band",
+                raw_art,
+                SidecarOverwritePolicy::SkipIfExists,
+            ),
             None
         );
         assert!(!artist_dir.join("artist.jpg").exists());
@@ -3896,12 +3848,22 @@ mod tests {
         )
         .unwrap();
 
-        let written = manager.try_save_artist_portrait_sidecar("Band", raw_art);
+        let written = manager.save_artist_sidecar(
+            ArtistSidecarKind::Portrait,
+            "Band",
+            raw_art,
+            SidecarOverwritePolicy::SkipIfExists,
+        );
         assert_eq!(written, Some(artist_dir.join("artist.jpg")));
         assert!(artist_dir.join("artist.jpg").exists());
 
         // 3. Never overwrite existing portrait
-        let written_again = manager.try_save_artist_portrait_sidecar("Band", raw_art);
+        let written_again = manager.save_artist_sidecar(
+            ArtistSidecarKind::Portrait,
+            "Band",
+            raw_art,
+            SidecarOverwritePolicy::SkipIfExists,
+        );
         assert_eq!(written_again, None);
 
         // 4. A portrait in any of the artist's folders counts: writing one
@@ -3916,7 +3878,12 @@ mod tests {
             .unwrap();
         }
         assert_eq!(
-            manager.try_save_artist_portrait_sidecar("Band", raw_art),
+            manager.save_artist_sidecar(
+                ArtistSidecarKind::Portrait,
+                "Band",
+                raw_art,
+                SidecarOverwritePolicy::SkipIfExists,
+            ),
             None
         );
         assert!(!other_album.with_file_name("artist.jpg").exists());
@@ -4024,7 +3991,7 @@ mod tests {
     }
 
     #[test]
-    fn test_try_save_band_logo_sidecar() {
+    fn test_save_band_logo_sidecar() {
         let temp_dir_guard = unique_temp_dir("save_logo_sidecar");
         let temp_dir = temp_dir_guard.path().to_path_buf();
         let db = Arc::new(Database::new(temp_dir.clone()).unwrap());
@@ -4056,7 +4023,15 @@ mod tests {
         let png_bytes = &[0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0x00, 0x00];
 
         // 1. Off by default
-        assert_eq!(manager.try_save_band_logo_sidecar("Band", png_bytes), None);
+        assert_eq!(
+            manager.save_artist_sidecar(
+                ArtistSidecarKind::Logo,
+                "Band",
+                png_bytes,
+                SidecarOverwritePolicy::SkipIfExists,
+            ),
+            None
+        );
         assert!(!artist_dir.join("logo.png").exists());
 
         // 2. Enable
@@ -4066,17 +4041,27 @@ mod tests {
         )
         .unwrap();
 
-        let written = manager.try_save_band_logo_sidecar("Band", png_bytes);
+        let written = manager.save_artist_sidecar(
+            ArtistSidecarKind::Logo,
+            "Band",
+            png_bytes,
+            SidecarOverwritePolicy::SkipIfExists,
+        );
         assert_eq!(written, Some(artist_dir.join("logo.png")));
         assert!(artist_dir.join("logo.png").exists());
 
         // 3. Never overwrite existing logo
-        let written_again = manager.try_save_band_logo_sidecar("Band", png_bytes);
+        let written_again = manager.save_artist_sidecar(
+            ArtistSidecarKind::Logo,
+            "Band",
+            png_bytes,
+            SidecarOverwritePolicy::SkipIfExists,
+        );
         assert_eq!(written_again, None);
     }
 
     #[test]
-    fn test_try_save_fanart_banner_sidecar() {
+    fn test_save_fanart_banner_sidecar() {
         let temp_dir_guard = unique_temp_dir("save_banner_sidecar");
         let temp_dir = temp_dir_guard.path().to_path_buf();
         let db = Arc::new(Database::new(temp_dir.clone()).unwrap());
@@ -4110,7 +4095,12 @@ mod tests {
 
         // 1. Off by default
         assert_eq!(
-            manager.try_save_fanart_banner_sidecar("Band", raw_art),
+            manager.save_artist_sidecar(
+                ArtistSidecarKind::Banner,
+                "Band",
+                raw_art,
+                SidecarOverwritePolicy::SkipIfExists,
+            ),
             None
         );
         assert!(!artist_dir.join("banner.jpg").exists());
@@ -4122,12 +4112,22 @@ mod tests {
         )
         .unwrap();
 
-        let written = manager.try_save_fanart_banner_sidecar("Band", raw_art);
+        let written = manager.save_artist_sidecar(
+            ArtistSidecarKind::Banner,
+            "Band",
+            raw_art,
+            SidecarOverwritePolicy::SkipIfExists,
+        );
         assert_eq!(written, Some(artist_dir.join("banner.jpg")));
         assert!(artist_dir.join("banner.jpg").exists());
 
         // 3. Never overwrite existing banner
-        let written_again = manager.try_save_fanart_banner_sidecar("Band", raw_art);
+        let written_again = manager.save_artist_sidecar(
+            ArtistSidecarKind::Banner,
+            "Band",
+            raw_art,
+            SidecarOverwritePolicy::SkipIfExists,
+        );
         assert_eq!(written_again, None);
     }
 
