@@ -872,10 +872,7 @@ pub fn run() {
             }
 
             // Before anything reads a saved sign-in or holds another database
-            // connection (#3406). Runs synchronously so migrating plaintext
-            // columns can't race a concurrent `secrets::write`, and so the
-            // one-time `VACUUM; PRAGMA wal_checkpoint(TRUNCATE);` runs without
-            // write-lock contention or skipped WAL truncation.
+            // connection (#3406); see `secrets::migrate`.
             if crate::paths::resolve_app_data_dir_info(app).is_portable {
                 secrets::keep_in_database();
             } else if writable {
