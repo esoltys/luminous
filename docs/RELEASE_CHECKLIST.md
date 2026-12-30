@@ -50,7 +50,7 @@ The capture scripts apply these. Use the same ones for any picture you take by h
 | Picture | Sorted by |
 | --- | --- |
 | Songs | Year, newest first |
-| Albums | Year, oldest first |
+| Albums | Year, newest first |
 | Artists | Name, A to Z |
 | Advanced search | Title, A to Z |
 | Auto playlists (Store) | Date added, newest first |
