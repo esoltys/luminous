@@ -8,6 +8,9 @@
   are fetched once on open via `get_songs_by_album` so every guard (remote-only Picard,
   local lossless Verify, release-group MBID tooltips) matches `AlbumDetailView` before
   the user clicks.
+
+  `onShare` does not call `onClose()` so the host can hide `<ContextMenu>` while keeping
+  its share modal mounted.
 -->
 <script lang="ts">
   import { menuSongs } from "../utils/menuSongs.svelte";
@@ -48,7 +51,7 @@
     retrieveAlbumDetailsTask,
   } from "../utils/albumDetails";
   import { openExternalUrl } from "../utils/openExternalUrl";
-  import { openInPicard } from "../utils/picard";
+  import { openInPicard, picardDisabledTooltip } from "../utils/picard";
   import { isRemoteSource } from "../utils/remoteSource";
   import AddToDeviceMenuItem from "./AddToDeviceMenuItem.svelte";
   import AddToPlaylistSubmenu from "./AddToPlaylistSubmenu.svelte";
@@ -223,13 +226,6 @@
     await statsExclusionsStore.toggleWithToast("album", albumName);
   }
 
-  const picardTooltip = $derived(
-    !picardStore.available
-      ? i18n.t("picard.notFoundTooltip")
-      : allRemote
-        ? i18n.t("picard.remoteNotSupportedTooltip")
-        : undefined,
-  );
   const noMbidTooltip = $derived(
     i18n.t(
       "albumDetail.retrieveAlbumDetailsNoMbidTooltip",
@@ -373,7 +369,7 @@
     icon={OpenInPicard}
     label={i18n.t("picard.openInPicard")}
     disabled={songsUnavailable || !picardStore.available || allRemote}
-    title={picardTooltip}
+    title={picardDisabledTooltip(allRemote)}
     onclick={async () => {
       if (onOpenInPicard) {
         onOpenInPicard();

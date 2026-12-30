@@ -1,6 +1,18 @@
 import { invoke } from "@tauri-apps/api/core";
 import { i18n } from "../stores/i18n.svelte";
+import { picardStore } from "../stores/picard.svelte";
 import { showError } from "./actionError";
+
+/**
+ * Tooltip explaining why "Open in Picard" is disabled, or `undefined` when
+ * the action can run. Unavailable Picard takes precedence over remote-only
+ * selections.
+ */
+export function picardDisabledTooltip(allRemote: boolean): string | undefined {
+  if (!picardStore.available) return i18n.t("picard.notFoundTooltip");
+  if (allRemote) return i18n.t("picard.remoteNotSupportedTooltip");
+  return undefined;
+}
 
 /**
  * Launches MusicBrainz Picard with the given songs' files (#367) — a

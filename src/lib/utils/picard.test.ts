@@ -1,11 +1,37 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { invoke } from "@tauri-apps/api/core";
+import { i18n } from "../stores/i18n.svelte";
 import { toastStore } from "../stores/toast.svelte";
-import { openInPicard } from "./picard";
+import { picardStore } from "../stores/picard.svelte";
+import { openInPicard, picardDisabledTooltip } from "./picard";
 
 vi.mock("../stores/toast.svelte", () => ({
   toastStore: { show: vi.fn(), error: vi.fn() },
 }));
+
+describe("picardDisabledTooltip", () => {
+  beforeEach(() => {
+    picardStore.path = "/usr/bin/picard";
+  });
+
+  it("returns the not-found tooltip when Picard is unavailable", () => {
+    picardStore.path = null;
+    expect(picardDisabledTooltip(false)).toBe(i18n.t("picard.notFoundTooltip"));
+  });
+
+  it("prefers the not-found tooltip over the remote-only tooltip when Picard is unavailable", () => {
+    picardStore.path = null;
+    expect(picardDisabledTooltip(true)).toBe(i18n.t("picard.notFoundTooltip"));
+  });
+
+  it("returns the remote-not-supported tooltip when Picard is available and all tracks are remote", () => {
+    expect(picardDisabledTooltip(true)).toBe(i18n.t("picard.remoteNotSupportedTooltip"));
+  });
+
+  it("returns undefined when Picard is available and at least one track is local", () => {
+    expect(picardDisabledTooltip(false)).toBeUndefined();
+  });
+});
 
 describe("openInPicard", () => {
   beforeEach(() => {

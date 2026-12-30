@@ -32,6 +32,7 @@
   import type { AutoPlaylistItem, Playlist, Song } from "../types";
   import { autoPlaylistRefKeyFor } from "../types";
   import { formatStorageSize } from "../utils/formatters";
+  import { picardDisabledTooltip } from "../utils/picard";
   import {
     addAutoPlaylistToQueue,
     fetchAutoPlaylistSongs,
@@ -276,11 +277,7 @@
       (songs !== undefined && songs.length === 0) ||
       !picardStore.available ||
       picardTargets.every(isRemoteSource)}
-    title={!picardStore.available
-      ? i18n.t("picard.notFoundTooltip")
-      : picardTargets.length > 0 && picardTargets.every(isRemoteSource)
-        ? i18n.t("picard.remoteNotSupportedTooltip")
-        : undefined}
+    title={picardDisabledTooltip(picardTargets.length > 0 && picardTargets.every(isRemoteSource))}
   />
 {/if}
 

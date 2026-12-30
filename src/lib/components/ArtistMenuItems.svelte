@@ -8,6 +8,9 @@
   are fetched once on open via `get_songs_by_artist` so every guard (remote-only Picard,
   empty artist, MusicBrainz artist ID tooltips) matches `ArtistDetailView` before the user
   clicks.
+
+  `onShare` does not call `onClose()` so the host can hide `<ContextMenu>` while keeping
+  its share modal mounted.
 -->
 <script lang="ts">
   import { menuSongs } from "../utils/menuSongs.svelte";
@@ -45,7 +48,7 @@
     retrieveArtistDetailsTask,
     retrieveArtistImageTask,
   } from "../utils/artistDetails";
-  import { openInPicard } from "../utils/picard";
+  import { openInPicard, picardDisabledTooltip } from "../utils/picard";
   import { addArtistToQueue, queueArtistAsPlaylist, startArtistRadio } from "../utils/playlist";
   import { isRemoteSource } from "../utils/remoteSource";
   import AddToDeviceMenuItem from "./AddToDeviceMenuItem.svelte";
@@ -192,13 +195,6 @@
         )
       : noMbidTooltip,
   );
-  const picardTooltip = $derived(
-    !picardStore.available
-      ? i18n.t("picard.notFoundTooltip")
-      : allRemote
-        ? i18n.t("picard.remoteNotSupportedTooltip")
-        : undefined,
-  );
 </script>
 
 {#if mode === "context"}
@@ -318,7 +314,7 @@
     icon={OpenInPicard}
     label={i18n.t("picard.openInPicard")}
     disabled={songsUnavailable || !picardStore.available || allRemote}
-    title={picardTooltip}
+    title={picardDisabledTooltip(allRemote)}
     onclick={async () => {
       await handleDefaultOpenInPicard();
       onClose();

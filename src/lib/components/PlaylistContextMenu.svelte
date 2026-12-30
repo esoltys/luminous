@@ -9,6 +9,7 @@
   } from "phosphor-svelte";
   import { i18n } from "../stores/i18n.svelte";
   import { picardStore } from "../stores/picard.svelte";
+  import { picardDisabledTooltip } from "../utils/picard";
   import ContextMenu from "./ContextMenu.svelte";
   import ViewInFilesItem from "./ViewInFilesItem.svelte";
   import ContextMenuItem from "./ContextMenuItem.svelte";
@@ -126,11 +127,7 @@
         onClose();
       }}
       disabled={!picardStore.available || allSelectedRemote}
-      title={!picardStore.available
-        ? i18n.t("picard.notFoundTooltip")
-        : allSelectedRemote
-          ? i18n.t("picard.remoteNotSupportedTooltip")
-          : undefined}
+      title={picardDisabledTooltip(allSelectedRemote)}
     />
   {/if}
 
