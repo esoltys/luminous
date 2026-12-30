@@ -17,7 +17,7 @@ describe("refreshAlbumMetadata", () => {
 
     expect(ok).toBe(false);
     expect(toastErrorSpy).toHaveBeenCalledWith(
-      "Couldn't refresh album details. Check your connection, then try again.",
+      "Couldn't refresh the album.",
       "io error",
       undefined,
     );

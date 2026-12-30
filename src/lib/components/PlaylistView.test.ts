@@ -849,13 +849,42 @@ describe("PlaylistView.svelte", () => {
         await fireEvent.click(getByRole("tab", { name: "Deep Cuts" }));
         await vi.waitFor(() => {
           expect(toastErrorSpy).toHaveBeenCalledWith(
-            "Couldn't change the queue population mode.",
+            "Couldn't change which songs play from this playlist.",
             "db locked",
             undefined,
           );
         });
       } finally {
         modeSpy.mockRestore();
+        toastErrorSpy.mockRestore();
+        consoleErrorSpy.mockRestore();
+      }
+    });
+
+    it("shows an error toast and keeps the rename input open when renaming fails", async () => {
+      playlistsStore.playlists = [{ ...mockPlaylist, name: "Roadtrip" }];
+      const renameSpy = vi
+        .spyOn(playlistsStore, "renamePlaylist")
+        .mockRejectedValue(new Error("name taken"));
+      const toastErrorSpy = vi.spyOn(toastStore, "error");
+      const consoleErrorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+      try {
+        const { getByRole } = render(PlaylistView);
+        await fireEvent.click(getByRole("button", { name: "Rename playlist" }));
+        const input = getByRole("textbox");
+        await fireEvent.input(input, { target: { value: "New Name" } });
+        await fireEvent.keyDown(input, { key: "Enter" });
+
+        await vi.waitFor(() => {
+          expect(toastErrorSpy).toHaveBeenCalledWith(
+            "Couldn't rename the playlist.",
+            "name taken",
+            undefined,
+          );
+        });
+        expect(input).toBeInTheDocument();
+      } finally {
+        renameSpy.mockRestore();
         toastErrorSpy.mockRestore();
         consoleErrorSpy.mockRestore();
       }

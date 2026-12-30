@@ -199,7 +199,7 @@ describe("AutoPlaylistDetailView size limit and sort (#344)", () => {
       await fireEvent.click(favourites);
       await waitFor(() => {
         expect(toastErrorSpy).toHaveBeenCalledWith(
-          "Couldn't change the queue population mode.",
+          "Couldn't change which songs play from this playlist.",
           "db locked",
           undefined,
         );

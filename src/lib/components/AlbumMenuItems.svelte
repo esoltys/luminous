@@ -180,7 +180,7 @@
         await refreshAlbumMetadata(list.map((s) => s.id));
       }
     } catch (err) {
-      showError(i18n.t("albumDetail.refreshError"), err);
+      showError(i18n.t("actionErrors.refreshAlbum"), err);
     }
   }
 

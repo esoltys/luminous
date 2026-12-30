@@ -3283,8 +3283,10 @@ export const de = {
     resolveConflict: "Der Konflikt mit der Wiedergabelistendatei konnte nicht gelöst werden.",
     deletePlaylist: "Die Wiedergabeliste konnte nicht gelöscht werden.",
     renamePlaylist: "Die Wiedergabeliste konnte nicht umbenannt werden.",
-    changePopulationMode: "Der Füllmodus der Warteschlange konnte nicht geändert werden.",
+    changePopulationMode:
+      "Die Titelauswahl für diese Wiedergabeliste konnte nicht geändert werden.",
     exportPlaylist: "Die Wiedergabeliste konnte nicht exportiert werden.",
+    refreshAlbum: "Das Album konnte nicht aktualisiert werden.",
     startRadio: "Das Radio für {name} konnte nicht gestartet werden.",
     createStationList: "Die Senderliste konnte nicht erstellt werden.",
     importStationList: "Die Senderliste konnte nicht importiert werden.",

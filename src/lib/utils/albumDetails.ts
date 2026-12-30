@@ -100,7 +100,7 @@ export async function refreshAlbumMetadata(
     return true;
   } catch (err) {
     if (shouldNotify()) {
-      showError(i18n.t("albumDetail.refreshError"), err);
+      showError(i18n.t("actionErrors.refreshAlbum"), err);
     } else {
       console.error("Failed to refresh album:", err);
     }

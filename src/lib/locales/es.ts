@@ -3273,8 +3273,10 @@ export const es = {
     resolveConflict: "No se pudo resolver el conflicto del archivo de la lista.",
     deletePlaylist: "No se pudo eliminar la lista de reproducción.",
     renamePlaylist: "No se pudo cambiar el nombre de la lista de reproducción.",
-    changePopulationMode: "No se pudo cambiar el modo de llenado de la cola.",
+    changePopulationMode:
+      "No se pudo cambiar qué canciones se reproducen de esta lista de reproducción.",
     exportPlaylist: "No se pudo exportar la lista de reproducción.",
+    refreshAlbum: "No se pudo actualizar el álbum.",
     startRadio: "No se pudo iniciar la radio de {name}.",
     createStationList: "No se pudo crear la lista de emisoras.",
     importStationList: "No se pudo importar la lista de emisoras.",
