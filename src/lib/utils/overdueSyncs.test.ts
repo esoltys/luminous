@@ -29,6 +29,7 @@ function backend(webdav: object[], settings: Record<string, string> = {}) {
     if (cmd === "list_subsonic_servers") return [];
     if (cmd === "get_all_app_settings") return settings;
     if (cmd === "get_radio_directory_status") return { optedIn: false };
+    if (cmd === "sync_webdav_server") return { added: 0, updated: 0, removed: 0, errors: 0 };
     return undefined;
   });
 }
@@ -134,13 +135,36 @@ describe("offerOverdueSyncs", () => {
     expect(toastTexts()).toEqual(["Not synced in a while: Attic."]);
   });
 
-  it("syncs what it named when accepted", async () => {
+  it("syncs what it named when accepted without probing connections", async () => {
     backend([server({})]);
     await offerOverdueSyncs(NOW);
 
     toastStore.messages[0].action?.onClick();
 
     await vi.waitFor(() => expect(invoke).toHaveBeenCalledWith("sync_webdav_server", { id: 1 }));
+    expect(invoke).not.toHaveBeenCalledWith("check_webdav_connection", expect.anything());
+  });
+
+  it("shows an error toast when an accepted server sync fails", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    mockIpc((cmd) => {
+      if (cmd === "list_webdav_servers") return [server({})];
+      if (cmd === "list_subsonic_servers") return [];
+      if (cmd === "get_all_app_settings") return {};
+      if (cmd === "get_radio_directory_status") return { optedIn: false };
+      if (cmd === "sync_webdav_server") throw new Error("server unreachable");
+      return undefined;
+    });
+    await offerOverdueSyncs(NOW);
+
+    toastStore.messages[0].action?.onClick();
+
+    await vi.waitFor(() =>
+      expect(
+        toastStore.messages.some((m) => m.variant === "error" && m.text === "server unreachable"),
+      ).toBe(true),
+    );
+    expect(invoke).not.toHaveBeenCalledWith("check_webdav_connection", expect.anything());
   });
 
   it("stays quiet about a source offered in the last three days", async () => {
