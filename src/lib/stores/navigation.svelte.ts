@@ -68,6 +68,14 @@ function normalizeTab<T extends string>(
   return isOneOf(value, allowed) ? value : fallback;
 }
 
+/** Looks up a legacy tab rename without matching inherited Object.prototype keys. */
+function mapLegacyTab<T extends string>(
+  raw: string,
+  legacyMap?: Readonly<Record<string, T>>,
+): string {
+  return legacyMap && Object.hasOwn(legacyMap, raw) ? legacyMap[raw] : raw;
+}
+
 /** Reads a persisted tab key from localStorage, normalizing unknown values and
  * rewriting the key when a legacy or removed value was replaced. */
 function readPersistedTab<T extends string>(
@@ -78,8 +86,7 @@ function readPersistedTab<T extends string>(
 ): T | null {
   const raw = localStorage.getItem(key);
   if (raw === null) return null;
-  const mapped = legacyMap?.[raw] ?? raw;
-  const normalized = normalizeTab(mapped, allowed, fallback);
+  const normalized = normalizeTab(mapLegacyTab(raw, legacyMap), allowed, fallback);
   if (normalized !== raw) {
     localStorage.setItem(key, normalized);
   }
@@ -255,7 +262,7 @@ export class NavigationStore {
    * is the legacy name of "sources".
    */
   restoreSettingsSubTab(saved: string | undefined) {
-    const mapped = saved ? (LEGACY_SETTINGS_TABS[saved] ?? saved) : undefined;
+    const mapped = saved ? mapLegacyTab(saved, LEGACY_SETTINGS_TABS) : undefined;
     if (isOneOf(mapped, SETTINGS_TABS)) {
       this.settingsSubTab = mapped;
     } else if (!isOneOf(this._settingsSubTab, SETTINGS_TABS)) {
@@ -265,8 +272,9 @@ export class NavigationStore {
 
   /**
    * Applies saved navigation tabs from backend `app_settings` at startup.
-   * Unknown or removed values fall back cleanly (`active_tab` -> `"home"`,
-   * `active_sub_tab` -> `"songs"`, `active_settings_tab` -> `"about"`).
+   * Unknown or removed `active_tab` falls back to `"home"`, `active_sub_tab`
+   * falls back to `"songs"`, and `active_settings_tab` keeps the current valid
+   * tab (or resets to `"about"` if the current tab is invalid).
    * Returns `migratedSettingsTab` when a legacy setting name was rewritten so
    * the caller can persist it back to the backend.
    */
@@ -286,10 +294,11 @@ export class NavigationStore {
     }
 
     if (migratedSettingsTab === null) {
-      if (settings.active_settings_tab && settings.active_settings_tab in LEGACY_SETTINGS_TABS) {
-        migratedSettingsTab = LEGACY_SETTINGS_TABS[settings.active_settings_tab];
+      const savedSettingsTab = settings.active_settings_tab;
+      if (savedSettingsTab && Object.hasOwn(LEGACY_SETTINGS_TABS, savedSettingsTab)) {
+        migratedSettingsTab = LEGACY_SETTINGS_TABS[savedSettingsTab];
       }
-      this.restoreSettingsSubTab(settings.active_settings_tab);
+      this.restoreSettingsSubTab(savedSettingsTab);
     }
 
     if (settings.active_sub_tab) {

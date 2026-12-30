@@ -274,7 +274,7 @@ describe("NavigationStore - persisted tab validation and migration", () => {
     expect(localStorage.getItem("navigation_settingsSubTab")).toBe("sources");
   });
 
-  it("falls back to home, songs, and about when backend settings contain removed tabs", () => {
+  it("falls back to home and songs and preserves a valid settings tab when backend settings contain removed tabs", () => {
     const store = new NavigationStore();
     store.activeTab = "stats";
     store.activeSubTab = "albums";
@@ -311,6 +311,14 @@ describe("NavigationStore - persisted tab validation and migration", () => {
       }),
     ).toEqual({ migratedSettingsTab: "sources" });
     expect(store.activeTab).toBe("settings");
+    expect(store.settingsSubTab).toBe("sources");
+
+    expect(
+      store.restoreFromSettings({
+        active_tab: "settings",
+        active_settings_tab: "constructor",
+      }),
+    ).toEqual({ migratedSettingsTab: null });
     expect(store.settingsSubTab).toBe("sources");
   });
 });
