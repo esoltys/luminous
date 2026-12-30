@@ -21,16 +21,41 @@ struct Migration {
     version: i32,
     description: &'static str,
     apply: fn(&rusqlite::Connection) -> Result<()>,
+    autocommit: bool,
 }
 
 impl Migration {
-    /// True when `apply` must enter in SQLite autocommit mode rather than inside
-    /// [`run`]'s batched `BEGIN IMMEDIATE` transaction. SQLite's 12-step
-    /// table-rebuild procedure (used by migrations 34 and 50) toggles
-    /// `PRAGMA foreign_keys = OFF`, which SQLite silently ignores inside an
-    /// active transaction, and then opens its own `BEGIN IMMEDIATE`.
-    fn requires_autocommit(&self) -> bool {
-        matches!(self.version, 34 | 50)
+    /// A standard migration that [`run`] batches inside a `BEGIN IMMEDIATE`
+    /// transaction with its neighbors.
+    const fn new(
+        version: i32,
+        description: &'static str,
+        apply: fn(&rusqlite::Connection) -> Result<()>,
+    ) -> Self {
+        Self {
+            version,
+            description,
+            apply,
+            autocommit: false,
+        }
+    }
+
+    /// A migration whose `apply` must enter in SQLite autocommit mode rather
+    /// than inside [`run`]'s batched `BEGIN IMMEDIATE` transaction. Use this
+    /// for SQLite's 12-step table-rebuild procedure, which toggles
+    /// `PRAGMA foreign_keys = OFF` (silently ignored inside an active
+    /// transaction) and then opens its own transaction.
+    const fn autocommit(
+        version: i32,
+        description: &'static str,
+        apply: fn(&rusqlite::Connection) -> Result<()>,
+    ) -> Self {
+        Self {
+            version,
+            description,
+            apply,
+            autocommit: true,
+        }
     }
 }
 
@@ -142,6 +167,13 @@ pub(super) fn raise_app_state_floor(
 /// so none runs and the on-disk version is returned unchanged — see
 /// `Database::access`.
 pub(super) fn run(conn: &rusqlite::Connection) -> Result<i32> {
+    run_list(conn, all())
+}
+
+fn run_list<'a>(
+    conn: &rusqlite::Connection,
+    migrations: impl IntoIterator<Item = &'a Migration>,
+) -> Result<i32> {
     conn.execute_batch("CREATE TABLE IF NOT EXISTS schema_version (version INTEGER PRIMARY KEY);")?;
 
     let version: i32 = conn
@@ -174,18 +206,17 @@ pub(super) fn run(conn: &rusqlite::Connection) -> Result<i32> {
 
     // Batch contiguous migrations into a single transaction so initializing
     // a database does not pay 120+ separate auto-commit WAL flushes.
-    // Table-rebuild migrations (see `Migration::requires_autocommit`) toggle
+    // Table-rebuild migrations (see `Migration::autocommit`) toggle
     // `PRAGMA foreign_keys = OFF`, which SQLite ignores inside an active
     // transaction, so commit any open batch before them.
     let mut in_batch_tx = false;
     let run_result = (|| -> Result<()> {
-        for migration in all() {
+        for migration in migrations {
             if !applied_versions.contains(&migration.version) {
-                let requires_autocommit = migration.requires_autocommit();
-                if requires_autocommit && in_batch_tx {
+                if migration.autocommit && in_batch_tx {
                     conn.execute_batch("COMMIT;")?;
                     in_batch_tx = false;
-                } else if !requires_autocommit && !in_batch_tx {
+                } else if !migration.autocommit && !in_batch_tx {
                     conn.execute_batch("BEGIN IMMEDIATE;")?;
                     in_batch_tx = true;
                 }
@@ -397,5 +428,39 @@ mod tests {
     fn versions_run_from_one_to_the_current_schema_version_without_gaps() {
         let versions: Vec<i32> = all().map(|m| m.version).collect();
         assert_eq!(versions, (1..=CURRENT_SCHEMA_VERSION).collect::<Vec<_>>());
+    }
+
+    #[test]
+    fn autocommit_migration_commits_open_batch_before_and_resumes_after() {
+        let conn = rusqlite::Connection::open_in_memory().unwrap();
+        let migrations = [
+            Migration::new(1, "before autocommit", |c| {
+                assert!(
+                    !c.is_autocommit(),
+                    "regular migration should run in a batch tx"
+                );
+                Ok(())
+            }),
+            Migration::autocommit(2, "requires autocommit", |c| {
+                assert!(
+                    c.is_autocommit(),
+                    "autocommit migration must enter outside a tx"
+                );
+                Ok(())
+            }),
+            Migration::new(3, "after autocommit", |c| {
+                assert!(
+                    !c.is_autocommit(),
+                    "batch tx should resume after autocommit migration"
+                );
+                Ok(())
+            }),
+        ];
+
+        run_list(&conn, migrations.iter()).unwrap();
+        assert!(
+            conn.is_autocommit(),
+            "runner must commit the trailing batch tx"
+        );
     }
 }

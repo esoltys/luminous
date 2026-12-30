@@ -7,26 +7,26 @@ use anyhow::Result;
 use rusqlite::params;
 
 pub(super) const LIST: &[Migration] = &[
-    Migration {
-        version: 102,
-        description: "covering index on play_history(song_id, played_at) for Familiar/Discover recency (#2292)",
-        apply: |conn| {
+    Migration::new(
+        102,
+        "covering index on play_history(song_id, played_at) for Familiar/Discover recency (#2292)",
+        |conn| {
             conn.execute_batch(
                 "CREATE INDEX IF NOT EXISTS idx_play_history_song_played_at \
                  ON play_history(song_id, played_at);",
             )?;
             Ok(())
         },
-    },
-    Migration {
-        version: 103,
-        description: "cached artist discovery recommendations, feedback, and Labs similar-artist cache (#2297)",
-        apply: |conn| Ok(conn.execute_batch(MIGRATION_103)?),
-    },
-    Migration {
-        version: 104,
-        description: "add official_url column to discover_recommendations (#2297)",
-        apply: |conn| {
+    ),
+    Migration::new(
+        103,
+        "cached artist discovery recommendations, feedback, and Labs similar-artist cache (#2297)",
+        |conn| Ok(conn.execute_batch(MIGRATION_103)?),
+    ),
+    Migration::new(
+        104,
+        "add official_url column to discover_recommendations (#2297)",
+        |conn| {
             let has_column: bool = conn
                 .prepare("SELECT 1 FROM pragma_table_info('discover_recommendations') WHERE name = 'official_url'")?
                 .exists([])?;
@@ -37,32 +37,32 @@ pub(super) const LIST: &[Migration] = &[
             }
             Ok(())
         },
-    },
-    Migration {
-        version: 105,
-        description: "unpin Moment Mix (daypart) since it is always shown in Mixes on Home (#2460)",
-        apply: |conn| {
+    ),
+    Migration::new(
+        105,
+        "unpin Moment Mix (daypart) since it is always shown in Mixes on Home (#2460)",
+        |conn| {
             conn.execute(
                 "DELETE FROM pinned_items WHERE item_type = 'auto_playlist' AND ref_key = 'daypart'",
                 [],
             )?;
             Ok(())
         },
-    },
-    Migration {
-        version: 106,
-        description: "cached ListenBrainz fresh releases and dismissals (#2298)",
-        apply: |conn| Ok(conn.execute_batch(MIGRATION_106)?),
-    },
-    Migration {
-        version: 107,
-        description: "radio listening time for Top stations; station pins become saved stations (#2470)",
-        apply: |conn| Ok(conn.execute_batch(MIGRATION_107)?),
-    },
-    Migration {
-        version: 108,
-        description: "clear cached FLAC MD5 warnings so tracks with dropped frames are re-checked",
-        apply: |conn| {
+    ),
+    Migration::new(
+        106,
+        "cached ListenBrainz fresh releases and dismissals (#2298)",
+        |conn| Ok(conn.execute_batch(MIGRATION_106)?),
+    ),
+    Migration::new(
+        107,
+        "radio listening time for Top stations; station pins become saved stations (#2470)",
+        |conn| Ok(conn.execute_batch(MIGRATION_107)?),
+    ),
+    Migration::new(
+        108,
+        "clear cached FLAC MD5 warnings so tracks with dropped frames are re-checked",
+        |conn| {
             conn.execute(
                 "DELETE FROM song_integrity
                  WHERE status = 'warning'
@@ -71,26 +71,26 @@ pub(super) const LIST: &[Migration] = &[
             )?;
             Ok(())
         },
-    },
-    Migration {
-        version: 109,
-        description: "dismissed_audio_issues: per-issue dismissal persistence keyed on file stamp (#2560)",
-        apply: |conn| Ok(conn.execute_batch(MIGRATION_109)?),
-    },
-    Migration {
-        version: 110,
-        description: "custom_covers: user-supplied artist, playlist and radio station cover art (#2748)",
-        apply: |conn| Ok(conn.execute_batch(CUSTOM_COVERS_SCHEMA)?),
-    },
-    Migration {
-        version: 111,
-        description: "app_state.min_reader_version: schema floor for external readers (#2854)",
-        apply: |conn| raise_min_reader_version(conn, MIN_READER_BASELINE),
-    },
-    Migration {
-        version: 112,
-        description: "sync_key column on songs and song_audio_hashes table (#2798)",
-        apply: |conn| {
+    ),
+    Migration::new(
+        109,
+        "dismissed_audio_issues: per-issue dismissal persistence keyed on file stamp (#2560)",
+        |conn| Ok(conn.execute_batch(MIGRATION_109)?),
+    ),
+    Migration::new(
+        110,
+        "custom_covers: user-supplied artist, playlist and radio station cover art (#2748)",
+        |conn| Ok(conn.execute_batch(CUSTOM_COVERS_SCHEMA)?),
+    ),
+    Migration::new(
+        111,
+        "app_state.min_reader_version: schema floor for external readers (#2854)",
+        |conn| raise_min_reader_version(conn, MIN_READER_BASELINE),
+    ),
+    Migration::new(
+        112,
+        "sync_key column on songs and song_audio_hashes table (#2798)",
+        |conn| {
             let has_sync_key: bool = conn
                 .prepare("SELECT 1 FROM pragma_table_info('songs') WHERE name = 'sync_key'")?
                 .exists([])?;
@@ -108,11 +108,11 @@ pub(super) const LIST: &[Migration] = &[
             )?;
             Ok(())
         },
-    },
-    Migration {
-        version: 113,
-        description: "sync_pending_ops, sync_meta, and sync_id on playlists/eq_user_presets (#2800)",
-        apply: |conn| {
+    ),
+    Migration::new(
+        113,
+        "sync_pending_ops, sync_meta, and sync_id on playlists/eq_user_presets (#2800)",
+        |conn| {
             conn.execute_batch(
                 "CREATE TABLE IF NOT EXISTS sync_pending_ops (
                      seq            INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -165,11 +165,11 @@ pub(super) const LIST: &[Migration] = &[
             }
             Ok(())
         },
-    },
-    Migration {
-        version: 114,
-        description: "sync_unapplied_changes and sync_unapplied_playlist_songs for deferred remote ops (#2801)",
-        apply: |conn| {
+    ),
+    Migration::new(
+        114,
+        "sync_unapplied_changes and sync_unapplied_playlist_songs for deferred remote ops (#2801)",
+        |conn| {
             conn.execute_batch(
                 "CREATE TABLE IF NOT EXISTS sync_unapplied_changes (
                      id           INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -188,16 +188,16 @@ pub(super) const LIST: &[Migration] = &[
             )?;
             Ok(())
         },
-    },
-    Migration {
-        version: 115,
-        description: "onedrive_sources, onedrive_drive_state and onedrive_items for the OneDrive music source (#2824)",
-        apply: |conn| Ok(conn.execute_batch(ONEDRIVE_MUSIC_SOURCE_SCHEMA)?),
-    },
-    Migration {
-        version: 116,
-        description: "onedrive_sources nickname, icon and color, like a watched folder's badge (#2824)",
-        apply: |conn| {
+    ),
+    Migration::new(
+        115,
+        "onedrive_sources, onedrive_drive_state and onedrive_items for the OneDrive music source (#2824)",
+        |conn| Ok(conn.execute_batch(ONEDRIVE_MUSIC_SOURCE_SCHEMA)?),
+    ),
+    Migration::new(
+        116,
+        "onedrive_sources nickname, icon and color, like a watched folder's badge (#2824)",
+        |conn| {
             for column in ["nickname", "icon", "color"] {
                 let present: bool = conn
                     .prepare("SELECT 1 FROM pragma_table_info('onedrive_sources') WHERE name = ?1")?
@@ -210,11 +210,11 @@ pub(super) const LIST: &[Migration] = &[
             }
             Ok(())
         },
-    },
-    Migration {
-        version: 117,
-        description: "sync_onedrive_seen_files for OneDrive AppFolder sync (#2825)",
-        apply: |conn| {
+    ),
+    Migration::new(
+        117,
+        "sync_onedrive_seen_files for OneDrive AppFolder sync (#2825)",
+        |conn| {
             conn.execute_batch(
                 "CREATE TABLE IF NOT EXISTS sync_onedrive_seen_files (
                      device_id TEXT NOT NULL,
@@ -226,11 +226,11 @@ pub(super) const LIST: &[Migration] = &[
             )?;
             Ok(())
         },
-    },
-    Migration {
-        version: 118,
-        description: "remove polluted is_system = 0 rows created by syncing system auto-playlists (#2950)",
-        apply: |conn| {
+    ),
+    Migration::new(
+        118,
+        "remove polluted is_system = 0 rows created by syncing system auto-playlists (#2950)",
+        |conn| {
             // Prior to #2950, OneDrive sync exported `is_system = 1` auto-playlists as
             // `PutSmartPlaylist` ops, and `apply_put_smart_playlist` inserted them with
             // `is_system = 0`, surfacing 70+ empty auto-playlists under Custom. Keep this
@@ -260,11 +260,11 @@ pub(super) const LIST: &[Migration] = &[
             ))?;
             Ok(())
         },
-    },
-    Migration {
-        version: 119,
-        description: "lowercase OneDrive drive ids so portable smart-playlist tokens match across PCs (#2964)",
-        apply: |conn| {
+    ),
+    Migration::new(
+        119,
+        "lowercase OneDrive drive ids so portable smart-playlist tokens match across PCs (#2964)",
+        |conn| {
             // `UPDATE OR IGNORE` skips a row whose lowercase twin already exists;
             // the DELETEs then drop those leftovers and the next scan rebuilds them.
             // Item ids are left alone: their case is significant. SQLite `lower()`
@@ -287,11 +287,11 @@ pub(super) const LIST: &[Migration] = &[
             )?;
             Ok(())
         },
-    },
-    Migration {
-        version: 120,
-        description: "sync_key_hints table for path-free tag-to-audio hash prioritization (#2967)",
-        apply: |conn| {
+    ),
+    Migration::new(
+        120,
+        "sync_key_hints table for path-free tag-to-audio hash prioritization (#2967)",
+        |conn| {
             conn.execute_batch(
                 "CREATE TABLE IF NOT EXISTS sync_key_hints (
                      tag_key TEXT PRIMARY KEY,
@@ -302,11 +302,11 @@ pub(super) const LIST: &[Migration] = &[
             )?;
             Ok(())
         },
-    },
-    Migration {
-        version: 121,
-        description: "sync_suggested_folders table for synced local folder suggestions (#2968)",
-        apply: |conn| {
+    ),
+    Migration::new(
+        121,
+        "sync_suggested_folders table for synced local folder suggestions (#2968)",
+        |conn| {
             conn.execute_batch(
                 "CREATE TABLE IF NOT EXISTS sync_suggested_folders (
                      source_key         TEXT PRIMARY KEY,
@@ -321,11 +321,11 @@ pub(super) const LIST: &[Migration] = &[
             )?;
             Ok(())
         },
-    },
-    Migration {
-        version: 122,
-        description: "deduplicate identical dynamic playlists and remove orphan playlist pins (#2969)",
-        apply: |conn| {
+    ),
+    Migration::new(
+        122,
+        "deduplicate identical dynamic playlists and remove orphan playlist pins (#2969)",
+        |conn| {
             // Find syncable dynamic/station lists sharing exact (name, dynamic_spec).
             // Keep the row with the smallest non-empty sync_id (then smallest id),
             // matching `find_smart_playlist_for_sync` in `sync::apply`.
@@ -367,11 +367,11 @@ pub(super) const LIST: &[Migration] = &[
             crate::pins::prune_orphan_playlist_pins(conn)?;
             Ok(())
         },
-    },
-    Migration {
-        version: 123,
-        description: "add position column to playlists for drag-and-drop reordering (#2938)",
-        apply: |conn| {
+    ),
+    Migration::new(
+        123,
+        "add position column to playlists for drag-and-drop reordering (#2938)",
+        |conn| {
             let has_position: bool = conn.query_row(
                 "SELECT COUNT(*) > 0 FROM pragma_table_info('playlists') WHERE name = 'position'",
                 [],
@@ -396,11 +396,11 @@ pub(super) const LIST: &[Migration] = &[
             }
             Ok(())
         },
-    },
-    Migration {
-        version: 124,
-        description: "sync_pending_ops.min_writer_version, the oldest database version that may apply a queued op (#3011)",
-        apply: |conn| {
+    ),
+    Migration::new(
+        124,
+        "sync_pending_ops.min_writer_version, the oldest database version that may apply a queued op (#3011)",
+        |conn| {
             let has_column: bool = conn.query_row(
                 "SELECT COUNT(*) > 0 FROM pragma_table_info('sync_pending_ops')
                  WHERE name = 'min_writer_version'",
@@ -415,16 +415,16 @@ pub(super) const LIST: &[Migration] = &[
             }
             Ok(())
         },
-    },
-    Migration {
-        version: 125,
-        description: "clear folder art assigned to every album of a mixed-album WebDAV or OneDrive folder, and read those files again (#3114)",
-        apply: migrate_reread_mixed_remote_folder_art,
-    },
-    Migration {
-        version: 126,
-        description: "song_track_edges: intro/outro beat grids and silence for Automix transitions (#2762)",
-        apply: |conn| {
+    ),
+    Migration::new(
+        125,
+        "clear folder art assigned to every album of a mixed-album WebDAV or OneDrive folder, and read those files again (#3114)",
+        migrate_reread_mixed_remote_folder_art,
+    ),
+    Migration::new(
+        126,
+        "song_track_edges: intro/outro beat grids and silence for Automix transitions (#2762)",
+        |conn| {
             conn.execute_batch(
                 "CREATE TABLE IF NOT EXISTS song_track_edges (
                     song_id  INTEGER PRIMARY KEY REFERENCES songs(id) ON DELETE CASCADE,
@@ -436,26 +436,26 @@ pub(super) const LIST: &[Migration] = &[
             )?;
             Ok(())
         },
-    },
-    Migration {
-        version: 127,
-        description: "delete the stored MusicBrainz sign-in tokens and credentials; the sign-in is gone (#3339)",
-        apply: |conn| {
+    ),
+    Migration::new(
+        127,
+        "delete the stored MusicBrainz sign-in tokens and credentials; the sign-in is gone (#3339)",
+        |conn| {
             Ok(conn.execute_batch(
                 "DELETE FROM app_state WHERE key IN ('mb_access_token', 'mb_refresh_token', 'mb_token_expires_at', 'mb_username', 'mb_email', 'mb_cached_stats', 'mb_client_id', 'mb_client_secret');",
             )?)
         },
-    },
-    Migration {
-        version: 128,
-        description: "look up albums saved with no MusicBrainz rating or genres again; a busy response could save them blank (#3363)",
-        apply: |conn| {
+    ),
+    Migration::new(
+        128,
+        "look up albums saved with no MusicBrainz rating or genres again; a busy response could save them blank (#3363)",
+        |conn| {
             Ok(conn.execute_batch(
                 "UPDATE context_enrichment SET fetched_at = 0
                  WHERE mb_rating IS NULL AND IFNULL(mb_tags, '[]') = '[]';",
             )?)
         },
-    },
+    ),
 ];
 
 /// Migration 125: the one-album folder rule now covers WebDAV and OneDrive

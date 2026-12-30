@@ -5,20 +5,20 @@ use anyhow::Result;
 use rusqlite::params;
 
 pub(super) const LIST: &[Migration] = &[
-    Migration {
-        version: 72,
-        description: "songs: reclassify files opened from outside every watched folder as OpenedFile (#1842)",
-        apply: migrate_reclassify_opened_files,
-    },
-    Migration {
-        version: 73,
-        description: "album_key: composite (artist, album) key to prevent cross-artist album collision (#1932)",
-        apply: migrate_composite_album_keys,
-    },
-    Migration {
-        version: 74,
-        description: "songs.disc_subtitle column for multi-disc release subtitles (#1940)",
-        apply: |conn| {
+    Migration::new(
+        72,
+        "songs: reclassify files opened from outside every watched folder as OpenedFile (#1842)",
+        migrate_reclassify_opened_files,
+    ),
+    Migration::new(
+        73,
+        "album_key: composite (artist, album) key to prevent cross-artist album collision (#1932)",
+        migrate_composite_album_keys,
+    ),
+    Migration::new(
+        74,
+        "songs.disc_subtitle column for multi-disc release subtitles (#1940)",
+        |conn| {
             let has_column: bool = conn
                 .prepare("SELECT 1 FROM pragma_table_info('songs') WHERE name = 'disc_subtitle'")?
                 .exists([])?;
@@ -27,11 +27,11 @@ pub(super) const LIST: &[Migration] = &[
             }
             Ok(())
         },
-    },
-    Migration {
-        version: 75,
-        description: "song_provenance: lossless audio authenticity and fake FLAC detection results (#1373)",
-        apply: |conn| {
+    ),
+    Migration::new(
+        75,
+        "song_provenance: lossless audio authenticity and fake FLAC detection results (#1373)",
+        |conn| {
             conn.execute_batch(
                 "CREATE TABLE IF NOT EXISTS song_provenance (
                     song_id               INTEGER PRIMARY KEY REFERENCES songs(id) ON DELETE CASCADE,
@@ -46,11 +46,11 @@ pub(super) const LIST: &[Migration] = &[
             )?;
             Ok(())
         },
-    },
-    Migration {
-        version: 76,
-        description: "song_history: per-track tag change history (#1442)",
-        apply: |conn| {
+    ),
+    Migration::new(
+        76,
+        "song_history: per-track tag change history (#1442)",
+        |conn| {
             conn.execute_batch(
                 "CREATE TABLE IF NOT EXISTS song_history (
                     id INTEGER PRIMARY KEY,
@@ -66,11 +66,11 @@ pub(super) const LIST: &[Migration] = &[
             )?;
             Ok(())
         },
-    },
-    Migration {
-        version: 77,
-        description: "song_integrity: structural and container audio verification results (#1938)",
-        apply: |conn| {
+    ),
+    Migration::new(
+        77,
+        "song_integrity: structural and container audio verification results (#1938)",
+        |conn| {
             conn.execute_batch(
                 "CREATE TABLE IF NOT EXISTS song_integrity (
                     song_id      INTEGER PRIMARY KEY REFERENCES songs(id) ON DELETE CASCADE,
@@ -83,11 +83,11 @@ pub(super) const LIST: &[Migration] = &[
             )?;
             Ok(())
         },
-    },
-    Migration {
-        version: 78,
-        description: "add language column and index to songs table (#1084)",
-        apply: |conn| {
+    ),
+    Migration::new(
+        78,
+        "add language column and index to songs table (#1084)",
+        |conn| {
             let has_language: bool = conn
                 .prepare("SELECT 1 FROM pragma_table_info('songs') WHERE name = 'language'")?
                 .exists([])?;
@@ -99,11 +99,11 @@ pub(super) const LIST: &[Migration] = &[
             }
             Ok(())
         },
-    },
-    Migration {
-        version: 79,
-        description: "add genre_aliases for non-destructive genre normalization (#1942)",
-        apply: |conn| {
+    ),
+    Migration::new(
+        79,
+        "add genre_aliases for non-destructive genre normalization (#1942)",
+        |conn| {
             conn.execute_batch(
                 "CREATE TABLE IF NOT EXISTS genre_aliases (
                     alias_name     TEXT PRIMARY KEY NOT NULL COLLATE NOCASE,
@@ -114,11 +114,11 @@ pub(super) const LIST: &[Migration] = &[
             )?;
             Ok(())
         },
-    },
-    Migration {
-        version: 80,
-        description: "song_musical_analysis: which tempo/key values were detected rather than tagged (#1943)",
-        apply: |conn| {
+    ),
+    Migration::new(
+        80,
+        "song_musical_analysis: which tempo/key values were detected rather than tagged (#1943)",
+        |conn| {
             conn.execute_batch(
                 "CREATE TABLE IF NOT EXISTS song_musical_analysis (
                     song_id      INTEGER PRIMARY KEY REFERENCES songs(id) ON DELETE CASCADE,
@@ -131,11 +131,11 @@ pub(super) const LIST: &[Migration] = &[
             )?;
             Ok(())
         },
-    },
-    Migration {
-        version: 81,
-        description: "metadata_rejections: blocklist to reject incorrect online metadata matches (#1581)",
-        apply: |conn| {
+    ),
+    Migration::new(
+        81,
+        "metadata_rejections: blocklist to reject incorrect online metadata matches (#1581)",
+        |conn| {
             conn.execute_batch(
                 "CREATE TABLE IF NOT EXISTS metadata_rejections (
                     id                  INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -152,21 +152,21 @@ pub(super) const LIST: &[Migration] = &[
             )?;
             Ok(())
         },
-    },
-    Migration {
-        version: 82,
-        description: "playlist items outlive their library song: snapshot on delete, relink on insert (#1870)",
-        apply: |conn| Ok(conn.execute_batch(MIGRATION_82)?),
-    },
-    Migration {
-        version: 83,
-        description: "artist_profiles.artist_key is case-insensitive; merge case-duplicate rows (#2097)",
-        apply: migrate_artist_profile_keys_nocase,
-    },
-    Migration {
-        version: 84,
-        description: "artist_profiles.country: ISO 3166-1 alpha-2 country code (#2095)",
-        apply: |conn| {
+    ),
+    Migration::new(
+        82,
+        "playlist items outlive their library song: snapshot on delete, relink on insert (#1870)",
+        |conn| Ok(conn.execute_batch(MIGRATION_82)?),
+    ),
+    Migration::new(
+        83,
+        "artist_profiles.artist_key is case-insensitive; merge case-duplicate rows (#2097)",
+        migrate_artist_profile_keys_nocase,
+    ),
+    Migration::new(
+        84,
+        "artist_profiles.country: ISO 3166-1 alpha-2 country code (#2095)",
+        |conn| {
             let has_country: bool = conn
                 .prepare(
                     "SELECT 1 FROM pragma_table_info('artist_profiles') WHERE name = 'country'",
@@ -177,11 +177,11 @@ pub(super) const LIST: &[Migration] = &[
             }
             Ok(())
         },
-    },
-    Migration {
-        version: 85,
-        description: "artist_context_enrichment.country: cached MusicBrainz artist country (#2095)",
-        apply: |conn| {
+    ),
+    Migration::new(
+        85,
+        "artist_context_enrichment.country: cached MusicBrainz artist country (#2095)",
+        |conn| {
             let has_country: bool = conn
                 .prepare(
                     "SELECT 1 FROM pragma_table_info('artist_context_enrichment') WHERE name = 'country'",
@@ -196,11 +196,11 @@ pub(super) const LIST: &[Migration] = &[
             }
             Ok(())
         },
-    },
-    Migration {
-        version: 86,
-        description: "eq_device_settings: per-playback-device equalizer state",
-        apply: |conn| {
+    ),
+    Migration::new(
+        86,
+        "eq_device_settings: per-playback-device equalizer state",
+        |conn| {
             conn.execute_batch(
                 "CREATE TABLE IF NOT EXISTS eq_device_settings (
                     device_name TEXT PRIMARY KEY,
@@ -216,11 +216,11 @@ pub(super) const LIST: &[Migration] = &[
             )?;
             Ok(())
         },
-    },
-    Migration {
-        version: 87,
-        description: "playlists.is_system: distinguish system auto-playlists from user smart playlists (#2136)",
-        apply: |conn| {
+    ),
+    Migration::new(
+        87,
+        "playlists.is_system: distinguish system auto-playlists from user smart playlists (#2136)",
+        |conn| {
             let has_is_system: bool = conn
                 .prepare(
                     "SELECT 1 FROM pragma_table_info('playlists') WHERE name = 'is_system'",
@@ -248,11 +248,11 @@ pub(super) const LIST: &[Migration] = &[
             }
             Ok(())
         },
-    },
-    Migration {
-        version: 88,
-        description: "discard leftover pre-#548 bare-genre auto-playlists left with is_system = 0",
-        apply: |conn| {
+    ),
+    Migration::new(
+        88,
+        "discard leftover pre-#548 bare-genre auto-playlists left with is_system = 0",
+        |conn| {
             // Long-lived DBs that had pre-#548 bare-genre auto-playlists (`name == dynamic_spec`,
             // no `field:` prefix) after `schema_version` had already passed 19 were left with
             // `is_system = 0` by migration 87, causing them to surface as Smart Playlists under
@@ -287,31 +287,31 @@ pub(super) const LIST: &[Migration] = &[
             )?;
             Ok(())
         },
-    },
-    Migration {
-        version: 89,
-        description: "radio_directory local station mirror, FTS5 index and sync metadata (#2003)",
-        apply: |conn| Ok(conn.execute_batch(MIGRATION_89)?),
-    },
-    Migration {
-        version: 90,
-        description: "Retire unused radio_channels scaffolding (#2004)",
-        apply: |conn| Ok(conn.execute_batch(MIGRATION_90)?),
-    },
-    Migration {
-        version: 91,
-        description: "clear folder art assigned to every album of a mixed-album folder",
-        apply: migrate_clear_mixed_folder_art,
-    },
-    Migration {
-        version: 92,
-        description: "radio_saved table for user-saved internet radio stations (#2005)",
-        apply: |conn| Ok(conn.execute_batch(MIGRATION_92)?),
-    },
-    Migration {
-        version: 93,
-        description: "reclassify cached FLAC MD5 mismatches as warnings and clear truncated rows for re-check (#2197)",
-        apply: |conn| {
+    ),
+    Migration::new(
+        89,
+        "radio_directory local station mirror, FTS5 index and sync metadata (#2003)",
+        |conn| Ok(conn.execute_batch(MIGRATION_89)?),
+    ),
+    Migration::new(
+        90,
+        "Retire unused radio_channels scaffolding (#2004)",
+        |conn| Ok(conn.execute_batch(MIGRATION_90)?),
+    ),
+    Migration::new(
+        91,
+        "clear folder art assigned to every album of a mixed-album folder",
+        migrate_clear_mixed_folder_art,
+    ),
+    Migration::new(
+        92,
+        "radio_saved table for user-saved internet radio stations (#2005)",
+        |conn| Ok(conn.execute_batch(MIGRATION_92)?),
+    ),
+    Migration::new(
+        93,
+        "reclassify cached FLAC MD5 mismatches as warnings and clear truncated rows for re-check (#2197)",
+        |conn| {
             conn.execute(
                 "UPDATE song_integrity
                  SET status = 'warning'
@@ -322,16 +322,16 @@ pub(super) const LIST: &[Migration] = &[
             conn.execute("DELETE FROM song_integrity WHERE status = 'corrupt'", [])?;
             Ok(())
         },
-    },
-    Migration {
-        version: 94,
-        description: "force a full radio directory resync to repair truncated mirrors (#2199)",
-        apply: |conn| Ok(conn.execute_batch(MIGRATION_94)?),
-    },
-    Migration {
-        version: 95,
-        description: "clear unavailable flag on live radio station rows (#2009)",
-        apply: |conn| {
+    ),
+    Migration::new(
+        94,
+        "force a full radio directory resync to repair truncated mirrors (#2199)",
+        |conn| Ok(conn.execute_batch(MIGRATION_94)?),
+    ),
+    Migration::new(
+        95,
+        "clear unavailable flag on live radio station rows (#2009)",
+        |conn| {
             let sql = format!(
                 "UPDATE songs SET unavailable = 0
                  WHERE unavailable = 1
@@ -341,11 +341,11 @@ pub(super) const LIST: &[Migration] = &[
             conn.execute(&sql, [])?;
             Ok(())
         },
-    },
-    Migration {
-        version: 96,
-        description: "add position column to radio_saved for custom ordering (#2209)",
-        apply: |conn| {
+    ),
+    Migration::new(
+        96,
+        "add position column to radio_saved for custom ordering (#2209)",
+        |conn| {
             let has_column: bool = conn.query_row(
                 "SELECT COUNT(*) > 0 FROM pragma_table_info('radio_saved') WHERE name = 'position'",
                 [],
@@ -364,31 +364,31 @@ pub(super) const LIST: &[Migration] = &[
             }
             Ok(())
         },
-    },
-    Migration {
-        version: 97,
-        description: "drop the removed TunePing \"On the radio now\" preferences (#2278)",
-        apply: |conn| Ok(conn.execute_batch(MIGRATION_97)?),
-    },
-    Migration {
-        version: 98,
-        description: "playlist files kept in sync with a library playlist (#2280)",
-        apply: |conn| Ok(conn.execute_batch(MIGRATION_98)?),
-    },
-    Migration {
-        version: 99,
-        description: "normalize comma-delimited radio station genres to '; '-delimited multi-values",
-        apply: migrate_radio_station_genres,
-    },
-    Migration {
-        version: 100,
-        description: "cache Wikidata/Wikipedia enrichment and social links for radio stations",
-        apply: |conn| Ok(conn.execute_batch(MIGRATION_100)?),
-    },
-    Migration {
-        version: 101,
-        description: "add filesize to song_provenance, song_integrity, and song_musical_analysis (#2352)",
-        apply: |conn| {
+    ),
+    Migration::new(
+        97,
+        "drop the removed TunePing \"On the radio now\" preferences (#2278)",
+        |conn| Ok(conn.execute_batch(MIGRATION_97)?),
+    ),
+    Migration::new(
+        98,
+        "playlist files kept in sync with a library playlist (#2280)",
+        |conn| Ok(conn.execute_batch(MIGRATION_98)?),
+    ),
+    Migration::new(
+        99,
+        "normalize comma-delimited radio station genres to '; '-delimited multi-values",
+        migrate_radio_station_genres,
+    ),
+    Migration::new(
+        100,
+        "cache Wikidata/Wikipedia enrichment and social links for radio stations",
+        |conn| Ok(conn.execute_batch(MIGRATION_100)?),
+    ),
+    Migration::new(
+        101,
+        "add filesize to song_provenance, song_integrity, and song_musical_analysis (#2352)",
+        |conn| {
             for table in ["song_provenance", "song_integrity", "song_musical_analysis"] {
                 let has_column: bool = conn
                     .prepare(&format!(
@@ -403,7 +403,7 @@ pub(super) const LIST: &[Migration] = &[
             }
             Ok(())
         },
-    },
+    ),
 ];
 
 /// Migration 99: previously materialized Radio Browser and custom stream

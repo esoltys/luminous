@@ -5,25 +5,25 @@ use anyhow::Result;
 use rusqlite::params;
 
 pub(super) const LIST: &[Migration] = &[
-    Migration {
-        version: 34,
-        description: "relax songs.path from UNIQUE to UNIQUE(path, beginning_nanosec) for CUE sheet tracks (#78)",
-        apply: rebuild_songs_table_without_path_unique,
-    },
-    Migration {
-        version: 35,
-        description: "update default target_lufs to -16.0 and drop unused crossfade keys (#946)",
-        apply: |conn| Ok(conn.execute_batch(MIGRATION_35)?),
-    },
-    Migration {
-        version: 36,
-        description: "album_profiles table for album curation, notes, and external links (#950)",
-        apply: |conn| Ok(conn.execute_batch(MIGRATION_36)?),
-    },
-    Migration {
-        version: 37,
-        description: "drop album_profiles.tags -- consolidated into the single embedded songs.genre tag list (#962)",
-        apply: |conn| {
+    Migration::autocommit(
+        34,
+        "relax songs.path from UNIQUE to UNIQUE(path, beginning_nanosec) for CUE sheet tracks (#78)",
+        rebuild_songs_table_without_path_unique,
+    ),
+    Migration::new(
+        35,
+        "update default target_lufs to -16.0 and drop unused crossfade keys (#946)",
+        |conn| Ok(conn.execute_batch(MIGRATION_35)?),
+    ),
+    Migration::new(
+        36,
+        "album_profiles table for album curation, notes, and external links (#950)",
+        |conn| Ok(conn.execute_batch(MIGRATION_36)?),
+    ),
+    Migration::new(
+        37,
+        "drop album_profiles.tags -- consolidated into the single embedded songs.genre tag list (#962)",
+        |conn| {
             let has_tags: bool = conn
                 .prepare("SELECT 1 FROM pragma_table_info('album_profiles') WHERE name = 'tags'")?
                 .exists([])?;
@@ -32,19 +32,19 @@ pub(super) const LIST: &[Migration] = &[
             }
             Ok(())
         },
-    },
-    Migration {
-        version: 38,
-        description: "artist_tag_groups/artist_tag_assignments for single-layer artist tag hierarchy (#1105)",
-        apply: |conn| {
+    ),
+    Migration::new(
+        38,
+        "artist_tag_groups/artist_tag_assignments for single-layer artist tag hierarchy (#1105)",
+        |conn| {
             conn.execute_batch(ARTIST_TAG_HIERARCHY_TABLES_SQL)?;
             seed_artist_tag_hierarchy(conn)
         },
-    },
-    Migration {
-        version: 39,
-        description: "musicbrainz_artist_id column on artist_profiles for Retrieve Artist Details (#1123)",
-        apply: |conn| {
+    ),
+    Migration::new(
+        39,
+        "musicbrainz_artist_id column on artist_profiles for Retrieve Artist Details (#1123)",
+        |conn| {
             let has_musicbrainz_artist_id: bool = conn
                 .prepare(
                     "SELECT 1 FROM pragma_table_info('artist_profiles') WHERE name = 'musicbrainz_artist_id'",
@@ -55,11 +55,11 @@ pub(super) const LIST: &[Migration] = &[
             }
             Ok(())
         },
-    },
-    Migration {
-        version: 40,
-        description: "auto_sync_enabled and sync_interval_minutes columns on webdav_servers for periodic auto-sync (#1082)",
-        apply: |conn| {
+    ),
+    Migration::new(
+        40,
+        "auto_sync_enabled and sync_interval_minutes columns on webdav_servers for periodic auto-sync (#1082)",
+        |conn| {
             let has_auto_sync_enabled: bool = conn
                 .prepare(
                     "SELECT 1 FROM pragma_table_info('webdav_servers') WHERE name = 'auto_sync_enabled'",
@@ -70,11 +70,11 @@ pub(super) const LIST: &[Migration] = &[
             }
             Ok(())
         },
-    },
-    Migration {
-        version: 41,
-        description: "fetched_image_filename/fetched_image_source columns on artist_profiles for Retrieve Artist Image (#1127)",
-        apply: |conn| {
+    ),
+    Migration::new(
+        41,
+        "fetched_image_filename/fetched_image_source columns on artist_profiles for Retrieve Artist Image (#1127)",
+        |conn| {
             let has_fetched_image_filename: bool = conn
                 .prepare(
                     "SELECT 1 FROM pragma_table_info('artist_profiles') WHERE name = 'fetched_image_filename'",
@@ -85,11 +85,11 @@ pub(super) const LIST: &[Migration] = &[
             }
             Ok(())
         },
-    },
-    Migration {
-        version: 42,
-        description: "sort_name, artist_type, gender, begin_date, end_date, ended, begin_area_name/mbid, area_name/mbid columns on artist_context_enrichment (#1128)",
-        apply: |conn| {
+    ),
+    Migration::new(
+        42,
+        "sort_name, artist_type, gender, begin_date, end_date, ended, begin_area_name/mbid, area_name/mbid columns on artist_context_enrichment (#1128)",
+        |conn| {
             let has_sort_name: bool = conn
                 .prepare(
                     "SELECT 1 FROM pragma_table_info('artist_context_enrichment') WHERE name = 'sort_name'",
@@ -100,11 +100,11 @@ pub(super) const LIST: &[Migration] = &[
             }
             Ok(())
         },
-    },
-    Migration {
-        version: 43,
-        description: "details_fetched and image_fetched on artist_profiles, details_fetched on album_profiles (#1143)",
-        apply: |conn| {
+    ),
+    Migration::new(
+        43,
+        "details_fetched and image_fetched on artist_profiles, details_fetched on album_profiles (#1143)",
+        |conn| {
             let has_details_fetched: bool = conn
                 .prepare(
                     "SELECT 1 FROM pragma_table_info('artist_profiles') WHERE name = 'details_fetched'",
@@ -115,16 +115,16 @@ pub(super) const LIST: &[Migration] = &[
             }
             Ok(())
         },
-    },
-    Migration {
-        version: 44,
-        description: "subsonic_servers, subsonic_cache, and subsonic_album_cache tables for OpenSubsonic servers (#916, #1161)",
-        apply: |conn| Ok(conn.execute_batch(MIGRATION_44)?),
-    },
-    Migration {
-        version: 45,
-        description: "fingerprint column on subsonic_cache so a sync can skip unchanged tracks (#1162)",
-        apply: |conn| {
+    ),
+    Migration::new(
+        44,
+        "subsonic_servers, subsonic_cache, and subsonic_album_cache tables for OpenSubsonic servers (#916, #1161)",
+        |conn| Ok(conn.execute_batch(MIGRATION_44)?),
+    ),
+    Migration::new(
+        45,
+        "fingerprint column on subsonic_cache so a sync can skip unchanged tracks (#1162)",
+        |conn| {
             let has_fingerprint: bool = conn
                 .prepare("SELECT 1 FROM pragma_table_info('subsonic_cache') WHERE name = 'fingerprint'")?
                 .exists([])?;
@@ -133,16 +133,16 @@ pub(super) const LIST: &[Migration] = &[
             }
             Ok(())
         },
-    },
-    Migration {
-        version: 46,
-        description: "subsonic_scrobble_queue retry queue for plays reported to OpenSubsonic servers (#1165)",
-        apply: |conn| Ok(conn.execute_batch(MIGRATION_46)?),
-    },
-    Migration {
-        version: 47,
-        description: "auth_mode column on subsonic_servers for legacy password and API key sign-in (#1167)",
-        apply: |conn| {
+    ),
+    Migration::new(
+        46,
+        "subsonic_scrobble_queue retry queue for plays reported to OpenSubsonic servers (#1165)",
+        |conn| Ok(conn.execute_batch(MIGRATION_46)?),
+    ),
+    Migration::new(
+        47,
+        "auth_mode column on subsonic_servers for legacy password and API key sign-in (#1167)",
+        |conn| {
             let has_auth_mode: bool = conn
                 .prepare("SELECT 1 FROM pragma_table_info('subsonic_servers') WHERE name = 'auth_mode'")?
                 .exists([])?;
@@ -151,11 +151,11 @@ pub(super) const LIST: &[Migration] = &[
             }
             Ok(())
         },
-    },
-    Migration {
-        version: 48,
-        description: "fetched logo/background filenames and attempted flags on artist_profiles for fanart.tv artwork (#1276)",
-        apply: |conn| {
+    ),
+    Migration::new(
+        48,
+        "fetched logo/background filenames and attempted flags on artist_profiles for fanart.tv artwork (#1276)",
+        |conn| {
             let has_logo: bool = conn
                 .prepare(
                     "SELECT 1 FROM pragma_table_info('artist_profiles') WHERE name = 'fetched_logo_filename'",
@@ -166,11 +166,11 @@ pub(super) const LIST: &[Migration] = &[
             }
             Ok(())
         },
-    },
-    Migration {
-        version: 49,
-        description: "fetched cover/disc filenames and attempted flags on album_profiles for fanart.tv artwork (#1277)",
-        apply: |conn| {
+    ),
+    Migration::new(
+        49,
+        "fetched cover/disc filenames and attempted flags on album_profiles for fanart.tv artwork (#1277)",
+        |conn| {
             let has_cover: bool = conn
                 .prepare(
                     "SELECT 1 FROM pragma_table_info('album_profiles') WHERE name = 'fetched_cover_filename'",
@@ -181,7 +181,7 @@ pub(super) const LIST: &[Migration] = &[
             }
             Ok(())
         },
-    },
+    ),
 ];
 
 // ---------------------------------------------------------------------------
