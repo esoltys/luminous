@@ -71,8 +71,7 @@ impl OutputRenderer {
         // Non-blocking try_lock ensures CPAL callback never stalls. The lock is
         // held until the position is published, so a restart can't land in
         // between and have this buffer counted against it.
-        let shared_playout = Arc::clone(&self.playout);
-        let mut playout = shared_playout.try_lock();
+        let mut playout = self.playout.try_lock();
         let played_before = playout.as_ref().map_or(0, |p| p.timeline.played());
         // Read under the lock: a speed change restarts the ring first.
         let speed = f32::from_bits(self.shared.speed.load(Ordering::Relaxed));
