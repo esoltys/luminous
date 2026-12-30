@@ -179,6 +179,8 @@ export async function offerOverdueSyncs(nowS = Math.floor(Date.now() / 1000)): P
   // Offline is the user's choice or out of their hands; either way there's nothing to offer.
   if (!prefs.onlineEnabled || !navigator.onLine) return;
   await appSettingsStore.init();
+  // Skip when settings failed to load so quiet-period timestamps aren't ignored or overwritten.
+  if (!appSettingsStore.loaded) return;
   const answered = {
     ...(appSettingsStore.getJson<Record<string, number> | null>(SETTING_KEY, {}) ?? {}),
   };

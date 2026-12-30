@@ -17,9 +17,10 @@ export async function announceUpgrade(): Promise<void> {
   } catch {
     return; // Not in a Tauri context.
   }
+  if (!appVersion) return;
   await appSettingsStore.init();
   // Skip when settings failed to load so launched_version is never overwritten unread.
-  if (!appVersion || !appSettingsStore.loaded) return;
+  if (!appSettingsStore.loaded) return;
   const previousVersion = appSettingsStore.get(LAUNCHED_VERSION_KEY);
   if (previousVersion === appVersion) return;
   // LUMINOUS_SKIP_FIRST_RUN skips both the modal and the record, so the profile stays untouched.

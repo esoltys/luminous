@@ -189,6 +189,20 @@ describe("offerOverdueSyncs", () => {
     expect(answer()).toHaveProperty("webdav-1");
   });
 
+  it("does nothing when loading app settings fails", async () => {
+    const errSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    mockIpc((cmd) => {
+      if (cmd === "get_all_app_settings") throw new Error("db unavailable");
+      return undefined;
+    });
+
+    await offerOverdueSyncs(NOW);
+
+    expect(toastTexts()).toEqual([]);
+    expect(answer()).toBeUndefined();
+    errSpy.mockRestore();
+  });
+
   it("says nothing while offline", async () => {
     backend([server({})]);
     prefs.onlineEnabled = false;
