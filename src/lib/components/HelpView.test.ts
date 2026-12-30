@@ -3,14 +3,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render } from "@testing-library/svelte";
 import HelpView from "./HelpView.svelte";
 import { openExternalUrl } from "../utils/openExternalUrl";
-import { reportProblem } from "../utils/reportProblem";
-import { sendFeedback } from "../utils/sendFeedback";
+import { reportProblem, sendFeedback } from "../utils/supportActions";
 import { walkthroughStore } from "../stores/walkthrough.svelte";
 import { i18n } from "../stores/i18n.svelte";
 
 vi.mock("../utils/openExternalUrl", () => ({ openExternalUrl: vi.fn() }));
-vi.mock("../utils/reportProblem", () => ({ reportProblem: vi.fn() }));
-vi.mock("../utils/sendFeedback", () => ({ sendFeedback: vi.fn() }));
+vi.mock("../utils/supportActions", () => ({ reportProblem: vi.fn(), sendFeedback: vi.fn() }));
 
 describe("HelpView.svelte", () => {
   beforeEach(() => {

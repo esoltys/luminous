@@ -15,8 +15,7 @@
   import { GET_HELP_URL, GITHUB_REPO_URL, HOMEPAGE_URL } from "../utils/supportLinks";
   import { openExternalUrl } from "../utils/openExternalUrl";
   import { openGuide } from "../utils/openGuide";
-  import { reportProblem } from "../utils/reportProblem";
-  import { sendFeedback } from "../utils/sendFeedback";
+  import { reportProblem, sendFeedback } from "../utils/supportActions";
 
   let online = $state(true);
 

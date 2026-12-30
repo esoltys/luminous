@@ -1,8 +1,8 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { invoke } from "@tauri-apps/api/core";
-import { reportProblem } from "./reportProblem";
+import { reportProblem, sendFeedback } from "./supportActions";
 import { openExternalUrl } from "./openExternalUrl";
-import { REPORT_BUG_URL } from "./supportLinks";
+import { FEEDBACK_FORM_URL, REPORT_BUG_URL } from "./supportLinks";
 import { toastStore } from "../stores/toast.svelte";
 import { i18n } from "../stores/i18n.svelte";
 
@@ -73,5 +73,36 @@ describe("reportProblem", () => {
 
     expect(invoke).toHaveBeenCalledOnce();
     expect(openExternalUrl).toHaveBeenCalledOnce();
+  });
+});
+
+describe("sendFeedback", () => {
+  let consoleError: ReturnType<typeof vi.spyOn>;
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
+  });
+
+  afterEach(() => {
+    consoleError.mockRestore();
+  });
+
+  it("opens the form with the version and system filled in", async () => {
+    vi.mocked(invoke).mockResolvedValue("Luminous 1.0, Windows 11");
+
+    await sendFeedback();
+
+    expect(openExternalUrl).toHaveBeenCalledWith(
+      `${FEEDBACK_FORM_URL}?usp=pp_url&entry.805130122=Luminous%201.0%2C%20Windows%2011`,
+    );
+  });
+
+  it("still opens the form when the system can't be described", async () => {
+    vi.mocked(invoke).mockRejectedValue(new Error("no backend"));
+
+    await sendFeedback();
+
+    expect(openExternalUrl).toHaveBeenCalledWith(FEEDBACK_FORM_URL);
   });
 });
