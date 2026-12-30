@@ -393,6 +393,10 @@ const SCRUB_PENDING_KEY: &str = "secrets_scrub_pending";
 /// store, then rewrites the database file so the old text doesn't linger in its
 /// free pages. Returns whether anything moved (now or in an interrupted run).
 /// Safe to run at every launch.
+///
+/// Must run before other threads or connections touch the database: migrating
+/// a column isn't serialized against concurrent [`write`] calls, and [`scrub`]
+/// needs exclusive access for `VACUUM` and `wal_checkpoint(TRUNCATE)`.
 pub fn migrate(conn: &Connection) -> rusqlite::Result<bool> {
     let pending = |conn: &Connection| {
         conn.query_row(
@@ -428,7 +432,9 @@ pub fn migrate(conn: &Connection) -> rusqlite::Result<bool> {
     Ok(true)
 }
 
-/// Rewrites the database and empties its write-ahead log.
+/// Rewrites the database and empties its write-ahead log. Runs before
+/// concurrent connections start so `VACUUM` doesn't hit lock contention and
+/// `wal_checkpoint(TRUNCATE)` isn't silently skipped by an active snapshot.
 fn scrub(conn: &Connection) -> rusqlite::Result<()> {
     conn.execute_batch("VACUUM; PRAGMA wal_checkpoint(TRUNCATE);")
 }
