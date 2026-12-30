@@ -38,6 +38,25 @@ Have all of this ready before capturing the user guide, landing page or Store pi
 - [ ] A copy of your real library, never the real profile.
 - [ ] Voxel Spectrum selected as the visualizer.
 - [ ] Online, so artist info has loaded.
+- [ ] Visible columns set back to their defaults in that copy (your own column choices aren't
+      good for screenshots or demos).
+- [ ] The featured song, artist and album set in the capture scripts (`featured` in
+      `studio/engine/src/guide/runner.ts`, in `esoltys/luminous-store`).
+
+### Sorting in pictures
+
+The capture scripts apply these. Use the same ones for any picture you take by hand.
+
+| Picture | Sorted by |
+| --- | --- |
+| Songs | Year, newest first |
+| Albums | Year, oldest first |
+| Artists | Name, A to Z |
+| Advanced search | Title, A to Z |
+| Auto playlists (Store) | Date added, newest first |
+
+The automated captures also set their own visible columns: track number, title, artist, album,
+year and actions.
 
 ### Featured music
 
