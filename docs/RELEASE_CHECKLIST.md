@@ -26,6 +26,53 @@ for the release notes and perf runs. Re-run it if the release slips into a new U
 - [ ] Check that third-party integrations (Last.fm, MusicBrainz, Files.fm) still work with
       the keys the build ships.
 
+## Before taking pictures
+
+Have all of this ready before capturing the user guide, landing page or Store pictures.
+
+- [ ] A featured artist and album chosen for this release (see [Featured music](#featured-music)).
+- [ ] The featured song and the lyric line to highlight.
+- [ ] A portable player plugged in, such as the HiBy R1, so it shows in the sidebar. Open the
+      sync screen only and **never sync it**: it's left unsynced on purpose so pending changes show.
+- [ ] Headphones plugged in, for a good parametric equalizer picture.
+- [ ] A copy of your real library, never the real profile.
+- [ ] Voxel Spectrum selected as the visualizer.
+- [ ] Online, so artist info has loaded.
+- [ ] Visible columns set back to their defaults in that copy (your own column choices aren't
+      good for screenshots or demos).
+- [ ] The featured song, artist and album set in the capture scripts (`featured` in
+      `studio/engine/src/guide/runner.ts`, in `esoltys/luminous-store`).
+
+### Sorting in pictures
+
+The capture scripts apply these. Use the same ones for any picture you take by hand.
+
+| Picture | Sorted by |
+| --- | --- |
+| Songs | Year, newest first |
+| Albums | Year, newest first |
+| Artists | Name, A to Z |
+| Advanced search | Title, A to Z |
+| Auto playlists (Store) | Date added, newest first |
+
+The automated captures set their columns in `studio/engine/src/guide/runner.ts`, which should
+match the app's defaults.
+
+### Featured music
+
+One per release. Pick a cover with a good accent colour, because the default theme takes its
+colours from it, and an artist whose page shows off Luminous features. The order and songs are
+suggestions until you pick them for a release.
+
+| Order | Artist | Album | Song (suggested) | Lyric to highlight | Notes |
+| --- | --- | --- | --- | --- | --- |
+| 1 (2027.1) | Lorde | Melodrama | Green Light | To pick | No banner or logo on the artist page |
+| 2 | R.E.M. | Monster | Strange Currencies | To pick | |
+| 3 | Foo Fighters | Your Favorite Toy | Your Favorite Toy | To pick | |
+| 4 | Lana Del Rey | Blue Banisters | Arcadia | To pick | |
+
+Already used: Cannons (*Night Drive*) and The Paper Kites (*Twelvefour*).
+
 ## Content
 
 - [ ] Update the user guide (`docs/user-guide/luminous-user-guide-{EN,FR,DE,ES,IT,RU,UK,PT,HI,ZH,AR}.html`) for any
@@ -33,15 +80,16 @@ for the release notes and perf runs. Re-run it if the release slips into a new U
       names exactly as that locale's catalog shows them (see [TRANSLATIONS.md](TRANSLATIONS.md)).
 - [ ] For 2027.1.0 only: remove the website guide's "Preview" label (set `SHOW_PREVIEW_LABEL` to
       `false` in `scripts/guide-web/shell.ts`, in the release PR so the publish picks it up).
-- [ ] Regenerate screenshots, with your own Luminous closed. Run Capture Studio in `esoltys/luminous-store`:
+- [ ] Regenerate screenshots in one full session per release, after
+      [Before taking pictures](#before-taking-pictures) is ticked off and with your own Luminous
+      closed. Run Capture Studio in `esoltys/luminous-store`:
   ```bash
   cd ../luminous-store
   bun run studio
   ```
   Execute the guide recipes (`guide-*`) targeting the Luminous user guide directory (`docs/user-guide/assets/<tag>/screenshots/{light,dark}/`). Review the resulting PNGs before committing — at least en-CA and one Cyrillic locale (ru or uk). After replacing or updating any PNG, run `bun run guide-webp`. `bun scripts/guide-manifest.ts` verifies all assets match the `docs/user-guide/assets/manifest.json` contract.
   The `landing-*` scenes are the landing page's own captures: run them in the same session (`bun run guide`
-  without `--name` includes them) and commit them with the rest. Before starting, go online (Home waits
-  for the artist info) and connect the portable player that should show in the sidebar.
+  without `--name` includes them) and commit them with the rest.
   Capture pitfalls (all hit in 4.0):
   - The Home greeting and the pinned Moment Mix name depend on the hour. Start the capture
     just after a bucket boundary (05:00, 12:00, 17:00, 21:00) and keep it inside one bucket,
@@ -64,6 +112,11 @@ for the release notes and perf runs. Re-run it if the release slips into a new U
       - Optional localized hero image: place a single standalone Markdown image line (`![Localized alt text](X.Y.Z.png)` or `X.Y.Z.<locale>.png`, or a full `https://` URL) in the `.md` file; the first valid image renders between the modal heading and highlights box (relative paths resolve against `https://esoltys.dev/luminous/updates/`, and unsafe schemes or traversal are rejected). The image displays at **`448px` wide** (`max-w-lg` modal minus `px-8` padding) with `rounded-xl` corners and no fixed height crop — use **`16:9`** (`~448×252px` rendered; **`960×540` to `1200×675px`** source for 2× sharpness) or **`2:1`**, in WebP/JPEG/PNG. Omit the line if a locale has no hero image; failed loads hide cleanly.
       - Get **user approval on the English copy** before translating.
       - Once approved, translate into every supported locale (`X.Y.Z.{ar,de,es,fr,fr-FR,hi,it,pt-BR,ru,uk,zh-Hans}.md`) and confirm all files exist and are up to date.
+- [ ] While the Store screenshot test (esoltys/luminous-store#196) is planned or running,
+      recapture the visualizer with the new featured song, then render the test picture in
+      `esoltys/luminous-store` with `bun run hero -- --locale all` (added by
+      esoltys/luminous-store#197). Don't change the listing's logo or screenshots while a test is
+      running.
 - [ ] Prepare the Microsoft Store listing in `esoltys/luminous-store` (its own PR there):
       - Render Store screenshots and artwork via Capture Studio (`bun run studio`), which drives the real app and compiles marketing composites across all supported Store languages into `assets/<locale>/screenshots/` and `assets/<locale>/artwork/`.
       - Update `ReleaseNotes` in every language column of `listing.csv`, and check that
