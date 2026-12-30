@@ -1796,6 +1796,50 @@ mod tests {
     }
 
     #[test]
+    fn visualizer_taps_skip_when_channels_is_zero() {
+        let input = [0.5, -0.25, 0.4, 0.1];
+        let shared = Arc::new(test_shared());
+        shared
+            .visualizer
+            .scope_enabled
+            .store(true, Ordering::Relaxed);
+        shared.visualizer.pcm_enabled.store(true, Ordering::Relaxed);
+        shared
+            .visualizer
+            .spectrum_enabled
+            .store(true, Ordering::Relaxed);
+        shared
+            .visualizer
+            .detail_enabled
+            .store(true, Ordering::Relaxed);
+        let (mut producer, consumer) = HeapRb::<f32>::new(input.len()).split();
+        producer.push_slice(&input);
+        let mut renderer = OutputRenderer::new(
+            Arc::clone(&shared),
+            timeline::playout(consumer).0,
+            48_000,
+            0,
+            input.len(),
+        );
+        let mut output = vec![0.0f32; input.len()];
+        renderer.render(&mut output);
+
+        let mut scope_tapped = Vec::new();
+        shared
+            .visualizer
+            .scope_buf
+            .read_since(0, usize::MAX, &mut scope_tapped);
+        assert!(scope_tapped.is_empty());
+
+        let mut spectrum_tapped = Vec::new();
+        shared
+            .visualizer
+            .visualizer_buf
+            .read_since(0, usize::MAX, &mut spectrum_tapped);
+        assert!(spectrum_tapped.is_empty());
+    }
+
+    #[test]
     fn resume_with_fade_leaves_fade_gain_below_one_at_first_rendered_buffer() {
         let shared = Arc::new(test_shared());
         shared.ramp_fade_gain(0.0, 1.0, 300);
