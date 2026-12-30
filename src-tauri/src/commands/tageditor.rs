@@ -206,7 +206,6 @@ pub struct SongDetails {
     /// (#1943), so the editor can present them as estimates.
     pub bpm_detected: bool,
     pub key_detected: bool,
-    pub art_automatic: Option<String>,
     /// Derived provenance of the song's active cover art so callers do not
     /// inspect internal `art_automatic` cache filename prefixes.
     pub art_source: crate::covermanager::CoverArtSource,
@@ -300,7 +299,6 @@ pub async fn get_song_details(
                 language: row.get(27)?,
                 bpm_detected: detected.bpm,
                 key_detected: detected.key,
-                art_automatic,
                 art_source,
                 lyrics_source: row.get(29)?,
             })
@@ -353,7 +351,6 @@ pub async fn get_file_song_details(path: String) -> Result<SongDetails, String> 
         language: song.language,
         bpm_detected: false,
         key_detected: false,
-        art_automatic: None,
         art_source: if song.art_embedded {
             crate::covermanager::CoverArtSource::Embedded
         } else {
