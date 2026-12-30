@@ -93,6 +93,7 @@ describe("pathUtils", () => {
 
     it("falls back to the whole path when there is no folder name", () => {
       expect(getDirectoryDisplayName({ nickname: null, path: "/" })).toBe("/");
+      expect(getDirectoryDisplayName({ nickname: null, path: "/media/   " })).toBe("/media/   ");
     });
   });
 

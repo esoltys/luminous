@@ -87,7 +87,7 @@ export function getFolderName(folderPath: string): string {
  * folder name (or the whole path when it has no separators, e.g. a drive root).
  */
 export function getDirectoryDisplayName(dir: { nickname?: string | null; path: string }): string {
-  return dir.nickname?.trim() || getFolderName(dir.path) || dir.path;
+  return dir.nickname?.trim() || getFolderName(dir.path).trim() || dir.path;
 }
 
 /**
