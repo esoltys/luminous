@@ -7,6 +7,7 @@
   import { ExportIcon as FileOutput } from "phosphor-svelte";
   import { save } from "@tauri-apps/plugin-dialog";
   import { i18n } from "../stores/i18n.svelte";
+  import { showError } from "../utils/actionError";
   import { playlistsStore } from "../stores/playlists.svelte";
   import type { Playlist } from "../types";
   import Button from "./Button.svelte";
@@ -39,7 +40,7 @@
         onClose();
       }
     } catch (err) {
-      console.error("Failed to export playlist:", err);
+      showError(i18n.t("actionErrors.exportPlaylist"), err);
     }
   }
 </script>

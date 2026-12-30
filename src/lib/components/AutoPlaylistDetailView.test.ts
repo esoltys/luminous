@@ -6,6 +6,7 @@ import { playlistsStore } from "../stores/playlists.svelte";
 import { collectionStore } from "../stores/collection.svelte";
 import { devicesStore } from "../stores/devices.svelte";
 import { tagsStore } from "../stores/tags.svelte";
+import { toastStore } from "../stores/toast.svelte";
 import { windowLayoutStore } from "../stores/windowLayout.svelte";
 import { HEIGHT_BREAKPOINT_PINNED_HEADER_PX } from "../constants";
 import { invoke } from "@tauri-apps/api/core";
@@ -176,6 +177,39 @@ describe("AutoPlaylistDetailView size limit and sort (#344)", () => {
       await waitFor(() => expect(modeSpy).toHaveBeenCalledWith(5, "favourites"));
     },
   );
+
+  it("shows an error toast when changing an auto-playlist's population mode fails", async () => {
+    playlistsStore.playlists = [
+      { ...genrePlaylist, name: "X", dynamic_spec: "artistcountry:CA", population_mode: "all" },
+    ];
+    const modeSpy = vi
+      .spyOn(playlistsStore, "setPlaylistPopulationMode")
+      .mockRejectedValue(new Error("db locked"));
+    const toastErrorSpy = vi.spyOn(toastStore, "error");
+    const consoleErrorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      const { findByRole, findByText } = render(AutoPlaylistDetailView, {
+        view: { kind: "country", selector: "CA", playlistId: 5 },
+      });
+      await findByText("Track Three");
+      const tabs = await findByRole("tablist", { name: "Playing from" });
+      const favourites = Array.from(tabs.querySelectorAll('[role="tab"]')).find((t) =>
+        /favourite/i.test(t.textContent ?? ""),
+      ) as HTMLElement;
+      await fireEvent.click(favourites);
+      await waitFor(() => {
+        expect(toastErrorSpy).toHaveBeenCalledWith(
+          "Couldn't change the queue population mode.",
+          "db locked",
+          undefined,
+        );
+      });
+    } finally {
+      modeSpy.mockRestore();
+      toastErrorSpy.mockRestore();
+      consoleErrorSpy.mockRestore();
+    }
+  });
 
   it("sorts Favourites locally and offers no size limit there", async () => {
     playlistsStore.playlists = [];

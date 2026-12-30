@@ -19,6 +19,7 @@
   import MoreIcon from "./MoreIcon.svelte";
   import { isLiveSong } from "../types";
   import { i18n } from "../stores/i18n.svelte";
+  import { showError } from "../utils/actionError";
   import type { Playlist, QueuePopulationMode } from "../types";
   import {
     formatPlaylistItemCount,
@@ -87,7 +88,7 @@
       try {
         await playlistsStore.renamePlaylist(playlist.id, editTitleValue.trim());
       } catch (err) {
-        console.error("Failed to rename playlist:", err);
+        showError(i18n.t("actionErrors.renamePlaylist"), err);
         return;
       }
     }
@@ -133,7 +134,7 @@
     try {
       await playlistsStore.setPlaylistPopulationMode(playlist.id, mode);
     } catch (err) {
-      console.error("Failed to change population mode:", err);
+      showError(i18n.t("actionErrors.changePopulationMode"), err);
     } finally {
       isChangingMode = false;
     }
