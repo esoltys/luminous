@@ -75,18 +75,22 @@ describe("ExportPlaylistModal.svelte", () => {
   it("exports with the selected path mode and closes on success", async () => {
     vi.mocked(save).mockResolvedValue("/tmp/Summer Vibes.m3u8");
     const exportSpy = vi.spyOn(playlistsStore, "exportPlaylist").mockResolvedValue(undefined);
-    const onClose = vi.fn();
-    const { getByRole, getByLabelText } = render(ExportPlaylistModal, {
-      props: { playlist: mockPlaylist, onClose },
-    });
+    try {
+      const onClose = vi.fn();
+      const { getByRole, getByLabelText } = render(ExportPlaylistModal, {
+        props: { playlist: mockPlaylist, onClose },
+      });
 
-    await fireEvent.click(getByLabelText(/absolute/i));
-    await fireEvent.click(getByRole("button", { name: /^Export$/i }));
+      await fireEvent.click(getByLabelText(/absolute/i));
+      await fireEvent.click(getByRole("button", { name: /^Export$/i }));
 
-    expect(save).toHaveBeenCalledWith(
-      expect.objectContaining({ defaultPath: "Summer Vibes.m3u8" }),
-    );
-    expect(exportSpy).toHaveBeenCalledWith(12, "/tmp/Summer Vibes.m3u8", false);
-    expect(onClose).toHaveBeenCalledTimes(1);
+      expect(save).toHaveBeenCalledWith(
+        expect.objectContaining({ defaultPath: "Summer Vibes.m3u8" }),
+      );
+      expect(exportSpy).toHaveBeenCalledWith(12, "/tmp/Summer Vibes.m3u8", false);
+      expect(onClose).toHaveBeenCalledTimes(1);
+    } finally {
+      exportSpy.mockRestore();
+    }
   });
 });
