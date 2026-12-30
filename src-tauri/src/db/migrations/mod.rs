@@ -21,7 +21,7 @@ struct Migration {
     version: i32,
     description: &'static str,
     apply: fn(&rusqlite::Connection) -> Result<()>,
-    autocommit: bool,
+    requires_autocommit: bool,
 }
 
 impl Migration {
@@ -36,7 +36,7 @@ impl Migration {
             version,
             description,
             apply,
-            autocommit: false,
+            requires_autocommit: false,
         }
     }
 
@@ -54,7 +54,7 @@ impl Migration {
             version,
             description,
             apply,
-            autocommit: true,
+            requires_autocommit: true,
         }
     }
 }
@@ -205,18 +205,16 @@ fn run_list<'a>(
     }
 
     // Batch contiguous migrations into a single transaction so initializing
-    // a database does not pay 120+ separate auto-commit WAL flushes.
-    // Table-rebuild migrations (see `Migration::autocommit`) toggle
-    // `PRAGMA foreign_keys = OFF`, which SQLite ignores inside an active
-    // transaction, so commit any open batch before them.
+    // a database does not pay 120+ separate auto-commit WAL flushes;
+    // `Migration::autocommit` entries run outside the batch (see its doc).
     let mut in_batch_tx = false;
     let run_result = (|| -> Result<()> {
         for migration in migrations {
             if !applied_versions.contains(&migration.version) {
-                if migration.autocommit && in_batch_tx {
+                if migration.requires_autocommit && in_batch_tx {
                     conn.execute_batch("COMMIT;")?;
                     in_batch_tx = false;
-                } else if !migration.autocommit && !in_batch_tx {
+                } else if !migration.requires_autocommit && !in_batch_tx {
                     conn.execute_batch("BEGIN IMMEDIATE;")?;
                     in_batch_tx = true;
                 }
