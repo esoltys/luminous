@@ -1,6 +1,18 @@
 //! One opened track: probing, decoding and shaping its packets.
 
-use super::*;
+use crate::{
+    aac,
+    decode::DecodeSession,
+    extension_from_location,
+    resample::{convert_channels, Resampler},
+    source::{self, ProbedTrack},
+    timeline::TimelineWriter,
+    AudioEvent, AudioShared, IcyHeaders, InputInfo, OpenedSource, SourceOpener, Track,
+};
+use std::sync::mpsc;
+use symphonia::core::{
+    codecs::audio::AudioDecoder, errors::Error as SymphoniaError, formats::FormatReader,
+};
 
 /// A fully opened, probed, decode-ready track.
 pub(super) struct ActiveTrack {

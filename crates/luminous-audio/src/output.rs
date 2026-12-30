@@ -1,6 +1,22 @@
 //! The open output stream: building it, and rebuilding it when the device or settings change.
 
-use super::*;
+#[cfg(target_os = "linux")]
+use crate::device::is_virtual_default_device;
+use crate::{
+    decode::{reposition_session, DecodeSession},
+    device::{
+        chosen_device_missing, get_default_device_name, is_tracking_default, resolve_cpal_device,
+        ResolvedDevice,
+    },
+    renderer::OutputRenderer,
+    samples_for_ns,
+    sink::{AudioBackendKind, AudioOutputConfig, AudioSink, OutputFallbackReason},
+    timeline::{self, SharedPlayout, TimelineWriter},
+    transition::settled_position,
+    AudioEvent, AudioShared, EngineState, OutputDescriptor, PlayRequest,
+};
+use ringbuf::{traits::Split, HeapRb};
+use std::sync::{atomic::Ordering, mpsc, Arc};
 
 /// The rate to reopen an output at for a track at `track_rate`, or `None` to
 /// keep it. Only a bit-perfect sink follows the track's rate, and only when it

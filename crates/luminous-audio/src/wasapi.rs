@@ -133,10 +133,11 @@ mod imp {
         HardwareVolumeSupport, LUMINOUS_EVENT_CONTEXT,
     };
     use crate::pcm::{self, PcmFormat};
+    use crate::renderer::OutputRenderer;
     use crate::sink::{
         negotiate_format, AudioBackendKind, AudioSink, OpenError, OutputFallbackReason,
     };
-    use crate::{AudioShared, OutputRenderer, SharedPlayout};
+    use crate::{AudioShared, SharedPlayout};
 
     const CHANNELS: u16 = 2;
     /// How long opening may take before the build gives up. With

@@ -222,11 +222,12 @@ mod imp {
         MilliBel, MixerElementInfo, EAGAIN, EBUSY, ETIMEDOUT, FALLBACK_RATES, FORMATS,
     };
     use crate::pcm::{self, PcmFormat};
+    use crate::renderer::OutputRenderer;
     use crate::reserve_device;
     use crate::sink::{
         negotiate_format, AudioBackendKind, AudioSink, OpenError, OutputFallbackReason,
     };
-    use crate::{AudioShared, OutputRenderer, SharedPlayout};
+    use crate::{AudioShared, SharedPlayout};
     use ::alsa::mixer::{Mixer, Selem, SelemChannelId, SelemId};
     use std::sync::atomic::AtomicU32;
 

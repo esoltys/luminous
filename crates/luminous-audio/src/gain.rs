@@ -1,6 +1,7 @@
 //! Gains that glide: the fade envelope and loudness gain.
 
-use super::*;
+use parking_lot::Mutex;
+use std::sync::atomic::{AtomicU32, Ordering};
 
 /// A multiplier that can glide. Control threads say where it should go; the output callback
 /// moves it there one frame at a time as it renders, so a ramp is exactly as long as the audio
