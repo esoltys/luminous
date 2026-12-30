@@ -6,6 +6,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { syncRemoteServer } from "./remoteSync";
+import { appSettingsStore } from "../stores/appSettings.svelte";
 import { collectionStore } from "../stores/collection.svelte";
 import { i18n } from "../stores/i18n.svelte";
 import { navigationStore } from "../stores/navigation.svelte";
@@ -154,14 +155,6 @@ async function collectSources(): Promise<SyncSource[]> {
   return groups.flatMap((g) => (g.status === "fulfilled" ? (g.value ?? []) : []));
 }
 
-function parseAnswered(value: string | undefined): Record<string, number> {
-  try {
-    return JSON.parse(value ?? "{}") ?? {};
-  } catch {
-    return {};
-  }
-}
-
 /**
  * Resolves once the window is on screen, so a notification that closes itself isn't spent
  * while the app is minimized or in the tray. Restoring the window focuses it.
@@ -185,8 +178,10 @@ export async function offerOverdueSyncs(nowS = Math.floor(Date.now() / 1000)): P
   await windowShown();
   // Offline is the user's choice or out of their hands; either way there's nothing to offer.
   if (!prefs.onlineEnabled || !navigator.onLine) return;
-  const settings = await invoke<Record<string, string> | null>("get_all_app_settings");
-  const answered = parseAnswered(settings?.[SETTING_KEY]);
+  await appSettingsStore.init();
+  const answered = {
+    ...(appSettingsStore.getJson<Record<string, number> | null>(SETTING_KEY, {}) ?? {}),
+  };
   const due = (await collectSources()).filter(
     (s) => isOverdue(s, nowS) && !(nowS - (answered[s.id] ?? 0) < QUIET_S),
   );
@@ -208,9 +203,7 @@ export async function offerOverdueSyncs(nowS = Math.floor(Date.now() / 1000)): P
   const remember = () => {
     const at = Math.floor(Date.now() / 1000);
     for (const source of due) answered[source.id] = at;
-    invoke("set_app_setting", { key: SETTING_KEY, value: JSON.stringify(answered) }).catch((err) =>
-      console.error("Failed to save the overdue sync answer:", err),
-    );
+    appSettingsStore.setJson(SETTING_KEY, answered);
   };
   const toastId = toastStore.channel("devices").show(
     lines.join(" "),

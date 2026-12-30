@@ -3,10 +3,10 @@
  * until it is first opened, then an add-on this build can offer that wasn't there before, or a
  * new version of an owned one. The app icon shows a dot for it.
  */
-import { invoke } from "@tauri-apps/api/core";
 import { ADDON_BUNDLES, ADDON_CATALOG, ADDON_VISUALIZERS } from "../addons/catalog";
 import { SUPPORT_EXTRAS } from "../support/catalog";
 import { addonsStore } from "./addons.svelte";
+import { appSettingsStore } from "./appSettings.svelte";
 
 /** Comma-joined: `view`, add-on ids, and `id@version` for owned add-ons. Per computer. */
 const KEY = "supporter_content_seen";
@@ -24,11 +24,11 @@ class SupporterContentStore {
   private loading: Promise<void> | null = null;
 
   load(): Promise<void> {
-    this.loading ??= invoke<Record<string, string>>("get_all_app_settings")
-      .then((settings) => {
-        this.seen = new Set(settings?.[KEY]?.split(",").filter(Boolean));
-      })
-      .catch((e) => console.error("Failed to load the seen supporter content:", e));
+    this.loading ??= appSettingsStore.init().then(() => {
+      // Leave `seen` null if settings failed to load so the dot never flashes on.
+      if (!appSettingsStore.loaded) return;
+      this.seen = new Set(appSettingsStore.get(KEY)?.split(",").filter(Boolean));
+    });
     return this.loading;
   }
 
@@ -85,9 +85,7 @@ class SupporterContentStore {
     // Versions replace one another, so compare the entries rather than the count.
     if (next.size === this.seen.size && [...next].every((entry) => this.seen?.has(entry))) return;
     this.seen = next;
-    invoke("set_app_setting", { key: KEY, value: [...next].join(",") }).catch((e) =>
-      console.error("Failed to save the seen supporter content:", e),
-    );
+    appSettingsStore.set(KEY, [...next].join(","));
   }
 }
 

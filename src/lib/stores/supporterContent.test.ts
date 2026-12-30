@@ -3,6 +3,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { supporterContentStore as store } from "./supporterContent.svelte";
 import { SUPPORT_EXTRAS } from "../support/catalog";
 import { addonsStore } from "./addons.svelte";
+import { appSettingsStore } from "./appSettings.svelte";
 
 const EXTRAS_SEEN = SUPPORT_EXTRAS.map((extra) => extra.id).join(",");
 import { ipcFixture } from "../testing/tauriFixtures";
@@ -16,9 +17,11 @@ function ownMothman(version: string) {
 
 beforeEach(() => {
   saved = undefined;
+  appSettingsStore.resetForTest();
   store.reset();
   vi.mocked(invoke).mockImplementation(async (cmd, args) => {
-    if (cmd === "get_all_app_settings") return { supporter_content_seen: saved };
+    if (cmd === "get_all_app_settings")
+      return saved === undefined ? {} : { supporter_content_seen: saved };
     if (cmd === "set_app_setting") saved = (args as { value: string }).value;
     return ipcFixture(cmd, args as never) ?? null;
   });
@@ -78,5 +81,16 @@ describe("supporterContentStore", () => {
     store.markSeen();
     expect(store.hasNew).toBe(false);
     expect(saved).toBe(`view,${EXTRAS_SEEN},mothman,mothman@1.1.0`);
+  });
+
+  it("keeps hasNew false when loading app settings fails", async () => {
+    const errSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.mocked(invoke).mockImplementation(async (cmd, args) => {
+      if (cmd === "get_all_app_settings") throw new Error("db unavailable");
+      return ipcFixture(cmd, args as never) ?? null;
+    });
+    await store.load();
+    expect(store.hasNew).toBe(false);
+    errSpy.mockRestore();
   });
 });

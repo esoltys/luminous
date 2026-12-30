@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { invoke } from "@tauri-apps/api/core";
 import { getCurrentWindow } from "@tauri-apps/api/window";
+import { appSettingsStore } from "../stores/appSettings.svelte";
 import { onedriveStore } from "../stores/onedrive.svelte";
 import { onedriveMusicStore } from "../stores/onedriveMusic.svelte";
 import { mockIpc } from "../testing/mockIpc";
@@ -63,6 +64,7 @@ describe("isOverdue", () => {
 describe("offerOverdueSyncs", () => {
   beforeEach(() => {
     vi.mocked(invoke).mockClear();
+    appSettingsStore.resetForTest();
     for (const msg of [...toastStore.messages]) toastStore.dismiss(msg.id);
     vi.spyOn(onedriveStore, "init").mockResolvedValue();
     vi.spyOn(onedriveMusicStore, "load").mockResolvedValue();
@@ -175,6 +177,16 @@ describe("offerOverdueSyncs", () => {
     await offerOverdueSyncs(NOW);
 
     expect(toastTexts()).toEqual([]);
+  });
+
+  it("treats a stored null JSON answer as empty", async () => {
+    backend([server({})], { overdue_sync_answered: "null" });
+
+    await offerOverdueSyncs(NOW);
+
+    expect(toastTexts()).toEqual(["Not synced in a while: Attic."]);
+    toastStore.close(toastStore.messages[0].id);
+    expect(answer()).toHaveProperty("webdav-1");
   });
 
   it("says nothing while offline", async () => {

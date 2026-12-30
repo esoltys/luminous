@@ -1,8 +1,10 @@
 import { getVersion } from "@tauri-apps/api/app";
-import { invoke } from "@tauri-apps/api/core";
+import { appSettingsStore } from "../stores/appSettings.svelte";
 import { i18n } from "../stores/i18n.svelte";
 import { updateModalStore } from "../stores/updateModal.svelte";
 import { firstRunSkipped } from "./firstRunSkipped";
+
+const LAUNCHED_VERSION_KEY = "launched_version";
 
 /**
  * Records the running version and, after an upgrade from a recorded one (never on first run),
@@ -15,12 +17,15 @@ export async function announceUpgrade(): Promise<void> {
   } catch {
     return; // Not in a Tauri context.
   }
-  const settings = await invoke<Record<string, string>>("get_all_app_settings");
+  await appSettingsStore.init();
+  // Skip when settings failed to load so launched_version is never overwritten unread.
+  if (!appVersion || !appSettingsStore.loaded) return;
+  const previousVersion = appSettingsStore.get(LAUNCHED_VERSION_KEY);
+  if (previousVersion === appVersion) return;
   // LUMINOUS_SKIP_FIRST_RUN skips both the modal and the record, so the profile stays untouched.
-  if (!appVersion || !settings || settings.launched_version === appVersion) return;
   if (await firstRunSkipped()) return;
-  invoke("set_app_setting", { key: "launched_version", value: appVersion });
-  if (settings.launched_version) {
+  appSettingsStore.set(LAUNCHED_VERSION_KEY, appVersion);
+  if (previousVersion) {
     await updateModalStore.showForVersion(appVersion, i18n.currentLocale);
   }
 }

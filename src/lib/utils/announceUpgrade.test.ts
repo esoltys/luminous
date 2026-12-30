@@ -6,6 +6,7 @@ vi.mock("@tauri-apps/api/app", () => ({ getVersion: vi.fn() }));
 
 import { ipcFixture } from "../testing/tauriFixtures";
 import { announceUpgrade } from "../utils/announceUpgrade";
+import { appSettingsStore } from "../stores/appSettings.svelte";
 import { updateModalStore } from "../stores/updateModal.svelte";
 
 /** Runs the start-up announcement against the given saved settings. */
@@ -23,6 +24,7 @@ describe("announceUpgrade", () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    appSettingsStore.resetForTest();
     vi.mocked(getVersion).mockResolvedValue("2.0.0");
   });
 
@@ -38,5 +40,19 @@ describe("announceUpgrade", () => {
 
     expect(invoke).toHaveBeenCalledWith(...savedVersion);
     expect(showForVersion).not.toHaveBeenCalled();
+  });
+
+  it("does nothing when loading app settings fails", async () => {
+    const errSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.mocked(invoke).mockImplementation(async (cmd: string, args?: unknown) => {
+      if (cmd === "get_all_app_settings") throw new Error("db unavailable");
+      return ipcFixture(cmd, args) ?? null;
+    });
+
+    await announceUpgrade();
+
+    expect(invoke).not.toHaveBeenCalledWith("set_app_setting", expect.anything());
+    expect(showForVersion).not.toHaveBeenCalled();
+    errSpy.mockRestore();
   });
 });
