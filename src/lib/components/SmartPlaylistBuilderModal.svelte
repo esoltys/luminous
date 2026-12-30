@@ -23,6 +23,7 @@
   import Plus from "./PlusIcon.svelte";
   import { stripEnclosingQuotes, type Rule } from "../utils/filterParser";
   import { extractDecadeNumber } from "../utils/playlist";
+  import { getFolderName } from "../utils/pathUtils";
   import type { QueuePopulationMode } from "../types";
   import Toggle from "./Toggle.svelte";
   import Select from "./Select.svelte";
@@ -117,8 +118,7 @@
       if (!val) return;
 
       if (["folder", "subfolder", "directory", "path"].includes(r.field)) {
-        const cleanVal = val.replace(/[\\/]+$/, "");
-        const baseName = cleanVal.split(/[\\/]/).pop() || cleanVal;
+        const baseName = getFolderName(val) || val;
         parts.push(baseName);
       } else if (r.field === "onedrive") {
         const folder = findOnedriveFolder(val);

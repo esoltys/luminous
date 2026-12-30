@@ -94,10 +94,10 @@ export function getFolderName(folderPath: string): string {
 
 /**
  * The name a watched folder goes by in the UI: its nickname, or else its
- * folder name (or the whole path when it has no separators, e.g. a drive root).
+ * folder name (or the whole path when it has no folder name, e.g. a drive root).
  */
 export function getDirectoryDisplayName(dir: { nickname?: string | null; path: string }): string {
-  return dir.nickname?.trim() || getFolderName(dir.path) || dir.path;
+  return dir.nickname?.trim() || getFolderName(dir.path).trim() || dir.path;
 }
 
 /**

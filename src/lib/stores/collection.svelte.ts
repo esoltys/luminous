@@ -5,6 +5,7 @@ import { stripEnclosingQuotes } from "../utils/filterParser";
 import { createEventScope } from "../utils/eventScope";
 import { artistMatchesQuery, parseArtistQuery } from "../utils/artistQuery";
 import { collectUniqueValues } from "../utils/multiValue";
+import { getDirectoryDisplayName, getFolderName, getParentFolder } from "../utils/pathUtils";
 import { i18n } from "./i18n.svelte";
 import { showError } from "../utils/actionError";
 import { appSettingsStore } from "./appSettings.svelte";
@@ -127,15 +128,6 @@ const EMPTY_EXTENDED_ARTWORK: ExtendedArtworkResponse = {
   items: [],
 };
 
-export function getDirectoryDisplayName(dir: MusicDirectory): string {
-  if (dir.nickname && dir.nickname.trim().length > 0) {
-    return dir.nickname.trim();
-  }
-  const cleanPath = dir.path.replace(/[\\/]+$/, "");
-  const lastSegment = cleanPath.split(/[\\/]/).pop();
-  return lastSegment && lastSegment.trim().length > 0 ? lastSegment.trim() : dir.path;
-}
-
 export function resolveScanLibraryName(
   payload: ScanProgress,
   directories: MusicDirectory[],
@@ -154,12 +146,9 @@ export function resolveScanLibraryName(
       return normCur.startsWith(normDir);
     });
     if (matched) return getDirectoryDisplayName(matched);
-    const parent = payload.current_path
-      .replace(/[\\/][^\\/]+$/, "")
-      .split(/[\\/]/)
-      .pop();
-    if (parent && parent.trim().length > 0) {
-      return parent.trim();
+    const parent = getFolderName(getParentFolder(payload.current_path)).trim();
+    if (parent) {
+      return parent;
     }
   }
   if (directories.length === 1) {
