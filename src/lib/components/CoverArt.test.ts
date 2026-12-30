@@ -545,4 +545,38 @@ describe("CoverArt.svelte - full-resolution retry on low-res load (#3450)", () =
       expect(container.querySelector("img")).toBeNull();
     });
   });
+
+  it("also retries with fullResolution: true when the caller passed only songId", async () => {
+    vi.mocked(invoke).mockImplementation(async (cmd: string, args: unknown) => {
+      if (cmd === "get_cover_art_uri") {
+        return (args as { fullResolution?: boolean }).fullResolution
+          ? "luminous-art://embedded/album-7.jpg?p=%2Fmusic%2Fsong.flac"
+          : "luminous-art://album-7.jpg";
+      }
+      return null;
+    });
+
+    const { container } = render(CoverArt, { props: { songId: 7 } });
+    const img = await vi.waitFor(() => {
+      const el = container.querySelector("img");
+      expect(el).not.toBeNull();
+      return el!;
+    });
+    Object.defineProperties(img, {
+      naturalWidth: { value: 32, configurable: true },
+      naturalHeight: { value: 32, configurable: true },
+      clientWidth: { value: 180, configurable: true },
+      clientHeight: { value: 180, configurable: true },
+    });
+
+    await fireEvent.load(img);
+
+    await vi.waitFor(() => {
+      expect(invoke).toHaveBeenCalledWith("get_cover_art_uri", {
+        songId: 7,
+        fullResolution: true,
+      });
+      expect(container.querySelector("img")?.getAttribute("src")).toContain("embedded/album-7.jpg");
+    });
+  });
 });

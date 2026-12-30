@@ -52,9 +52,10 @@
 
   let imgSrc = $state<string | null>(null);
   let isLoading = $state(false);
-  // Set after a low-resolution load triggers an automatic full-resolution retry
-  // so `coverRequestUrl` skips downscaling and we never retry twice per load.
+  // Set once a low-resolution retry succeeds so `coverRequestUrl` skips downscaling.
   let forceFullRes = $state(false);
+  // Non-reactive per-load guard so repeated `onload` events never fire a second retry.
+  let triedFullRes = false;
   // The URL that errored or was too small. It stays rejected while it is the one
   // to show, because the loading effect can re-run with unchanged art (a parent
   // handing over a new song object) and must not bring it back (#2975).
@@ -112,6 +113,7 @@
     const token = ++loadToken;
     const id = songId;
     forceFullRes = false;
+    triedFullRes = false;
     if (artManual) {
       imgSrc = resolveArtUrl(artManual, fullResolution);
       return;
@@ -231,11 +233,11 @@
     if (isArtTooLowResolution(img)) {
       // Before falling back to a remote fetch or placeholder, retry once with
       // the full-resolution original so large views that omit `fullResolution`
-      // still recover embedded/folder originals.
-      if (!fullResolution && !forceFullRes && songId && !contain && (artEmbedded || artAutomatic)) {
+      // (including callers that pass only `songId`) still recover originals.
+      if (!fullResolution && !triedFullRes && songId && !contain && !artManual) {
         const token = loadToken;
         const previousSrc = displaySrc;
-        forceFullRes = true;
+        triedFullRes = true;
         try {
           const uri = await invoke<string | null>("get_cover_art_uri", {
             songId,
@@ -244,6 +246,7 @@
           if (token !== loadToken) return;
           const nextSrc = uri ? getCoverArtUrl(uri) : null;
           if (nextSrc && nextSrc !== previousSrc) {
+            forceFullRes = true;
             imgSrc = nextSrc;
             return;
           }

@@ -102,8 +102,9 @@
   // the same "Various Artists" pill here as it does there instead of an
   // editable field that would suggest a per-track override is meaningful.
   let compilation = $state(false);
+  type CoverArtSource = "manual" | "embedded" | "folder" | "remote" | "none";
   let artEmbedded = $state(false);
-  let artSource = $state<"manual" | "embedded" | "folder" | "remote" | "none">("none");
+  let artSource = $state<CoverArtSource>("none");
   let isRejectingCover = $state(false);
   let coverArtVersion = $state(0);
   let showClearArtConfirm = $state(false);
@@ -162,7 +163,7 @@
     loved: number;
     compilation: boolean;
     art_embedded: boolean;
-    art_source: "manual" | "embedded" | "folder" | "remote" | "none";
+    art_source: CoverArtSource;
     lyrics_source?: string | null;
     is_cue_track: boolean;
   }
