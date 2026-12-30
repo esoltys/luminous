@@ -415,7 +415,7 @@ impl SettingsFiles {
     }
 }
 
-/// Debounce window after a setting changes before writing the files.
+/// Maximum delay after a setting changes before writing the files.
 const SAVE_INTERVAL: Duration = Duration::from_secs(2);
 
 fn run_saver_loop(control: &SaverControl, debounce: Duration, mut on_save: impl FnMut()) {
@@ -427,21 +427,14 @@ fn run_saver_loop(control: &SaverControl, debounce: Duration, mut on_save: impl 
         if state.stop {
             return;
         }
-        let mut deadline = Instant::now() + debounce;
-        loop {
-            state.dirty = false;
-            let result = control.wake.wait_until(&mut state, deadline);
-            if state.stop {
-                return;
-            }
-            if state.dirty {
-                deadline = Instant::now() + debounce;
-                continue;
-            }
-            if result.timed_out() {
-                break;
-            }
+        // Coalesce bursty writes over a fixed window from the first change so
+        // continuous updates can't defer saving indefinitely.
+        let deadline = Instant::now() + debounce;
+        while !state.stop && !control.wake.wait_until(&mut state, deadline).timed_out() {}
+        if state.stop {
+            return;
         }
+        state.dirty = false;
         drop(state);
         on_save();
         state = control.state.lock();
@@ -450,6 +443,10 @@ fn run_saver_loop(control: &SaverControl, debounce: Duration, mut on_save: impl 
 
 /// Wakes the background saver after a setting write. No-op when settings files
 /// aren't managed (for example, on a read-only database or in unit tests).
+///
+/// New IPC commands that write a tracked setting via
+/// `sync::persist_and_record_setting` should call this, since that function
+/// only has a database connection.
 pub(crate) fn notify_changed(app: &tauri::AppHandle) {
     if let Some(files) = app.try_state::<Arc<SettingsFiles>>() {
         files.saver.notify();
@@ -494,13 +491,13 @@ pub(crate) fn spawn_saver(app: tauri::AppHandle, db: Arc<crate::db::Database>) {
 }
 
 pub(crate) fn save_on_exit(app: &tauri::AppHandle) {
-    let (Some(files), Some(state)) = (
-        app.try_state::<Arc<SettingsFiles>>(),
-        app.try_state::<crate::AppState>(),
-    ) else {
+    let Some(files) = app.try_state::<Arc<SettingsFiles>>() else {
         return;
     };
     files.saver.stop();
+    let Some(state) = app.try_state::<crate::AppState>() else {
+        return;
+    };
     if let Err(e) = save(&files, &state.db) {
         log::warn!("Couldn't save the settings files on exit: {e:#}");
     }
