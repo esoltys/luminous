@@ -73,7 +73,7 @@
     "@choochmeque/tauri-windows-bundle": "^0.3.0",
     "@storybook/addon-a11y": "^11.0.5",
     "@storybook/addon-docs": "^11.0.5",
-    "@storybook/addon-vitest": "^11.0.5",
+    "@storybook/addon-vitest": "^11.1.1",
     "@storybook/sveltekit": "^11.0.5",
     "@sveltejs/adapter-static": "^4.0.1",
     "@sveltejs/kit": "^3.5.3",
