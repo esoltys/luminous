@@ -573,3 +573,171 @@ describe("Back and Forward keep each view's search and filter (#3384)", () => {
     expect(navigationStore.filesFilter).toBe("");
   });
 });
+
+describe("navigationStore.reconcile - retargeting renamed albums (#3455)", () => {
+  const settle = () => Promise.resolve();
+
+  beforeEach(() => {
+    collectionStore.statsLoaded = true;
+    collectionStore.isScanning = false;
+    collectionStore.stats = { ...collectionStore.stats!, total_songs: 2 };
+  });
+
+  it("retargets selectedAlbumKey and selectedAlbumName when album title, artist, or compilation flag changes", async () => {
+    collectionStore.albums = [
+      { album: "Old Title", album_key: "old artist\x1fold title" } as AlbumItem,
+    ];
+    collectionStore.songs = [
+      {
+        id: 1,
+        album: "Old Title",
+        artist: "Old Artist",
+        album_artist: "Old Artist",
+        compilation: false,
+      } as Song,
+      {
+        id: 2,
+        album: "Old Title",
+        artist: "Old Artist",
+        album_artist: "Old Artist",
+        compilation: false,
+      } as Song,
+    ];
+
+    navigationStore.viewAlbum("Old Title", undefined, "old artist\x1fold title");
+    navigationStore.setSelectedAlbumSongIds([1, 2]);
+    await settle();
+
+    // 1. Title changed
+    collectionStore.albums = [
+      { album: "New Title", album_key: "old artist\x1fnew title" } as AlbumItem,
+    ];
+    collectionStore.songs = collectionStore.songs.map((s) => ({ ...s, album: "New Title" }));
+    navigationStore.reconcile();
+    expect(navigationStore.selectedAlbumName).toBe("New Title");
+    expect(navigationStore.selectedAlbumKey).toBe("old artist\x1fnew title");
+
+    // 2. album_artist changed
+    collectionStore.albums = [
+      { album: "New Title", album_key: "new artist\x1fnew title" } as AlbumItem,
+    ];
+    collectionStore.songs = collectionStore.songs.map((s) => ({
+      ...s,
+      album_artist: "New Artist",
+    }));
+    navigationStore.reconcile();
+    expect(navigationStore.selectedAlbumName).toBe("New Title");
+    expect(navigationStore.selectedAlbumKey).toBe("new artist\x1fnew title");
+
+    // 3. Compilation flag flipped
+    collectionStore.albums = [{ album: "New Title", album_key: "[va]\x1fnew title" } as AlbumItem];
+    collectionStore.songs = collectionStore.songs.map((s) => ({ ...s, compilation: true }));
+    navigationStore.reconcile();
+    expect(navigationStore.selectedAlbumName).toBe("New Title");
+    expect(navigationStore.selectedAlbumKey).toBe("[va]\x1fnew title");
+  });
+
+  it("retargets to the strict majority album and clears when tracks split without a majority", () => {
+    collectionStore.stats = { ...collectionStore.stats!, total_songs: 3 };
+    collectionStore.albums = [
+      { album: "Majority Album", album_key: "artist\x1fmajority album" } as AlbumItem,
+      { album: "Other Album", album_key: "artist\x1fother album" } as AlbumItem,
+    ];
+    collectionStore.songs = [
+      { id: 1, album: "Majority Album", artist: "Artist", compilation: false } as Song,
+      { id: 2, album: "Majority Album", artist: "Artist", compilation: false } as Song,
+      { id: 3, album: "Other Album", artist: "Artist", compilation: false } as Song,
+    ];
+
+    navigationStore.viewAlbum("Original", undefined, "artist\x1foriginal");
+    navigationStore.setSelectedAlbumSongIds([1, 2, 3]);
+    navigationStore.reconcile();
+    expect(navigationStore.selectedAlbumName).toBe("Majority Album");
+    expect(navigationStore.selectedAlbumKey).toBe("artist\x1fmajority album");
+
+    // Tie split (1 vs 1) clears selection cleanly
+    collectionStore.stats = { ...collectionStore.stats!, total_songs: 2 };
+    collectionStore.songs = [
+      { id: 1, album: "Majority Album", artist: "Artist", compilation: false } as Song,
+      { id: 2, album: "Other Album", artist: "Artist", compilation: false } as Song,
+    ];
+    navigationStore.viewAlbum("Original", undefined, "artist\x1foriginal");
+    navigationStore.setSelectedAlbumSongIds([1, 2]);
+    navigationStore.reconcile();
+    expect(navigationStore.selectedAlbumName).toBeNull();
+    expect(navigationStore.selectedAlbumKey).toBeNull();
+  });
+
+  it("clears selection when tracked songs are actually removed from the library", () => {
+    collectionStore.albums = [];
+    collectionStore.songs = [];
+    collectionStore.stats = { ...collectionStore.stats!, total_songs: 0 };
+
+    navigationStore.viewAlbum("Deleted Album", undefined, "artist\x1fdeleted album");
+    navigationStore.setSelectedAlbumSongIds([10, 11]);
+    navigationStore.reconcile();
+    expect(navigationStore.selectedAlbumName).toBeNull();
+    expect(navigationStore.selectedAlbumKey).toBeNull();
+  });
+
+  it("defers clearing while chunked library hydration has not loaded the tracked songs yet", () => {
+    collectionStore.albums = [{ album: "New Name", album_key: "artist\x1fnew name" } as AlbumItem];
+    // Simulate first hydration chunk where total_songs > loaded songs.
+    collectionStore.songs = [
+      { id: 999, album: "Unrelated", artist: "Someone", compilation: false } as Song,
+    ];
+    collectionStore.stats = { ...collectionStore.stats!, total_songs: 5000 };
+
+    navigationStore.viewAlbum("Old Name", undefined, "artist\x1fold name");
+    navigationStore.setSelectedAlbumSongIds([3001, 3002]);
+    navigationStore.reconcile();
+
+    expect(navigationStore.selectedAlbumName).toBe("Old Name");
+    expect(navigationStore.selectedAlbumKey).toBe("artist\x1fold name");
+
+    // Once the chunk carrying those songs arrives, reconcile retargets.
+    collectionStore.songs = [
+      ...collectionStore.songs,
+      { id: 3001, album: "New Name", artist: "Artist", compilation: false } as Song,
+      { id: 3002, album: "New Name", artist: "Artist", compilation: false } as Song,
+    ];
+    navigationStore.reconcile();
+    expect(navigationStore.selectedAlbumName).toBe("New Name");
+    expect(navigationStore.selectedAlbumKey).toBe("artist\x1fnew name");
+  });
+
+  it("replaces the current history entry in place on retarget so Back does not return to the dead key", async () => {
+    navigationStore.viewArtist("Artist");
+    await settle();
+
+    collectionStore.albums = [
+      { album: "Old Album", album_key: "artist\x1fold album" } as AlbumItem,
+    ];
+    collectionStore.songs = [
+      { id: 1, album: "Old Album", artist: "Artist", compilation: false } as Song,
+    ];
+    collectionStore.stats = { ...collectionStore.stats!, total_songs: 1 };
+    navigationStore.viewAlbum("Old Album", undefined, "artist\x1fold album");
+    navigationStore.setSelectedAlbumSongIds([1]);
+    await settle();
+
+    // Rename happens
+    collectionStore.albums = [
+      { album: "New Album", album_key: "artist\x1fnew album" } as AlbumItem,
+    ];
+    collectionStore.songs = [
+      { id: 1, album: "New Album", artist: "Artist", compilation: false } as Song,
+    ];
+    navigationStore.reconcile();
+    await settle();
+
+    expect(navigationStore.selectedAlbumName).toBe("New Album");
+    navigationStore.goBack();
+    expect(navigationStore.selectedArtistName).toBe("Artist");
+    expect(navigationStore.selectedAlbumName).toBeNull();
+
+    navigationStore.goForward();
+    expect(navigationStore.selectedAlbumName).toBe("New Album");
+    expect(navigationStore.selectedAlbumKey).toBe("artist\x1fnew album");
+  });
+});

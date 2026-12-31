@@ -137,6 +137,7 @@
     const _statsLoaded = collectionStore.statsLoaded;
     const _isScanning = collectionStore.isScanning;
     const _albums = collectionStore.albums;
+    const _songs = collectionStore.songs;
     const _artists = collectionStore.artists;
     const _playlists = playlistsStore.playlists;
     navigationStore.reconcile();

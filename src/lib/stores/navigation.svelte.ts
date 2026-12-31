@@ -330,6 +330,16 @@ export class NavigationStore {
   private _selectedArtistName = $state<string | null>(null);
   private _selectedAlbumName = $state<string | null>(null);
   private _selectedAlbumKey = $state<string | null>(null);
+  /** Song IDs of the currently open album (not persisted, not part of history).
+   * Used by `reconcile()` to follow the same tracks when a metadata edit changes
+   * the album's title, artist, or compilation key. */
+  private _selectedAlbumSongIds: number[] = [];
+
+  /** Records the song IDs loaded for the currently open album so `reconcile()`
+   * can keep the view open if a rescan changes the album's key or title. */
+  setSelectedAlbumSongIds(songIds: number[]) {
+    this._selectedAlbumSongIds = [...songIds];
+  }
   private _selectedPlaylistId = $state<number | null>(null);
   private _selectedAutoPlaylist = $state<AutoPlaylistRef | null>(null);
   private _selectedMixKey = $state<string | null>(null);
@@ -395,6 +405,9 @@ export class NavigationStore {
     return this._selectedAlbumName;
   }
   set selectedAlbumName(val) {
+    if (val !== this._selectedAlbumName) {
+      this._selectedAlbumSongIds = [];
+    }
     this._selectedAlbumName = val;
     if (val === null) {
       this._selectedAlbumKey = null;
@@ -414,12 +427,56 @@ export class NavigationStore {
     return this._selectedAlbumKey;
   }
   set selectedAlbumKey(val) {
+    if (val !== this._selectedAlbumKey) {
+      this._selectedAlbumSongIds = [];
+    }
     this._selectedAlbumKey = val;
     if (typeof window !== "undefined") {
       if (val) localStorage.setItem("navigation_selectedAlbumKey", val);
       else localStorage.removeItem("navigation_selectedAlbumKey");
     }
     this.scheduleRecordHistory();
+  }
+
+  /** Updates the selected album's name and composite key together so they
+   * cannot drift out of sync. When `replaceHistory` is true, updates the
+   * current history entry in place instead of pushing a new one and keeps
+   * `_selectedAlbumSongIds` intact for the renamed release. */
+  private setSelectedAlbum(
+    name: string | null,
+    key: string | null,
+    { replaceHistory = false } = {},
+  ) {
+    this._selectedAlbumName = name;
+    this._selectedAlbumKey = name === null ? null : key;
+    if (!replaceHistory) {
+      this._selectedAlbumSongIds = [];
+    }
+    if (typeof window !== "undefined") {
+      if (name) localStorage.setItem("navigation_selectedAlbumName", name);
+      else localStorage.removeItem("navigation_selectedAlbumName");
+      if (name && key) localStorage.setItem("navigation_selectedAlbumKey", key);
+      else localStorage.removeItem("navigation_selectedAlbumKey");
+    }
+    if (replaceHistory) {
+      const current = this.history[this.historyIndex];
+      if (current) {
+        current.view = {
+          ...current.view,
+          selectedAlbumName: this._selectedAlbumName,
+          selectedAlbumKey: this._selectedAlbumKey,
+        };
+      }
+    } else {
+      this.scheduleRecordHistory();
+    }
+  }
+
+  /** Retargets the open album view after its title, artist, or compilation flag
+   * changed, keeping the tracked song IDs and replacing the current history
+   * entry so Back doesn't keep a dead pre-rename entry. */
+  retargetAlbum(name: string, key: string | null) {
+    this.setSelectedAlbum(name, key, { replaceHistory: true });
   }
 
   private _filesLocation = $state<FilesLocation | null>(null);
@@ -727,27 +784,68 @@ export class NavigationStore {
     this.recordHistory("");
   }
 
+  /** Finds the album that the currently open album's tracked songs now belong
+   * to after a metadata edit changed the album key. Returns `"pending"` while
+   * chunked library hydration is still loading songs so a large library doesn't
+   * prematurely clear an open album whose tracks haven't arrived yet. */
+  private resolveRetargetedAlbum(): { album: string; album_key: string | null } | "pending" | null {
+    if (this._selectedAlbumSongIds.length === 0) return null;
+    const idSet = new Set(this._selectedAlbumSongIds);
+    const matchingSongs = collectionStore.songs.filter((s) => idSet.has(s.id));
+    if (matchingSongs.length === 0) {
+      if (collectionStore.songs.length < collectionStore.stats.total_songs) {
+        return "pending";
+      }
+      return null;
+    }
+
+    const counts = new Map<string, number>();
+    for (const song of matchingSongs) {
+      const key = computeAlbumKey(song.album, song.album_artist || song.artist, song.compilation);
+      if (!key) continue;
+      counts.set(key, (counts.get(key) ?? 0) + 1);
+    }
+
+    let winningKey: string | null = null;
+    let winningCount = 0;
+    for (const [key, count] of counts) {
+      if (count > winningCount) {
+        winningKey = key;
+        winningCount = count;
+      }
+    }
+    // Require a single key or a strict majority so a split album clears cleanly.
+    if (!winningKey || winningCount * 2 <= matchingSongs.length) return null;
+
+    const target =
+      collectionStore.albums.find((a) => a.album_key === winningKey) ??
+      collectionStore.albums.find((a) => sameAlbum(a.album, winningKey));
+    return target?.album ? { album: target.album, album_key: target.album_key ?? null } : null;
+  }
+
   /**
    * Reconciles restored or current navigation state against loaded collection
    * and playlist data, dropping stale targets (e.g. an album, artist, or playlist
    * restored from localStorage that does not exist in the current collection).
+   * If an open album's key changed while its tracked songs remain in the
+   * library, retargets to the refreshed album instead of returning to the grid.
    */
   reconcile() {
     if (collectionStore.statsLoaded && !collectionStore.isScanning) {
-      if (this._selectedAlbumKey !== null) {
-        const albumExists = collectionStore.albums.some(
-          (a) => a.album_key === this._selectedAlbumKey,
-        );
+      if (this._selectedAlbumKey !== null || this._selectedAlbumName !== null) {
+        const albumExists =
+          this._selectedAlbumKey !== null
+            ? collectionStore.albums.some((a) => a.album_key === this._selectedAlbumKey)
+            : collectionStore.albums.some((a) => sameAlbum(a.album, this._selectedAlbumName));
         if (!albumExists) {
-          this.selectedAlbumKey = null;
-          this.selectedAlbumName = null;
-        }
-      } else if (this._selectedAlbumName !== null) {
-        const albumExists = collectionStore.albums.some((a) =>
-          sameAlbum(a.album, this._selectedAlbumName),
-        );
-        if (!albumExists) {
-          this.selectedAlbumName = null;
+          const retargeted = this.resolveRetargetedAlbum();
+          if (retargeted === "pending") {
+            // Defer until the remaining song chunks arrive.
+          } else if (retargeted) {
+            this.retargetAlbum(retargeted.album, retargeted.album_key ?? null);
+          } else {
+            this.setSelectedAlbum(null, null);
+          }
         }
       }
       if (this._selectedArtistName !== null) {
@@ -889,8 +987,7 @@ export class NavigationStore {
 
     // A track's own tag may spell the title differently from the album grid
     // (#1752); open the grid's spelling so the header matches the card.
-    this.selectedAlbumName = match?.album ?? name;
-    this.selectedAlbumKey = resolvedKey ?? match?.album_key ?? null;
+    this.setSelectedAlbum(match?.album ?? name, resolvedKey ?? match?.album_key ?? null);
     this.pendingFocusSongId = focusSongId ?? null;
   }
 
