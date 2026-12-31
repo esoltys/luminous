@@ -89,7 +89,7 @@
     "html-validate": "11.30.0",
     "image-js": "^1.7.1",
     "jsdom": "^31.3.0",
-    "knip": "^6.56.2",
+    "knip": "^6.59.0",
     "node-html-parser": "^9.0.22",
     "playwright": "^1.66.1",
     "prettier": "^3.10.3",
