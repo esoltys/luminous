@@ -931,6 +931,73 @@ describe("AlbumDetailView.svelte - Play vs Shuffle Play Queue navigation", () =>
     consoleErrorSpy.mockRestore();
   });
 
+  it("Refresh Album follows the retargeted album instead of fetching the stale key (#3455)", async () => {
+    const invokeMock = vi.mocked(invoke);
+    invokeMock.mockImplementation((cmd: string, args?: any) => {
+      if (cmd === "get_songs_by_album") {
+        return Promise.resolve([
+          {
+            id: 1,
+            title: "Come Together",
+            artist: "The Beatles",
+            album:
+              args?.album === "Abbey Road (Remastered)" ? "Abbey Road (Remastered)" : "Abbey Road",
+            disc: 1,
+            track: 1,
+          },
+        ]);
+      }
+      if (cmd === "rescan_songs") return Promise.resolve();
+      return Promise.resolve();
+    });
+
+    collectionStore.statsLoaded = true;
+    collectionStore.isScanning = false;
+    collectionStore.stats = { ...collectionStore.stats!, total_songs: 1 };
+    collectionStore.albums = [
+      { album: "Abbey Road", album_key: "the beatles\x1fabbey road" } as any,
+    ];
+    collectionStore.songs = [
+      { id: 1, album: "Abbey Road", artist: "The Beatles", compilation: false } as any,
+    ];
+    navigationStore.viewAlbum("Abbey Road", undefined, "the beatles\x1fabbey road");
+
+    vi.spyOn(collectionStore, "refreshLibrary").mockImplementation(async () => {
+      collectionStore.albums = [
+        {
+          album: "Abbey Road (Remastered)",
+          album_key: "the beatles\x1fabbey road (remastered)",
+        } as any,
+      ];
+      collectionStore.songs = [
+        {
+          id: 1,
+          album: "Abbey Road (Remastered)",
+          artist: "The Beatles",
+          compilation: false,
+        } as any,
+      ];
+    });
+
+    const view = render(AlbumDetailView, {
+      props: { albumName: "Abbey Road", albumKey: "the beatles\x1fabbey road" },
+    });
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    invokeMock.mockClear();
+
+    await fireEvent.click(view.getByTitle("More actions"));
+    await fireEvent.click(await view.findByText("Refresh album"));
+    await vi.waitFor(() =>
+      expect(navigationStore.selectedAlbumName).toBe("Abbey Road (Remastered)"),
+    );
+
+    expect(navigationStore.selectedAlbumKey).toBe("the beatles\x1fabbey road (remastered)");
+    expect(invokeMock).not.toHaveBeenCalledWith("get_songs_by_album", {
+      album: "Abbey Road",
+      albumKey: "the beatles\x1fabbey road",
+    });
+  });
+
   it("passes representative songId to hero CoverStack so WebDAV albums resolve cover art (#1823)", async () => {
     const invokeMock = vi.mocked(invoke);
     invokeMock.mockImplementation((cmd: string) => {

@@ -1,6 +1,6 @@
 <script lang="ts">
   import { libraryRow } from "../utils/songTableRow";
-  import { sameAlbum } from "$lib/utils/albumKey";
+  import { sameAlbum, albumKey as computeAlbumKey } from "$lib/utils/albumKey";
   import {
     albumEnrichmentTaskId,
     findReleaseGroupMbid,
@@ -104,9 +104,6 @@
   async function handleRefreshAlbum() {
     if (refreshing || collectionStore.isScanning) return;
     refreshing = true;
-    // The rescan can rename the album on disk; the reloaded library then lacks
-    // it, navigationStore.reconcile() drops the selection and this view
-    // unmounts with `albumName` reading null. Stop once the view has moved on.
     const requested = albumName;
     const requestedKey = albumKey;
     try {
@@ -123,9 +120,23 @@
         { shouldNotify: () => albumName === requested && albumKey === requestedKey },
       );
       if (!ok) return;
+      if (!albumName || albumName !== requested || albumKey !== requestedKey) return;
+      // Reconcile immediately so a tag edit that changed the album key
+      // retargets `navigationStore` instead of querying the stale key or
+      // bouncing back to the Albums grid.
+      navigationStore.reconcile();
+      const currentName = navigationStore.selectedAlbumName;
+      const currentKey = navigationStore.selectedAlbumKey;
+      if (!currentName) return;
+      if (currentName !== requested || currentKey !== requestedKey) {
+        // The album-loading effect refetches once the retargeted props land.
+        artworkRefreshToken++;
+        return;
+      }
       const fetchedSongs = await fetchAlbumSongs(requested, requestedKey);
       if (albumName !== requested || albumKey !== requestedKey) return;
       songs = fetchedSongs;
+      navigationStore.setSelectedAlbumSongIds(fetchedSongs.map((s) => s.id));
       artworkRefreshToken++;
     } finally {
       refreshing = false;
@@ -345,6 +356,7 @@
         if (requested !== albumName || requestedKey !== albumKey) return;
         songs = fetchedSongs;
         loadedAlbumName = requested;
+        navigationStore.setSelectedAlbumSongIds(fetchedSongs.map((s) => s.id));
       })
       .catch((err) => {
         console.error("Failed to load album detail:", err);
@@ -507,11 +519,23 @@
     // below, which naturally drops that song if it moved to a different album.
     if (isAlbumEdit && songs[0]?.id !== undefined) {
       try {
-        const details = await invoke<{ album: string }>("get_song_details", {
+        const details = await invoke<{
+          album: string;
+          album_artist?: string | null;
+          artist?: string | null;
+          compilation?: boolean;
+        }>("get_song_details", {
           songId: songs[0].id,
         });
-        if (details.album && details.album !== albumName) {
-          navigationStore.selectedAlbumName = details.album;
+        const newKey = details.album
+          ? computeAlbumKey(
+              details.album,
+              details.album_artist || details.artist,
+              details.compilation,
+            )
+          : null;
+        if (details.album && (details.album !== albumName || (albumKey && newKey !== albumKey))) {
+          navigationStore.retargetAlbum(details.album, newKey);
           return;
         }
       } catch (err) {
@@ -522,6 +546,7 @@
     try {
       const fetchedSongs = await invoke<Song[]>("get_songs_by_album", { album: albumName });
       songs = inAlbumOrder(fetchedSongs);
+      navigationStore.setSelectedAlbumSongIds(songs.map((s) => s.id));
     } catch (err) {
       console.error(err);
     } finally {
