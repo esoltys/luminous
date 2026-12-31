@@ -334,12 +334,6 @@ export class NavigationStore {
    * Used by `reconcile()` to follow the same tracks when a metadata edit changes
    * the album's title, artist, or compilation key. */
   private _selectedAlbumSongIds: number[] = [];
-
-  /** Records the song IDs loaded for the currently open album so `reconcile()`
-   * can keep the view open if a rescan changes the album's key or title. */
-  setSelectedAlbumSongIds(songIds: number[]) {
-    this._selectedAlbumSongIds = [...songIds];
-  }
   private _selectedPlaylistId = $state<number | null>(null);
   private _selectedAutoPlaylist = $state<AutoPlaylistRef | null>(null);
   private _selectedMixKey = $state<string | null>(null);
@@ -405,21 +399,9 @@ export class NavigationStore {
     return this._selectedAlbumName;
   }
   set selectedAlbumName(val) {
-    if (val !== this._selectedAlbumName) {
-      this._selectedAlbumSongIds = [];
-    }
-    this._selectedAlbumName = val;
-    if (val === null) {
-      this._selectedAlbumKey = null;
-      if (typeof window !== "undefined") {
-        localStorage.removeItem("navigation_selectedAlbumKey");
-      }
-    }
-    if (typeof window !== "undefined") {
-      if (val) localStorage.setItem("navigation_selectedAlbumName", val);
-      else localStorage.removeItem("navigation_selectedAlbumName");
-    }
-    this.scheduleRecordHistory();
+    const nextKey = val === null ? null : this._selectedAlbumKey;
+    const preserveSongIds = val === this._selectedAlbumName;
+    this.setSelectedAlbum(val, nextKey, { preserveSongIds });
   }
 
   /** Selected album's composite key (effective_artist\u{1f}folded_album) (#1932). */
@@ -427,29 +409,29 @@ export class NavigationStore {
     return this._selectedAlbumKey;
   }
   set selectedAlbumKey(val) {
-    if (val !== this._selectedAlbumKey) {
-      this._selectedAlbumSongIds = [];
-    }
-    this._selectedAlbumKey = val;
-    if (typeof window !== "undefined") {
-      if (val) localStorage.setItem("navigation_selectedAlbumKey", val);
-      else localStorage.removeItem("navigation_selectedAlbumKey");
-    }
-    this.scheduleRecordHistory();
+    const preserveSongIds = val === this._selectedAlbumKey;
+    this.setSelectedAlbum(this._selectedAlbumName, val, { preserveSongIds });
   }
 
-  /** Updates the selected album's name and composite key together so they
-   * cannot drift out of sync. When `replaceHistory` is true, updates the
-   * current history entry in place instead of pushing a new one and keeps
-   * `_selectedAlbumSongIds` intact for the renamed release. */
+  /** Records the song IDs loaded for the currently open album so `reconcile()`
+   * can keep the view open if a rescan changes the album's key or title. */
+  setSelectedAlbumSongIds(songIds: number[]) {
+    this._selectedAlbumSongIds = [...songIds];
+  }
+
+  /** Updates the selected album's name and composite key together so they,
+   * `localStorage`, and `_selectedAlbumSongIds` cannot drift out of sync.
+   * When `replaceHistory` is true, updates the current history entry in place
+   * (unless a navigation microtask is already queued) so Back doesn't keep a
+   * dead pre-rename entry. */
   private setSelectedAlbum(
     name: string | null,
     key: string | null,
-    { replaceHistory = false } = {},
+    { replaceHistory = false, preserveSongIds = false } = {},
   ) {
     this._selectedAlbumName = name;
     this._selectedAlbumKey = name === null ? null : key;
-    if (!replaceHistory) {
+    if (!preserveSongIds) {
       this._selectedAlbumSongIds = [];
     }
     if (typeof window !== "undefined") {
@@ -459,13 +441,15 @@ export class NavigationStore {
       else localStorage.removeItem("navigation_selectedAlbumKey");
     }
     if (replaceHistory) {
-      const current = this.history[this.historyIndex];
-      if (current) {
-        current.view = {
-          ...current.view,
-          selectedAlbumName: this._selectedAlbumName,
-          selectedAlbumKey: this._selectedAlbumKey,
-        };
+      if (!this.historyRecordScheduled) {
+        const current = this.history[this.historyIndex];
+        if (current) {
+          current.view = {
+            ...current.view,
+            selectedAlbumName: this._selectedAlbumName,
+            selectedAlbumKey: this._selectedAlbumKey,
+          };
+        }
       }
     } else {
       this.scheduleRecordHistory();
@@ -476,7 +460,7 @@ export class NavigationStore {
    * changed, keeping the tracked song IDs and replacing the current history
    * entry so Back doesn't keep a dead pre-rename entry. */
   retargetAlbum(name: string, key: string | null) {
-    this.setSelectedAlbum(name, key, { replaceHistory: true });
+    this.setSelectedAlbum(name, key, { replaceHistory: true, preserveSongIds: true });
   }
 
   private _filesLocation = $state<FilesLocation | null>(null);
@@ -666,8 +650,7 @@ export class NavigationStore {
     this.activeSubTab = view.activeSubTab;
     this.playlistsSubTab = view.playlistsSubTab;
     this.selectedArtistName = view.selectedArtistName;
-    this.selectedAlbumKey = view.selectedAlbumKey ?? null;
-    this.selectedAlbumName = view.selectedAlbumName;
+    this.setSelectedAlbum(view.selectedAlbumName, view.selectedAlbumKey ?? null);
     this.selectedPlaylistId = view.selectedPlaylistId;
     this.selectedAutoPlaylist = view.selectedAutoPlaylist;
     this.selectedMixKey = view.selectedMixKey ?? null;
@@ -842,7 +825,7 @@ export class NavigationStore {
           if (retargeted === "pending") {
             // Defer until the remaining song chunks arrive.
           } else if (retargeted) {
-            this.retargetAlbum(retargeted.album, retargeted.album_key ?? null);
+            this.retargetAlbum(retargeted.album, retargeted.album_key);
           } else {
             this.setSelectedAlbum(null, null);
           }

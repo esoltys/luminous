@@ -120,7 +120,7 @@
         { shouldNotify: () => albumName === requested && albumKey === requestedKey },
       );
       if (!ok) return;
-      if (!albumName) return;
+      if (!albumName || albumName !== requested || albumKey !== requestedKey) return;
       // Reconcile immediately so a tag edit that changed the album key
       // retargets `navigationStore` instead of querying the stale key or
       // bouncing back to the Albums grid.
@@ -133,7 +133,6 @@
         artworkRefreshToken++;
         return;
       }
-      if (albumName !== requested || albumKey !== requestedKey) return;
       const fetchedSongs = await fetchAlbumSongs(requested, requestedKey);
       if (albumName !== requested || albumKey !== requestedKey) return;
       songs = fetchedSongs;
