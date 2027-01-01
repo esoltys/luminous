@@ -1067,17 +1067,18 @@ impl Player {
     }
 
     pub async fn resume(&mut self) -> Result<()> {
-        let result = if let Some(ref song) = self.current_song {
-            if PlaybackProfile::for_song(song).restart_on_resume {
-                let audio = self.audio.lock().await;
-                if audio.current_state() == luminous_audio::EngineState::Stopped {
-                    audio.play(crate::audio::track_for(song), 0)
-                } else {
-                    drop(audio);
-                    let fade_ms = self.fade_duration_ms().await;
-                    self.audio.lock().await.resume(fade_ms)
-                }
+        let restart_track = self
+            .current_song
+            .as_ref()
+            .filter(|song| PlaybackProfile::for_song(song).restart_on_resume)
+            .map(crate::audio::track_for);
+
+        let result = if let Some(track) = restart_track {
+            let audio = self.audio.lock().await;
+            if audio.current_state() == luminous_audio::EngineState::Stopped {
+                audio.play(track, 0)
             } else {
+                drop(audio);
                 let fade_ms = self.fade_duration_ms().await;
                 self.audio.lock().await.resume(fade_ms)
             }
@@ -1085,7 +1086,8 @@ impl Player {
             let fade_ms = self.fade_duration_ms().await;
             self.audio.lock().await.resume(fade_ms)
         };
-        if result.is_ok() {
+
+        if result.is_ok() && self.current_song.is_some() {
             // A restored track has no start time until playback resumes;
             // normal pause/resume preserves the original play start time.
             self.started_at.get_or_insert_with(crate::clock::unix_now);
@@ -2908,7 +2910,7 @@ mod tests {
     #[tokio::test]
     async fn test_scrobble_uses_track_start_time_not_scrobble_point_time() {
         let (_temp_dir, db, mut player, song) = setup_scrobble_test_player().await;
-        let _clock = crate::clock::override_unix_now(1_700_000_000);
+        let clock = crate::clock::override_unix_now(1_700_000_000);
 
         player
             .play_playlist(vec![PlaylistItem::new_song(0, 0, song)], 0, 0, None)
@@ -2917,7 +2919,7 @@ mod tests {
         assert_eq!(player.started_at, Some(1_700_000_000));
 
         // Advance past the halfway point (150s later).
-        let _clock_half = crate::clock::override_unix_now(1_700_000_150);
+        clock.set(1_700_000_150);
         assert!(player.on_position_update(150_000_000_000).is_some());
 
         let timestamps = queued_scrobble_timestamps(&db, 1).await;
@@ -2927,22 +2929,22 @@ mod tests {
     #[tokio::test]
     async fn test_scrobble_start_time_preserved_across_pause_resume_and_seek() {
         let (_temp_dir, db, mut player, song) = setup_scrobble_test_player().await;
-        let _clock = crate::clock::override_unix_now(1_700_000_000);
+        let clock = crate::clock::override_unix_now(1_700_000_000);
 
         player
             .play_playlist(vec![PlaylistItem::new_song(0, 0, song)], 0, 0, None)
             .await
             .unwrap();
 
-        let _clock_pause = crate::clock::override_unix_now(1_700_000_060);
+        clock.set(1_700_000_060);
         let _ = player.pause().await;
 
-        let _clock_resume = crate::clock::override_unix_now(1_700_000_300);
+        clock.set(1_700_000_300);
         let _ = player.resume().await;
         let _ = player.seek_to(140_000_000_000).await;
         assert_eq!(player.started_at, Some(1_700_000_000));
 
-        let _clock_half = crate::clock::override_unix_now(1_700_000_400);
+        clock.set(1_700_000_400);
         assert!(player.on_position_update(150_000_000_000).is_some());
 
         let timestamps = queued_scrobble_timestamps(&db, 1).await;
@@ -2952,26 +2954,24 @@ mod tests {
     #[tokio::test]
     async fn test_scrobble_restored_track_sets_start_time_on_resume() {
         let (_temp_dir, db, mut player, song) = setup_scrobble_test_player().await;
-        {
-            let _clock = crate::clock::override_unix_now(1_700_000_000);
-            player
-                .play_playlist(vec![PlaylistItem::new_song(0, 0, song)], 0, 0, None)
-                .await
-                .unwrap();
-        }
+        let clock = crate::clock::override_unix_now(1_700_000_000);
+        player
+            .play_playlist(vec![PlaylistItem::new_song(0, 0, song)], 0, 0, None)
+            .await
+            .unwrap();
 
         // Simulate app restart restoring the saved song paused.
-        let _clock_restart = crate::clock::override_unix_now(1_700_000_100);
+        clock.set(1_700_000_100);
         let scrobbler = Arc::new(crate::scrobbler::ScrobblerManager::new(db.clone()));
         let mut restored = Player::new(db.clone(), Arc::new(Mutex::new(AudioEngine::new())));
         restored.set_scrobbler(scrobbler);
         assert_eq!(restored.started_at, None);
 
-        let _clock_resume = crate::clock::override_unix_now(1_700_000_600);
+        clock.set(1_700_000_600);
         restored.resume().await.unwrap();
         assert_eq!(restored.started_at, Some(1_700_000_600));
 
-        let _clock_half = crate::clock::override_unix_now(1_700_000_750);
+        clock.set(1_700_000_750);
         assert!(restored.on_position_update(150_000_000_000).is_some());
 
         let timestamps = queued_scrobble_timestamps(&db, 1).await;
@@ -2981,24 +2981,24 @@ mod tests {
     #[tokio::test]
     async fn test_scrobble_gapless_and_replay_reset_start_time() {
         let (_temp_dir, db, mut player, song) = setup_scrobble_test_player().await;
-        let _clock_first = crate::clock::override_unix_now(1_700_000_000);
+        let clock = crate::clock::override_unix_now(1_700_000_000);
 
         player
             .play_playlist(vec![PlaylistItem::new_song(0, 0, song.clone())], 0, 0, None)
             .await
             .unwrap();
-        let _clock_first_half = crate::clock::override_unix_now(1_700_000_150);
+        clock.set(1_700_000_150);
         assert!(player.on_position_update(150_000_000_000).is_some());
 
         // Simulate gapless handover / repeat-one replay (real_play = false).
-        let _clock_replay = crate::clock::override_unix_now(1_700_000_500);
+        clock.set(1_700_000_500);
         player
             .start_track(song, None, OrderTargetKind::Replay, false)
             .await
             .unwrap();
         assert_eq!(player.started_at, Some(1_700_000_500));
 
-        let _clock_replay_half = crate::clock::override_unix_now(1_700_000_650);
+        clock.set(1_700_000_650);
         assert!(player.on_position_update(150_000_000_000).is_some());
 
         let timestamps = queued_scrobble_timestamps(&db, 2).await;

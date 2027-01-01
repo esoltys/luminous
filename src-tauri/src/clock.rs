@@ -33,6 +33,14 @@ pub(crate) struct TestClockGuard {
 }
 
 #[cfg(test)]
+impl TestClockGuard {
+    /// Advances or changes the mocked timestamp for this guard's scope.
+    pub(crate) fn set(&self, now: i64) {
+        TEST_UNIX_NOW.with(|cell| cell.set(Some(now)));
+    }
+}
+
+#[cfg(test)]
 impl Drop for TestClockGuard {
     fn drop(&mut self) {
         let previous = self.previous;
