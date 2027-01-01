@@ -951,7 +951,7 @@ impl ContextManager {
     /// A busy server is retried once; a server that can't be reached, times out or
     /// answers 5xx fails as [`UserError::MusicBrainzUnavailable`], which the UI
     /// treats as a passing notice and not as a fault.
-    async fn get_requested_lookup<T: serde::de::DeserializeOwned>(
+    async fn get_musicbrainz_json<T: serde::de::DeserializeOwned>(
         &self,
         url: &str,
         what: &str,
@@ -1005,7 +1005,7 @@ impl ContextManager {
             )
         );
         let parsed: MbReleaseGroupRelationsResponse = self
-            .get_requested_lookup(&url, "release-group relations")
+            .get_musicbrainz_json(&url, "release-group relations")
             .await?;
         Ok(MusicBrainzReleaseGroupRelations {
             relations: parsed
@@ -1036,7 +1036,7 @@ impl ContextManager {
             "https://musicbrainz.org/ws/2/artist/{}?inc=url-rels&fmt=json",
             percent_encoding::utf8_percent_encode(artist_id, percent_encoding::NON_ALPHANUMERIC)
         );
-        let parsed: MbArtistResponse = self.get_requested_lookup(&url, "artist relations").await?;
+        let parsed: MbArtistResponse = self.get_musicbrainz_json(&url, "artist relations").await?;
         let country = parsed.country_code();
         Ok(MusicBrainzArtistLookup {
             url_relations: parsed
@@ -1845,14 +1845,14 @@ mod tests {
 
     async fn lookup_error(url: &str) -> String {
         ContextManager::new()
-            .get_requested_lookup::<serde_json::Value>(url, "test")
+            .get_musicbrainz_json::<serde_json::Value>(url, "test")
             .await
             .unwrap_err()
             .to_string()
     }
 
     #[tokio::test]
-    async fn test_requested_lookup_reports_an_outage_as_a_user_error() {
+    async fn test_musicbrainz_json_reports_an_outage_as_a_user_error() {
         let outage = String::from(UserError::MusicBrainzUnavailable);
         for status in ["500 Internal Server Error", "503 Service Unavailable"] {
             assert_eq!(lookup_error(&answering(status).await).await, outage);
@@ -1865,7 +1865,7 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn test_requested_lookup_keeps_other_failures_as_they_are() {
+    async fn test_musicbrainz_json_keeps_other_failures_as_they_are() {
         let error = lookup_error(&answering("400 Bad Request").await).await;
         assert_eq!(
             error,

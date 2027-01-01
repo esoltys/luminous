@@ -51,17 +51,13 @@ export function showError(failed: string, err: unknown, action?: ToastAction): n
   return toastStore.error(text, detail, action);
 }
 
-/** Expected failures that pass by themselves, so a task ending in one isn't a fault. */
-const PASSING_OUTAGES = new Set(["musicBrainzUnavailable"]);
-
 /**
- * `describeError` as the end of the running task `taskId`: its failure, or for an
- * outage that passes by itself, an ordinary notification that follows the user's
- * setting for background tasks.
+ * `describeError` as the end of the running task `taskId`: its failure, except that
+ * MusicBrainz being down passes by itself and is no fault, so it is an ordinary
+ * notification that follows the user's setting for background tasks.
  */
 export function failTaskWithError(taskId: string, failed: string, err: unknown): void {
-  const expected = userError(err);
-  if (expected && PASSING_OUTAGES.has(expected.code)) {
+  if (userError(err)?.code === "musicBrainzUnavailable") {
     tasksStore.clearTask(taskId);
     toastStore.channel("tasks").show(userErrorMessage(err)!, "info", TOAST_DURATION_MS);
     return;
