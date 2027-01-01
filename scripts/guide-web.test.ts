@@ -59,6 +59,19 @@ function editedFrench(edit: (html: string) => string): string {
   return dir;
 }
 
+/**
+ * A copy of the built site's English pages and everything they use, for tests that break one
+ * page. Checking all languages again would only repeat the publish check, at ten times the cost.
+ */
+function englishSite(name: string): string {
+  const copy = path.join(temp, name);
+  fs.cpSync(site, copy, {
+    recursive: true,
+    filter: (source) => !BUILT.some((l) => l !== "en" && source === path.join(site, l)),
+  });
+  return copy;
+}
+
 describe("website user guide", () => {
   it("passes its own publish checks", async () => {
     expect(await checkGuideSite(site)).toEqual([]);
@@ -133,8 +146,7 @@ describe("website user guide", () => {
   });
 
   it("reports a search result that leads nowhere", async () => {
-    const copy = path.join(temp, "stale-index");
-    fs.cpSync(site, copy, { recursive: true });
+    const copy = englishSite("stale-index");
     const index = JSON.parse(read("en/search.json", copy));
     index[0][2][1][0] = "gone";
     fs.writeFileSync(path.join(copy, "en", "search.json"), JSON.stringify(index));
@@ -142,8 +154,7 @@ describe("website user guide", () => {
   }, 60_000);
 
   it("reports a missing image and a broken link", async () => {
-    const copy = path.join(temp, "broken");
-    fs.cpSync(site, copy, { recursive: true });
+    const copy = englishSite("broken");
     fs.rmSync(path.join(copy, "assets", "en-CA", "screenshots", "dark", "home-welcome.webp"));
     const page = "en/sources/index.html";
     fs.writeFileSync(
