@@ -74,18 +74,19 @@ export function onedriveStatus(
   return account ? connectedAs(t, account) : ok(t("onedrive.statusConnected"));
 }
 
-export function picardStatus(t: Translate, available: boolean): SettingsCardStatus {
+/** The Local tools cards say only whether the tool was found, so that the two read alike. */
+export function localToolStatus(t: Translate, available: boolean): SettingsCardStatus {
   return available ? ok(t("settingsCards.found")) : attention(t("settingsCards.notFound"));
 }
 
+/** FFmpeg's status in its detail window, which also names the version. */
 export function ffmpegStatus(
   t: Translate,
   s: { available: boolean; version: string | null },
 ): SettingsCardStatus {
-  if (!s.available) return attention(t("settingsCards.notFound"));
-  return s.version
+  return s.available && s.version
     ? ok(t("settingsCards.version", { version: s.version }))
-    : ok(t("settingsCards.found"));
+    : localToolStatus(t, s.available);
 }
 
 /** Status of the Blocked online metadata card: how many online matches are never applied. */
