@@ -9,10 +9,46 @@
 
 use std::time::{SystemTime, UNIX_EPOCH};
 
+#[cfg(test)]
+thread_local! {
+    static TEST_UNIX_NOW: std::cell::Cell<Option<i64>> = const { std::cell::Cell::new(None) };
+}
+
+/// Overrides [`unix_now`] on the current thread for unit tests, restoring the
+/// previous value when the returned guard drops.
+#[cfg(test)]
+pub(crate) fn override_unix_now(now: i64) -> TestClockGuard {
+    let previous = TEST_UNIX_NOW.with(|cell| {
+        let prev = cell.get();
+        cell.set(Some(now));
+        prev
+    });
+    TestClockGuard { previous }
+}
+
+/// Restores the previous thread-local [`unix_now`] override on drop.
+#[cfg(test)]
+pub(crate) struct TestClockGuard {
+    previous: Option<i64>,
+}
+
+#[cfg(test)]
+impl Drop for TestClockGuard {
+    fn drop(&mut self) {
+        let previous = self.previous;
+        TEST_UNIX_NOW.with(|cell| cell.set(previous));
+    }
+}
+
 /// Current time as Unix seconds. A system clock set before 1970 reads as 0
 /// rather than failing: callers store or compare the value and have no use for
 /// an error here.
 pub fn unix_now() -> i64 {
+    #[cfg(test)]
+    if let Some(mocked) = TEST_UNIX_NOW.with(|cell| cell.get()) {
+        return mocked;
+    }
+
     match SystemTime::now().duration_since(UNIX_EPOCH) {
         Ok(d) => i64::try_from(d.as_secs()).unwrap_or(i64::MAX),
         Err(_) => 0,

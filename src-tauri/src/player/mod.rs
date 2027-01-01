@@ -267,6 +267,10 @@ pub struct Player {
     /// Position at which we trigger the scrobble (50% of track length).
     scrobble_point_nanosec: Option<u64>,
     scrobbled: bool,
+    /// Unix seconds when the current play began, used as the scrobble
+    /// timestamp when the 50% scrobble point is crossed. `None` after session
+    /// restore or `stop()` until playback starts or resumes.
+    started_at: Option<i64>,
     scrobbler: Option<Arc<crate::scrobbler::ScrobblerManager>>,
     /// True once the Radio Browser click report has been dispatched for the
     /// current live station play (#2004).
@@ -490,6 +494,7 @@ impl Player {
             order: PlayOrder::new(playlist_items, current_index, shuffle_mode, repeat_mode),
             scrobble_point_nanosec,
             scrobbled: false,
+            started_at: None,
             scrobbler: None,
             click_reported_for_play: false,
             station_now_playing: None,
@@ -703,9 +708,10 @@ impl Player {
         }
     }
 
-    /// Clears per-play ephemeral state when transitioning to a new track.
+    /// Clears per-play ephemeral state when transitioning to a new track or stopping.
     fn reset_track_ephemeral_state(&mut self) {
         self.scrobbled = false;
+        self.started_at = None;
         self.click_reported_for_play = false;
         self.station_now_playing = None;
         self.upcoming_transition = None;
@@ -756,6 +762,7 @@ impl Player {
 
         self.scrobble_point_nanosec = Self::scrobble_point_for(&song);
         self.reset_track_ephemeral_state();
+        self.started_at = Some(crate::clock::unix_now());
 
         self.order.commit(kind);
         match kind {
@@ -1059,17 +1066,31 @@ impl Player {
         paused
     }
 
-    pub async fn resume(&self) -> Result<()> {
-        if let Some(ref song) = self.current_song {
+    pub async fn resume(&mut self) -> Result<()> {
+        let result = if let Some(ref song) = self.current_song {
             if PlaybackProfile::for_song(song).restart_on_resume {
                 let audio = self.audio.lock().await;
                 if audio.current_state() == luminous_audio::EngineState::Stopped {
-                    return audio.play(crate::audio::track_for(song), 0);
+                    audio.play(crate::audio::track_for(song), 0)
+                } else {
+                    drop(audio);
+                    let fade_ms = self.fade_duration_ms().await;
+                    self.audio.lock().await.resume(fade_ms)
                 }
+            } else {
+                let fade_ms = self.fade_duration_ms().await;
+                self.audio.lock().await.resume(fade_ms)
             }
+        } else {
+            let fade_ms = self.fade_duration_ms().await;
+            self.audio.lock().await.resume(fade_ms)
+        };
+        if result.is_ok() {
+            // A restored track has no start time until playback resumes;
+            // normal pause/resume preserves the original play start time.
+            self.started_at.get_or_insert_with(crate::clock::unix_now);
         }
-        let fade_ms = self.fade_duration_ms().await;
-        self.audio.lock().await.resume(fade_ms)
+        result
     }
 
     /// Records the `StreamTitle` the engine reported for `track_id` (#2008).
@@ -1262,7 +1283,8 @@ impl Player {
         self.current_song = None;
         self.current_item_uuid = None;
         self.current_playlist_id = None;
-        self.station_now_playing = None;
+        self.scrobble_point_nanosec = None;
+        self.reset_track_ephemeral_state();
         self.persist_current_song().await;
         self.persist_position(0);
         let fade_ms = self.fade_duration_ms().await;
@@ -1715,7 +1737,10 @@ impl Player {
         if let (Some(scrobbler), Some(song)) = (&self.scrobbler, &self.current_song) {
             let scrobbler = Arc::clone(scrobbler);
             let song = song.clone();
-            let listened_at = crate::clock::unix_now();
+            // Last.fm defines a scrobble's timestamp as when the track began,
+            // not when the 50% threshold was crossed. Fall back to `now` only
+            // if playback started without passing through `start_track`/`resume`.
+            let listened_at = self.started_at.unwrap_or_else(crate::clock::unix_now);
             tokio::spawn(async move {
                 scrobbler.on_scrobble_point(&song, listened_at).await;
             });
@@ -2813,6 +2838,175 @@ mod tests {
 
         // Already scrobbled: must not double-record even well past the point.
         assert!(player.on_position_update(120_000_000_000).is_none());
+    }
+
+    async fn setup_scrobble_test_player() -> (tempfile::TempDir, Arc<Database>, Player, Song) {
+        let temp_dir = tempfile::tempdir().unwrap();
+        let db = Database::new(temp_dir.path().to_path_buf()).unwrap();
+        let db_arc = Arc::new(db);
+
+        {
+            let conn = db_arc.pool.get().unwrap();
+            conn.execute(
+                "INSERT INTO songs (id, path, title, artist, album, length_nanosec) \
+                 VALUES (1, '/fake/path1.mp3', 'Track 1', 'Artist', 'Album', 300000000000)",
+                [],
+            )
+            .unwrap();
+        }
+
+        let scrobbler = Arc::new(crate::scrobbler::ScrobblerManager::new(db_arc.clone()));
+        let mut settings = scrobbler.get_settings().await;
+        settings.lastfm_enabled = true;
+        settings.lastfm_session_key = "test_sk".into();
+        settings.lastfm_username = Some("tester".into());
+        scrobbler.save_settings(settings).await.unwrap();
+
+        let audio = Arc::new(Mutex::new(AudioEngine::new()));
+        let mut player = Player::new(db_arc.clone(), audio);
+        player.set_scrobbler(scrobbler);
+
+        let sql = format!(
+            "SELECT {} FROM songs WHERE id = ?1",
+            crate::collection::SONG_SELECT_COLS
+        );
+        let song = {
+            let conn = db_arc.pool.get().unwrap();
+            conn.query_row(
+                &sql,
+                rusqlite::params![1i64],
+                crate::collection::row_to_song,
+            )
+            .unwrap()
+        };
+
+        (temp_dir, db_arc, player, song)
+    }
+
+    async fn queued_scrobble_timestamps(db: &Database, expected_count: usize) -> Vec<i64> {
+        for _ in 0..50 {
+            let conn = db.pool.get().unwrap();
+            let mut stmt = conn
+                .prepare("SELECT listened_at FROM scrobble_cache ORDER BY id")
+                .unwrap();
+            let rows: Vec<i64> = stmt
+                .query_map([], |r| r.get(0))
+                .unwrap()
+                .collect::<rusqlite::Result<_>>()
+                .unwrap();
+            if rows.len() >= expected_count {
+                return rows;
+            }
+            drop(stmt);
+            drop(conn);
+            tokio::task::yield_now().await;
+            tokio::time::sleep(std::time::Duration::from_millis(5)).await;
+        }
+        panic!("timed out waiting for {expected_count} scrobble_cache rows");
+    }
+
+    #[tokio::test]
+    async fn test_scrobble_uses_track_start_time_not_scrobble_point_time() {
+        let (_temp_dir, db, mut player, song) = setup_scrobble_test_player().await;
+        let _clock = crate::clock::override_unix_now(1_700_000_000);
+
+        player
+            .play_playlist(vec![PlaylistItem::new_song(0, 0, song)], 0, 0, None)
+            .await
+            .unwrap();
+        assert_eq!(player.started_at, Some(1_700_000_000));
+
+        // Advance past the halfway point (150s later).
+        let _clock_half = crate::clock::override_unix_now(1_700_000_150);
+        assert!(player.on_position_update(150_000_000_000).is_some());
+
+        let timestamps = queued_scrobble_timestamps(&db, 1).await;
+        assert_eq!(timestamps, vec![1_700_000_000]);
+    }
+
+    #[tokio::test]
+    async fn test_scrobble_start_time_preserved_across_pause_resume_and_seek() {
+        let (_temp_dir, db, mut player, song) = setup_scrobble_test_player().await;
+        let _clock = crate::clock::override_unix_now(1_700_000_000);
+
+        player
+            .play_playlist(vec![PlaylistItem::new_song(0, 0, song)], 0, 0, None)
+            .await
+            .unwrap();
+
+        let _clock_pause = crate::clock::override_unix_now(1_700_000_060);
+        let _ = player.pause().await;
+
+        let _clock_resume = crate::clock::override_unix_now(1_700_000_300);
+        let _ = player.resume().await;
+        let _ = player.seek_to(140_000_000_000).await;
+        assert_eq!(player.started_at, Some(1_700_000_000));
+
+        let _clock_half = crate::clock::override_unix_now(1_700_000_400);
+        assert!(player.on_position_update(150_000_000_000).is_some());
+
+        let timestamps = queued_scrobble_timestamps(&db, 1).await;
+        assert_eq!(timestamps, vec![1_700_000_000]);
+    }
+
+    #[tokio::test]
+    async fn test_scrobble_restored_track_sets_start_time_on_resume() {
+        let (_temp_dir, db, mut player, song) = setup_scrobble_test_player().await;
+        {
+            let _clock = crate::clock::override_unix_now(1_700_000_000);
+            player
+                .play_playlist(vec![PlaylistItem::new_song(0, 0, song)], 0, 0, None)
+                .await
+                .unwrap();
+        }
+
+        // Simulate app restart restoring the saved song paused.
+        let _clock_restart = crate::clock::override_unix_now(1_700_000_100);
+        let scrobbler = Arc::new(crate::scrobbler::ScrobblerManager::new(db.clone()));
+        let mut restored = Player::new(db.clone(), Arc::new(Mutex::new(AudioEngine::new())));
+        restored.set_scrobbler(scrobbler);
+        assert_eq!(restored.started_at, None);
+
+        let _clock_resume = crate::clock::override_unix_now(1_700_000_600);
+        restored.resume().await.unwrap();
+        assert_eq!(restored.started_at, Some(1_700_000_600));
+
+        let _clock_half = crate::clock::override_unix_now(1_700_000_750);
+        assert!(restored.on_position_update(150_000_000_000).is_some());
+
+        let timestamps = queued_scrobble_timestamps(&db, 1).await;
+        assert_eq!(timestamps, vec![1_700_000_600]);
+    }
+
+    #[tokio::test]
+    async fn test_scrobble_gapless_and_replay_reset_start_time() {
+        let (_temp_dir, db, mut player, song) = setup_scrobble_test_player().await;
+        let _clock_first = crate::clock::override_unix_now(1_700_000_000);
+
+        player
+            .play_playlist(vec![PlaylistItem::new_song(0, 0, song.clone())], 0, 0, None)
+            .await
+            .unwrap();
+        let _clock_first_half = crate::clock::override_unix_now(1_700_000_150);
+        assert!(player.on_position_update(150_000_000_000).is_some());
+
+        // Simulate gapless handover / repeat-one replay (real_play = false).
+        let _clock_replay = crate::clock::override_unix_now(1_700_000_500);
+        player
+            .start_track(song, None, OrderTargetKind::Replay, false)
+            .await
+            .unwrap();
+        assert_eq!(player.started_at, Some(1_700_000_500));
+
+        let _clock_replay_half = crate::clock::override_unix_now(1_700_000_650);
+        assert!(player.on_position_update(150_000_000_000).is_some());
+
+        let timestamps = queued_scrobble_timestamps(&db, 2).await;
+        assert_eq!(timestamps, vec![1_700_000_000, 1_700_000_500]);
+
+        player.stop().await.unwrap();
+        assert_eq!(player.started_at, None);
+        assert_eq!(player.scrobble_point_nanosec, None);
     }
 
     /// Regression coverage for the shuffle_grouped extraction (#577 item
