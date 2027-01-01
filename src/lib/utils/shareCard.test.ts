@@ -883,8 +883,8 @@ describe("buildLyricsShareCardSvg", () => {
         buildLyricsShareCardSvg({ ...lyricsOptions, aspectRatio: "3:4", lines: [line, line] }).svg,
       );
     // As many characters each, but only the short words fill their rows.
-    const longWords = "incomprehensibilities ".repeat(5).trim();
-    const shortWords = "in my own way ".repeat(8).slice(0, longWords.length);
+    const longWords = "extraordinarily ".repeat(8).trim();
+    const shortWords = "in my own way ".repeat(10).slice(0, longWords.length);
 
     expect(font(longWords)).toBeLessThan(font(shortWords));
   });
