@@ -2907,6 +2907,7 @@ export const es = {
   musicbrainz: {
     integrationDesc:
       "es una base de datos musical gratuita que mantiene la comunidad. Luminous consulta allí los datos de artistas y álbumes con los ID de MusicBrainz de las etiquetas de tus canciones.",
+    donateLink: "Donar a MetaBrainz",
   },
   picard: {
     openInPicard: "Abrir en Picard",

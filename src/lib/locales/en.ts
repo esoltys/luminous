@@ -2824,6 +2824,7 @@ export const en = {
   musicbrainz: {
     integrationDesc:
       "is a free, community-run music database. Luminous looks up artist and album details there using the MusicBrainz IDs in your songs' tags.",
+    donateLink: "Donate to MetaBrainz",
   },
   picard: {
     openInPicard: "Open in Picard",

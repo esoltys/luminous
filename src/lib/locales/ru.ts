@@ -3075,6 +3075,7 @@ export const ru = {
   musicbrainz: {
     integrationDesc:
       "— бесплатная музыкальная база данных, которую ведёт сообщество. Luminous ищет в ней сведения об исполнителях и альбомах по идентификаторам MusicBrainz из тегов ваших песен.",
+    donateLink: "Поддержать MetaBrainz",
   },
   picard: {
     openInPicard: "Открыть в Picard",

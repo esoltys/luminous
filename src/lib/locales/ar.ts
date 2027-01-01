@@ -3178,6 +3178,7 @@ export const ar = {
   musicbrainz: {
     integrationDesc:
       "قاعدة بيانات موسيقية مجانية يديرها المجتمع. يبحث Luminous فيها عن تفاصيل الفنانين والألبومات باستخدام معرّفات MusicBrainz الموجودة في وسوم أغانيك.",
+    donateLink: "تبرّع لمؤسسة MetaBrainz",
   },
   picard: {
     openInPicard: "فتح في Picard",

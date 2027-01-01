@@ -3063,6 +3063,7 @@ export const uk = {
   musicbrainz: {
     integrationDesc:
       "— безкоштовна музична база даних, яку веде спільнота. Luminous шукає в ній відомості про виконавців та альбоми за ідентифікаторами MusicBrainz з тегів ваших пісень.",
+    donateLink: "Підтримати MetaBrainz",
   },
   picard: {
     openInPicard: "Відкрити в Picard",

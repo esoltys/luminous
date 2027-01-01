@@ -2643,6 +2643,7 @@ export const zhHans = {
   musicbrainz: {
     integrationDesc:
       "是一个由社区维护的免费音乐数据库。Luminous 根据歌曲标签中的 MusicBrainz ID 在其中查找艺术家和专辑详情。",
+    donateLink: "向 MetaBrainz 捐款",
   },
   picard: {
     openInPicard: "在 Picard 中打开",

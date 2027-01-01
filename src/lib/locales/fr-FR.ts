@@ -2930,6 +2930,7 @@ export const frFR: DeepStringRecord<typeof en> = {
   musicbrainz: {
     integrationDesc:
       "est une base de données musicale gratuite gérée par sa communauté. Luminous y cherche les informations sur les artistes et les albums à l'aide des identifiants MusicBrainz inscrits dans les tags de vos morceaux.",
+    donateLink: "Faire un don à MetaBrainz",
   },
   picard: {
     openInPicard: "Ouvrir dans Picard",
