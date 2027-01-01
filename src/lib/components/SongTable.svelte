@@ -119,6 +119,10 @@
     actions: "80px",
   };
 
+  /** The title column holds the cover, so it never gets narrower than the cover and a few
+   * letters, whether its width is the usual share or one the user dragged. */
+  const TITLE_MIN_WIDTH_PX = 120;
+
   interface Props {
     rows: SongTableRow[];
     /** "track" shows a disc-aware track number (album/artist/collection/auto-playlist views); "position" shows 1-based position + a play button, optionally with a drag handle when `onReorder` is set (playlist views). */
@@ -595,6 +599,14 @@
       if (key === "rating") {
         defWidth = RATING_COLUMN_WIDTH[prefs.ratingStyle];
       }
+      if (key === "title") {
+        cols.push(
+          saved !== undefined
+            ? `${Math.max(saved, TITLE_MIN_WIDTH_PX)}px`
+            : `minmax(${TITLE_MIN_WIDTH_PX}px, ${defWidth})`,
+        );
+        continue;
+      }
       cols.push(saved !== undefined ? `${saved}px` : defWidth);
     }
     return `grid-template-columns: ${cols.join(" ")}`;
@@ -757,6 +769,7 @@
   function bindResize(key: keyof VisibleColumns) {
     return {
       column: key,
+      minWidthPx: key === "title" ? TITLE_MIN_WIDTH_PX : undefined,
       onResize: collectionStore.setColumnWidth.bind(collectionStore),
       onReset: collectionStore.resetColumnWidth.bind(collectionStore),
     };

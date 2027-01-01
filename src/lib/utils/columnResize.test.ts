@@ -67,4 +67,22 @@ describe("columnResize attachment", () => {
     expect(onResize).toHaveBeenLastCalledWith("artist", 180);
     rtlCleanup?.();
   });
+
+  it("stops at a column's own minimum width, in the preview and in what it saves", () => {
+    const onResize = vi.fn();
+    const cell = document.createElement("div");
+    document.body.appendChild(cell);
+    vi.spyOn(cell, "getBoundingClientRect").mockReturnValue({ left: 0, width: 150 } as DOMRect);
+
+    const cleanup = columnResize(() => ({ column: "title", minWidthPx: 120, onResize }))(cell);
+    const handle = cell.querySelector<HTMLElement>(".col-resize-handle")!;
+    handle.setPointerCapture = vi.fn();
+
+    handle.dispatchEvent(new PointerEvent("pointerdown", { button: 0, clientX: 150 }));
+    handle.dispatchEvent(new PointerEvent("pointermove", { clientX: 0 }));
+    expect(cell.style.width).toBe("120px");
+    handle.dispatchEvent(new PointerEvent("pointerup", { clientX: 0 }));
+    expect(onResize).toHaveBeenLastCalledWith("title", 120);
+    cleanup?.();
+  });
 });

@@ -840,3 +840,29 @@ describe("SongTable.svelte — detected vs. tagged BPM and key (#2810)", () => {
     expect(value).toHaveAttribute("dir", "ltr");
   });
 });
+
+describe("SongTable.svelte — title column width (#3449)", () => {
+  const titleTrack = () =>
+    renderTable([{ key: "1", song: baseSong }]).container.querySelector<HTMLElement>(
+      "[data-song-row]",
+    )!.style.gridTemplateColumns;
+
+  beforeEach(() => {
+    delete collectionStore.columnWidths.title;
+  });
+  afterEach(() => {
+    delete collectionStore.columnWidths.title;
+  });
+
+  it("keeps a minimum width so the cover is never cut off", () => {
+    expect(titleTrack()).toContain("minmax(120px, 2fr)");
+  });
+
+  it("applies the minimum to a narrower width saved by the user", () => {
+    collectionStore.columnWidths.title = 40;
+
+    const columns = titleTrack();
+    expect(columns).toContain("120px");
+    expect(columns).not.toContain("40px");
+  });
+});
