@@ -87,6 +87,8 @@ function hideMarker() {
 export interface ColumnResizeOptions<K extends string = keyof VisibleColumns> {
   /** The column key — passed back to `onResize` and `onReset`. */
   column: K;
+  /** Narrowest this column can be dragged, when it needs more than the usual minimum. */
+  minWidthPx?: number;
   /**
    * Called when the user finishes dragging with the new pixel width.
    * Note: if the column was previously `fr`-based, the caller must read the
@@ -160,7 +162,7 @@ export function columnResize<K extends string = keyof VisibleColumns>(
     function onPointerMove(e: PointerEvent) {
       if (!dragging) return;
       const delta = inlineResizeDelta(e.clientX - startX, "start", rtl);
-      const newWidth = Math.max(MIN_WIDTH_PX, startWidth + delta);
+      const newWidth = Math.max(getOpts().minWidthPx ?? MIN_WIDTH_PX, startWidth + delta);
       // Live-update the node width so the user sees feedback immediately;
       // the actual grid column value is updated only on pointerup to avoid
       // triggering excessive store writes and re-renders.
@@ -175,7 +177,7 @@ export function columnResize<K extends string = keyof VisibleColumns>(
       hideMarker();
 
       const delta = inlineResizeDelta(e.clientX - startX, "start", rtl);
-      const finalWidth = Math.max(MIN_WIDTH_PX, startWidth + delta);
+      const finalWidth = Math.max(getOpts().minWidthPx ?? MIN_WIDTH_PX, startWidth + delta);
       // Clear the inline width — the grid will now take over with the stored px value
       node.style.width = "";
 

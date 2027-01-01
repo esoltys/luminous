@@ -769,6 +769,7 @@
   function bindResize(key: keyof VisibleColumns) {
     return {
       column: key,
+      minWidthPx: key === "title" ? TITLE_MIN_WIDTH_PX : undefined,
       onResize: collectionStore.setColumnWidth.bind(collectionStore),
       onReset: collectionStore.resetColumnWidth.bind(collectionStore),
     };
