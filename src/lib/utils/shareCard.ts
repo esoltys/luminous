@@ -883,6 +883,9 @@ function estimateTextEms(text: string): number {
   return ems;
 }
 
+/** A stretch of a line that wraps as one, after any space before it: a wide character, or a word. */
+const WRAP_UNIT = new RegExp(`(\\s*)(${WIDE_CHAR.source}|(?:(?!${WIDE_CHAR.source})\\S)+)`, "g");
+
 const LYRIC_LINE_HEIGHT = 1.22;
 /** Space between two lyric lines, in ems. */
 const LYRIC_LINE_GAP = 0.32;
@@ -894,10 +897,36 @@ const QUOTE_MARK_EMS = 1.1;
 /**
  * Rows a lyric line wraps to at `font` px in a `width` px column, its continuation rows
  * narrowed by the hanging indent. `widthScale` narrows the estimate for lighter weights.
+ * It wraps as the browser does, whole words at a time: a long word that doesn't fit leaves
+ * the rest of its row empty, which dividing the line's length by the column would miss.
+ * Wide characters break anywhere, as does a word longer than a whole row.
  */
 function lyricLineRows(line: string, font: number, width: number, widthScale: number): number {
-  const overflow = estimateTextEms(line) * widthScale * font - width;
-  return overflow <= 0 ? 1 : 1 + Math.ceil(overflow / (width - LYRIC_HANGING_INDENT * font));
+  const emWidth = font * widthScale;
+  const space = estimateTextEms(" ") * emWidth;
+  const indentedWidth = width - LYRIC_HANGING_INDENT * font;
+  let rows = 1;
+  let rowWidth = width;
+  let used = 0;
+  for (const [, gap, word] of line.matchAll(WRAP_UNIT)) {
+    let wordWidth = estimateTextEms(word) * emWidth;
+    const gapWidth = used > 0 && gap ? space : 0;
+    if (used + gapWidth + wordWidth <= rowWidth) {
+      used += gapWidth + wordWidth;
+      continue;
+    }
+    if (used > 0) {
+      rows++;
+      rowWidth = indentedWidth;
+    }
+    while (wordWidth > rowWidth) {
+      wordWidth -= rowWidth;
+      rows++;
+      rowWidth = indentedWidth;
+    }
+    used = wordWidth;
+  }
+  return rows;
 }
 
 /**
@@ -947,9 +976,9 @@ export function buildLyricsShareCardSvg(options: LyricsShareCardOptions): {
   // Start from a size where one short line fills the card, and step down until the wrapped
   // estimate fits; the floor keeps a pathological excerpt legible, and the block clips past it.
   const maxFont = basis * 0.085;
-  // 0.022 of the short side is ~24 px on a 1080 px card: still readable when the card is
-  // viewed full size, and small enough for ten long lines.
-  const minFont = basis * 0.022;
+  // 0.018 of the short side is ~19 px on a 1080 px card (drawn at twice that in the exported
+  // image): still readable viewed full size, and small enough for ten very long lines.
+  const minFont = basis * 0.018;
   let lyricFont = maxFont;
   while (
     lyricFont > minFont &&

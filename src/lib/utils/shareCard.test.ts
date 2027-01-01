@@ -877,6 +877,18 @@ describe("buildLyricsShareCardSvg", () => {
     expect(lyricFontSize(long.svg)).toBeLessThan(lyricFontSize(short.svg));
   });
 
+  it("allows for whole-word wrapping when long words leave rows part empty (#3449)", () => {
+    const font = (line: string) =>
+      lyricFontSize(
+        buildLyricsShareCardSvg({ ...lyricsOptions, aspectRatio: "3:4", lines: [line, line] }).svg,
+      );
+    // As many characters each, but only the short words fill their rows.
+    const longWords = "extraordinarily ".repeat(8).trim();
+    const shortWords = "in my own way ".repeat(10).slice(0, longWords.length);
+
+    expect(font(longWords)).toBeLessThan(font(shortWords));
+  });
+
   it("sets up to five lines in Black and longer excerpts in Bold", () => {
     const weight = (n: number) =>
       /font-weight:(\d+);color:[^;]+;overflow-wrap/.exec(
