@@ -765,7 +765,6 @@ export const zhHans = {
     dataStorageLabel: "数据存储位置",
     dataStorageHint: "Luminous 存储媒体库数据库、封面缓存和偏好设置的文件夹。",
     dataStoragePortableBadge: "便携模式",
-    dataStorageStandardBadge: "标准模式",
     dataStorageCopyButton: "复制路径",
     dataStorageCopiedToast: "已将数据目录路径复制到剪贴板",
     audioOutputTitle: "音频输出",

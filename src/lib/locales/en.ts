@@ -824,7 +824,6 @@ export const en = {
     dataStorageHint:
       "Folder where Luminous stores your library database, cover art cache, and preferences.",
     dataStoragePortableBadge: "Portable mode",
-    dataStorageStandardBadge: "Standard mode",
     dataStorageCopyButton: "Copy path",
     dataStorageCopiedToast: "Data directory path copied to clipboard",
     audioOutputTitle: "Audio output",

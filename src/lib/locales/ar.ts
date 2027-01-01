@@ -984,7 +984,6 @@ export const ar = {
     dataStorageHint:
       "المجلد الذي يحفظ فيه Luminous قاعدة بيانات المكتبة وذاكرة صور الأغلفة والتفضيلات.",
     dataStoragePortableBadge: "الوضع المحمول",
-    dataStorageStandardBadge: "الوضع القياسي",
     dataStorageCopyButton: "نسخ المسار",
     dataStorageCopiedToast: "تم نسخ مسار مجلد البيانات إلى الحافظة",
     audioOutputTitle: "إخراج الصوت",

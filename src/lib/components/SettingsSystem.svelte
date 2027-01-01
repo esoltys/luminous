@@ -258,15 +258,13 @@
         <span class="text-sm font-medium text-brand-text-primary">
           {i18n.t("settings.dataStorageLabel", {}, "Data storage location")}
         </span>
-        <span
-          class="px-2 py-0.5 text-[10px] font-bold rounded-full {dataDirectory.is_portable
-            ? 'bg-brand-accent/20 text-brand-accent-text border border-brand-accent/40'
-            : 'chip-neutral'}"
-        >
-          {dataDirectory.is_portable
-            ? i18n.t("settings.dataStoragePortableBadge", {}, "Portable mode")
-            : i18n.t("settings.dataStorageStandardBadge", {}, "Standard mode")}
-        </span>
+        {#if dataDirectory.is_portable}
+          <span
+            class="px-2 py-0.5 text-[10px] font-bold rounded-full bg-brand-accent/20 text-brand-accent-text border border-brand-accent/40"
+          >
+            {i18n.t("settings.dataStoragePortableBadge", {}, "Portable mode")}
+          </span>
+        {/if}
       </div>
       <p class="text-xs text-brand-text-secondary">
         {i18n.t(
@@ -275,19 +273,22 @@
           "Folder where Luminous stores your library database, cover art cache, and preferences.",
         )}
       </p>
-      <div class="flex items-center gap-3 mt-0.5">
-        <div
-          class="text-xs font-mono text-brand-text-secondary truncate select-all bg-brand-main/60 px-2 py-1 rounded border border-brand-border/40 flex-1"
-          title={dataDirectory.path}
-        >
-          {dataDirectory.path}
+      <!-- A portable install keeps its data beside the app, so there is no path to show. -->
+      {#if !dataDirectory.is_portable}
+        <div class="flex items-center gap-3 mt-0.5">
+          <div
+            class="text-xs font-mono text-brand-text-secondary truncate select-all bg-brand-main/60 px-2 py-1 rounded border border-brand-border/40 flex-1"
+            title={dataDirectory.path}
+          >
+            {dataDirectory.path}
+          </div>
+          <Button onclick={copyDataDirectory} class="shrink-0 text-xs px-3.5 py-1.5">
+            {pathCopied
+              ? i18n.t("settings.copiedLabel", {}, "Copied!")
+              : i18n.t("settings.dataStorageCopyButton", {}, "Copy path")}
+          </Button>
         </div>
-        <Button onclick={copyDataDirectory} class="shrink-0 text-xs px-3.5 py-1.5">
-          {pathCopied
-            ? i18n.t("settings.copiedLabel", {}, "Copied!")
-            : i18n.t("settings.dataStorageCopyButton", {}, "Copy path")}
-        </Button>
-      </div>
+      {/if}
     </div>
   {/if}
 </div>

@@ -848,7 +848,6 @@ export const de = {
     dataStorageHint:
       "Ordner, in dem Luminous die Mediathek-Datenbank, den Cover-Cache und die Einstellungen speichert.",
     dataStoragePortableBadge: "Portabler Modus",
-    dataStorageStandardBadge: "Standardmodus",
     dataStorageCopyButton: "Pfad kopieren",
     dataStorageCopiedToast: "Pfad des Datenverzeichnisses in die Zwischenablage kopiert",
     audioOutputTitle: "Audioausgabe",
