@@ -90,7 +90,8 @@ Once `scope-auditor` returns the milestone list, these text-only sub-agents may 
   exactly as that locale's catalog shows them (`docs/TRANSLATIONS.md`).
 - **Sub-agent `whats-new-writer`** (in `esoltys/esoltys.github.io`, `luminous/updates/`, its own PR):
   - Draft the English highlights file `luminous/updates/X.Y.Z.md` from the milestone issues
-    (up to 8 bullets total for `UpdateModal`), using the What's New voice:
+    following the "What's New text" rules in `docs/RELEASE_CHECKLIST.md` (up to 10 items, features
+    first, then the summary line with the issue count), using the What's New voice:
     - **Non-technical, user-facing**: plain, benefit-oriented copy for listeners — no developer
       jargon, internal component names, or GitHub issue/PR links (`#N`).
     - **Sorted by user-perceived importance**: lead with the most noticeable, high-value
@@ -123,7 +124,8 @@ own Luminous closed:
     `bun scripts/guide-manifest.ts`.
 - **Sub-agent `store-listing-updater`** (in `esoltys/luminous-store`, its own PR; run after
   `release-notes-writer` so it can reuse `docs/release-notes/vX.Y.Z.md`):
-  - Summarize `docs/release-notes/vX.Y.Z.md` into `ReleaseNotes` and update captions in every
+  - Write `ReleaseNotes` from `docs/release-notes/vX.Y.Z.md` following the "What's New text"
+    rules in `docs/RELEASE_CHECKLIST.md`, and update captions in every
     `listing.csv` column, verify `Description` and `Feature1..N` (`en-us` uses US spelling), and
     run the `ConvertTo-Pdp.ps1` + `New-SubmissionPackage` dry run.
 
