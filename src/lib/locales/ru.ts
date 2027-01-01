@@ -923,7 +923,6 @@ export const ru = {
     dataStorageLabel: "Расположение данных",
     dataStorageHint: "Папка, где Luminous хранит базу данных библиотеки, кэш обложек и параметры.",
     dataStoragePortableBadge: "Переносной режим",
-    dataStorageStandardBadge: "Стандартный режим",
     dataStorageCopyButton: "Копировать путь",
     dataStorageCopiedToast: "Путь к папке данных скопирован в буфер обмена",
     audioOutputTitle: "Аудиовыход",

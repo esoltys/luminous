@@ -920,7 +920,6 @@ export const uk = {
     dataStorageHint:
       "Папка, у якій Luminous зберігає базу даних бібліотеки, кеш обкладинок і налаштування.",
     dataStoragePortableBadge: "Портативний режим",
-    dataStorageStandardBadge: "Стандартний режим",
     dataStorageCopyButton: "Копіювати шлях",
     dataStorageCopiedToast: "Шлях до каталогу даних скопійовано до буфера обміну",
     audioOutputTitle: "Аудіовихід",

@@ -844,7 +844,6 @@ export const it = {
     dataStorageHint:
       "Cartella in cui Luminous archivia il database della libreria, la cache delle copertine e le preferenze.",
     dataStoragePortableBadge: "Modalità portatile",
-    dataStorageStandardBadge: "Modalità standard",
     dataStorageCopyButton: "Copia percorso",
     dataStorageCopiedToast: "Percorso della cartella dati copiato negli appunti",
     audioOutputTitle: "Uscita audio",

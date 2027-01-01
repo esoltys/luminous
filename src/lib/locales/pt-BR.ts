@@ -839,7 +839,6 @@ export const ptBR = {
     dataStorageHint:
       "Pasta onde o Luminous guarda o banco de dados da biblioteca, o cache de capas e as preferências.",
     dataStoragePortableBadge: "Modo portátil",
-    dataStorageStandardBadge: "Modo padrão",
     dataStorageCopyButton: "Copiar caminho",
     dataStorageCopiedToast: "Caminho da pasta de dados copiado para a área de transferência",
     audioOutputTitle: "Saída de áudio",

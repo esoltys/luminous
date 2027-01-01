@@ -855,7 +855,6 @@ export const fr: DeepStringRecord<typeof en> = {
     dataStorageHint:
       "Dossier où Luminous stocke la base de données de la bibliothèque, le cache des pochettes et les préférences.",
     dataStoragePortableBadge: "Mode portable",
-    dataStorageStandardBadge: "Mode standard",
     dataStorageCopyButton: "Copier le chemin",
     dataStorageCopiedToast: "Chemin du dossier de données copié dans le presse-papiers",
     audioOutputTitle: "Sortie audio",

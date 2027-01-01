@@ -816,7 +816,6 @@ export const hi = {
     dataStorageLabel: "डेटा संग्रहण स्थान",
     dataStorageHint: "वह फ़ोल्डर जहाँ Luminous आपका लाइब्रेरी डेटाबेस, कवर आर्ट कैश और प्राथमिकताएँ रखता है।",
     dataStoragePortableBadge: "पोर्टेबल मोड",
-    dataStorageStandardBadge: "मानक मोड",
     dataStorageCopyButton: "पथ कॉपी करें",
     dataStorageCopiedToast: "डेटा निर्देशिका पथ क्लिपबोर्ड पर कॉपी किया गया",
     audioOutputTitle: "ऑडियो आउटपुट",

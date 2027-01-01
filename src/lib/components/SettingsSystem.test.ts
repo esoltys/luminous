@@ -272,22 +272,42 @@ describe("SettingsSystem.svelte", () => {
     expect(queryByLabelText("Output mode")).not.toBeInTheDocument();
   });
 
-  it("renders the Standard Mode chip with contrast-safe chip-neutral styling", async () => {
-    const prevImpl = vi.mocked(invoke).getMockImplementation();
-    vi.mocked(invoke).mockImplementation((cmd: string, ...args) => {
-      if (cmd === "get_data_directory_info") {
-        return Promise.resolve({ path: "/home/user/.local/share/luminous", is_portable: false });
-      }
-      return prevImpl ? prevImpl(cmd, ...args) : Promise.resolve([]);
+  describe("Data storage location (#3449)", () => {
+    const path = "/home/user/.local/share/luminous";
+    let prevImpl: ReturnType<ReturnType<typeof vi.mocked<typeof invoke>>["getMockImplementation"]>;
+
+    function renderWith(isPortable: boolean) {
+      vi.mocked(invoke).mockImplementation((cmd: string, ...args) => {
+        if (cmd === "get_data_directory_info") {
+          return Promise.resolve({ path, is_portable: isPortable });
+        }
+        return prevImpl ? prevImpl(cmd, ...args) : Promise.resolve([]);
+      });
+      return render(SettingsSystem);
+    }
+
+    beforeEach(() => {
+      prevImpl = vi.mocked(invoke).getMockImplementation();
+    });
+    afterEach(() => {
+      vi.mocked(invoke).mockImplementation(prevImpl!);
     });
 
-    const { findByText } = render(SettingsSystem);
-    const chip = await findByText("Standard mode");
-    expect(chip).toBeInTheDocument();
-    expect(chip.className).toContain("chip-neutral");
-    expect(chip.className).not.toContain("text-brand-text-secondary");
-    expect(chip.className).not.toContain("bg-brand-border");
+    it("shows the path and no mode label for a standard install", async () => {
+      const { findByText, queryByText } = renderWith(false);
 
-    vi.mocked(invoke).mockImplementation(prevImpl!);
+      expect(await findByText(path)).toBeInTheDocument();
+      expect(await findByText("Copy path")).toBeInTheDocument();
+      expect(queryByText("Standard mode")).not.toBeInTheDocument();
+      expect(queryByText("Portable mode")).not.toBeInTheDocument();
+    });
+
+    it("labels a portable install and shows no path", async () => {
+      const { findByText, queryByText } = renderWith(true);
+
+      expect(await findByText("Portable mode")).toBeInTheDocument();
+      expect(queryByText(path)).not.toBeInTheDocument();
+      expect(queryByText("Copy path")).not.toBeInTheDocument();
+    });
   });
 });

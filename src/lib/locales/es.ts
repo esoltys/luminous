@@ -846,7 +846,6 @@ export const es = {
     dataStorageHint:
       "Carpeta donde Luminous guarda la base de datos de tu biblioteca, la caché de carátulas y tus preferencias.",
     dataStoragePortableBadge: "Modo portátil",
-    dataStorageStandardBadge: "Modo estándar",
     dataStorageCopyButton: "Copiar ruta",
     dataStorageCopiedToast: "Ruta del directorio de datos copiada al portapapeles",
     audioOutputTitle: "Salida de audio",
