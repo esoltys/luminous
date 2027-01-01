@@ -1,6 +1,7 @@
 import "@testing-library/jest-dom";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, fireEvent, screen, within } from "@testing-library/svelte";
+import { openExternalUrl } from "../utils/openExternalUrl";
 import { tick } from "svelte";
 import SettingsIntegrations from "./SettingsIntegrations.svelte";
 import { ffmpegStore } from "../stores/ffmpeg.svelte";
@@ -82,6 +83,8 @@ const ONLINE_CARDS = [
   "Microsoft OneDrive",
 ];
 const LOCAL_CARDS = ["MusicBrainz Picard", "FFmpeg"];
+
+vi.mock("../utils/openExternalUrl", () => ({ openExternalUrl: vi.fn() }));
 
 describe("SettingsIntegrations.svelte", () => {
   beforeEach(() => {
@@ -374,6 +377,15 @@ describe("SettingsIntegrations.svelte", () => {
 
     await screen.findByRole("dialog");
     expect(document.body.querySelector('[role=dialog] img[src="/picard-icon.png"]')).not.toBeNull();
+  });
+
+  it("links to the MetaBrainz donation page from the MusicBrainz card", async () => {
+    render(SettingsIntegrations);
+    await openCard("MusicBrainz");
+
+    await fireEvent.click(await screen.findByRole("button", { name: "Donate to MetaBrainz" }));
+
+    expect(openExternalUrl).toHaveBeenCalledWith("https://metabrainz.org/donate");
   });
 
   it("renders the ListenBrainz logo in its detail modal header", async () => {

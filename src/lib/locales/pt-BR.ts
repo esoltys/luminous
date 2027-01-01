@@ -2881,6 +2881,7 @@ export const ptBR = {
   musicbrainz: {
     integrationDesc:
       "é um banco de dados musical gratuito mantido pela comunidade. O Luminous busca nele detalhes de artistas e álbuns usando os IDs do MusicBrainz nas tags das suas músicas.",
+    donateLink: "Doar para a MetaBrainz",
   },
   picard: {
     openInPicard: "Abrir no Picard",

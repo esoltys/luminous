@@ -2919,6 +2919,7 @@ export const de = {
   musicbrainz: {
     integrationDesc:
       "ist eine freie, von der Community gepflegte Musikdatenbank. Luminous schlägt dort Angaben zu Interpreten und Alben anhand der MusicBrainz-IDs in den Tags deiner Songs nach.",
+    donateLink: "An MetaBrainz spenden",
   },
   picard: {
     openInPicard: "In Picard öffnen",

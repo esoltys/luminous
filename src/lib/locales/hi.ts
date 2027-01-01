@@ -2787,6 +2787,7 @@ export const hi = {
   musicbrainz: {
     integrationDesc:
       "समुदाय द्वारा चलाया जाने वाला एक निःशुल्क संगीत डेटाबेस है। Luminous आपके गीतों के टैग में मौजूद MusicBrainz ID से वहाँ कलाकार और एल्बम की जानकारी खोजता है।",
+    donateLink: "MetaBrainz को दान करें",
   },
   picard: {
     openInPicard: "Picard में खोलें",
