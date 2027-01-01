@@ -13,6 +13,11 @@ import { fileURLToPath } from "node:url";
 import { createRequire } from "node:module";
 
 const host = process.env.TAURI_DEV_HOST;
+
+// Tests that build the whole website guide or read every screenshot. They are
+// CPU-bound for seconds on an idle machine, and take about seven times as long
+// while the other test files keep every core busy, which is past their timeouts.
+const GUIDE_TESTS = ["scripts/guide-web.test.ts", "src/lib/locales/guide-manifest.test.ts"];
 const projectRoot = path.dirname(fileURLToPath(import.meta.url));
 
 // Worktrees nested in this checkout (`.claude/worktrees/`, `.worktrees/`).
@@ -205,11 +210,29 @@ export default defineConfig(async () => ({
 
   test: {
     globals: true,
-    include: ["src/**/*.{test,spec}.{js,ts}", "scripts/**/*.{test,spec}.{js,ts}"],
-    exclude: ["scripts/throwaway-profile.test.ts", "scripts/devtools-driver.test.ts"],
     environment: "jsdom",
     setupFiles: ["./vitest.setup.ts"],
     testTimeout: 15000,
+    // The groups run one after the other, so the guide tests get the machine to themselves.
+    projects: [
+      {
+        extends: true,
+        test: {
+          name: "app",
+          include: ["src/**/*.{test,spec}.{js,ts}", "scripts/**/*.{test,spec}.{js,ts}"],
+          exclude: [
+            "scripts/throwaway-profile.test.ts",
+            "scripts/devtools-driver.test.ts",
+            ...GUIDE_TESTS,
+          ],
+          sequence: { groupOrder: 0 },
+        },
+      },
+      {
+        extends: true,
+        test: { name: "guide", include: GUIDE_TESTS, sequence: { groupOrder: 1 } },
+      },
+    ],
   },
 
   // Vite options tailored for Tauri development and only applied in `tauri dev` or `tauri build`
