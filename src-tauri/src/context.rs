@@ -9,6 +9,7 @@
 //! rate-limited test key across every app that uses it, which doesn't scale
 //! to Luminous's whole userbase hitting it at once (see issue #23).
 
+use crate::user_error::UserError;
 use anyhow::{anyhow, Result};
 use parking_lot::Mutex;
 use reqwest::Client;
@@ -946,6 +947,41 @@ impl ContextManager {
         Ok(qid)
     }
 
+    /// A throttled MusicBrainz request for something the user asked for by name.
+    /// A busy server is retried once; a server that can't be reached, times out or
+    /// answers 5xx fails as [`UserError::MusicBrainzUnavailable`], which the UI
+    /// treats as a passing notice and not as a fault.
+    async fn get_musicbrainz_json<T: serde::de::DeserializeOwned>(
+        &self,
+        url: &str,
+        what: &str,
+    ) -> Result<T> {
+        let unreachable = |e: reqwest::Error| {
+            if e.is_connect() || e.is_timeout() {
+                anyhow::Error::msg(UserError::MusicBrainzUnavailable)
+            } else {
+                e.into()
+            }
+        };
+        throttle_musicbrainz().await;
+        let mut response = self.client.get(url).send().await.map_err(unreachable)?;
+        if response.status() == reqwest::StatusCode::SERVICE_UNAVAILABLE {
+            tokio::time::sleep(Duration::from_millis(1200)).await;
+            throttle_musicbrainz().await;
+            response = self.client.get(url).send().await.map_err(unreachable)?;
+        }
+        if response.status().is_server_error() {
+            return Err(anyhow::Error::msg(UserError::MusicBrainzUnavailable));
+        }
+        if !response.status().is_success() {
+            return Err(anyhow!(
+                "MusicBrainz {what} lookup failed: HTTP {}",
+                response.status()
+            ));
+        }
+        response.json().await.map_err(unreachable)
+    }
+
     /// Looks up a release-group's `url-rels` relations (Discogs, AllMusic,
     /// Wikidata, lyrics sites, other databases, ...) plus its `artist-credit`
     /// MBID(s), for the album details overflow menu's "Retrieve Album
@@ -961,7 +997,6 @@ impl ContextManager {
         &self,
         release_group_id: &str,
     ) -> Result<MusicBrainzReleaseGroupRelations> {
-        throttle_musicbrainz().await;
         let url = format!(
             "https://musicbrainz.org/ws/2/release-group/{}?inc=url-rels+artist-credits&fmt=json",
             percent_encoding::utf8_percent_encode(
@@ -969,14 +1004,9 @@ impl ContextManager {
                 percent_encoding::NON_ALPHANUMERIC
             )
         );
-        let response = self.client.get(&url).send().await?;
-        if !response.status().is_success() {
-            return Err(anyhow!(
-                "MusicBrainz release-group relations lookup failed: HTTP {}",
-                response.status()
-            ));
-        }
-        let parsed: MbReleaseGroupRelationsResponse = response.json().await?;
+        let parsed: MbReleaseGroupRelationsResponse = self
+            .get_musicbrainz_json(&url, "release-group relations")
+            .await?;
         Ok(MusicBrainzReleaseGroupRelations {
             relations: parsed
                 .relations
@@ -1006,22 +1036,7 @@ impl ContextManager {
             "https://musicbrainz.org/ws/2/artist/{}?inc=url-rels&fmt=json",
             percent_encoding::utf8_percent_encode(artist_id, percent_encoding::NON_ALPHANUMERIC)
         );
-        throttle_musicbrainz().await;
-        let mut response = self.client.get(&url).send().await?;
-        if response.status() == reqwest::StatusCode::SERVICE_UNAVAILABLE {
-            // MusicBrainz returns HTTP 503 when temporarily busy; retry once
-            // after a short backoff while respecting the shared throttle.
-            tokio::time::sleep(Duration::from_millis(1200)).await;
-            throttle_musicbrainz().await;
-            response = self.client.get(&url).send().await?;
-        }
-        if !response.status().is_success() {
-            return Err(anyhow!(
-                "MusicBrainz artist relations lookup failed: HTTP {}",
-                response.status()
-            ));
-        }
-        let parsed: MbArtistResponse = response.json().await?;
+        let parsed: MbArtistResponse = self.get_musicbrainz_json(&url, "artist relations").await?;
         let country = parsed.country_code();
         Ok(MusicBrainzArtistLookup {
             url_relations: parsed
@@ -1809,6 +1824,53 @@ mod tests {
         // A third call right after must wait for two full windows total.
         let wait3 = reserve_next_slot(&mut last, now, MB_MIN_INTERVAL);
         assert_eq!(wait3, MB_MIN_INTERVAL * 2);
+    }
+
+    /// Answers each connection with `status`, and returns the URL to ask.
+    async fn answering(status: &'static str) -> String {
+        use tokio::io::{AsyncReadExt, AsyncWriteExt};
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let url = format!("http://{}/", listener.local_addr().unwrap());
+        tokio::spawn(async move {
+            while let Ok((mut socket, _)) = listener.accept().await {
+                let _ = socket.read(&mut [0; 1024]).await;
+                let reply = format!(
+                    "HTTP/1.1 {status}\r\nContent-Length: 2\r\nConnection: close\r\n\r\n{{}}"
+                );
+                let _ = socket.write_all(reply.as_bytes()).await;
+            }
+        });
+        url
+    }
+
+    async fn lookup_error(url: &str) -> String {
+        ContextManager::new()
+            .get_musicbrainz_json::<serde_json::Value>(url, "test")
+            .await
+            .unwrap_err()
+            .to_string()
+    }
+
+    #[tokio::test]
+    async fn test_musicbrainz_json_reports_an_outage_as_a_user_error() {
+        let outage = String::from(UserError::MusicBrainzUnavailable);
+        for status in ["500 Internal Server Error", "503 Service Unavailable"] {
+            assert_eq!(lookup_error(&answering(status).await).await, outage);
+        }
+        // Nothing listens on a port that was just released.
+        let closed = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let url = format!("http://{}/", closed.local_addr().unwrap());
+        drop(closed);
+        assert_eq!(lookup_error(&url).await, outage);
+    }
+
+    #[tokio::test]
+    async fn test_musicbrainz_json_keeps_other_failures_as_they_are() {
+        let error = lookup_error(&answering("400 Bad Request").await).await;
+        assert_eq!(
+            error,
+            "MusicBrainz test lookup failed: HTTP 400 Bad Request"
+        );
     }
 
     #[test]

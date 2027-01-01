@@ -3083,6 +3083,7 @@ export const hi = {
     songInstrumental: "यह गाना वाद्य के रूप में चिह्नित है।",
     lyricsUnreachable:
       "किसी भी बोल प्रदाता तक पहुँचा नहीं जा सका। अपना कनेक्शन जाँचें, फिर दोबारा कोशिश करें।",
+    musicBrainzUnavailable: "MusicBrainz अभी उपलब्ध नहीं है। बाद में फिर कोशिश करें।",
     offline: "Luminous ऑफ़लाइन है। सेटिंग › इंटीग्रेशन में ऑनलाइन चालू करें।",
     stationNameMissing: "स्टेशन का नाम दर्ज करें।",
     stationUrlInvalid: "स्टेशन URL http:// या https:// से शुरू होना चाहिए।",
@@ -3141,6 +3142,7 @@ export const hi = {
     importStationList: "स्टेशन सूची आयात नहीं की जा सकी।",
     openStation: "स्टेशन लोड नहीं किया जा सका।",
     retrieveArtist: "कलाकार की जानकारी प्राप्त नहीं की जा सकी।",
+    retrieveAlbum: "एल्बम की जानकारी प्राप्त नहीं की जा सकी।",
     sweepArtwork: "कवर नहीं खोजे जा सके।",
     play: "{name} नहीं चलाया जा सका।",
     queue: "{name} को कतार में नहीं जोड़ा जा सका।",

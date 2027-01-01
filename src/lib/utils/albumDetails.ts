@@ -3,7 +3,7 @@ import { i18n } from "../stores/i18n.svelte";
 import { prefs } from "../stores/prefs.svelte";
 import { tasksStore } from "../stores/tasks.svelte";
 import { toastStore } from "../stores/toast.svelte";
-import { showError } from "./actionError";
+import { failTaskWithError, showError } from "./actionError";
 import type { Song } from "../types";
 
 /** Canonical `tasksStore` identifier for an album's enrichment task. */
@@ -74,8 +74,7 @@ export async function retrieveAlbumDetailsTask(
       console.warn("Automatic album details retrieval failed:", err);
       tasksStore.clearTask(taskId);
     } else {
-      console.error("Failed to retrieve album details:", err);
-      tasksStore.failTask(taskId, String(err));
+      failTaskWithError(taskId, i18n.t("actionErrors.retrieveAlbum"), err);
     }
     return { discArtUpdated: false };
   }

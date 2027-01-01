@@ -3190,6 +3190,8 @@ export const ptBR = {
     songInstrumental: "Esta música está marcada como instrumental.",
     lyricsUnreachable:
       "Nenhum provedor de letras pôde ser acessado. Verifique sua conexão e tente novamente.",
+    musicBrainzUnavailable:
+      "O MusicBrainz está indisponível no momento. Tente novamente mais tarde.",
     offline: "O Luminous está offline. Ative Online em Configurações › Integrações.",
     stationNameMissing: "Digite um nome para a estação.",
     stationUrlInvalid: "A URL da estação deve começar com http:// ou https://.",
@@ -3249,6 +3251,7 @@ export const ptBR = {
     importStationList: "Não foi possível importar a lista de estações.",
     openStation: "Não foi possível carregar a estação.",
     retrieveArtist: "Não foi possível obter as informações do artista.",
+    retrieveAlbum: "Não foi possível obter as informações do álbum.",
     sweepArtwork: "Não foi possível procurar capas.",
     play: "Não foi possível reproduzir {name}.",
     queue: "Não foi possível adicionar {name} à fila.",

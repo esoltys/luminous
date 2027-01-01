@@ -3232,6 +3232,7 @@ export const de = {
     songInstrumental: "Dieser Titel ist als instrumental markiert.",
     lyricsUnreachable:
       "Kein Songtext-Anbieter war erreichbar. Prüfe deine Verbindung und versuche es erneut.",
+    musicBrainzUnavailable: "MusicBrainz ist gerade nicht verfügbar. Versuche es später erneut.",
     offline: "Luminous ist offline. Aktiviere Online unter Einstellungen › Integrationen.",
     stationNameMissing: "Gib einen Namen für den Sender ein.",
     stationUrlInvalid: "Die Sender-URL muss mit http:// oder https:// beginnen.",
@@ -3292,6 +3293,7 @@ export const de = {
     importStationList: "Die Senderliste konnte nicht importiert werden.",
     openStation: "Der Sender konnte nicht geladen werden.",
     retrieveArtist: "Die Künstlerinformationen konnten nicht abgerufen werden.",
+    retrieveAlbum: "Die Albuminformationen konnten nicht abgerufen werden.",
     sweepArtwork: "Die Suche nach Covern ist fehlgeschlagen.",
     play: "{name} konnte nicht abgespielt werden.",
     queue: "{name} konnte nicht zur Warteschlange hinzugefügt werden.",

@@ -28,6 +28,8 @@ pub enum UserError {
     ServerDuplicate {
         name: String,
     },
+    /// MusicBrainz is down or can't be reached.
+    MusicBrainzUnavailable,
     /// The Online switch is off.
     Offline,
     StationNameMissing,

@@ -3244,6 +3244,7 @@ export const fr: DeepStringRecord<typeof en> = {
     songInstrumental: "Ce morceau est marqué comme instrumental.",
     lyricsUnreachable:
       "Aucun fournisseur de paroles n'est joignable. Vérifiez votre connexion, puis réessayez.",
+    musicBrainzUnavailable: "MusicBrainz est indisponible pour le moment. Réessayez plus tard.",
     offline: "Luminous est hors ligne. Activez En ligne dans Paramètres › Intégrations.",
     stationNameMissing: "Saisissez un nom pour la station.",
     stationUrlInvalid: "L'URL de la station doit commencer par http:// ou https://.",
@@ -3303,6 +3304,7 @@ export const fr: DeepStringRecord<typeof en> = {
     importStationList: "Impossible d'importer la liste de stations.",
     openStation: "Impossible de charger la station.",
     retrieveArtist: "Impossible de récupérer les informations sur l'artiste.",
+    retrieveAlbum: "Impossible de récupérer les informations sur l'album.",
     sweepArtwork: "Impossible de rechercher des pochettes.",
     play: "Impossible de lire {name}.",
     queue: "Impossible d'ajouter {name} à la file d'attente.",
