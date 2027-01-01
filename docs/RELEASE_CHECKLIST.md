@@ -46,7 +46,6 @@ These rules cover the markdown the app shows in its What's New window at launch
     --jq '.data.search.nodes[] | (if (.subIssues.nodes|length) > 0 then .subIssues.nodes[] else . end) | select(.stateReason == "COMPLETED") | .number' | sort -u | wc -l
   ```
 
-
 ## Before taking pictures
 
 Have all of this ready before capturing the user guide, landing page or Store pictures.
