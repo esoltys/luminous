@@ -175,26 +175,28 @@
         cy="50"
         r="40"
         fill="none"
-        class="stroke-brand-border/60"
+        class="stroke-brand-text-primary/15"
         stroke-width="8"
         stroke-linecap="round"
         stroke-dasharray="{dashArray * 0.75} {dashArray * 0.25}"
         stroke-dashoffset={0}
         transform="rotate(135 50 50)"
       />
-      <!-- Active track -->
-      <circle
-        cx="50"
-        cy="50"
-        r="40"
-        fill="none"
-        class="stroke-brand-accent transition-colors group-hover:stroke-brand-accent-hover"
-        stroke-width="8"
-        stroke-linecap="round"
-        stroke-dasharray="{activeDash} {dashArray}"
-        stroke-dashoffset={0}
-        transform="rotate(135 50 50)"
-      />
+      <!-- Active track (omitted at min so round linecap doesn't paint a cap dot at zero) -->
+      {#if activeDash > 0}
+        <circle
+          cx="50"
+          cy="50"
+          r="40"
+          fill="none"
+          class="stroke-brand-accent transition-colors group-hover:stroke-brand-accent-hover"
+          stroke-width="8"
+          stroke-linecap="round"
+          stroke-dasharray="{activeDash} {dashArray}"
+          stroke-dashoffset={0}
+          transform="rotate(135 50 50)"
+        />
+      {/if}
       <!-- Inner dial base -->
       <circle
         cx="50"

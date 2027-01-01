@@ -75,4 +75,16 @@ describe("Knob", () => {
     expect(knob).toHaveAttribute("tabindex", "-1");
     expect(knob).toHaveAttribute("aria-disabled", "true");
   });
+
+  it("omits the active arc at minimum and fills the 270-degree track at maximum", () => {
+    const atMin = renderKnob({ value: -12 });
+    expect(atMin.knob.querySelector("circle.stroke-brand-accent")).not.toBeInTheDocument();
+    atMin.unmount();
+
+    const atMax = renderKnob({ value: 0 });
+    const arc = atMax.knob.querySelector("circle.stroke-brand-accent");
+    expect(arc).toBeInTheDocument();
+    const [active, total] = (arc?.getAttribute("stroke-dasharray") ?? "").split(" ").map(Number);
+    expect(active).toBeCloseTo(total * 0.75, 2);
+  });
 });
