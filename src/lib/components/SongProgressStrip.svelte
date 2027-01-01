@@ -7,6 +7,7 @@
    * container (`@container`), because the thickness follows the parent's width:
    * - `cover` (the mini-player's cover art): about 2.2% of the width, 4px to 8px.
    * - `stage` (a full window, the immersive views): about 0.35% of the width, 4px to 10px.
+   *   `AppShell` stands add-on figures on this line and repeats the `stage` thickness.
    * It fills from the inline start, so right-to-left locales fill from the right.
    *
    * It draws nothing unless there is an honest fraction: live radio and streams, and songs
