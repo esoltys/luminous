@@ -904,6 +904,7 @@ const QUOTE_MARK_EMS = 1.1;
 function lyricLineRows(line: string, font: number, width: number, widthScale: number): number {
   const emWidth = font * widthScale;
   const space = estimateTextEms(" ") * emWidth;
+  const indentedWidth = width - LYRIC_HANGING_INDENT * font;
   let rows = 1;
   let rowWidth = width;
   let used = 0;
@@ -916,12 +917,12 @@ function lyricLineRows(line: string, font: number, width: number, widthScale: nu
     }
     if (used > 0) {
       rows++;
-      rowWidth = width - LYRIC_HANGING_INDENT * font;
+      rowWidth = indentedWidth;
     }
     while (wordWidth > rowWidth) {
       wordWidth -= rowWidth;
       rows++;
-      rowWidth = width - LYRIC_HANGING_INDENT * font;
+      rowWidth = indentedWidth;
     }
     used = wordWidth;
   }
