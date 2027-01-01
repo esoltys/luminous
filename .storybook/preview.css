@@ -26,3 +26,14 @@ body:has(> #storybook-docs:not([hidden])) {
 #storybook-docs .sbdocs-preview {
   border-color: var(--color-border);
 }
+
+/* Docs prose, headings, arg tables and code buttons are English, so keep the
+   Docs wrapper LTR when the Direction toolbar switches to RTL. Inline story
+   previews follow the root document direction so they match Canvas view. */
+#storybook-docs .sbdocs-wrapper {
+  direction: ltr;
+}
+
+:root[dir="rtl"] #storybook-docs .sb-story {
+  direction: rtl;
+}
