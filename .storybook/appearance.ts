@@ -108,7 +108,37 @@ export const appearanceInitialGlobals = {
   reducedMotion: "full",
 };
 
-type AppearanceGlobals = typeof appearanceInitialGlobals;
+export type AppearanceGlobals = typeof appearanceInitialGlobals;
+
+const APPEARANCE_GLOBAL_KEYS = Object.keys(appearanceInitialGlobals) as (keyof AppearanceGlobals)[];
+
+/** Extracts only the string-valued appearance toolbar globals from a globals record. */
+export function pickAppearanceGlobals(
+  globals: Record<string, unknown>,
+): Partial<AppearanceGlobals> {
+  const picked: Partial<AppearanceGlobals> = {};
+  for (const key of APPEARANCE_GLOBAL_KEYS) {
+    const value = globals[key];
+    if (typeof value === "string") picked[key] = value;
+  }
+  return picked;
+}
+
+/**
+ * Parses Storybook's `globals=key:value;key2:value2` URL parameter and keeps
+ * only the appearance toolbar keys.
+ */
+export function parseAppearanceGlobalsFromSearch(search: string): Partial<AppearanceGlobals> {
+  const raw = new URLSearchParams(search).get("globals");
+  if (!raw) return {};
+  const parsed: Record<string, unknown> = {};
+  for (const entry of raw.split(";")) {
+    const sep = entry.indexOf(":");
+    if (sep <= 0) continue;
+    parsed[entry.slice(0, sep)] = entry.slice(sep + 1);
+  }
+  return pickAppearanceGlobals(parsed);
+}
 
 /** The one theme album artwork shows through (Luminous). */
 const ARTWORK_THEME_ID = "dynamic-artwork";

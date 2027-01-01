@@ -10,16 +10,95 @@ import {
   appearanceInitialGlobals,
   applyAppearance,
   isLightThemeActive,
+  parseAppearanceGlobalsFromSearch,
+  pickAppearanceGlobals,
+  type AppearanceGlobals,
 } from "./appearance";
 import { windowLayoutStore } from "../src/lib/stores/windowLayout.svelte";
 import IconDefaults from "../src/lib/components/IconDefaults.svelte";
 import "../src/app.css";
 import "./preview.css";
 
+const DOCS_GLOBALS_MESSAGE_TYPE = "luminous:storybook-docs-globals";
+const DOCS_GLOBALS_WINDOW_KEY = "__LUMINOUS_DOCS_GLOBALS__";
+
+interface DocsGlobalsWindow extends Window {
+  [DOCS_GLOBALS_WINDOW_KEY]?: Partial<AppearanceGlobals>;
+}
+
 /**
- * Syncs Storybook Docs's theme polarity (`themes.light` vs `themes.dark`) to
- * the active Luminous theme so headings, arg tables, and code blocks stay
- * legible when the Theme toolbar switches between light and dark themes.
+ * True when running inside a Docs page's nested `inline: false` story iframe.
+ * The frame element lives in the Docs page's realm, so `instanceof` against
+ * this frame's HTMLIFrameElement would fail; the id Storybook gives each
+ * Docs story frame (`iframe--<storyId>`) identifies it instead.
+ */
+function isDocsStoryIframe(storyId?: string): boolean {
+  const frameId = window.frameElement?.id;
+  if (!frameId) return false;
+  return storyId ? frameId === `iframe--${storyId}` : frameId.startsWith("iframe--");
+}
+
+function getParentDocsGlobals(): Partial<AppearanceGlobals> {
+  try {
+    const raw = (window.parent as DocsGlobalsWindow)[DOCS_GLOBALS_WINDOW_KEY];
+    if (raw && typeof raw === "object") return pickAppearanceGlobals(raw);
+  } catch {
+    // Cross-origin parent (should not happen in Storybook Docs).
+  }
+  return {};
+}
+
+function broadcastDocsGlobals(globals: Partial<AppearanceGlobals>) {
+  (window as DocsGlobalsWindow)[DOCS_GLOBALS_WINDOW_KEY] = globals;
+  const frames = document.querySelectorAll<HTMLIFrameElement>('iframe[id^="iframe--"]');
+  for (const frame of frames) {
+    frame.contentWindow?.postMessage(
+      { type: DOCS_GLOBALS_MESSAGE_TYPE, globals },
+      window.location.origin,
+    );
+  }
+}
+
+// Track which appearance globals the currently mounted `inline: false` story
+// pins so live toolbar updates never clobber story-level overrides (such as
+// `reducedMotion: "reduce"` on PlayerBar / Playing, reduced motion).
+let activeStoryPinnedGlobals: Partial<AppearanceGlobals> = {};
+
+if (isDocsStoryIframe()) {
+  window.addEventListener("message", (event: MessageEvent) => {
+    if (
+      event.origin !== window.location.origin ||
+      event.source !== window.parent ||
+      event.data?.type !== DOCS_GLOBALS_MESSAGE_TYPE ||
+      typeof event.data.globals !== "object" ||
+      event.data.globals === null
+    ) {
+      return;
+    }
+    const incoming = pickAppearanceGlobals(event.data.globals as Record<string, unknown>);
+    void applyAppearance({ ...incoming, ...activeStoryPinnedGlobals });
+  });
+}
+
+/**
+ * Returns the query string holding the manager toolbar's current `globals`
+ * parameter. When embedded in the Storybook manager, the parent window's URL
+ * is updated by the toolbar and is unaffected by the `GLOBALS_UPDATED` events
+ * that nested `inline: false` story iframes emit on boot.
+ */
+function getToolbarSearch(): string {
+  try {
+    if (window.parent !== window) return window.parent.location.search;
+  } catch {
+    // Cross-origin parent: fall back to this frame's own URL.
+  }
+  return window.location.search;
+}
+
+/**
+ * Syncs Storybook Docs's theme polarity (`themes.light` vs `themes.dark`) and
+ * toolbar appearance globals (theme, artwork, direction, reduced motion) to
+ * both the Docs page and its nested `inline: false` story iframes.
  */
 function LuminousDocsContainer({
   context,
@@ -32,22 +111,31 @@ function LuminousDocsContainer({
     const syncPolarity = () => {
       if (active) setIsLight(isLightThemeActive());
     };
-    const onGlobalsUpdated = ({ globals }: { globals: Record<string, unknown> }) => {
-      // Storyless MDX pages (e.g. Introduction) don't rerun story loaders on
-      // toolbar changes, so applyAppearance here as well (idempotent).
-      void applyAppearance(globals).then(syncPolarity);
+    const syncFromToolbarUrl = () => {
+      // Nested `inline: false` story iframes share Storybook's channel and emit
+      // `GLOBALS_UPDATED` with default or story-pinned globals on boot, which
+      // would clobber the Docs page. Reading the manager URL keeps the real
+      // toolbar state authoritative for every event.
+      const picked = {
+        ...appearanceInitialGlobals,
+        ...parseAppearanceGlobalsFromSearch(getToolbarSearch()),
+      };
+      broadcastDocsGlobals(picked);
+      // Storyless MDX pages (e.g. Introduction) and `inline: false` Docs pages
+      // don't rerun story loaders on mount or toolbar changes, so apply here too.
+      void applyAppearance(picked).then(syncPolarity);
     };
-    syncPolarity();
+    syncFromToolbarUrl();
     const observer = new MutationObserver(syncPolarity);
     observer.observe(document.documentElement, {
       attributes: true,
       attributeFilter: ["style"],
     });
-    context.channel.on(GLOBALS_UPDATED, onGlobalsUpdated);
+    context.channel.on(GLOBALS_UPDATED, syncFromToolbarUrl);
     return () => {
       active = false;
       observer.disconnect();
-      context.channel.off(GLOBALS_UPDATED, onGlobalsUpdated);
+      context.channel.off(GLOBALS_UPDATED, syncFromToolbarUrl);
     };
   }, [context.channel]);
 
@@ -72,15 +160,12 @@ function fitDocsFrameToViewport(
   viewport: string | undefined,
   parameters: Record<string, unknown>,
 ) {
-  // The frame element lives in the Docs page's realm, so `instanceof` against
-  // this frame's HTMLIFrameElement would always fail; the id Storybook gives
-  // a story's Docs frame identifies it instead.
+  if (!viewport || !isDocsStoryIframe(storyId)) return;
   const frame = window.frameElement;
-  if (!viewport || frame?.id !== `iframe--${storyId}`) return;
   const options = (parameters.viewport as { options?: Record<string, ViewportOption> } | undefined)
     ?.options;
   const size = options?.[viewport]?.styles;
-  const box = frame.parentElement;
+  const box = frame?.parentElement;
   if (!size || !box) return;
   const width = Math.min(parseFloat(size.width), box.parentElement?.clientWidth ?? Infinity);
   const height = Math.min(parseFloat(size.height), box.clientHeight);
@@ -101,7 +186,21 @@ const preview: Preview = {
   globalTypes: appearanceGlobalTypes,
   initialGlobals: appearanceInitialGlobals,
   loaders: [
-    ({ globals }) => applyAppearance(globals),
+    ({ globals }) => {
+      if (isDocsStoryIframe()) {
+        // Nested `inline: false` Docs iframes only receive story-level globals
+        // merged over initial defaults, not the toolbar state from the manager.
+        // Detect story-pinned overrides so live toolbar updates never clobber them.
+        const picked = pickAppearanceGlobals(globals);
+        const pinned: Partial<AppearanceGlobals> = {};
+        for (const [key, value] of Object.entries(picked) as [keyof AppearanceGlobals, string][]) {
+          if (value !== appearanceInitialGlobals[key]) pinned[key] = value;
+        }
+        activeStoryPinnedGlobals = pinned;
+        return applyAppearance({ ...getParentDocsGlobals(), ...pinned });
+      }
+      return applyAppearance(globals);
+    },
     // Sync before story mount (outside Svelte's render pass) so breakpoint
     // getters match a viewport-pinned story immediately without a resize transition.
     () => {
