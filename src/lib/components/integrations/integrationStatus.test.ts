@@ -9,7 +9,7 @@ import {
   musicbrainzStatus,
   offlineStatus,
   onedriveStatus,
-  picardStatus,
+  localToolStatus,
 } from "./integrationStatus";
 
 // Echoes the key and parameters so each row asserts which message it picked.
@@ -107,8 +107,8 @@ describe("integration card status", () => {
 
   describe("Picard", () => {
     it("is found or needs attention", () => {
-      expect(picardStatus(t, true)).toEqual(ok("settingsCards.found"));
-      expect(picardStatus(t, false)).toEqual(attention("settingsCards.notFound"));
+      expect(localToolStatus(t, true)).toEqual(ok("settingsCards.found"));
+      expect(localToolStatus(t, false)).toEqual(attention("settingsCards.notFound"));
     });
   });
 

@@ -33,13 +33,12 @@
     blockedMetadataStatus,
     discordStatus,
     fanartStatus,
-    ffmpegStatus,
     lastfmStatus,
     listenbrainzStatus,
     musicbrainzStatus,
     offlineStatus,
     onedriveStatus,
-    picardStatus,
+    localToolStatus,
     type IntegrationId,
   } from "./integrations/integrationStatus";
   import type { SettingsCardStatus } from "./settingsCards";
@@ -131,14 +130,14 @@
       online: false,
       title: "MusicBrainz Picard",
       blurb: t("settingsCards.blurbPicard"),
-      status: picardStatus(t, picardStore.available),
+      status: localToolStatus(t, picardStore.available),
     },
     {
       id: "ffmpeg",
       online: false,
       title: "FFmpeg",
       blurb: t("settingsCards.blurbFfmpeg"),
-      status: ffmpegStatus(t, ffmpegStore),
+      status: localToolStatus(t, ffmpegStore.available),
     },
   ]);
 

@@ -518,6 +518,10 @@ describe("SettingsIntegrations.svelte", () => {
     ffmpegStore.version = "7.1";
 
     render(SettingsIntegrations);
+    const card = await screen.findByRole("button", { name: "FFmpeg settings…" });
+    // The card only says the tool was found, as Picard's does; the version is in the detail.
+    expect(card.parentElement).toHaveTextContent("Found");
+    expect(card.parentElement).not.toHaveTextContent("Version 7.1");
     await openCard("FFmpeg");
     const dialog = within(await screen.findByRole("dialog"));
     expect(dialog.getAllByText("Version 7.1").length).toBeGreaterThan(0);

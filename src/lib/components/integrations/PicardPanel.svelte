@@ -7,10 +7,10 @@
   import SettingsToggleRow from "../SettingsToggleRow.svelte";
   import SettingsDetailSection from "../SettingsDetailSection.svelte";
   import ExternalToolLocation from "./ExternalToolLocation.svelte";
-  import { picardStatus } from "./integrationStatus";
+  import { localToolStatus } from "./integrationStatus";
 
   const t = (key: string, params?: Record<string, string>) => i18n.t(key, params ?? {});
-  const status = $derived(picardStatus(t, picardStore.available));
+  const status = $derived(localToolStatus(t, picardStore.available));
   const labels = $derived({
     customPath: i18n.t("picard.customPathLabel"),
     placeholder: i18n.t(
