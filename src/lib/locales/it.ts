@@ -3216,6 +3216,7 @@ export const it = {
     songInstrumental: "Questo brano è contrassegnato come strumentale.",
     lyricsUnreachable:
       "Nessun fornitore di testi è raggiungibile. Controlla la connessione, poi riprova.",
+    musicBrainzUnavailable: "MusicBrainz non è disponibile al momento. Riprova più tardi.",
     offline: "Luminous è offline. Attiva Online in Impostazioni › Integrazioni.",
     stationNameMissing: "Inserisci un nome per la stazione.",
     stationUrlInvalid: "L'URL della stazione deve iniziare con http:// o https://.",
@@ -3275,6 +3276,7 @@ export const it = {
     importStationList: "Impossibile importare l'elenco di stazioni.",
     openStation: "Impossibile caricare la stazione.",
     retrieveArtist: "Impossibile recuperare le informazioni sull'artista.",
+    retrieveAlbum: "Impossibile recuperare le informazioni sull'album.",
     sweepArtwork: "Impossibile cercare le copertine.",
     play: "Impossibile riprodurre {name}.",
     queue: "Impossibile aggiungere {name} alla coda.",

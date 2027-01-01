@@ -103,8 +103,7 @@ export async function retrieveArtistDetailsTask(artistName: string): Promise<voi
           );
     tasksStore.completeTask(taskId, label);
   } catch (err) {
-    console.error("Failed to retrieve artist details:", err);
-    tasksStore.failTask(taskId, String(err));
+    failTaskWithError(taskId, i18n.t("actionErrors.retrieveArtist"), err);
   }
 }
 

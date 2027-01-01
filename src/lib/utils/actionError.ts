@@ -1,4 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
+import { TOAST_DURATION_MS } from "../constants";
 import { en } from "../locales/en";
 import { i18n } from "../stores/i18n.svelte";
 import { tasksStore } from "../stores/tasks.svelte";
@@ -50,8 +51,21 @@ export function showError(failed: string, err: unknown, action?: ToastAction): n
   return toastStore.error(text, detail, action);
 }
 
-/** `describeError` as the failure of the running task `taskId`. */
+/** Expected failures that pass by themselves, so a task ending in one isn't a fault. */
+const PASSING_OUTAGES = new Set(["musicBrainzUnavailable"]);
+
+/**
+ * `describeError` as the end of the running task `taskId`: its failure, or for an
+ * outage that passes by itself, an ordinary notification that follows the user's
+ * setting for background tasks.
+ */
 export function failTaskWithError(taskId: string, failed: string, err: unknown): void {
+  const expected = userError(err);
+  if (expected && PASSING_OUTAGES.has(expected.code)) {
+    tasksStore.clearTask(taskId);
+    toastStore.channel("tasks").show(userErrorMessage(err)!, "info", TOAST_DURATION_MS);
+    return;
+  }
   const { text, detail } = describeError(failed, err);
   tasksStore.failTask(taskId, text, undefined, detail);
 }
