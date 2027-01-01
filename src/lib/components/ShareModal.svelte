@@ -993,16 +993,18 @@
   title={i18n.t("shareModal.title")}
 >
   <div class="min-h-0 overflow-y-auto p-5 flex flex-col gap-4">
+    <!-- A height of its own, which the column may squeeze; the image follows it. -->
     <div
-      class="flex items-center justify-center bg-brand-main rounded-lg border border-brand-border p-4 min-h-[280px]"
+      class="flex items-center justify-center bg-brand-main rounded-lg border border-brand-border p-4 min-h-[280px] {entity.kind ===
+      'lyrics'
+        ? 'h-[calc(36vh+2.125rem)]'
+        : 'h-[calc(50vh+2.125rem)]'}"
     >
       {#if previewUrl}
         <img
           src={previewUrl}
           alt={i18n.t("shareModal.previewAlt")}
-          class="max-w-full {entity.kind === 'lyrics'
-            ? 'max-h-[36vh]'
-            : 'max-h-[50vh]'} rounded-lg shadow-2xl {rendering
+          class="max-w-full max-h-full rounded-lg shadow-2xl {rendering
             ? 'opacity-70'
             : ''} transition-opacity"
         />
