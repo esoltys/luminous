@@ -557,6 +557,7 @@
      approximated with `linear()` (with a `cubic-bezier` fallback) so both
      revealing and hiding feel snappy with a subtle ~6% overshoot. */
   .immersive-dock {
+    --immersive-dock-drop: 9rem;
     position: relative;
     bottom: 0;
     pointer-events: none;
@@ -567,8 +568,18 @@
   }
 
   .immersive-dock.immersive-dock-hidden {
-    bottom: -9rem;
+    bottom: calc(-1 * var(--immersive-dock-drop));
     pointer-events: none;
+  }
+
+  /* An add-on's figures on the playbar don't leave with it: as the bar slides down, they move up
+     by as much, and come to stand on the song progress line at the window's bottom edge. The 1rem
+     is the dock zone's `bottom-4`; the clamp is `SongProgressStrip`'s `stage` thickness. */
+  .immersive-dock :global([data-addon-slot="playbar"]) {
+    transition: bottom 450ms var(--ease-spring);
+  }
+  .immersive-dock.immersive-dock-hidden :global([data-addon-slot="playbar"]) {
+    bottom: calc(var(--immersive-dock-drop) - 1rem + clamp(4px, 0.35vw, 10px));
   }
 
   /* Override PlayerBar's pointer-events-auto while auto-hidden in immersive mode. */
@@ -578,7 +589,8 @@
 
   @media (prefers-reduced-motion: reduce) {
     .immersive-dock,
-    .immersive-dock.immersive-dock-hidden {
+    .immersive-dock.immersive-dock-hidden,
+    .immersive-dock :global([data-addon-slot="playbar"]) {
       transition-duration: 0ms !important;
     }
   }
