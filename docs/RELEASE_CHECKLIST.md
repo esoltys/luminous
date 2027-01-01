@@ -28,8 +28,8 @@ for the release notes and perf runs. Re-run it if the release slips into a new U
 
 ## What's New text
 
-These rules cover both places that say what's new: the in-app window
-(`luminous/updates/X.Y.Z.md`) and `ReleaseNotes` in the Store's `listing.csv`.
+These rules cover the markdown the app shows in its What's New window at launch
+(`luminous/updates/X.Y.Z.md`). They don't apply to the Store listing's `ReleaseNotes`.
 
 - **Up to 10 items** for the release, new features and bug fixes together. Fewer is fine.
 - **Features come first.** A bug fix earns one of the items when a user asked for it (the
@@ -46,8 +46,6 @@ These rules cover both places that say what's new: the in-app window
     --jq '.data.search.nodes[] | (if (.subIssues.nodes|length) > 0 then .subIssues.nodes[] else . end) | select(.stateReason == "COMPLETED") | .number' | sort -u | wc -l
   ```
 
-- The Store allows 1,500 characters per language, and translations run longer than English, so
-  keep each English item to about 100 characters.
 
 ## Before taking pictures
 
@@ -142,8 +140,7 @@ Already used: Cannons (*Night Drive*) and The Paper Kites (*Twelvefour*).
       running.
 - [ ] Prepare the Microsoft Store listing in `esoltys/luminous-store` (its own PR there):
       - Render Store screenshots and artwork via Capture Studio (`bun run studio`), which drives the real app and compiles marketing composites across all supported Store languages into `assets/<locale>/screenshots/` and `assets/<locale>/artwork/`.
-      - Update `ReleaseNotes` in every language column of `listing.csv`, following
-        [What's New text](#whats-new-text), and check that
+      - Update `ReleaseNotes` in every language column of `listing.csv`, and check that
         `Description`, `Feature1..N` and the screenshot captions (one per shot, in shot order)
         still match what ships. The `en-us` column uses US spelling.
       - Dry-run `ConvertTo-Pdp.ps1` + `New-SubmissionPackage` (that repo's README, "Testing

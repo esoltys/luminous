@@ -124,8 +124,7 @@ own Luminous closed:
     `bun scripts/guide-manifest.ts`.
 - **Sub-agent `store-listing-updater`** (in `esoltys/luminous-store`, its own PR; run after
   `release-notes-writer` so it can reuse `docs/release-notes/vX.Y.Z.md`):
-  - Write `ReleaseNotes` from `docs/release-notes/vX.Y.Z.md` following the "What's New text"
-    rules in `docs/RELEASE_CHECKLIST.md`, and update captions in every
+  - Summarize `docs/release-notes/vX.Y.Z.md` into `ReleaseNotes` and update captions in every
     `listing.csv` column, verify `Description` and `Feature1..N` (`en-us` uses US spelling), and
     run the `ConvertTo-Pdp.ps1` + `New-SubmissionPackage` dry run.
 
