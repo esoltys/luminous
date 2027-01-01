@@ -28,8 +28,9 @@ body:has(> #storybook-docs:not([hidden])) {
 }
 
 /* Docs prose, headings, arg tables and code buttons are English, so keep the
-   Docs wrapper LTR when the Direction toolbar switches to RTL. Inline story
-   previews follow the root document direction so they match Canvas view. */
+   Docs wrapper LTR when the Direction toolbar switches to RTL. `<html dir="rtl">`
+   stays set on the root so `:dir(rtl)` selectors inside inline stories still
+   match, and `.sb-story` restores RTL layout direction to match Canvas view. */
 #storybook-docs .sbdocs-wrapper {
   direction: ltr;
 }

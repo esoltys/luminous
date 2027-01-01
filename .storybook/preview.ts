@@ -22,6 +22,10 @@ import "./preview.css";
 const DOCS_GLOBALS_MESSAGE_TYPE = "luminous:storybook-docs-globals";
 const DOCS_GLOBALS_WINDOW_KEY = "__LUMINOUS_DOCS_GLOBALS__";
 
+interface DocsGlobalsWindow extends Window {
+  [DOCS_GLOBALS_WINDOW_KEY]?: Partial<AppearanceGlobals>;
+}
+
 /**
  * True when running inside a Docs page's nested `inline: false` story iframe.
  * The frame element lives in the Docs page's realm, so `instanceof` against
@@ -36,11 +40,8 @@ function isDocsStoryIframe(storyId?: string): boolean {
 
 function getParentDocsGlobals(): Partial<AppearanceGlobals> {
   try {
-    const parentWindow = window.parent as unknown as Record<string, unknown>;
-    const raw = parentWindow[DOCS_GLOBALS_WINDOW_KEY];
-    if (raw && typeof raw === "object") {
-      return pickAppearanceGlobals(raw as Record<string, unknown>);
-    }
+    const raw = (window.parent as DocsGlobalsWindow)[DOCS_GLOBALS_WINDOW_KEY];
+    if (raw && typeof raw === "object") return pickAppearanceGlobals(raw);
   } catch {
     // Cross-origin parent (should not happen in Storybook Docs).
   }
@@ -48,7 +49,7 @@ function getParentDocsGlobals(): Partial<AppearanceGlobals> {
 }
 
 function broadcastDocsGlobals(globals: Partial<AppearanceGlobals>) {
-  (window as unknown as Record<string, unknown>)[DOCS_GLOBALS_WINDOW_KEY] = globals;
+  (window as DocsGlobalsWindow)[DOCS_GLOBALS_WINDOW_KEY] = globals;
   const frames = document.querySelectorAll<HTMLIFrameElement>('iframe[id^="iframe--"]');
   for (const frame of frames) {
     frame.contentWindow?.postMessage(
@@ -111,6 +112,10 @@ function LuminousDocsContainer({
       if (active) setIsLight(isLightThemeActive());
     };
     const syncFromToolbarUrl = () => {
+      // Nested `inline: false` story iframes share Storybook's channel and emit
+      // `GLOBALS_UPDATED` with default or story-pinned globals on boot, which
+      // would clobber the Docs page. Reading the manager URL keeps the real
+      // toolbar state authoritative for every event.
       const picked = {
         ...appearanceInitialGlobals,
         ...parseAppearanceGlobalsFromSearch(getToolbarSearch()),
@@ -120,24 +125,17 @@ function LuminousDocsContainer({
       // don't rerun story loaders on mount or toolbar changes, so apply here too.
       void applyAppearance(picked).then(syncPolarity);
     };
-    const onGlobalsUpdated = () => {
-      // Nested `inline: false` story iframes share Storybook's channel and emit
-      // `GLOBALS_UPDATED` with default or story-pinned globals on boot, which
-      // would clobber the Docs page. Reading the manager URL keeps the real
-      // toolbar state authoritative for every event.
-      syncFromToolbarUrl();
-    };
     syncFromToolbarUrl();
     const observer = new MutationObserver(syncPolarity);
     observer.observe(document.documentElement, {
       attributes: true,
       attributeFilter: ["style"],
     });
-    context.channel.on(GLOBALS_UPDATED, onGlobalsUpdated);
+    context.channel.on(GLOBALS_UPDATED, syncFromToolbarUrl);
     return () => {
       active = false;
       observer.disconnect();
-      context.channel.off(GLOBALS_UPDATED, onGlobalsUpdated);
+      context.channel.off(GLOBALS_UPDATED, syncFromToolbarUrl);
     };
   }, [context.channel]);
 
