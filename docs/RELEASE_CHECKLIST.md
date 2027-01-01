@@ -26,6 +26,26 @@ for the release notes and perf runs. Re-run it if the release slips into a new U
 - [ ] Check that third-party integrations (Last.fm, MusicBrainz, Files.fm) still work with
       the keys the build ships.
 
+## What's New text
+
+These rules cover the markdown the app shows in its What's New window at launch
+(`luminous/updates/X.Y.Z.md`). They don't apply to the Store listing's `ReleaseNotes`.
+
+- **Up to 10 items** for the release, new features and bug fixes together. Fewer is fine.
+- **Features come first.** A bug fix earns one of the items when a user asked for it (the
+  `user request` label, or a report credited to a person). Other fixes go in the summary line.
+- **End with a summary line** covering the rest: "There were {N} issues and bug fixes in this
+  release. The details are in the release notes, as always." In the in-app window it has to be a
+  `- ` bullet, or the app drops it. It doesn't count towards the 10.
+- **{N} counts every completed issue in the release, with epics counted by their sub-issues.**
+  An epic with 10 sub-issues counts as 10, and the epic itself isn't added. Issues closed as not
+  planned or duplicate don't count. Get the number with (in Git Bash):
+
+  ```bash
+  gh api graphql --paginate -f query='query($endCursor:String){search(query:"repo:esoltys/luminous is:issue milestone:X.Y.Z",type:ISSUE,first:100,after:$endCursor){pageInfo{hasNextPage endCursor} nodes{... on Issue{number stateReason subIssues(first:100){nodes{number stateReason}}}}}}' \
+    --jq '.data.search.nodes[] | (if (.subIssues.nodes|length) > 0 then .subIssues.nodes[] else . end) | select(.stateReason == "COMPLETED") | .number' | sort -u | wc -l
+  ```
+
 ## Before taking pictures
 
 Have all of this ready before capturing the user guide, landing page or Store pictures.
@@ -107,7 +127,7 @@ Already used: Cannons (*Night Drive*) and The Paper Kites (*Twelvefour*).
     height; raise the scene and the manifest together when a card is cut off.
 - [ ] Write `docs/release-notes/vX.Y.Z.md` for the new version. Chores do not need to be listed in the release notes.
 - [ ] Update the What's New modal highlights in `esoltys/esoltys.github.io` (`luminous/updates/`, its own PR there):
-      - Draft `luminous/updates/X.Y.Z.md` (up to 8 bullets for this release) in a **non-technical, user-facing voice** (no developer jargon or GitHub issue/PR links), **sorted by user-perceived importance**, using `## Microsoft Store:` (when applicable, e.g. add-on themes) and `## All Versions:` headers with `- **Short Title:** Concise summary.` bullets.
+      - Draft `luminous/updates/X.Y.Z.md` (items chosen by [What's New text](#whats-new-text), plus its summary line) in a **non-technical, user-facing voice** (no developer jargon or GitHub issue/PR links), **sorted by user-perceived importance**, using `## Microsoft Store:` (when applicable, e.g. add-on themes) and `## All Versions:` headers with `- **Short Title:** Concise summary.` bullets.
       - To combine several releases in one file (a hotfix that also shows the updates before it), put a `# YYYY.M Update N` heading above each release's sections, newest first. The app shows at most 40 bullets.
       - Optional localized hero image: place a single standalone Markdown image line (`![Localized alt text](X.Y.Z.png)` or `X.Y.Z.<locale>.png`, or a full `https://` URL) in the `.md` file; the first valid image renders between the modal heading and highlights box (relative paths resolve against `https://esoltys.dev/luminous/updates/`, and unsafe schemes or traversal are rejected). The image displays at **`448px` wide** (`max-w-lg` modal minus `px-8` padding) with `rounded-xl` corners and no fixed height crop — use **`16:9`** (`~448×252px` rendered; **`960×540` to `1200×675px`** source for 2× sharpness) or **`2:1`**, in WebP/JPEG/PNG. Omit the line if a locale has no hero image; failed loads hide cleanly.
       - Get **user approval on the English copy** before translating.
