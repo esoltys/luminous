@@ -4,7 +4,7 @@ import { render, fireEvent } from "@testing-library/svelte";
 import SupportExtrasSection from "./SupportExtrasSection.svelte";
 import { i18n } from "../stores/i18n.svelte";
 import { openExternalUrl } from "../utils/openExternalUrl";
-import { BANDCAMP_ALBUM_URL, REDBUBBLE_SHIRT_URL } from "../utils/supportLinks";
+import { BANDCAMP_ALBUM_URL, REDBUBBLE_SHOP_URL } from "../utils/supportLinks";
 
 vi.mock("../utils/openExternalUrl", () => ({ openExternalUrl: vi.fn() }));
 
@@ -26,7 +26,7 @@ describe("SupportExtrasSection.svelte", () => {
 
   it.each([
     ["Open on Bandcamp", BANDCAMP_ALBUM_URL],
-    ["View on Redbubble", REDBUBBLE_SHIRT_URL],
+    ["View on Redbubble", REDBUBBLE_SHOP_URL],
   ])("opens the right external URL from %s", async (label, url) => {
     const { getByRole } = render(SupportExtrasSection);
 

@@ -25,8 +25,7 @@ export const GITHUB_SPONSORS_URL = "https://github.com/sponsors/esoltys";
 
 /** Creator music and merch shown in Supporting Luminous across Windows and Linux. */
 export const BANDCAMP_ALBUM_URL = "https://ericsoltys.bandcamp.com/album/luminous";
-export const REDBUBBLE_SHIRT_URL =
-  "https://www.redbubble.com/i/t-shirt/Lift-Each-Other-Up-by-esoltys/164541611/lrcw";
+export const REDBUBBLE_SHOP_URL = "https://esoltys.redbubble.com";
 
 /**
  * The bug form with its "OS & Version" field filled in. The parameter is the

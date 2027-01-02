@@ -1,4 +1,4 @@
-import { BANDCAMP_ALBUM_URL, REDBUBBLE_SHIRT_URL } from "../utils/supportLinks";
+import { BANDCAMP_ALBUM_URL, REDBUBBLE_SHOP_URL } from "../utils/supportLinks";
 
 type SupportExtraPlatform = "bandcamp" | "redbubble";
 
@@ -47,6 +47,6 @@ export const SUPPORT_EXTRAS: readonly SupportExtraEntry[] = [
     actionKey: "support.extraRedbubbleAction",
     art: "support/lift-each-other-up-shirt.jpg",
     lightBackdrop: true,
-    url: REDBUBBLE_SHIRT_URL,
+    url: REDBUBBLE_SHOP_URL,
   },
 ];
