@@ -28,6 +28,7 @@ import { i18n } from "./i18n.svelte";
 import { showError, userErrorMessage } from "../utils/actionError";
 import { prefs } from "./prefs.svelte";
 import { isRemotePath } from "../utils/remoteSource";
+import { isSignInError, onedriveStore } from "./onedrive.svelte";
 import { shuffleArray } from "../utils/shuffle";
 import { AUDIO_BACKEND_LABEL_KEYS } from "../audioOutput";
 import { PLAYER_DOCK_CLEARANCE_PX } from "../constants";
@@ -352,7 +353,7 @@ export class PlayerStore {
   }
 
   private flushPlaybackErrorToast() {
-    const failures = this._playbackErrorBatch;
+    let failures = this._playbackErrorBatch;
     this._playbackErrorBatch = [];
     this._playbackErrorTimer = null;
     if (failures.length === 0) return;
@@ -361,6 +362,15 @@ export class PlayerStore {
     if (failures.every((f) => f.offline)) {
       toastStore.show(i18n.t("playerBar.offlineRefusedToast"), "error");
       return;
+    }
+
+    // A missing Microsoft sign-in is something to fix, so it is never folded into a count
+    // of skipped tracks.
+    const others = failures.filter((f) => !isSignInError(f.message));
+    if (others.length < failures.length) {
+      onedriveStore.showSignInNeeded();
+      failures = others;
+      if (failures.length === 0) return;
     }
 
     if (failures.length === 1) {

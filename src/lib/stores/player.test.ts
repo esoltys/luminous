@@ -197,18 +197,25 @@ describe("PlayerStore", () => {
         "error",
       );
 
-      errorCallback?.({
-        payload: {
-          songId: 10,
-          title: "Cloud Song",
-          path: "onedrive://d/i",
-          message: '{"code":"oneDriveSessionExpired"}',
-        },
-      });
+      // A missing Microsoft sign-in offers the way to fix it, even when several tracks
+      // were skipped at once.
+      for (const songId of [10, 11]) {
+        errorCallback?.({
+          payload: {
+            songId,
+            title: "Cloud Song",
+            path: `onedrive://d/${songId}`,
+            message: '{"code":"oneDriveSessionExpired"}',
+          },
+        });
+      }
       await vi.advanceTimersByTimeAsync(500);
       expect(showSpy).toHaveBeenLastCalledWith(
-        'Skipped "Cloud Song". Your Microsoft session expired. Sign in again.',
-        "error",
+        "Your Microsoft session expired. Please sign in again.",
+        "warning",
+        undefined,
+        undefined,
+        expect.objectContaining({ label: "Sign in…" }),
       );
 
       errorCallback?.({
