@@ -30,14 +30,12 @@ for the release notes and perf runs. Re-run it if the release slips into a new U
 
 Have all of this ready before capturing the user guide, landing page or Store pictures.
 
-- [ ] A featured artist and album chosen for this release (see [Featured music](#featured-music)).
-- [ ] The featured song and the lyric line to highlight.
-- [ ] A portable player plugged in, such as the HiBy R1, so it shows in the sidebar. Open the
+- [ ] Ask Eric for the featured artist, album, song, and lyric line to highlight for this release (see [Featured music](#featured-music)).
+- [ ] Ask Eric to plug in his HiBy R1 so it shows in the sidebar. Open the
       sync screen only and **never sync it**: it's left unsynced on purpose so pending changes show.
-- [ ] Headphones plugged in, for a good parametric equalizer picture.
+- [ ] Ask Eric to connect his Bluetooth headphones, for a good parametric equalizer picture.
 - [ ] A copy of your real library, never the real profile.
 - [ ] Voxel Spectrum selected as the visualizer.
-- [ ] Online, so artist info has loaded.
 - [ ] Visible columns set back to their defaults in that copy (your own column choices aren't
       good for screenshots or demos).
 - [ ] The featured song, artist and album set in the capture scripts (`featured` in
