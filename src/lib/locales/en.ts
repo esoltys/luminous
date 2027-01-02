@@ -1652,6 +1652,7 @@ export const en = {
     extraBandcampDescription: "Listen to or buy my music on Bandcamp.",
     extraBandcampAction: "Open on Bandcamp",
     extraRedbubbleCategory: "Shop",
+    extraRedbubbleTitle: "“{title}” shirt",
     extraRedbubbleDescription: "Buy a t-shirt and more on Redbubble.",
     extraRedbubbleAction: "View on Redbubble",
   },

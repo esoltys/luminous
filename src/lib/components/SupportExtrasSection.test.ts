@@ -4,7 +4,7 @@ import { render, fireEvent } from "@testing-library/svelte";
 import SupportExtrasSection from "./SupportExtrasSection.svelte";
 import { i18n } from "../stores/i18n.svelte";
 import { openExternalUrl } from "../utils/openExternalUrl";
-import { BANDCAMP_ALBUM_URL, REDBUBBLE_SHIRT_URL } from "../utils/supportLinks";
+import { BANDCAMP_ALBUM_URL, REDBUBBLE_SHOP_URL } from "../utils/supportLinks";
 
 vi.mock("../utils/openExternalUrl", () => ({ openExternalUrl: vi.fn() }));
 
@@ -19,14 +19,14 @@ describe("SupportExtrasSection.svelte", () => {
 
     expect(getByRole("heading", { name: "Music & shop" })).toBeInTheDocument();
     expect(getByRole("heading", { name: "Luminous" })).toBeInTheDocument();
-    expect(getByRole("heading", { name: "Lift Each Other Up" })).toBeInTheDocument();
+    expect(getByRole("heading", { name: "“Lift Each Other Up” shirt" })).toBeInTheDocument();
     expect(queryByText(/2024/)).toBeNull();
     expect(container.querySelector("iframe")).toBeNull();
   });
 
   it.each([
     ["Open on Bandcamp", BANDCAMP_ALBUM_URL],
-    ["View on Redbubble", REDBUBBLE_SHIRT_URL],
+    ["View on Redbubble", REDBUBBLE_SHOP_URL],
   ])("opens the right external URL from %s", async (label, url) => {
     const { getByRole } = render(SupportExtrasSection);
 

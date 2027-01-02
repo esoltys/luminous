@@ -1634,6 +1634,7 @@ export const hi = {
     extraBandcampDescription: "Bandcamp पर मेरा संगीत सुनें या खरीदें।",
     extraBandcampAction: "Bandcamp पर खोलें",
     extraRedbubbleCategory: "दुकान",
+    extraRedbubbleTitle: "“{title}” टी-शर्ट",
     extraRedbubbleDescription: "Redbubble पर टी-शर्ट और बहुत कुछ खरीदें।",
     extraRedbubbleAction: "Redbubble पर देखें",
   },
