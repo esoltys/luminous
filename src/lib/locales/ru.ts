@@ -1815,6 +1815,7 @@ export const ru = {
     extraBandcampDescription: "Послушайте или купите мою музыку на Bandcamp.",
     extraBandcampAction: "Открыть на Bandcamp",
     extraRedbubbleCategory: "Магазин",
+    extraRedbubbleTitle: "Футболка «{title}»",
     extraRedbubbleDescription: "Купите футболку и другое на Redbubble.",
     extraRedbubbleAction: "Открыть на Redbubble",
   },

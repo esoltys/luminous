@@ -1893,6 +1893,7 @@ export const ar = {
     extraBandcampDescription: "استمع إلى موسيقاي أو اشترها على Bandcamp.",
     extraBandcampAction: "فتح على Bandcamp",
     extraRedbubbleCategory: "المتجر",
+    extraRedbubbleTitle: "تي شيرت «{title}»",
     extraRedbubbleDescription: "اشترِ تي شيرت والمزيد على Redbubble.",
     extraRedbubbleAction: "عرض على Redbubble",
   },

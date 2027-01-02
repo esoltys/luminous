@@ -15,6 +15,8 @@ export interface SupportExtraEntry {
   categoryKey: string;
   /** Display title of the album or product. */
   title: string;
+  /** Locale key that words the card heading around `{title}`, e.g. to name the product. */
+  titleKey?: string;
   /** Locale key for the short description under the title. */
   descriptionKey: string;
   /** Locale key for the action button label. */
@@ -43,6 +45,7 @@ export const SUPPORT_EXTRAS: readonly SupportExtraEntry[] = [
     platform: "redbubble",
     categoryKey: "support.extraRedbubbleCategory",
     title: "Lift Each Other Up",
+    titleKey: "support.extraRedbubbleTitle",
     descriptionKey: "support.extraRedbubbleDescription",
     actionKey: "support.extraRedbubbleAction",
     art: "support/lift-each-other-up-shirt.jpg",

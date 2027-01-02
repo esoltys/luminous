@@ -1715,6 +1715,7 @@ export const frFR: DeepStringRecord<typeof en> = {
     extraBandcampDescription: "Écoutez ou achetez ma musique sur Bandcamp.",
     extraBandcampAction: "Ouvrir sur Bandcamp",
     extraRedbubbleCategory: "Boutique",
+    extraRedbubbleTitle: "T-shirt « {title} »",
     extraRedbubbleDescription: "Achetez un t-shirt et plus sur Redbubble.",
     extraRedbubbleAction: "Voir sur Redbubble",
   },

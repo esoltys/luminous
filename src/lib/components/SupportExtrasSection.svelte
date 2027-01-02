@@ -51,7 +51,7 @@
           </div>
           <div class="min-w-0 flex-1 space-y-1">
             <h3 class="text-sm font-bold text-brand-text-primary">
-              {item.title}
+              {item.titleKey ? i18n.t(item.titleKey, { title: item.title }) : item.title}
             </h3>
             <p class="text-xs text-brand-text-secondary leading-relaxed">
               {i18n.t(item.descriptionKey)}

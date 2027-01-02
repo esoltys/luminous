@@ -1540,6 +1540,7 @@ export const zhHans = {
     extraBandcampDescription: "在 Bandcamp 上收听或购买我的音乐。",
     extraBandcampAction: "在 Bandcamp 上打开",
     extraRedbubbleCategory: "商店",
+    extraRedbubbleTitle: "“{title}” T 恤",
     extraRedbubbleDescription: "在 Redbubble 上购买 T 恤及更多商品。",
     extraRedbubbleAction: "在 Redbubble 上查看",
   },

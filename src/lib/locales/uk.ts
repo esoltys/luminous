@@ -1807,6 +1807,7 @@ export const uk = {
     extraBandcampDescription: "Послухайте або придбайте мою музику на Bandcamp.",
     extraBandcampAction: "Відкрити на Bandcamp",
     extraRedbubbleCategory: "Крамниця",
+    extraRedbubbleTitle: "Футболка «{title}»",
     extraRedbubbleDescription: "Придбайте футболку та інше на Redbubble.",
     extraRedbubbleAction: "Відкрити на Redbubble",
   },

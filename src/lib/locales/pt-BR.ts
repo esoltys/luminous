@@ -1687,6 +1687,7 @@ export const ptBR = {
     extraBandcampDescription: "Ouça ou compre minha música no Bandcamp.",
     extraBandcampAction: "Abrir no Bandcamp",
     extraRedbubbleCategory: "Loja",
+    extraRedbubbleTitle: "Camiseta “{title}”",
     extraRedbubbleDescription: "Compre uma camiseta e mais no Redbubble.",
     extraRedbubbleAction: "Ver no Redbubble",
   },

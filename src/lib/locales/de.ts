@@ -1705,6 +1705,7 @@ export const de = {
     extraBandcampDescription: "Höre oder kaufe meine Musik auf Bandcamp.",
     extraBandcampAction: "Auf Bandcamp öffnen",
     extraRedbubbleCategory: "Shop",
+    extraRedbubbleTitle: "T-Shirt „{title}“",
     extraRedbubbleDescription: "Kaufe ein T-Shirt und mehr auf Redbubble.",
     extraRedbubbleAction: "Auf Redbubble ansehen",
   },

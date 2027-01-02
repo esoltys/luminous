@@ -19,7 +19,7 @@ describe("SupportExtrasSection.svelte", () => {
 
     expect(getByRole("heading", { name: "Music & shop" })).toBeInTheDocument();
     expect(getByRole("heading", { name: "Luminous" })).toBeInTheDocument();
-    expect(getByRole("heading", { name: "Lift Each Other Up" })).toBeInTheDocument();
+    expect(getByRole("heading", { name: "“Lift Each Other Up” shirt" })).toBeInTheDocument();
     expect(queryByText(/2024/)).toBeNull();
     expect(container.querySelector("iframe")).toBeNull();
   });
