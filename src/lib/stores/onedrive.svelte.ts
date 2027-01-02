@@ -97,8 +97,15 @@ interface RestoreProgress {
 
 type BackupAction = "backup" | "list" | "restore" | "settings";
 
+/** Whether `err` is a OneDrive failure that only signing in again fixes. */
+export function isSignInError(err: unknown): boolean {
+  return userError(err)?.code === "oneDriveSessionExpired";
+}
+
 class OneDriveStore {
   signedIn = $state(false);
+  /** False until the backend has answered, so nothing claims "signed out" before then. */
+  statusKnown = $state(false);
   displayName = $state<string | null>(null);
   email = $state<string | null>(null);
   grantedScopes = $state<string[]>([]);
@@ -176,6 +183,7 @@ class OneDriveStore {
 
   private applyStatus(status: OneDriveAccountStatus | null | undefined) {
     if (!status) return;
+    this.statusKnown = true;
     this.signedIn = status.signedIn;
     this.displayName = status.displayName;
     this.email = status.email;
@@ -218,7 +226,7 @@ class OneDriveStore {
     if (!this.syncTaskActive) return;
     this.syncTaskActive = false;
     if (error) {
-      if (this.authExpired || userError(error)?.code === "oneDriveSessionExpired") {
+      if (this.authExpired || isSignInError(error)) {
         tasksStore.failTask(
           "onedrive-sync",
           this.sessionExpiredMessage(),
@@ -279,12 +287,19 @@ class OneDriveStore {
 
   private handleAuthExpired(): void {
     this.authExpired = true;
+    // A running sync task reports the expiry itself when it fails.
+    if (!this.syncTaskActive) this.showSignInNeeded();
+  }
+
+  /**
+   * Says a Microsoft sign-in is needed, with a way to it. One notification however many
+   * things ask; signing in dismisses it.
+   */
+  showSignInNeeded(): void {
     const hasVisibleToast =
       this._authExpiredToastId !== null &&
       toastStore.messages.some((m) => m.id === this._authExpiredToastId);
-    if (this.syncTaskActive || hasVisibleToast) {
-      return;
-    }
+    if (hasVisibleToast) return;
     const toastId = toastStore.show(
       this.sessionExpiredMessage(),
       "warning",

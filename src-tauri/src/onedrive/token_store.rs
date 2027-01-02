@@ -190,25 +190,50 @@ mod platform {
     }
 }
 
-#[cfg(not(any(windows, target_os = "linux")))]
-mod platform {
+/// Holds the sign-in for this run only: the store for test runs, and for platforms with no
+/// credential store.
+mod memory {
     use super::StoredTokens;
     use parking_lot::Mutex;
 
-    static FALLBACK: Mutex<Option<StoredTokens>> = Mutex::new(None);
+    static TOKENS: Mutex<Option<StoredTokens>> = Mutex::new(None);
 
     pub fn save(tokens: &StoredTokens) -> Result<(), String> {
-        *FALLBACK.lock() = Some(tokens.clone());
+        *TOKENS.lock() = Some(tokens.clone());
         Ok(())
     }
 
     pub fn load() -> Option<StoredTokens> {
-        FALLBACK.lock().clone()
+        TOKENS.lock().clone()
     }
 
     pub fn clear() {
-        *FALLBACK.lock() = None;
+        *TOKENS.lock() = None;
     }
 }
 
-pub use platform::{clear, load, save};
+#[cfg(not(any(windows, target_os = "linux")))]
+use memory as platform;
+
+// A test run must never read, replace or delete the sign-in saved on this computer.
+
+pub fn save(tokens: &StoredTokens) -> Result<(), String> {
+    if crate::test_guard::is_test_mode() {
+        return memory::save(tokens);
+    }
+    platform::save(tokens)
+}
+
+pub fn load() -> Option<StoredTokens> {
+    if crate::test_guard::is_test_mode() {
+        return memory::load();
+    }
+    platform::load()
+}
+
+pub fn clear() {
+    if crate::test_guard::is_test_mode() {
+        return memory::clear();
+    }
+    platform::clear()
+}

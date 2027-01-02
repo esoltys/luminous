@@ -12,17 +12,26 @@
     PlaylistIcon as ListMusic,
     TrashIcon as Trash2,
   } from "phosphor-svelte";
+  import { onMount } from "svelte";
   import { i18n } from "../../stores/i18n.svelte";
+  import { onedriveStore } from "../../stores/onedrive.svelte";
   import { onedriveMusicStore, type OneDriveMusicFolder } from "../../stores/onedriveMusic.svelte";
   import { formatDateAdded } from "../../utils/date";
   import { smartPlaylistFromFolder } from "../files/folderActions";
   import FolderEditModal from "../FolderEditModal.svelte";
   import IconActionButton from "../IconActionButton.svelte";
+  import InlineMessage from "../InlineMessage.svelte";
   import LibraryBadge from "../LibraryBadge.svelte";
+  import LinkButton from "../LinkButton.svelte";
 
   let { folder }: { folder: OneDriveMusicFolder } = $props();
 
   let editing = $state(false);
+  const signedOut = $derived(onedriveStore.statusKnown && !onedriveStore.signedIn);
+
+  onMount(() => {
+    if (!onedriveStore.statusKnown) void onedriveStore.init();
+  });
 
   async function remove() {
     const message = i18n.t("settingsCards.onedriveConfirmRemove", { name: folder.name });
@@ -47,11 +56,23 @@
         · {i18n.t("devices.lastSynced", { when: formatDateAdded(folder.lastSyncedAt) })}
       {/if}
     </p>
+    {#if signedOut}
+      <InlineMessage>
+        {i18n.t("settingsCards.onedriveSignInFirst")}
+        <LinkButton
+          tone="accent"
+          class="font-medium ms-1"
+          onclick={() => onedriveStore.openPanel()}
+        >
+          {i18n.t("files.signIn")}
+        </LinkButton>
+      </InlineMessage>
+    {/if}
   </div>
   <div class="flex items-center gap-1.5 shrink-0 ms-3">
     <IconActionButton
       title={i18n.t("settingsCards.onedriveScanNow")}
-      disabled={onedriveMusicStore.syncing}
+      disabled={onedriveMusicStore.syncing || signedOut}
       onclick={() => onedriveMusicStore.syncNow()}
       size="md"
     >

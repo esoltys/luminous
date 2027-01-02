@@ -7,8 +7,11 @@
 <script lang="ts">
   import { onMount, untrack } from "svelte";
   import { collectionStore } from "../../stores/collection.svelte";
+  import { i18n } from "../../stores/i18n.svelte";
   import { onedriveMusicStore } from "../../stores/onedriveMusic.svelte";
   import type { FileSource } from "../../types";
+  import ErrorWithDetails from "../ErrorWithDetails.svelte";
+  import InlineMessage from "../InlineMessage.svelte";
   import FolderRow from "./FolderRow.svelte";
   import OneDriveFolderRow from "./OneDriveFolderRow.svelte";
   import RemoteServerDialog from "./RemoteServerDialog.svelte";
@@ -46,6 +49,11 @@
   <FolderRow directory={folder} />
 {:else if onedriveFolder}
   <OneDriveFolderRow folder={onedriveFolder} />
+  {#if onedriveMusicStore.error}
+    <InlineMessage role="alert">
+      <ErrorWithDetails failed={i18n.t("onedrive.musicFailed")} error={onedriveMusicStore.error} />
+    </InlineMessage>
+  {/if}
 {:else if remoteList && remoteServer}
   <RemoteServerRow list={remoteList} server={remoteServer} />
   <RemoteServerDialog list={remoteList} />
